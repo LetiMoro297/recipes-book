@@ -88,6 +88,11 @@ Discuss with the human until the requirements are clear, using the
 `openspec-explore` skill. Ask questions; do not assume. Outcome: an agreed
 scope.
 
+Explore is **read-only**: never create, modify or delete files, branches,
+commits or configuration, even for operations the human has approved. Approved
+operations are carried out after Explore ends, unless the human explicitly asks
+to do one immediately.
+
 Ideas the human postpones without discussing them go to the **Ideas** section
 of `docs/roadmap.md`, one line each. Only the human decides to explore or
 discard them; either way, the idea leaves the section.
@@ -147,8 +152,10 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
    `docs/roadmap.md`, then commit.
 3. From the project checkout on `master`: `git merge --no-ff <type>/<change-id>`.
 4. Run the project checks on `master` (defined in `README.md`).
-5. Archive the change's bb threads, then delete the branch.
-6. Report a short summary to the human.
+5. Report a short summary to the human, listing what is ready to push:
+   `master` and `<type>/<change-id>`. Then wait: the human pushes both.
+6. Once the human confirms the push, archive the change's bb threads: bb then
+   removes the worktree. The human deletes the branch.
 
 Merges into `master` happen one at a time.
 
