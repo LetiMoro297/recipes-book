@@ -18,3 +18,4 @@ discard them.
 
 - Share the app with friends through Tailscale (private network, HTTPS).
 - Seasonality: an ingredient with no months given counts as all year, or must always be asked?
+- CI pipeline running the browser e2e tests (Chromium, WebKit).

@@ -54,6 +54,11 @@ with a **human** who owns the project and has the final say on every decision.
   the question is their final message.
 - Never guess on a decision that belongs to the human.
 - Each agent sticks to its own role.
+- **Where you work**: the Orchestrator works in the project checkout and in the
+  worktrees of the changes. Every other agent works only in the worktree of its
+  own change: never in the project checkout, never in another change's
+  worktree. This is enforced by these docs, not technically: any slip shows up
+  in git and is reverted.
 
 ## Project
 
