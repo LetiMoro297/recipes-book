@@ -1,5 +1,9 @@
 {
   "autoMemoryEnabled": false,
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true
+  },
   "env": {
     "OPENSPEC_TELEMETRY": "0"
   }
