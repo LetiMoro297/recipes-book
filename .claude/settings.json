@@ -2,7 +2,19 @@
   "autoMemoryEnabled": false,
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
-    "blockWritesOutsideWorkingDirectories": true
+    "blockWritesOutsideWorkingDirectories": true,
+    "allow": [
+      "Bash(git -C * branch -M *)",
+      "Bash(git -C * branch -m *)",
+      "Bash(git -C * worktree *)",
+      "Bash(git branch --move *)",
+      "Bash(git branch -M *)",
+      "Bash(git branch -m *)",
+      "Bash(git worktree add *)",
+      "Bash(git worktree move *)",
+      "Bash(git worktree prune*)",
+      "Bash(git worktree remove *)"
+    ]
   },
   "env": {
     "OPENSPEC_TELEMETRY": "0"
