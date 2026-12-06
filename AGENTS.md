@@ -69,7 +69,11 @@ show: ADRs in `docs/adr/`.
 
 ## Git conventions
 
-- **Local only**: no remote, no GitHub or GitLab, no push.
+- **Remote**: `origin`, the private repository `recipes-book` on the human's
+  personal GitHub, over HTTPS. Only the human pushes and deletes branches;
+  agents never push.
+- **Commit identity**: set in this repository's `.git/config` (`user.name`,
+  `user.email`), never globally.
 - `master` is the main branch and must always be in a working state. Nothing is
   committed on it directly, except merges (and the initial setup commit).
 - Branch names: `feat/`, `fix/`, `chore/`, `docs/` + `<change-id>` (kebab-case,
