@@ -12,6 +12,8 @@ only what applies to everyone. Role-specific instructions live in `docs/`.
   operations later.
 - If unsure whether an operation touches something outside the repository, treat
   it as if it does and ask.
+- Enforced in `.claude/settings.json`: agents cannot read or write outside the
+  working directories.
 - **Agent memory is forbidden** (e.g. Claude Code memory under `~/.claude/`;
   disabled in `.claude/settings.json`). Decisions live in the repository.
 - Tools that write outside the repository during normal use (caches, downloads)
