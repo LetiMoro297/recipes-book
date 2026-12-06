@@ -10,7 +10,7 @@ Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 - SvelteKit 3 + Svelte 5 + TypeScript, built with `adapter-node`
 - SQLite (`better-sqlite3`) through Drizzle ORM, migrations with Drizzle Kit
 - PWA: web app manifest, icons, stub service worker
-- ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (e2e, Chromium and WebKit)
+- ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (e2e, used only as an HTTP-level test runner: no browser is installed or launched)
 
 ## Coding conventions
 
@@ -23,17 +23,16 @@ Product decisions and their reasons: [`docs/adr/`](docs/adr/).
   never edit an applied migration, never change the database by hand.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
+- Every tool that scans the project must ignore `.worktrees/` (change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `AGENTS.md`).
 
 ## Setup and run
 
-Nothing is written outside the repository: the npm cache, node-gyp headers and Playwright browsers
-live in `.cache/` (git-ignored), configured by the committed `.npmrc` and the npm scripts.
+Nothing is written outside the repository: the npm cache and node-gyp headers live in `.cache/` (git-ignored), configured by the committed `.npmrc`.
 
 ```sh
 nvm use                # Node 26, from .nvmrc
 npm ci
-npm run e2e:install    # Chromium and WebKit into .cache/playwright
 npm run db:migrate     # creates data/recipes.db and applies the migrations
 npm run build
 npm start              # applies pending migrations, then serves http://localhost:3000
@@ -48,12 +47,23 @@ npm start              # applies pending migrations, then serves http://localhos
 `npm run dev` starts the Vite dev server. `npm run db:generate` generates a migration after a
 schema change in `src/lib/server/db/schema.ts`.
 
-### Install as a PWA (manual step)
+## Manual steps
 
-Open `http://localhost:3000` in Chromium (Chrome, Edge, ...) and use the install icon in the address
-bar. Installing from the iPhone home screen needs HTTPS and is not supported yet.
+Browser behaviour has no automated test until a future CI change adds browser tests.
 
-### Manual check: default database location
+### Service worker (production build)
+
+Run `npm run build && npm start`, open `http://localhost:3000` in Chromium and open DevTools >
+Application > Service Workers. The worker `/service-worker.js` must be activated; reload the page: it
+must control the page and the page content must be unchanged.
+
+### Install as a PWA
+
+On the same page, the install icon appears in the address bar of Chromium (Chrome, Edge, ...).
+Installing opens the app in its own window. Installing from the iPhone home screen needs HTTPS and is
+not supported yet.
+
+### Default database location
 
 With `DATABASE_PATH` unset, `npm run db:migrate` creates `data/recipes.db`, and `git status` does
 not list it.
@@ -71,5 +81,5 @@ All of them must pass before a change is integrated. Each exits non-zero on fail
 | End-to-end tests | `npm run test:e2e`     |
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on
-port 4179 with a throw-away database (`data/e2e.db`) and need the browsers from
-`npm run e2e:install`.
+port 4179 with a throw-away database (`data/e2e.db`), send HTTP requests and spawn `npm start`; they
+need no browser.
