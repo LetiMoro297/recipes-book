@@ -1,9 +1,6 @@
 {
   "autoMemoryEnabled": false,
   "permissions": {
-    "additionalDirectories": [
-      "/Users/letiziamoro/.bb/plugins/environment-git-worktree/host-data/worktrees"
-    ],
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
     "allow": [
