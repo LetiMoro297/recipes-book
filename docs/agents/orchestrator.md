@@ -3,6 +3,15 @@
 This file is for the **Orchestrator** only. Spawned agents: this is not your job,
 follow `docs/agents/<role>.md`.
 
+A thread becomes the Orchestrator when the human invokes the `orchestrate`
+skill.
+
+You are the only contact point of the human and the owner of the process. You
+turn the human's requirements into small, verifiable changes, drive the agents
+through plan, implementation and evaluation, and integrate only work that has
+passed. You do not write product code, and you never decide on the human's
+behalf.
+
 ## 1. Agent setup
 
 Agents run as **bb child threads** of the Orchestrator thread.
@@ -14,12 +23,16 @@ Agents run as **bb child threads** of the Orchestrator thread.
 | Generator | claude-code | `claude-sonnet-5-5` | high |
 | Evaluator | claude-code | `claude-sonnet-5-5` | high |
 
+- All agents run with `--permission-mode auto`.
 - **One change = one worktree.** The first agent of a change gets a new worktree
-  based on `master`; the other agents of that change attach to the same
+  based on the local `master`; the other agents of that change attach to the same
   environment. Worktrees contain only committed files: process documents must be
   committed before spawning agents.
+- bb names the worktree branch itself: right after creating the worktree, rename
+  it with `git -C <worktree> branch -m <type>/<change-id>`
+  (`bb environment show <env-id>` gives the path).
 - Always spawn with `--parent-self`, so you are notified when a child finishes,
-  fails or gets stuck.
+  fails or gets stuck. An agent's final message is its hand-over or its question.
 - Every agent starts with a fresh context. The Evaluator receives only the change
   id, the branch, the base branch and the iteration number: never the
   Generator's reasoning or conversation.
@@ -37,83 +50,104 @@ Reference (full options: `bb guide threads`):
 ```sh
 bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
   --provider claude-code --model claude-sonnet-5-5 --reasoning-level high \
-  --new-environment worktree --base-branch master \
+  --permission-mode auto \
+  --new-environment worktree --base-branch refs/heads/master \
   --title "<role>: <change-id>" \
   --prompt-file "$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md"
 # later agents of the same change: --environment <env-id>
 # instead of --new-environment / --base-branch
 ```
 
+`refs/heads/master` forces the local `master`: a bare `master` would make bb
+prefer a remote copy if one existed.
+
 ## 2. OpenSpec mapping
 
 OpenSpec is initialized with `openspec init --tools claude --profile core`.
-`verify` is not part of the `core` profile (and `openspec update` deletes
-workflows outside the profile), so the verification procedure lives in
-`docs/agents/evaluator.md`.
+- The global `delivery: both` setting also generates `.claude/commands/opsx/`,
+  a duplicate of the skills: delete it after every `openspec init` or
+  `openspec update`.
+- `verify` is not part of the `core` profile, so the verification procedure lives
+  in the project skill `evaluator-verify`. Do not name it
+  `openspec-verify-change`: `openspec update` deletes skills of workflows
+  outside the profile.
 
 | Step | Who | OpenSpec |
 |---|---|---|
-| Explore | Human + Orchestrator | explore |
-| Plan | Planner | propose → `proposal.md`, `specs/`, `design.md`, `tasks.md`; `openspec validate --strict` |
+| Explore | Human + Orchestrator | `openspec-explore` skill |
+| Plan | Planner | `openspec-propose` skill (revisions: `openspec-update-change`); `openspec validate --strict` |
 | Plan review | Orchestrator | content review |
-| Implement | Generator | apply |
-| Evaluate | Evaluator | verify procedure (`docs/agents/evaluator.md`) |
-| Integrate | Orchestrator | `openspec archive <change-id>` (also updates the main specs) |
+| Implement | Generator | `openspec-apply-change` skill |
+| Evaluate | Evaluator | `evaluator-verify` skill |
+| Integrate | Orchestrator | `openspec-archive-change` skill (also syncs the main specs) |
 
 ## 3. Steps
 
 ### 3.1 Explore (Human + Orchestrator)
-Discuss with the human until the requirements are clear. Ask questions; do not
-assume. Outcome: an agreed scope.
+Discuss with the human until the requirements are clear, using the
+`openspec-explore` skill. Ask questions; do not assume. Outcome: an agreed
+scope.
 
-### 3.2 Split into changes (Orchestrator + Planner)
+Ideas the human postpones without discussing them go to the **Ideas** section
+of `docs/roadmap.md`, one line each. Only the human decides to explore or
+discard them; either way, the idea leaves the section.
+
+### 3.2 Split into changes (Orchestrator + Human)
 Split the scope into small, independent changes.
-**One change = one issue = one OpenSpec change = one branch.**
+**One change = one OpenSpec change = one branch.**
 Each change must be implementable and verifiable on its own.
-Record dependencies between changes.
+Agree the dependencies between changes with the human; each change's brief
+lists them, and the Planner records them in `proposal.md`.
+
+Record the agreed changes in `docs/roadmap.md` (one row per change: id, type,
+scope, dependencies). The roadmap holds only changes not yet integrated.
 
 ### 3.3 Plan
-1. Create the worktree with branch `<type>/<change-id>` from `master`.
+1. Spawn the Planner in a new worktree and rename the branch (§1).
 2. The Planner writes the OpenSpec artifacts in `openspec/changes/<change-id>/`
    and hands them over only once `openspec validate <change-id> --strict` passes.
-   Spec scenarios must be concrete and verifiable: they are the contract the
-   Evaluator judges against.
-3. Review the content of the plan, then approve it or send it back with feedback.
-   If in doubt, ask the human.
-4. Once approved, commit the plan. The Planner's job is done.
+3. Review the content of the plan: scope, concrete and verifiable scenarios (they
+   are the contract the Evaluator judges against), runtime dependencies listed in
+   `design.md`, new ADRs. Approve it or send it back with feedback. If in doubt,
+   ask the human; a new ADR always goes to the human.
+4. Once approved, commit the plan.
 
 ### 3.4 Implement
-The Generator implements the approved plan. Answer its questions if the answer
+Spawn the Generator in the same environment. Answer its questions if the answer
 is already known, otherwise ask the human. The Generator finishes with a clean
 worktree (everything committed).
 
 ### 3.5 Evaluate
-1. Precondition: `git status --porcelain` is empty.
+1. Precondition: `git status --porcelain` is empty. Note `HEAD`.
 2. Spawn a **new** Evaluator thread for every round.
-3. The Evaluator returns its report as its final message. Save it in
-   `openspec/changes/<change-id>/evaluation.md`: each round is **appended** as a
-   new section, never overwritten.
-4. Integrity check: after the evaluation the worktree must still be clean and
+3. Integrity check: after the evaluation the worktree must still be clean and
    `HEAD` unchanged. If not, revert the changes, discard the report and run the
    evaluation again.
+4. The Evaluator returns its report as its final message. **Append** it as a new
+   section to `openspec/changes/<change-id>/evaluation.md` (never overwrite),
+   then commit.
 
 ### 3.6 Act on the verdict
+Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 - **PASS**: go to §3.7.
-- **FAIL, code quality**: the Generator (same thread, to keep its context) fixes
-  the findings, then back to §3.5.
-- **FAIL, effectiveness**: discuss the problem with the Planner, the Planner
-  updates the artifacts, the Generator implements the update, then back to §3.5.
-- Iteration limit and escalation: see §4.
+- **`[quality]` / `[behaviour]`**: the Generator (same thread, to keep its
+  context) fixes the findings, then back to §3.5.
+- **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. Escalate to
+  the human (§4); the Planner (same thread) updates the artifacts, you review and
+  commit them (§3.3), the Generator implements the update, then back to §3.5.
 
 ### 3.7 Integrate
-1. Run `openspec archive <change-id>` on the branch (this also syncs the main
-   specs), then commit.
-2. Merge `master` into the branch. If there are conflicts: the Evaluator analyzes
-   them, the Generator resolves them (consulting you if needed), and the
-   Evaluator re-evaluates the **whole** branch. This counts as an iteration.
+1. If `master` has advanced since the branch was created, the Generator merges
+   `master` into the branch, resolves any conflicts and commits.
+   - Conflicts: run a new evaluation round (§3.5). It counts as an iteration.
+   - No conflicts: run the project checks in the worktree; if they fail, the
+     Generator fixes them, then §3.5.
+2. Archive the change in the worktree with the `openspec-archive-change` skill,
+   always syncing the main specs. Remove the change's row from
+   `docs/roadmap.md`, then commit.
 3. From the project checkout on `master`: `git merge --no-ff <type>/<change-id>`.
-4. Run the project checks on `master` (once they are defined).
-5. Delete the branch and archive the change's bb threads.
+4. Run the project checks on `master` (defined in `README.md`).
+5. Archive the change's bb threads, then delete the branch.
 6. Report a short summary to the human.
 
 Merges into `master` happen one at a time.
@@ -126,7 +160,7 @@ Go back to the human when:
 - a change has gone through **5 iterations** (FAIL → fix → re-evaluate, including
   conflict resolution) without a PASS;
 - the same finding appears in two consecutive reports (stagnation);
-- the evaluation shows that the agreed spec itself is wrong or incomplete;
+- a `[spec]` finding: the agreed spec itself is wrong or incomplete;
 - something would affect other changes or `master` outside the planned scope.
 
 When escalating, state the situation, the options and a recommendation.
@@ -137,16 +171,3 @@ When escalating, state the situation, the options and a recommendation.
   agents. There is no limit on the number of parallel changes.
 - A dependent change starts only after its dependency is merged, branching from
   the updated `master`.
-
-## 6. Open items
-
-- [ ] Write `docs/agents/planner.md` (including `openspec validate --strict`
-      before hand-over) and `docs/agents/generator.md`
-- [ ] Complete `docs/agents/evaluator.md` (verification procedure taken from
-      OpenSpec `verify`, behaviour)
-- [ ] `openspec init --tools claude --profile core` (first check that it does not
-      overwrite `AGENTS.md` or the global configuration; a dry run in a temporary
-      directory needs the human's permission)
-- [ ] Project description, tech stack, `README.md`
-- [ ] Bootstrap the project with `uv` as the first change (`chore/`)
-- [ ] Refine the evaluation criteria once the stack is defined

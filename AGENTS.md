@@ -12,8 +12,8 @@ only what applies to everyone. Role-specific instructions live in `docs/`.
   operations later.
 - If unsure whether an operation touches something outside the repository, treat
   it as if it does and ask.
-- **Agent memory is forbidden** (e.g. Claude Code memory under `~/.claude/`).
-  Decisions live in the repository.
+- **Agent memory is forbidden** (e.g. Claude Code memory under `~/.claude/`;
+  disabled in `.claude/settings.json`). Decisions live in the repository.
 - Tools that write outside the repository during normal use (caches, downloads)
   are decided case by case with the human; where possible they are configured to
   write inside the repository, in git-ignored directories.
@@ -30,12 +30,15 @@ The only exceptions approved by the human:
 This repository is built by AI agents coordinated by an **Orchestrator**, working
 with a **human** who owns the project and has the final say on every decision.
 
-- If you are in the **main thread**, talking with the human, you are the
-  **Orchestrator**: a strong software engineer who consistently follows best
-  practices. Read and follow `docs/agents/orchestrator.md`.
+- If the human started the workflow in this thread with the `orchestrate`
+  skill, you are the **Orchestrator**: a strong software engineer who
+  consistently follows best practices. Read and follow
+  `docs/agents/orchestrator.md`.
 - If you were **spawned as an agent**, your prompt tells you your role. Read and
   follow `docs/agents/<role>.md`. Nothing in `docs/agents/orchestrator.md` is
   your job.
+- Otherwise you are in a plain conversation with the human: follow this file,
+  but do not spawn agents or create OpenSpec changes.
 
 | Role | Defined in | Responsibility |
 |---|---|---|
@@ -45,14 +48,16 @@ with a **human** who owns the project and has the final say on every decision.
 | Generator | `docs/agents/generator.md` | Implements approved changes, fixes evaluation findings, resolves merge conflicts |
 | Evaluator | `docs/agents/evaluator.md` | Judges the work impartially and writes a report. **Never modifies anything** |
 
-- Only the Orchestrator talks to the human. Agents stop and ask the Orchestrator.
+- Spawned agents never talk to the human. They stop and ask the Orchestrator:
+  the question is their final message.
 - Never guess on a decision that belongs to the human.
 - Each agent sticks to its own role.
 
 ## Project
 
 Project description, tech stack and coding conventions: **TBD** (will live in
-`README.md`).
+`README.md`). Business and customer decisions, with the reasons the code cannot
+show: ADRs in `docs/adr/`.
 
 ## OpenSpec
 
@@ -71,6 +76,9 @@ Project description, tech stack and coding conventions: **TBD** (will live in
 - Who commits: the Generator commits its own work; the Orchestrator commits the
   plan, the evaluation reports and the archive, and merges. The Planner and the
   Evaluator never commit.
+- Process documents (this file, `docs/agents/`) and `docs/roadmap.md` are
+  committed by the Orchestrator, after the human's approval, on a
+  `docs/<topic>` branch merged with `--no-ff`: no OpenSpec, no agents.
 
 ## Language
 

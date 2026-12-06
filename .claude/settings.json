@@ -1,0 +1,6 @@
+{
+  "autoMemoryEnabled": false,
+  "env": {
+    "OPENSPEC_TELEMETRY": "0"
+  }
+}
