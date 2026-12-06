@@ -24,6 +24,7 @@ it('git-ignores generated paths, caches, the database and worktrees', () => {
 it('documents every section in the README', () => {
 	const readme = read('README.md');
 	for (const heading of [
+		'Description',
 		'Stack',
 		'Coding conventions',
 		'Setup and run',
@@ -31,5 +32,11 @@ it('documents every section in the README', () => {
 		'Project checks'
 	]) {
 		expect(readme).toContain(`## ${heading}`);
+	}
+});
+
+it('makes every tool that scans the project ignore .worktrees/', () => {
+	for (const file of ['eslint.config.js', '.prettierignore', 'vite.config.ts', 'tsconfig.json']) {
+		expect(read(file), file).toContain('.worktrees');
 	}
 });

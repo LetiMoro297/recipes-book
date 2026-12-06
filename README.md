@@ -75,6 +75,27 @@ not supported yet.
 After `npm ci`, `npm config get cache` prints `<repo>/.cache/npm`, `npm config get devdir` prints a
 path under `.cache/`, and `git status` is clean.
 
+### Documented commands work (fresh clone)
+
+In a clean clone of the repository, run the commands of "Setup and run" and then every project check
+in order. Each must succeed with no extra step.
+
+### Checks detect violations
+
+Add a temporary `src/bad.ts` containing `var x: any = 1; export { x };` (lint error), then
+`export  const a  =1` (unformatted), then `export const a: number = 'x';` (type error). Respectively
+`npm run lint`, `npm run format:check` and `npm run check` must exit non-zero. Delete the file after.
+
+### Nothing left behind
+
+After `npm run build` and all the project checks, `git status --porcelain` is empty.
+
+### Other worktrees are not scanned
+
+A copy of the project in `.worktrees/other/` with a lint error, an unformatted file, a type error and
+a failing unit test must not make any check fail or show up in `git status`. Delete the copy after.
+The ignore lists are also asserted by `src/project.test.ts`.
+
 ### Default database location
 
 With `DATABASE_PATH` unset, `npm run db:migrate` creates `data/recipes.db`, and `git status` does
