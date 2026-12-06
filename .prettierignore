@@ -1,0 +1,12 @@
+.svelte-kit/
+build/
+.cache/
+data/
+drizzle/meta/
+playwright-report/
+test-results/
+package-lock.json
+.claude/
+AGENTS.md
+docs/
+openspec/
