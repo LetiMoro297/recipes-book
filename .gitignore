@@ -1,1 +1,11 @@
 .DS_Store
+node_modules/
+.svelte-kit/
+build/
+.cache/
+data/
+playwright-report/
+test-results/
+.worktrees/
+.env*
+!.env.example

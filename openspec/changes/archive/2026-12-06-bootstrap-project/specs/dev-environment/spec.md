@@ -1,0 +1,42 @@
+## Purpose
+
+Defines the development environment contract: the Node version, where tools keep their caches, and what the README documents, so any agent or the owner can set up and run the project the same way.
+
+## ADDED Requirements
+
+### Requirement: Node 26 pinned
+The project SHALL require Node 26 through `engines.node` in `package.json` and `.nvmrc`, and npm SHALL refuse to install on another major version.
+
+#### Scenario: Pin files agree
+- **WHEN** `package.json` and `.nvmrc` are read
+- **THEN** `engines.node` accepts every 26.x version and no other major, and `.nvmrc` selects Node 26
+
+#### Scenario: Other Node versions refused
+- **WHEN** `package.json` and `.npmrc` are read
+- **THEN** `engines.node` accepts only 26.x versions and `.npmrc` sets `engine-strict=true`, so npm refuses to install on any other Node version
+
+### Requirement: Nothing written outside the repository
+The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output, `node_modules`, test reports, the default database directory and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored. No browser is downloaded or launched by any project command.
+
+#### Scenario: Caches inside the repository
+- **WHEN** `npm ci` has been run on a fresh clone, and `npm config get cache` and `npm config get devdir` are run from the project root
+- **THEN** `npm config get cache` prints `<repo>/.cache/npm`, the node-gyp headers directory printed by `npm config get devdir` is under `<repo>/.cache/`, and `git status` is clean
+
+#### Scenario: Ignored paths
+- **WHEN** the project is built and all checks are run
+- **THEN** `git status --porcelain` is empty
+
+#### Scenario: Other worktrees are not scanned
+- **WHEN** `.worktrees/other/` contains a copy of the project with a lint error, an unformatted file, a type error and a failing unit test, and all checks are run in the main checkout
+- **THEN** all checks still pass and `git status --porcelain` is empty
+
+### Requirement: README documents the project
+`README.md` SHALL contain: the project description, the tech stack, the coding conventions, how to set up and run the app, the manual steps (service worker active and controlling the page, installing the app as a PWA from a desktop browser), and the project checks with their exact commands.
+
+#### Scenario: README sections
+- **WHEN** `README.md` is read
+- **THEN** it has sections for description, stack, coding conventions, setup and run, manual steps, and project checks
+
+#### Scenario: Documented commands work
+- **WHEN** each command written in the README's setup, run and project-checks sections is run in order on a fresh clone
+- **THEN** each succeeds without extra undocumented steps

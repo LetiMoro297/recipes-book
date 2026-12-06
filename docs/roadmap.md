@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into `master`.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
-| bootstrap-project | chore | SvelteKit + TypeScript project scaffold: npm, SQLite, built as a PWA (desktop browser now, iPhone home screen later), self-hosted on the human's PC, single user, no login. npm and Playwright caches in `.cache/` (git-ignored); Playwright browsers: Chromium and WebKit only. `README.md` with project description, stack, coding conventions and project checks (lint, format, type check, tests), which also complete the evaluation criteria. | none |
 
 ## Ideas
 
