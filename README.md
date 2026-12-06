@@ -38,6 +38,9 @@ npm run build
 npm start              # applies pending migrations, then serves http://localhost:3000
 ```
 
+`npm ci` compiles `better-sqlite3` from source (Xcode command line tools needed). The Node headers it
+downloads go to `.cache/node-gyp` inside `node_modules/better-sqlite3/`, so nothing leaves the repository.
+
 | Variable        | Default           | Meaning                                                              |
 | --------------- | ----------------- | -------------------------------------------------------------------- |
 | `DATABASE_PATH` | `data/recipes.db` | SQLite file (its directory is created if missing)                    |
@@ -62,6 +65,11 @@ must control the page and the page content must be unchanged.
 On the same page, the install icon appears in the address bar of Chromium (Chrome, Edge, ...).
 Installing opens the app in its own window. Installing from the iPhone home screen needs HTTPS and is
 not supported yet.
+
+### Caches stay in the repository
+
+After `npm ci`, `npm config get cache` prints `<repo>/.cache/npm`, `npm config get devdir` prints a
+path under `.cache/`, and `git status` is clean.
 
 ### Default database location
 
