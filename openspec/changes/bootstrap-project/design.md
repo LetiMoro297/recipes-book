@@ -1,6 +1,6 @@
 ## Context
 
-Empty repository apart from the agent workflow (see `AGENTS.md`). Installed tooling: Node 26.4, npm 11. Nothing may be written outside the repository (`AGENTS.md`), which constrains where npm and Playwright keep their caches. Motivation and scope: `proposal.md`; behaviour: `specs/`.
+Empty repository apart from the agent workflow (see `AGENTS.md`). Installed tooling: Node 26.4, npm 11. Nothing may be written outside the repository (`AGENTS.md`), which constrains where npm keeps its cache. Browsers cannot run inside the agents' sandbox, so no browser is used in this change. Motivation and scope: `proposal.md`; behaviour: `specs/`.
 
 ## Goals / Non-Goals
 
@@ -39,6 +39,8 @@ These modules import each other with relative paths (no `$lib` alias) so the CLI
 
 Drizzle Kit generates SQL files from the schema (`npm run db:generate` = `drizzle-kit generate`); the Drizzle migrator applies them and records them in its own table (`npm run db:migrate`). With an empty schema Kit has nothing to generate, so the initial migration is created with `drizzle-kit generate --custom` (an empty SQL migration). That exercises the whole mechanism (journal, migrator, bookkeeping table) without a domain table. If Kit refuses to produce it, the Generator stops and asks the Orchestrator.
 
+The initial migration contains a single `SELECT 1;` statement: the migrator rejects a comment-only file, and the no-op statement keeps it applicable.
+
 Migrations are applied explicitly (`db:migrate`) and automatically before the server starts: `npm start` runs `npm run db:migrate` and then `node build`. A failing migration stops the start (shell `&&`). Rejected: applying migrations lazily inside the server (hidden side effect on first request, harder to fail loudly).
 
 Applied migration files are never edited; changes go in a new migration (also written in the README conventions).
@@ -54,7 +56,7 @@ Applied migration files are never edited; changes go in a new migration (also wr
 - Service worker: SvelteKit's built-in `src/service-worker.ts`, registered automatically in the production build. Stub: `install` calls `skipWaiting`, `activate` calls `clients.claim`, nothing else (no `fetch` handler, no cache). Later changes fill in caching.
 - No `apple-touch-icon` and nothing iPhone-specific (out of scope).
 
-Installability is verified in Chromium through DevTools protocol (`Page.getInstallabilityErrors`) in the e2e test; WebKit tests only cover manifest, icons and service worker registration. The actual "Install" click is a manual step in the README.
+No browser runs in this change (see D7). Automated tests cover the manifest, its link in the page, the icons (content type and real PNG size) and the service worker script, all over HTTP. That the service worker is registered, active and controlling the page, and that the browser offers installation, are manual steps in the README until a future CI change runs browser tests.
 
 ### D6. Quality tools
 
@@ -67,21 +69,26 @@ Use the current stable versions at implementation time and the configuration sty
 | `format:check` | `prettier --check .` |
 | `check` | `svelte-kit sync && svelte-check --tsconfig ./tsconfig.json` |
 | `test:unit` | `vitest run` |
-| `test:e2e` | `playwright test` (with the browsers path, see D8) |
+| `test:e2e` | `playwright test` |
 | `build`, `start`, `dev`, `db:generate`, `db:migrate` | as above |
 
-Prettier and ESLint ignore generated and cache paths (`.svelte-kit/`, `build/`, `.cache/`, `drizzle/meta/`, `data/`, `playwright-report/`, `test-results/`). Vitest runs the unit tests in `src/**/*.test.ts` in the Node environment (no browser, no component tests yet).
+Prettier and ESLint ignore generated and cache paths (`.svelte-kit/`, `build/`, `.cache/`, `drizzle/meta/`, `data/`, `playwright-report/`, `test-results/`) and `.worktrees/` (change worktrees the Orchestrator creates inside the repository, so the checks of the main checkout never scan another change's copy). `.worktrees/` is also excluded from Vitest, `svelte-check` (through `tsconfig.json` or its `--ignore` option) and any other tool that scans the project. `.prettierignore` also excludes the process files (`.claude/`, `AGENTS.md`, `docs/`, `openspec/`), which are not formatted by this project. Vitest runs the unit tests in `src/**/*.test.ts` in the Node environment (no browser, no component tests yet).
 
 ### D7. E2E setup
 
-`playwright.config.ts` has two projects, `chromium` and `webkit`, and a `webServer` that builds and starts the production app with the same command as `npm start` on a dedicated port, with `DATABASE_PATH` pointing to a throw-away file (inside `data/`, removed before each run). The production build is needed because the service worker is only registered there. Tests live in `e2e/`.
+Browsers cannot run in the agents' sandbox, and the human decided to run browser tests in a future CI change. Playwright is therefore used only as a test runner: no browser projects, no `page` fixture, no browser download (no `e2e:install` script, no `PLAYWRIGHT_BROWSERS_PATH`). Tests use Node and Playwright's `request` fixture and live in `e2e/`.
+
+`playwright.config.ts` has a `webServer` that builds and starts the production app with the same command as `npm start` on a dedicated port, with `DATABASE_PATH` pointing to a throw-away file (inside `data/`, removed before each run). The production build is used so the tests see what is shipped (including the service worker script and the bundle).
+
+Test groups: home page, manifest and icons, service worker script (all over HTTP); server start-up (spawns `npm start` on a free port and a temporary database: default loopback binding, database creation, failing migration); client bundle (reads `build/client`).
+
+The explicit host scenario must not connect from a non-loopback address (the macOS firewall blocks it): the test starts the server with `HOST=0.0.0.0` and checks the listening address the server prints at start-up (adapter-node's "Listening on http://0.0.0.0:<port>"), without any inbound connection from the network. The default binding test stays as it is.
 
 ### D8. Repository-local caches
 
 - `.npmrc` (committed): `cache=.cache/npm` and `engine-strict=true`. The Generator verifies that a relative `cache` resolves inside the repository from the project root; otherwise it uses another committed mechanism, never a manual per-machine setup.
 - node-gyp headers: if no prebuilt binary of `better-sqlite3` exists for Node 26, node-gyp downloads the Node headers into the user's home directory by default. A committed setting keeps them in `.cache/` too (e.g. `devdir=.cache/node-gyp` in `.npmrc`). The Generator verifies it (`npm config get devdir`, and that a source build writes nothing outside the repository). If it cannot be kept inside the repository, the Generator stops and asks the Orchestrator.
-- Playwright: `PLAYWRIGHT_BROWSERS_PATH=.cache/playwright`, set in the `test:e2e` script and in a documented browser install script (`e2e:install` = install Chromium and WebKit). POSIX shell syntax is acceptable (the owner uses macOS).
-- `.gitignore` adds at least: `node_modules/`, `.svelte-kit/`, `build/`, `.cache/`, `data/`, `playwright-report/`, `test-results/`, `.env*` (keeping `.env.example` if any).
+- `.gitignore` adds at least: `node_modules/`, `.svelte-kit/`, `build/`, `.cache/`, `data/`, `playwright-report/`, `test-results/`, `.worktrees/`, `.env*` (keeping `.env.example` if any).
 
 ### D9. Node pin
 
@@ -109,13 +116,14 @@ Everything else (SvelteKit, Svelte, Vite, `adapter-node`, TypeScript, `drizzle-k
 - Server-only code (database, file access, secrets) lives in `src/lib/server/` or in `*.server.ts` files (e.g. `+page.server.ts`); client code never imports it. Types and pure functions shared by server and client live in `src/lib/`, outside `server/`.
 - Schema changes only through the Drizzle schema plus a generated migration; never edit an applied migration, never change the database by hand.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
+- A tool that scans the project must ignore `.worktrees/` (change worktrees live there).
 - Formatting and lint rules are enforced by the checks, not by review.
 - Commits: Conventional Commits (see `AGENTS.md`).
 
 ## Risks / Trade-offs
 
 - [`better-sqlite3` is a native module; a prebuilt binary for Node 26 may be missing] → it compiles from source if needed (needs Apple command line tools; headers kept in `.cache/`, see D8). If install fails either way the Generator stops and asks the Orchestrator; it does not silently switch driver.
-- [Playwright and Node may write temporary files to the OS temp directory, outside the repository] → the Generator sets `TMPDIR` inside `.cache/` for the e2e script if it works; otherwise it reports it, and the human decides (`AGENTS.md`: case by case).
-- [WebKit on macOS may behave differently from Chromium for service workers on `http://localhost`] → WebKit tests only assert what WebKit supports; any skipped assertion is commented and reported to the Orchestrator.
+- [Service worker activation and desktop installability have no automated test] → documented manual steps in the README; the future CI change adds browser tests (Chromium, WebKit) and replaces them.
+- [A new tool that scans the project could pick up `.worktrees/`] → whoever adds a tool adds `.worktrees/` to its ignore list (written in the README conventions).
 - [No auth and a server bound to loopback only] → intended; opening it to the network is an explicit `HOST` decision by the owner.
 - [Empty initial migration is a placeholder] → harmless; the first feature adds real migrations next to it.

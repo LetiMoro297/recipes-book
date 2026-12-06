@@ -5,7 +5,7 @@ Defines the project checks every change must pass. They complete the evaluation 
 ## ADDED Requirements
 
 ### Requirement: Check commands
-The project SHALL provide these npm scripts, each exiting 0 when the check passes and non-zero otherwise: `lint` (ESLint), `format:check` (Prettier, check only), `check` (`svelte-check` type check), `test:unit` (Vitest, single run), `test:e2e` (Playwright, Chromium and WebKit). A `format` script SHALL rewrite files with Prettier.
+The project SHALL provide these npm scripts, each exiting 0 when the check passes and non-zero otherwise: `lint` (ESLint), `format:check` (Prettier, check only), `check` (`svelte-check` type check), `test:unit` (Vitest, single run), `test:e2e` (Playwright as a test runner, no browser). A `format` script SHALL rewrite files with Prettier.
 
 #### Scenario: All checks pass
 - **WHEN** `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit` and `npm run test:e2e` are run on the repository
@@ -23,15 +23,11 @@ Unit tests SHALL run with Vitest without a browser and without touching the defa
 - **THEN** the suite runs at least one test of the connection (path, directory creation, foreign keys) and one of the migrations (apply, idempotent), and `data/recipes.db` is not created or modified
 
 ### Requirement: End-to-end tests
-End-to-end tests SHALL run with Playwright against the production build started the same way as `npm start`, on a separate throw-away database, in Chromium and WebKit. The initial suite SHALL cover the home page, the manifest and icons, and the service worker.
+End-to-end tests SHALL run with Playwright as a test runner, without opening a browser: HTTP requests, starting the server, migrations and the built bundle. They SHALL run against the production build started the same way as `npm start`, on a separate throw-away database. The initial suite SHALL cover the home page, the manifest and icons, the service worker script, the server start-up (binding, database creation, failing migration) and the client bundle. Browser tests (Chromium, WebKit) are out of scope until a future CI change.
 
-#### Scenario: E2E in both browsers
-- **WHEN** `npm run test:e2e` is run on a machine where the browsers have been installed as documented
-- **THEN** the same tests run in Chromium and in WebKit, and `data/recipes.db` is not created or modified
-
-#### Scenario: Missing browsers
-- **WHEN** `npm run test:e2e` is run before the browsers are installed
-- **THEN** it fails with Playwright's message telling to install them
+#### Scenario: E2E without browsers
+- **WHEN** `npm run test:e2e` is run on a machine where no Playwright browser is installed
+- **THEN** the suite passes without downloading or launching any browser, and `data/recipes.db` is not created or modified
 
 ### Requirement: Spec scenarios covered by tests
 Each scenario of this change's specs that can be automated SHALL be covered by at least one automated unit or e2e test; the others are checked by documented manual steps.

@@ -24,7 +24,7 @@ The server SHALL listen only on the loopback interface unless the `HOST` environ
 
 #### Scenario: Explicit host
 - **WHEN** `npm start` is run with `HOST=0.0.0.0`
-- **THEN** the server accepts connections on the machine's non-loopback addresses
+- **THEN** the listening address reported by the server at start-up is `0.0.0.0` (all interfaces), checked from that report and without any inbound connection from the network
 
 ### Requirement: Single user, no login
 The system SHALL NOT require any login, account or session to use any page.
