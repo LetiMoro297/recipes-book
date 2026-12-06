@@ -158,3 +158,86 @@ Tasks: 25/25. Requirements: 14/14 implemented, apart from the coverage gap in fi
 - The "Failing migration" e2e test fails the start with a corrupt DB file, which makes `new Database()` or the migration throw. It does not exercise a failing SQL migration. That is acceptable, but the test name is slightly broader than what it proves.
 - The scenario "Generate from a schema change" runs `npx drizzle-kit generate` directly, not `npm run db:generate`. This is acceptable because of the temporary-directory requirement.
 - I created a scratch copy at `.worktrees/other/` (git-ignored) to run the worktree scenario. My `rm -rf .worktrees` was denied by the permission classifier, so the directory is still there. It does not affect `git status` or the checks; the human or Orchestrator can delete it with `rm -rf .worktrees`.
+
+## Iteration 3 — 2026-12-06 — PASS
+
+### Alignment
+- The proposal, design, delta specs and tasks agree with each other. There are no main specs yet (`openspec/specs/` is empty), so no delta spec duplicates or contradicts one.
+- The code follows D1–D12:
+  - `better-sqlite3` driver and `createDb`/`getDb` in `src/lib/server/db/index.ts`.
+  - `runMigrations` plus `scripts/migrate.ts`.
+  - An initial migration containing only `SELECT 1;`.
+  - `npm start` is `db:migrate && HOST=${HOST:-127.0.0.1} node build`.
+  - Stub service worker, manifest, three icons and a Playwright config with no browser projects.
+- Runtime dependencies are only `drizzle-orm` and `better-sqlite3`, as D11 lists.
+- ADR 0001 matches the proposal and the README.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate bootstrap-project --strict` | valid |
+| `npm run lint` | exit 0 |
+| `npm run format:check` | exit 0 |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 11/11 tests passed |
+| `npm run test:e2e` | 10/10 tests passed, no browser installed |
+| Violations: `src/bad.ts` with `any`, an unformatted line, a type error | `lint`, `format:check` and `check` each exit 1; the file removed afterwards |
+| Bad copy in `.worktrees/other/` (lint error, unformatted file, type error, failing test) | lint, format, check and unit still pass; `git status` empty |
+| `npm run db:migrate` with `DATABASE_PATH` unset, run twice | `data/recipes.db` created and not listed by `git status`; `__drizzle_migrations` has 1 row after two runs |
+| `git status --porcelain` after build and all checks | empty |
+
+I removed my scratch files and `data/` afterwards. `git status --porcelain --ignored` now lists only `.cache/`, `.svelte-kit/`, `build/` and `node_modules/`.
+
+### Completeness
+Tasks: 22/22. Requirements: 14/14.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Production build served | Build and start | Yes | `e2e/home.spec.ts:3`, run through `playwright.config.ts:10` (build, then `npm start`) |
+| Production build served | Unknown route | Yes | `e2e/home.spec.ts:9` |
+| Loopback-only | Default binding | Yes | `e2e/server.spec.ts:54`; `package.json:12` |
+| Loopback-only | Explicit host | Yes | `e2e/server.spec.ts:65` reads the start-up message, with no inbound connection |
+| No login | Anonymous access | Yes | `e2e/home.spec.ts:3` (`maxRedirects: 0`, 200) |
+| Database file | Default location | Yes | `src/lib/server/db/index.test.ts:26` (default path and `git check-ignore`); manual README step; I ran it by hand |
+| Database file | Custom location | Yes | `index.test.ts:12` (nested directory); `server.spec.ts:80` (`new/app.db`, the real `npm start` start-up path) |
+| Database file | Foreign keys enforced | Yes | `index.test.ts:18` |
+| Database file | Not reachable from the browser | Yes | `e2e/bundle.spec.ts:4` |
+| Migrations | Apply on a new database | Yes | `migrate.test.ts:16`; I ran `npm run db:migrate` by hand |
+| Migrations | Apply is idempotent | Yes | `migrate.test.ts:22` |
+| Migrations | Generate from a schema change | Yes | `migrate.test.ts:29` (generated into a temporary directory and applied) |
+| Applied at start | Start on a new database | Yes | `server.spec.ts:80` |
+| Applied at start | Failing migration | Yes | `server.spec.ts:92` (non-zero exit, nothing listening) |
+| Manifest | Linked and served | Yes | `e2e/pwa.spec.ts:3` |
+| Manifest | Icons reachable | Yes | `pwa.spec.ts:21` (content type and PNG header size) |
+| Service worker | Worker script served | Yes | `pwa.spec.ts:33` |
+| Service worker | Registered and active (manual) | Yes | README "Service worker (production build)" |
+| Service worker | No interference (manual) | Yes | same README step ("page content must be unchanged"); `src/service-worker.ts` has no fetch handler |
+| Installable on desktop | Installability (manual) | Yes | README "Install as a PWA" |
+| Node 26 pinned | Pin files agree | Yes | `src/project.test.ts:6` |
+| Node 26 pinned | Other versions refused | Yes | `project.test.ts:6` (`engine-strict=true`) |
+| Nothing written outside | Caches inside the repository | Yes | `project.test.ts:12`; README manual step; `npm config get cache` prints `<repo>/.cache/npm` |
+| Nothing written outside | Ignored paths | Yes | `project.test.ts:17`; `git status` empty after checks |
+| Nothing written outside | Other worktrees not scanned | Yes | `project.test.ts:38`; README manual step; I ran it by hand and it passed |
+| README documents the project | README sections | Yes | `project.test.ts:24` |
+| README documents the project | Documented commands work | Yes | README manual step; I ran each check command and db:migrate/start through the tests |
+| Check commands | All checks pass | Yes | the five commands above |
+| Check commands | Violations are detected | Yes | README manual step; I ran it by hand |
+| Unit tests | Unit suite | Yes | `index.test.ts`, `migrate.test.ts`; `data/recipes.db` was not created by the unit run |
+| E2E tests | E2E without browsers | Yes | the e2e run passed with no browser installed; it created only `data/e2e.db` |
+| Spec scenarios covered | Coverage | Yes | the table above maps every scenario to a test, a command or a README manual step |
+
+### Quality
+- The code is small, readable and idiomatic, with no dead code or duplicated functionality.
+- Everything stays within the scope in `proposal.md`.
+- The `*.ts` imports and the relative paths work for the CLI script under Node type stripping, as D2 requires.
+- `README.md` and ADR 0001 are concise and match the implementation.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `.npmrc:2` — npm 11 prints `npm warn Unknown project config "devdir"` on every npm command. `npm config get devdir` prints the relative `.cache/node-gyp`, not an absolute path. The `devdir` line is what the spec asks for and satisfies it, but npm says it will stop working in the next major version. The README says the headers land in `node_modules/better-sqlite3/.cache/node-gyp`. Only the `.npmrc` warning and the relative path differ from the spec's absolute `<repo>/.cache/` wording; I did not run `npm ci` or a source build to check where headers go. Worth revisiting when npm 12 arrives.
+2. `tsconfig.json:7` excludes `src/service-worker.ts` from `svelte-check`, so the service worker is not type-checked. This is presumably due to the `webworker` lib conflicting with the DOM types. It is harmless for a 6-line stub, but later changes that grow the worker will need a type-checking setup for it.
+3. The three manual README steps were not run in a real browser, as the change expects. The "Checks detect violations" and "Documented commands work" steps are documented rather than automated, as the spec allows.
+4. I did not run a full fresh-clone `npm ci` cycle: it needs network access and is outside the sandbox. The tests exercise the setup commands individually.
