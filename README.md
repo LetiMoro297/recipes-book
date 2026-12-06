@@ -1,5 +1,7 @@
 # Recipes Book
 
+## Description
+
 A personal recipes book: a single-user web app (PWA) that runs on the owner's own
 machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
@@ -38,8 +40,10 @@ npm run build
 npm start              # applies pending migrations, then serves http://localhost:3000
 ```
 
-`npm ci` compiles `better-sqlite3` from source (Xcode command line tools needed). The Node headers it
-downloads go to `.cache/node-gyp` inside `node_modules/better-sqlite3/`, so nothing leaves the repository.
+`npm ci` runs `node-gyp rebuild` for `better-sqlite3` (npm does it because the package has a
+`binding.gyp`), which needs the Xcode command line tools and downloads the Node headers from
+nodejs.org into `node_modules/better-sqlite3/.cache/node-gyp`: inside the repository. The package also
+ships prebuilt binaries: `npm ci --ignore-scripts` skips the compilation and uses them.
 
 | Variable        | Default           | Meaning                                                              |
 | --------------- | ----------------- | -------------------------------------------------------------------- |
