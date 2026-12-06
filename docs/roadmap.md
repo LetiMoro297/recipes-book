@@ -18,3 +18,4 @@ discard them.
 - Share the app with friends through Tailscale (private network, HTTPS).
 - Seasonality: an ingredient with no months given counts as all year, or must always be asked?
 - CI pipeline running the browser e2e tests (Chromium, WebKit).
+- Change worktrees inside the repository (approved, to test): the Orchestrator creates them with `git worktree add .worktrees/<change-id> -b <type>/<change-id> master` and spawns agents with `--environment <path>`, so it can commit in them without Full Access; when `master` changes `.claude/`, the Orchestrator merges `master` into the branch. Next: Orchestrator back to auto mode, test with a throw-away worktree, then update `AGENTS.md` and `docs/agents/orchestrator.md`.
