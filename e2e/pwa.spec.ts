@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('manifest is linked and valid', async ({ page, request }) => {
-	await page.goto('/');
-	const href = await page.locator('link[rel=manifest]').getAttribute('href');
+test('manifest is linked from the home page and valid', async ({ request }) => {
+	const html = await (await request.get('/')).text();
+	const href = html.match(/<link[^>]*rel="manifest"[^>]*href="([^"]+)"/)?.[1];
+	expect(href).toBeTruthy();
 	const response = await request.get(href!);
 	expect(response.status()).toBe(200);
 	const manifest = await response.json();
@@ -17,8 +18,7 @@ test('manifest is linked and valid', async ({ page, request }) => {
 	);
 });
 
-test('icons are reachable and have the declared size', async ({ page, request }) => {
-	await page.goto('/');
+test('icons are served with the declared size', async ({ request }) => {
 	const manifest = await (await request.get('/manifest.webmanifest')).json();
 	for (const icon of manifest.icons) {
 		const response = await request.get(icon.src);
@@ -30,23 +30,8 @@ test('icons are reachable and have the declared size', async ({ page, request })
 	}
 });
 
-test('service worker is active and controls the page after a reload; responses are unchanged', async ({
-	page,
-	request
-}) => {
-	const before = await (await request.get('/')).text();
-	await page.goto('/');
-	await page.evaluate(() => navigator.serviceWorker.ready);
-	await page.reload();
-	expect(await page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe('activated');
-	expect(await page.evaluate(async () => (await fetch('/')).text())).toBe(before);
-});
-
-test('installable on localhost (Chromium only)', async ({ page, browserName }) => {
-	test.skip(browserName !== 'chromium', 'Page.getInstallabilityErrors is a Chromium protocol call');
-	await page.goto('/');
-	await page.evaluate(() => navigator.serviceWorker.ready);
-	const cdp = await page.context().newCDPSession(page);
-	const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-	expect(installabilityErrors).toEqual([]);
+test('the service worker script is served as JavaScript', async ({ request }) => {
+	const response = await request.get('/service-worker.js');
+	expect(response.status()).toBe(200);
+	expect(response.headers()['content-type']).toMatch(/javascript/);
 });

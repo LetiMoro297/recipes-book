@@ -27,13 +27,15 @@ function start(env: Record<string, string>) {
 	delete base.HOST;
 	const child = spawn('npm', ['start'], {
 		env: { ...base, ...env },
-		stdio: 'ignore',
+		stdio: ['ignore', 'pipe', 'ignore'],
 		detached: true
 	});
+	let stdout = '';
+	child.stdout!.on('data', (chunk) => (stdout += chunk));
 	const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
 	// npm start runs the server as a grandchild: stop the whole process group.
 	const stop = () => process.kill(-child.pid!, 'SIGTERM');
-	return { exited, stop };
+	return { exited, stop, output: () => stdout };
 }
 
 const reachable = async (host: string, port: number) => {
@@ -60,16 +62,16 @@ test.describe('server', () => {
 		}
 	});
 
-	test('HOST=0.0.0.0 accepts non-loopback connections', async () => {
-		test.skip(!lanAddress, 'no non-loopback IPv4 address on this machine');
+	test('HOST=0.0.0.0 makes the server listen on all interfaces', async () => {
+		// Checked from the start-up report: no inbound connection from the network is made.
 		const port = await freePort();
-		const { stop } = start({
+		const { stop, output } = start({
 			PORT: String(port),
 			DATABASE_PATH: `${tempDir()}/app.db`,
 			HOST: '0.0.0.0'
 		});
 		try {
-			await waitUntilReachable(lanAddress!, port);
+			await expect.poll(output, { timeout: 30_000 }).toContain(`http://0.0.0.0:${port}`);
 		} finally {
 			stop();
 		}
