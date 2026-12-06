@@ -13,7 +13,7 @@ only what applies to everyone. Role-specific instructions live in `docs/`.
 - If unsure whether an operation touches something outside the repository, treat
   it as if it does and ask.
 - Enforced in `.claude/settings.json`: agents cannot read or write outside the
-  working directories.
+  working directories (the repository and the bb worktrees directory).
 - **Agent memory is forbidden** (e.g. Claude Code memory under `~/.claude/`;
   disabled in `.claude/settings.json`). Decisions live in the repository.
 - Tools that write outside the repository during normal use (caches, downloads)
@@ -54,6 +54,11 @@ with a **human** who owns the project and has the final say on every decision.
   the question is their final message.
 - Never guess on a decision that belongs to the human.
 - Each agent sticks to its own role.
+- **Where you work**: the Orchestrator works in the project checkout and in the
+  worktrees of the changes. Every other agent works only in the worktree of its
+  own change: never in the project checkout, never in another change's
+  worktree. This is enforced by these docs, not technically: any slip shows up
+  in git and is reverted.
 
 ## Project
 
