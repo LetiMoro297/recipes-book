@@ -5,6 +5,7 @@ data/
 drizzle/meta/
 playwright-report/
 test-results/
+.worktrees/
 package-lock.json
 .claude/
 AGENTS.md

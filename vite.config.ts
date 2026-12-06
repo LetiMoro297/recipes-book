@@ -4,5 +4,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [sveltekit({ adapter: adapter() })],
-	test: { environment: 'node', include: ['src/**/*.test.ts'] }
+	test: {
+		environment: 'node',
+		include: ['src/**/*.test.ts'],
+		exclude: ['.worktrees/**', '**/node_modules/**']
+	}
 });

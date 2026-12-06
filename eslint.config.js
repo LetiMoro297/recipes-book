@@ -13,7 +13,8 @@ export default defineConfig(
 		'data/',
 		'drizzle/',
 		'playwright-report/',
-		'test-results/'
+		'test-results/',
+		'.worktrees/'
 	]),
 	js.configs.recommended,
 	ts.configs.recommended,
