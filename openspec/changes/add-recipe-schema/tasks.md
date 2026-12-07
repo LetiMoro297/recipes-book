@@ -26,4 +26,4 @@ All in `src/lib/server/db/schema.test.ts`, on a temporary database migrated with
 ## 4. Documentation and final checks
 
 - [x] 4.1 In `openspec/specs/database/spec.md` replace the Purpose sentence "No domain tables exist yet." (a change delta cannot edit the Purpose) with a pointer to `recipe-schema`; check nothing else in `README.md`, `docs/` or the specs still says there are no domain tables
-- [ ] 4.2 Run every project check from `README.md` (lint, format check, type check, unit and e2e tests) and `npm run db:migrate` on a new `DATABASE_PATH`; check `git status` is clean afterwards
+- [x] 4.2 Run every project check from `README.md` (lint, format check, type check, unit and e2e tests) and `npm run db:migrate` on a new `DATABASE_PATH`; check `git status` is clean afterwards
