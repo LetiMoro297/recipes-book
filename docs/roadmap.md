@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
-| `add-content-import` | feat | YAML content files in git (`content/`) with templates and starter lists, photos by convention in `data/photos/`, import on command and at start | `add-recipe-schema` |
 
 ## Ideas
 
@@ -31,3 +30,5 @@ discard them.
 - Process: fewer approval prompts for agents (safe in-worktree commands such as cleaning test temp dirs blocked by auto mode).
 - Process: the Orchestrator decides small spec corrections whose answer is obvious from the agreed context, without escalating to the human.
 - Process: agent child threads always shown in bb in the same section as the Recipes threads.
+- Import: report a duplicate ingredient name even when one of the files has other errors.
+- Process: agents keep temporary files inside the repository, never in `$TMPDIR`.
