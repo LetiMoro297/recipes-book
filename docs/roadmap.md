@@ -29,3 +29,4 @@ discard them.
 - Add recipes from the site, guided by questions.
 - Content check (`content:check`) run as a periodic test.
 - Process: how the human adds content files (recipes, ingredients) to git without a full change.
+- Process: fewer approval prompts for agents (safe in-worktree commands such as cleaning test temp dirs blocked by auto mode).
