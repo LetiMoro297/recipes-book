@@ -1,13 +1,13 @@
 ## 1. Fixed code lists
 
-- [ ] 1.1 Add the shared module (outside `server/`, e.g. `src/lib/content-codes.ts`) with the `as const` lists of `cost`, `diet` and the 14 allergens (design D5), their derived types, and a unit test next to it (exact values, 14 distinct allergens)
+- [x] 1.1 Add the shared module (outside `server/`, e.g. `src/lib/content-codes.ts`) with the `as const` lists of `cost`, `diet` and the 14 allergens (design D5), their derived types, and a unit test next to it (exact values, 14 distinct allergens)
 
 ## 2. Schema and migration
 
-- [ ] 2.1 Add the four list tables (`ingredient_category`, `course`, `tool`, `unit`) to `src/lib/server/db/schema.ts` with the case-insensitive unique name (design D6)
-- [ ] 2.2 Add `ingredient`, `ingredient_month`, `ingredient_origin` and `ingredient_allergen` with their checks, keys and delete actions (design D3, D5, D7)
-- [ ] 2.3 Add `recipe`, `recipe_tool`, `recipe_ingredient` and `recipe_step` with their checks, keys and delete actions (design D3, D5, D7)
-- [ ] 2.4 Run `npm run db:generate` to create `drizzle/0001_*.sql` and its snapshot; check the SQL has the `CHECK`s, unique indexes and `ON DELETE` actions of the design; commit it as generated, leave `0000_init.sql` untouched
+- [x] 2.1 Add the four list tables (`ingredient_category`, `course`, `tool`, `unit`) to `src/lib/server/db/schema.ts` with the case-insensitive unique name (design D6)
+- [x] 2.2 Add `ingredient`, `ingredient_month`, `ingredient_origin` and `ingredient_allergen` with their checks, keys and delete actions (design D3, D5, D7)
+- [x] 2.3 Add `recipe`, `recipe_tool`, `recipe_ingredient` and `recipe_step` with their checks, keys and delete actions (design D3, D5, D7)
+- [x] 2.4 Run `npm run db:generate` to create `drizzle/0001_*.sql` and its snapshot; check the SQL has the `CHECK`s, unique indexes and `ON DELETE` actions of the design; commit it as generated, leave `0000_init.sql` untouched
 - [ ] 2.5 Change `migrate.test.ts` to compare the applied migrations with the entries of `drizzle/meta/_journal.json` instead of the literal `1` (design D8)
 
 ## 3. Tests on the migrated database
