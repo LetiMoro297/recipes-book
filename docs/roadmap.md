@@ -29,3 +29,5 @@ discard them.
 - Content check (`content:check`) run as a periodic test.
 - Process: how the human adds content files (recipes, ingredients) to git without a full change.
 - Process: fewer approval prompts for agents (safe in-worktree commands such as cleaning test temp dirs blocked by auto mode).
+- Process: the Orchestrator decides small spec corrections whose answer is obvious from the agreed context, without escalating to the human.
+- Process: agent child threads always shown in bb in the same section as the Recipes threads.
