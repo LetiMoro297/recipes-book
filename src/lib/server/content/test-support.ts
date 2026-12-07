@@ -12,7 +12,7 @@ import { validate } from './validate.ts';
 /** YAML text from lines (the line number of a line is its index + 1). */
 export const y = (...lines: string[]) => lines.join('\n') + '\n';
 
-export const starterLists: Record<ListName, string> = {
+export const fixtureLists: Record<ListName, string> = {
 	categories: y('- {id: verdura, name: Verdura}', '- {id: latticini, name: Latticini}'),
 	courses: y('- {id: primo, name: Primo}', '- {id: dolce, name: Dolce}'),
 	tools: y('- {id: forno, name: Forno}', '- {id: padella, name: Padella}'),
@@ -67,9 +67,9 @@ const lists = {
 const sources = (kind: string, files: Record<string, string>) =>
 	Object.entries(files).map(([id, text]) => ({ id, path: `content/${kind}/${id}.yaml`, text }));
 
-/** An in-memory snapshot: the starter lists, ingredient `pomodoro` and recipe `pasta`, unless overridden. */
+/** An in-memory snapshot: lists (verdura, primo, g, forno...), ingredient `pomodoro` and recipe `pasta`, unless overridden. */
 export function snap(o: Overrides = {}): Snapshot {
-	const texts = { ...starterLists, ...o.lists };
+	const texts = { ...fixtureLists, ...o.lists };
 	return {
 		lists: Object.fromEntries(
 			(Object.keys(lists) as ListName[]).map((k) => [
@@ -98,16 +98,16 @@ export function expectErrors(
 }
 
 /**
- * Writes the starter lists, ingredient `pomodoro` and recipe `pasta` to a temporary content folder,
+ * Writes lists (verdura, primo, g, forno...), ingredient `pomodoro` and recipe `pasta` to a temporary content folder,
  * plus `files` (paths relative to the project, under `content/` or `photos/`; `null` removes a default).
  */
 export function project(files: Record<string, string | null> = {}) {
 	const root = tempDir();
 	const all: Record<string, string | null> = {
-		'content/ingredient-categories.yaml': starterLists.categories,
-		'content/courses.yaml': starterLists.courses,
-		'content/tools.yaml': starterLists.tools,
-		'content/units.yaml': starterLists.units,
+		'content/ingredient-categories.yaml': fixtureLists.categories,
+		'content/courses.yaml': fixtureLists.courses,
+		'content/tools.yaml': fixtureLists.tools,
+		'content/units.yaml': fixtureLists.units,
 		'content/ingredients/pomodoro.yaml': ingredientWith(),
 		'content/recipes/pasta.yaml': recipeWith(),
 		...files
