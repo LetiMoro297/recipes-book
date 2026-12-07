@@ -29,12 +29,13 @@ included, that the session follows until it closes.
   end the turn. From the next turn on, follow the documents of the session
   worktree.
 - **One topic**: a session changes either the process (`AGENTS.md`,
-  `docs/agents/`, `.claude/`) or the product, never both. When the other topic
-  comes up, tell the human it needs its own session and add it to the **Ideas**
-  of `docs/roadmap.md`.
+  `docs/agents/`, `.claude/`), the product, or the content (`content/`), never
+  more than one. When another topic comes up, tell the human it needs its own
+  session and add it to the **Ideas** of `docs/roadmap.md`.
 - **Process sessions** have no OpenSpec change and no agents: you commit the
   edits the human approved directly on the session branch, then close the
   session (§4.8).
+- **Content sessions** have no OpenSpec change: they follow §7.
 - A session stays open, across days if needed, until all its changes are
   integrated into the session branch. Several sessions can run in parallel.
 - The project checkout always stays on `develop`: you use it only to merge a
@@ -56,6 +57,7 @@ Agents run as **bb child threads** of the Orchestrator thread.
 | Generator | claude-code | `claude-sonnet-5-5` | high |
 | Evaluator | claude-code | `claude-sonnet-5-5` | high |
 | Resolver | claude-code | `claude-sonnet-5-5` | high |
+| Chef | claude-code | `claude-sonnet-5-5` | high |
 
 - All agents run with `--permission-mode auto`.
 - **One change = one worktree** in `.worktrees/<change-id>`, on the branch
@@ -74,8 +76,9 @@ Agents run as **bb child threads** of the Orchestrator thread.
   (`bb thread tell <id> --message-file <file>`), is written to
   `$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md` (`NN` = progressive
   number within the change, e.g. `01-planner.md`; for the Resolver,
-  `briefs/<session>/`). Never overwrite a brief: each new prompt gets a new file.
-  Nothing else is written there.
+  `briefs/<session>/`; for a content batch, `briefs/<batch-id>/`). Never
+  overwrite a brief: each new prompt gets a new file. Nothing else is written
+  there.
 
 Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
 
@@ -85,6 +88,7 @@ bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
   --provider claude-code --model claude-sonnet-5-5 --reasoning-level high \
   --permission-mode auto \
   --environment <repo>/.worktrees/<change-id> \
+  --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
   --title "<role>: <change-id>" \
   --prompt-file "$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md"
 ```
@@ -169,8 +173,11 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 - **PASS**: go to §4.7.
 - **`[quality]` / `[behaviour]`**: the Generator (same thread, to keep its
   context) fixes the findings, which you put in its brief; then back to §4.5.
-- **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. Escalate to
-  the human (§5); the Planner (same thread) updates and commits the artifacts,
+- **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. If the
+  correction follows from what the human already agreed (scope, ADRs, earlier
+  answers), adds no behaviour, changes no scope and touches no ADR, decide it
+  yourself and tell the human in one line in your next message; otherwise
+  escalate (§5). The Planner (same thread) updates and commits the artifacts,
   you review them (§4.3), the Generator implements the update, then back to
   §4.5.
 
@@ -191,7 +198,9 @@ Merges into the session branch happen one at a time.
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
 1. If `develop` has advanced since the session started, merge it into the
-   session branch from the session worktree and run the local checks. On
+   session branch from the session worktree and run the local checks and
+   `npm run content:import` (content added on `develop` must still fit the
+   session's code). On
    conflicts or failing checks, `git merge --abort`, then:
    - spawn a **new** Resolver in the session worktree to do the merge;
    - spawn a **new** Evaluator for every round to judge the merge
@@ -231,7 +240,7 @@ Go back to the human when:
 - a change, or a session merge, has gone through **5 iterations** (FAIL → fix →
   re-evaluate, including conflict resolution) without a PASS;
 - the same finding appears in two consecutive reports (stagnation);
-- a `[spec]` finding: the agreed spec itself is wrong or incomplete;
+- a `[spec]` finding you cannot decide yourself (§4.6);
 - something would affect other changes, other sessions, `develop` or `master`
   outside the planned scope.
 
@@ -245,3 +254,28 @@ When escalating, state the situation, the options and a recommendation.
   changes.
 - A dependent change starts only after its dependency is merged into the session
   branch, branching from the updated session branch.
+
+## 7. Content sessions
+
+A content session adds recipes and ingredients from sources the human gives
+(sites, texts, notes). The work is split into **batches**: one batch = one
+branch `content/<batch-id>` taken from the session branch, with its own
+worktree in `.worktrees/<batch-id>`. Batches run one at a time, so two of them
+never write the same new ingredient.
+
+1. Agree the batch with the human: the sources and what to take from each.
+2. Create the worktree and spawn the Chef (§2) with the batch id, the branch
+   and the sources.
+3. Note the branch head and spawn a **new** Evaluator for every round
+   (`docs/agents/evaluator.md`, "Content batch") with the batch id, the branch,
+   the base branch, the iteration number and the same sources: never the
+   Chef's hand-over. Integrity check as in §4.5. There is no report file.
+4. FAIL: the Chef (same thread) fixes the blocking findings, which you put in
+   its brief; then a new round. A `[source]` finding goes to the human. Limits:
+   §5.
+5. PASS: `git merge --no-ff content/<batch-id>` from the session worktree, then
+   tell the human in a few lines: recipes and ingredients added, new list
+   entries, values the Chef estimated. Photos are not in git: the human adds
+   them to `data/photos/` in the project checkout.
+
+Close the session as in §4.8.

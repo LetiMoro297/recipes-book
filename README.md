@@ -141,7 +141,7 @@ not list it.
 
 ## Project checks
 
-All of them must pass before a change is integrated. Each exits non-zero on failure.
+CI runs all of them on every PR to `master`; the ones agents run locally: [`AGENTS.md`](AGENTS.md), "Checks". Each exits non-zero on failure.
 
 | Check            | Command                |
 | ---------------- | ---------------------- |
