@@ -33,3 +33,6 @@ discard them.
 - Import: report a duplicate ingredient name even when one of the files has other errors.
 - Process: agents keep temporary files inside the repository, never in `$TMPDIR`.
 - Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian).
+- Git hooks: husky + lint-staged (Prettier, ESLint on staged files) on `pre-commit`, commitlint (Conventional Commits) on `commit-msg`. With dependencies missing (fresh worktree), a hook fails telling to run `npm ci`.
+- CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only. `README.md` states that CI runs all the project checks (no longer "all must pass before a change is integrated"; local checks: `AGENTS.md`). Dependabot: alerts only, enabled by the human in the GitHub settings, no config file.
+- Templates for the PR texts (`develop` → `master`).

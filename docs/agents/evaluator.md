@@ -24,12 +24,12 @@ the verification procedure, the criteria, the findings and the report format.
 
 ## Session merge
 
-When your prompt asks you to judge the merge of `master` into a session branch
+When your prompt asks you to judge the merge of `develop` into a session branch
 (done by the Resolver), the input is the session branch and the merge commit,
 and `evaluator-verify` does not apply. Check that:
 - every conflict keeps the intent of both sides: the behaviour and the main
   specs (`openspec/specs/`) of both parents still hold;
 - the merge contains nothing beyond what resolving the conflicts needs;
-- all project checks (`README.md`) pass.
+- the local checks (`AGENTS.md`) pass.
 
 Report in the format of `evaluator-verify`.
