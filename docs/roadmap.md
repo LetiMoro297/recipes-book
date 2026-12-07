@@ -9,6 +9,8 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
+| `add-recipe-schema` | feat | Database tables, constraints and migration for recipes, ingredients and their lists | none |
+| `add-content-import` | feat | YAML content files in git (`content/`) with templates and starter lists, photos by convention in `data/photos/`, import on command and at start | `add-recipe-schema` |
 
 ## Ideas
 
@@ -16,6 +18,14 @@ Postponed by the human, not yet explored. The human decides to explore or
 discard them.
 
 - Share the app with friends through Tailscale (private network, HTTPS).
-- Seasonality: an ingredient with no months given counts as all year, or must always be asked?
 - CI pipeline running the browser e2e tests (Chromium, WebKit).
 - E2e tests always use port 4179: checks running in parallel worktrees can collide.
+- Recipe and ingredient cards on the site: dish photo on top, then the details; difficulty as icons; origin with Italy first, at most 3 countries then "and others".
+- Nutritional values of ingredients (e.g. kcal per 100 g).
+- Automatic resizing of photos.
+- Ingredient groups in a recipe ("For the dough:", "For the cream:").
+- Backup of the photos in `data/photos/` and of the database.
+- Site in Italian or English, with automatic translation of the content.
+- Add recipes from the site, guided by questions.
+- Content check (`content:check`) run as a periodic test.
+- Process: how the human adds content files (recipes, ingredients) to git without a full change.
