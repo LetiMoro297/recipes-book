@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
-| `add-recipe-schema` | feat | Database tables, constraints and migration for recipes, ingredients and their lists | none |
 | `add-content-import` | feat | YAML content files in git (`content/`) with templates and starter lists, photos by convention in `data/photos/`, import on command and at start | `add-recipe-schema` |
 
 ## Ideas
