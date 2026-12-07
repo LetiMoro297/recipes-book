@@ -37,7 +37,7 @@ nvm use                # Node 26, from .nvmrc
 npm ci
 npm run db:migrate     # creates data/recipes.db and applies the migrations
 npm run build
-npm start              # applies pending migrations, then serves http://localhost:3000
+npm start              # applies pending migrations, imports the content, then serves http://localhost:3000
 ```
 
 `npm ci` runs `node-gyp rebuild` for `better-sqlite3` (npm does it because the package has a
@@ -50,9 +50,38 @@ ships prebuilt binaries: `npm ci --ignore-scripts` skips the compilation and use
 | `DATABASE_PATH` | `data/recipes.db` | SQLite file (its directory is created if missing)                    |
 | `HOST`          | `127.0.0.1`       | Interface to listen on. The app has no login: change it deliberately |
 | `PORT`          | `3000`            | Port to listen on                                                    |
+| `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](#content))                |
+| `PHOTOS_PATH`   | `data/photos`     | Folder of the photos (see [Content](#content))                       |
 
 `npm run dev` starts the Vite dev server. `npm run db:generate` generates a migration after a
 schema change in `src/lib/server/db/schema.ts`.
+
+## Content
+
+Recipes and ingredients are written by hand as YAML files in `content/`, committed in git. The files
+are the source of truth: the database is rebuilt from them by the import and is never edited by hand
+(see [ADR 0002](docs/adr/0002-content-as-yaml-files-in-git.md)). Texts are Italian, keys are English.
+
+| Path                                                                                       | Content                               |
+| ------------------------------------------------------------------------------------------ | ------------------------------------- |
+| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                               | one recipe or ingredient per file     |
+| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`           | the lists; add entries to extend them |
+| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                       | commented templates, never imported   |
+| `data/photos/recipes/<id>.jpg`, `data/photos/ingredients/<id>.jpg` (git-ignored, optional) | photo named after the id (see below)  |
+
+- **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
+  a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
+- **Add an ingredient or a recipe**: copy the template to `content/ingredients/<id>.yaml` or
+  `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
+  the recipes that use them. To extend a list, add an entry to its file.
+- **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
+  `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
+  `photo` field. Name, extension or place wrong: the import reports it.
+- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
+  replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
+  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
+  `npm start` runs it after the migrations: if it fails, the errors are printed and the app starts
+  anyway with the previous data. `npm run dev` does not import: run the command after editing files.
 
 ## Manual steps
 
@@ -95,6 +124,15 @@ After `npm run build` and all the project checks, `git status --porcelain` is em
 A copy of the project in `.worktrees/other/` with a lint error, an unformatted file, a type error and
 a failing unit test must not make any check fail or show up in `git status`. Delete the copy after.
 The ignore lists are also asserted by `src/project.test.ts`.
+
+### Writing content from the templates
+
+Copy `content/templates/ingredient.yaml` to `content/ingredients/pomodoro.yaml` and
+`content/templates/recipe.yaml` to `content/recipes/pasta.yaml`, change `ingrediente-esempio` to
+`pomodoro` in the recipe and fill them following only the comments. Add `pomodoro.jpg` and `pasta.jpg`
+to `data/photos/ingredients/` and `data/photos/recipes/`. `npm run content:import` must succeed, the
+database must hold both with their photos, and `git status` must list only the two YAML files (not the
+photos). Delete the test files afterwards.
 
 ### Default database location
 

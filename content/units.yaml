@@ -1,0 +1,18 @@
+# Units of measure. Each entry: `id` (lowercase letters a-z, digits and hyphens) and `name`.
+# Add entries at will; names must be unique.
+- {id: g, name: g}
+- {id: kg, name: kg}
+- {id: ml, name: ml}
+- {id: l, name: l}
+- {id: cucchiaio, name: cucchiaio}
+- {id: cucchiaino, name: cucchiaino}
+- {id: tazza, name: tazza}
+- {id: bicchiere, name: bicchiere}
+- {id: spicchio, name: spicchio}
+- {id: pizzico, name: pizzico}
+- {id: fetta, name: fetta}
+- {id: foglia, name: foglia}
+- {id: rametto, name: rametto}
+- {id: mazzetto, name: mazzetto}
+- {id: noce, name: noce}
+- {id: bustina, name: bustina}
