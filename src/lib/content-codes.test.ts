@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allergens, costs, diets } from './content-codes.ts';
+import { allergens, costs, countryCodes, diets } from './content-codes.ts';
 
 describe('content codes', () => {
 	it('has the agreed cost and diet values', () => {
@@ -28,5 +28,13 @@ describe('content codes', () => {
 				'molluscs'
 			].sort()
 		);
+	});
+
+	it('has the 249 distinct ISO 3166-1 alpha-2 country codes', () => {
+		expect(countryCodes).toHaveLength(249);
+		expect(new Set(countryCodes).size).toBe(249);
+		for (const code of countryCodes) expect(code).toMatch(/^[A-Z]{2}$/);
+		for (const code of ['IT', 'FR', 'GB', 'NO']) expect(countryCodes).toContain(code);
+		for (const code of ['XX', 'UK']) expect(countryCodes).not.toContain(code);
 	});
 });

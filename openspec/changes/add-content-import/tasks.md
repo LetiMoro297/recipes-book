@@ -1,7 +1,7 @@
 ## 1. Dependency and country codes
 
-- [ ] 1.1 Add `yaml` to `dependencies` (`npm install yaml`); check `npm ci` and the project checks still pass
-- [ ] 1.2 Add the 249 ISO 3166-1 alpha-2 codes (`countryCodes`) to `src/lib/content-codes.ts`; extend `content-codes.test.ts`: 249 entries, each two capital letters, no repetition, `IT`, `FR`, `GB`, `NO` present, `XX` and `UK` absent
+- [x] 1.1 Add `yaml` to `dependencies` (`npm install yaml`); check `npm ci` and the project checks still pass
+- [x] 1.2 Add the 249 ISO 3166-1 alpha-2 codes (`countryCodes`) to `src/lib/content-codes.ts`; extend `content-codes.test.ts`: 249 entries, each two capital letters, no repetition, `IT`, `FR`, `GB`, `NO` present, `XX` and `UK` absent
 
 ## 2. Reading YAML with positions and reporting errors
 
