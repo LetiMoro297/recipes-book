@@ -28,8 +28,8 @@
 
 ## 6. Command and start
 
-- [ ] 6.1 `scripts/import-content.ts` (relative `.ts` imports, no aliases): apply pending migrations, import with the default paths, print the success line or the errors on the standard error, exit code 0 or 1; add `"content:import": "node scripts/import-content.ts"` to `package.json`; tests spawning the script on temporary folders: "Success" (exit 0, line with the counts, content in the database), "Failure" (non-zero, errors on stderr, database untouched), on a database that is not migrated yet
-- [ ] 6.2 Change `start` in `package.json` so the import runs after `db:migrate` and a failing import does not stop the server (design D6); in `e2e/server.spec.ts` make the `start` helper also capture the standard error, and add e2e tests: "Valid content at start", "Invalid content at start", "Missing content folder at start"; the existing start tests must still pass
+- [x] 6.1 `scripts/import-content.ts` (relative `.ts` imports, no aliases): apply pending migrations, import with the default paths, print the success line or the errors on the standard error, exit code 0 or 1; add `"content:import": "node scripts/import-content.ts"` to `package.json`; tests spawning the script on temporary folders: "Success" (exit 0, line with the counts, content in the database), "Failure" (non-zero, errors on stderr, database untouched), on a database that is not migrated yet
+- [x] 6.2 Change `start` in `package.json` so the import runs after `db:migrate` and a failing import does not stop the server (design D6); in `e2e/server.spec.ts` make the `start` helper also capture the standard error, and add e2e tests: "Valid content at start", "Invalid content at start", "Missing content folder at start"; the existing start tests must still pass
 
 ## 7. Content files
 
