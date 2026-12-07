@@ -4,7 +4,8 @@ The database has its tables (`recipe-schema`) but no data and no way to fill it.
 
 ## What Changes
 
-- `content/` in git: one YAML file per recipe and per ingredient, four list files (ingredient categories, courses, tools, units) with starter content, and two commented templates (recipe, ingredient) that are not imported. The repository ships no recipe and no ingredient.
+- `content/` in git: one YAML file per recipe and per ingredient, four list files (ingredient categories, courses, tools, units) and two commented templates (recipe, ingredient) that are not imported.
+- Initial content delivered by this change (a starting point the human edits freely, not a requirement of the product; design D7): the starter lists, the empty `recipes/` and `ingredients/` folders, and no recipe or ingredient. The human writes the first recipe with the template.
 - Photos outside git, in `data/photos/` (git-ignored), found by convention (same name as the YAML id).
 - A content import that validates every file and photo, reports **all** errors at once (file and line), and either replaces the content of the database completely or leaves it untouched.
 - `npm run content:import` runs the import on command; `npm start` runs it after the migrations and starts the app anyway, with the previous data, if it fails.
@@ -17,7 +18,7 @@ The database has its tables (`recipe-schema`) but no data and no way to fill it.
 
 ### New Capabilities
 
-- `content-files`: the layout and format of the content files, the id rule, the fields, the starter lists, the templates and the photo convention.
+- `content-files`: the layout and format of the content files, the id rule, the fields, the templates and the photo convention.
 - `content-import`: validation of the files, all-or-nothing import into the database, the import command and its behaviour at `npm start`.
 
 ### Modified Capabilities
