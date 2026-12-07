@@ -44,11 +44,11 @@ with a **human** who owns the project and has the final say on every decision.
 | Role | Defined in | Responsibility |
 |---|---|---|
 | Human | — | Defines requirements, answers questions, approves process changes |
-| Orchestrator | `docs/agents/orchestrator.md` | Talks to the human, splits work into changes, drives the agents, approves plans, integrates work into `master` |
+| Orchestrator | `docs/agents/orchestrator.md` | Talks to the human, splits work into changes, drives the agents, approves plans, integrates work into `develop` |
 | Planner | `docs/agents/planner.md` | Turns an agreed scope into OpenSpec change artifacts |
 | Generator | `docs/agents/generator.md` | Implements approved changes, fixes evaluation findings, merges the session branch into its change |
 | Evaluator | `docs/agents/evaluator.md` | Judges the work impartially and writes a report. **Never modifies anything** |
-| Resolver | `docs/agents/resolver.md` | Merges `master` into a session branch and resolves the conflicts |
+| Resolver | `docs/agents/resolver.md` | Merges `develop` into a session branch and resolves the conflicts |
 
 - Spawned agents never talk to the human. They stop and ask the Orchestrator:
   the question is their final message.
@@ -81,8 +81,13 @@ show: ADRs in `docs/adr/`.
   agents never push.
 - **Commit identity**: set in this repository's `.git/config` (`user.name`,
   `user.email`), never globally.
-- `master` is the main branch and must always be in a working state. Nothing is
-  committed on it directly, except merges (and the initial setup commit).
+- `master` is the main branch; `develop` is the integration branch: sessions
+  start from it and merge back into it. Both must always be in a working state.
+  Nothing is committed on them directly, except merges (and the initial setup
+  commit).
+- `develop` reaches `master` only through a PR the human opens on GitHub when
+  they choose. CI runs on it; the human merges it by hand ("Create a merge
+  commit") only when CI is green. Nobody else merges into `master`.
 - Branch names: `feat/`, `fix/`, `chore/`, `docs/` + `<change-id>` (kebab-case,
   the same as the OpenSpec change); sessions: `session/<YYYYMMDD-HHMM>`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
@@ -94,6 +99,18 @@ show: ADRs in `docs/adr/`.
 - Process documents (this file, `docs/agents/`, `.claude/`) change only in a
   process session (`docs/agents/orchestrator.md`, §1), committed by the
   Orchestrator after the human's approval: no OpenSpec, no agents.
+
+## Checks
+
+- The project checks are defined in `README.md`. CI runs all of them on every
+  PR to `master`.
+- Locally, agents run the **local checks**: lint, formatting, types and unit
+  tests. End-to-end tests are slow: run only the files relevant to the change
+  (`npm run test:e2e -- <file>`). The Generator runs those it writes or changes;
+  the Evaluator those covering the change's scenarios; no other agent runs them.
+- Git hooks run on every commit. **Never bypass them** (`git commit
+  --no-verify` is forbidden). If a hook fails, fix the cause (missing
+  dependencies: run `npm ci`); if you cannot, stop and ask.
 
 ## Language
 

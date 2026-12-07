@@ -15,7 +15,7 @@ behalf.
 ## 1. Sessions
 
 Every `orchestrate` run works in a **session**: a branch
-`session/<YYYYMMDD-HHMM>` (local time of its start) taken from `master`, with
+`session/<YYYYMMDD-HHMM>` (local time of its start) taken from `develop`, with
 its own worktree. It freezes the version of the repository, process documents
 included, that the session follows until it closes.
 
@@ -23,7 +23,7 @@ included, that the session follows until it closes.
   human's request continues one, move to its worktree; otherwise create a new
   one from the project checkout:
   ```sh
-  git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/master
+  git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/develop
   ```
   Then move this thread there with bb's `update_environment_directory` tool and
   end the turn. From the next turn on, follow the documents of the session
@@ -34,11 +34,11 @@ included, that the session follows until it closes.
   of `docs/roadmap.md`.
 - **Process sessions** have no OpenSpec change and no agents: you commit the
   edits the human approved directly on the session branch, then close the
-  session (§3.8).
+  session (§4.8).
 - A session stays open, across days if needed, until all its changes are
   integrated into the session branch. Several sessions can run in parallel.
-- The project checkout always stays on `master`: you use it only to merge a
-  session into `master` (§3.8).
+- The project checkout always stays on `develop`: you use it only to merge a
+  session into `develop` (§4.8).
 
 **Sandbox.** From the session worktree you cannot read or write the other
 worktrees, and `git worktree add/remove` needs to leave the sandbox. The steps
@@ -177,21 +177,21 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 ### 4.7 Integrate into the session branch
 1. If the session branch has advanced since the change branch was created, the
    Generator merges it into the change branch, resolves any conflicts, runs the
-   project checks and commits.
+   local checks and commits.
    - Conflicts: run a new evaluation round (§4.5). It counts as an iteration.
 2. From the session worktree: `git merge --no-ff <type>/<change-id>`.
 3. Archive the change with the `openspec-archive-change` skill, always syncing
    the main specs. Remove the change's row from `docs/roadmap.md`, then commit.
-4. Run the project checks (defined in `README.md`) in the session worktree
-   (`npm ci` first, the first time).
+4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
+   the first time).
 5. Archive the change's bb threads. The worktree stays until the session closes.
 
 Merges into the session branch happen one at a time.
 
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
-1. If `master` has advanced since the session started, merge it into the
-   session branch from the session worktree and run the project checks. On
+1. If `develop` has advanced since the session started, merge it into the
+   session branch from the session worktree and run the local checks. On
    conflicts or failing checks, `git merge --abort`, then:
    - spawn a **new** Resolver in the session worktree to do the merge;
    - spawn a **new** Evaluator for every round to judge the merge
@@ -203,17 +203,25 @@ Only when all the session's changes are integrated (§4.7).
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
 2. Move this thread back to the project checkout (`update_environment_directory`)
-   and run `git merge --no-ff session/<ts>` on `master`. The checks already
+   and run `git merge --no-ff session/<ts>` on `develop`. The checks already
    passed on the session branch, which now has the same content.
-3. Report a short summary to the human, listing what is ready to push: `master`,
+3. Report a short summary to the human, listing what is ready to push: `develop`,
    `session/<ts>` and every change branch of the session. Then wait: the human
    pushes them.
 4. Once the human confirms the push, archive the remaining bb threads and give
    the human one block of commands that removes every worktree of the session
    (`git worktree remove`) and deletes its branches. The human runs it.
 
-A session with no commits skips steps 1–3. Merges into `master` happen one at a
-time.
+A session with no commits skips steps 1–3. Merges into `develop` happen one at
+a time.
+
+### 4.9 PR to `master`
+The human opens the PR `develop` → `master` on GitHub when they choose, reads
+the CI result there and merges it (`AGENTS.md`, "Git conventions").
+- On request, draft its title and description: the sessions merged into
+  `develop` since the last PR, one line each.
+- You never read CI yourself: the human pastes the failures. They are fixed in
+  a new session.
 
 ## 5. Escalation
 
@@ -224,8 +232,8 @@ Go back to the human when:
   re-evaluate, including conflict resolution) without a PASS;
 - the same finding appears in two consecutive reports (stagnation);
 - a `[spec]` finding: the agreed spec itself is wrong or incomplete;
-- something would affect other changes, other sessions or `master` outside the
-  planned scope.
+- something would affect other changes, other sessions, `develop` or `master`
+  outside the planned scope.
 
 When escalating, state the situation, the options and a recommendation.
 

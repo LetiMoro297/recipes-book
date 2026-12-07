@@ -20,8 +20,9 @@ Every step lists what must hold. A violation is a finding, with its tag.
 2. **Alignment** `[spec]`: the artifacts agree with each other, with the main
    specs and with the accepted ADRs; no delta spec contradicts or duplicates an
    existing requirement.
-3. **Checks** `[quality]`: `openspec validate <change-id> --strict` and the
-   project checks in `README.md` pass.
+3. **Checks** `[quality]`: `openspec validate <change-id> --strict`, the local
+   checks and the e2e files covering the change's scenarios (`AGENTS.md`,
+   "Checks") pass.
 4. **Completeness** `[behaviour]`: every task in `tasks.md` is ticked and
    actually done; every requirement is implemented.
 5. **Correctness** `[behaviour]`: every scenario is satisfied (`file:line`) and
