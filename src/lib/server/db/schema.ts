@@ -1,2 +1,212 @@
-// Drizzle schema. Empty for now: later changes add their tables here.
-export {};
+import { sql } from 'drizzle-orm';
+import {
+	check,
+	integer,
+	primaryKey,
+	real,
+	sqliteTable,
+	text,
+	uniqueIndex,
+	type AnySQLiteColumn
+} from 'drizzle-orm/sqlite-core';
+import { allergens, costs, diets } from '../../content-codes.ts';
+
+// SQLite column types are only affinities: integer ranges also check `typeof`.
+const intIn = (col: AnySQLiteColumn, range: string) =>
+	sql`typeof(${col}) = 'integer' and ${col} ${sql.raw(range)}`;
+const oneOf = (col: AnySQLiteColumn, values: readonly string[]) =>
+	sql`${col} in (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`;
+const uniqueName = (table: string, name: AnySQLiteColumn) =>
+	uniqueIndex(`${table}_name_unique`).on(sql`lower(${name})`);
+
+// Extensible lists.
+
+export const ingredientCategory = sqliteTable(
+	'ingredient_category',
+	{
+		id: text().primaryKey(),
+		name: text().notNull(),
+		position: integer().notNull()
+	},
+	(t) => [uniqueName('ingredient_category', t.name)]
+);
+
+export const course = sqliteTable(
+	'course',
+	{
+		id: text().primaryKey(),
+		name: text().notNull(),
+		position: integer().notNull()
+	},
+	(t) => [uniqueName('course', t.name)]
+);
+
+export const tool = sqliteTable(
+	'tool',
+	{ id: text().primaryKey(), name: text().notNull() },
+	(t) => [uniqueName('tool', t.name)]
+);
+
+export const unit = sqliteTable(
+	'unit',
+	{ id: text().primaryKey(), name: text().notNull() },
+	(t) => [uniqueName('unit', t.name)]
+);
+
+// Ingredients.
+
+export const ingredient = sqliteTable(
+	'ingredient',
+	{
+		id: text().primaryKey(),
+		name: text().notNull(),
+		categoryId: text('category_id')
+			.notNull()
+			.references(() => ingredientCategory.id, { onDelete: 'restrict' }),
+		cost: text({ enum: costs }).notNull(),
+		diet: text({ enum: diets }).notNull(),
+		description: text(),
+		photo: text()
+	},
+	(t) => [
+		uniqueName('ingredient', t.name),
+		check('ingredient_cost_check', oneOf(t.cost, costs)),
+		check('ingredient_diet_check', oneOf(t.diet, diets))
+	]
+);
+
+// No `ingredient_month` row means available all year.
+export const ingredientMonth = sqliteTable(
+	'ingredient_month',
+	{
+		ingredientId: text('ingredient_id')
+			.notNull()
+			.references(() => ingredient.id, { onDelete: 'cascade' }),
+		month: integer().notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.ingredientId, t.month] }),
+		check('ingredient_month_check', intIn(t.month, 'between 1 and 12'))
+	]
+);
+
+export const ingredientOrigin = sqliteTable(
+	'ingredient_origin',
+	{
+		ingredientId: text('ingredient_id')
+			.notNull()
+			.references(() => ingredient.id, { onDelete: 'cascade' }),
+		position: integer().notNull(),
+		country: text().notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.ingredientId, t.position] }),
+		uniqueIndex('ingredient_origin_country_unique').on(t.ingredientId, t.country),
+		check('ingredient_origin_position_check', intIn(t.position, '>= 0')),
+		check('ingredient_origin_country_check', sql`${t.country} glob '[A-Z][A-Z]'`)
+	]
+);
+
+export const ingredientAllergen = sqliteTable(
+	'ingredient_allergen',
+	{
+		ingredientId: text('ingredient_id')
+			.notNull()
+			.references(() => ingredient.id, { onDelete: 'cascade' }),
+		allergen: text({ enum: allergens }).notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.ingredientId, t.allergen] }),
+		check('ingredient_allergen_check', oneOf(t.allergen, allergens))
+	]
+);
+
+// Recipes.
+
+export const recipe = sqliteTable(
+	'recipe',
+	{
+		id: text().primaryKey(),
+		title: text().notNull(),
+		description: text().notNull(),
+		servings: integer().notNull(),
+		prepMinutes: integer('prep_minutes').notNull(),
+		cookMinutes: integer('cook_minutes'),
+		difficulty: integer().notNull(),
+		courseId: text('course_id')
+			.notNull()
+			.references(() => course.id, { onDelete: 'restrict' }),
+		source: text(),
+		notes: text(),
+		photo: text()
+	},
+	(t) => [
+		check('recipe_servings_check', intIn(t.servings, '> 0')),
+		check('recipe_prep_minutes_check', intIn(t.prepMinutes, '>= 0')),
+		// typeof(NULL) is 'null': optional columns need an explicit `is null`.
+		check(
+			'recipe_cook_minutes_check',
+			sql`${t.cookMinutes} is null or (${intIn(t.cookMinutes, '>= 0')})`
+		),
+		check('recipe_difficulty_check', intIn(t.difficulty, 'between 1 and 5'))
+	]
+);
+
+export const recipeTool = sqliteTable(
+	'recipe_tool',
+	{
+		recipeId: text('recipe_id')
+			.notNull()
+			.references(() => recipe.id, { onDelete: 'cascade' }),
+		position: integer().notNull(),
+		toolId: text('tool_id')
+			.notNull()
+			.references(() => tool.id, { onDelete: 'restrict' })
+	},
+	(t) => [
+		primaryKey({ columns: [t.recipeId, t.position] }),
+		uniqueIndex('recipe_tool_tool_unique').on(t.recipeId, t.toolId),
+		check('recipe_tool_position_check', intIn(t.position, '>= 0'))
+	]
+);
+
+export const recipeIngredient = sqliteTable(
+	'recipe_ingredient',
+	{
+		recipeId: text('recipe_id')
+			.notNull()
+			.references(() => recipe.id, { onDelete: 'cascade' }),
+		position: integer().notNull(),
+		ingredientId: text('ingredient_id')
+			.notNull()
+			.references(() => ingredient.id, { onDelete: 'restrict' }),
+		quantity: real(),
+		unitId: text('unit_id').references(() => unit.id, { onDelete: 'restrict' }),
+		note: text()
+	},
+	(t) => [
+		primaryKey({ columns: [t.recipeId, t.position] }),
+		check('recipe_ingredient_position_check', intIn(t.position, '>= 0')),
+		check(
+			'recipe_ingredient_quantity_check',
+			sql`${t.quantity} is null or (typeof(${t.quantity}) in ('integer', 'real') and ${t.quantity} > 0)`
+		),
+		check('recipe_ingredient_unit_check', sql`${t.unitId} is null or ${t.quantity} is not null`)
+	]
+);
+
+export const recipeStep = sqliteTable(
+	'recipe_step',
+	{
+		recipeId: text('recipe_id')
+			.notNull()
+			.references(() => recipe.id, { onDelete: 'cascade' }),
+		position: integer().notNull(),
+		text: text().notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.recipeId, t.position] }),
+		check('recipe_step_position_check', intIn(t.position, '>= 0')),
+		check('recipe_step_text_check', sql`length(trim(${t.text})) > 0`)
+	]
+);

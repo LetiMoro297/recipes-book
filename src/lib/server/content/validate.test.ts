@@ -1,0 +1,424 @@
+import { describe, expect, it } from 'vitest';
+import { expectErrors, ingredientWith, recipeLines, recipeWith, snap, y } from './test-support.ts';
+import { validate } from './validate.ts';
+
+const R = 'content/recipes/pasta.yaml';
+const I = 'content/ingredients/pomodoro.yaml';
+const ok = (...args: Parameters<typeof snap>) => {
+	const r = validate(snap(...args));
+	expect(r.errors).toEqual([]);
+	return r.content!;
+};
+const errorsOf = (...args: Parameters<typeof snap>) => validate(snap(...args)).errors;
+
+describe('list files', () => {
+	it('keeps the order of the entries', () => {
+		expect(ok().courses).toEqual([
+			{ id: 'primo', name: 'Primo' },
+			{ id: 'dolce', name: 'Dolce' }
+		]);
+	});
+
+	it.each([
+		['a mapping', y('id: g', 'name: g'), 1, 'must be a list'],
+		['an empty list', y('[]'), 1, 'at least one'],
+		['an entry that is not a mapping', y('- g'), 1, 'mapping'],
+		['an invalid id', y('- {id: Grammo, name: Grammo}'), 1, 'valid id'],
+		['a missing name', y('- {id: g}'), 1, "missing required field 'name'"],
+		['an unknown field', y('- id: g', '  name: g', '  plural: gs'), 3, "unknown field 'plural'"],
+		['a repeated id', y('- {id: g, name: g}', '- {id: g, name: gr}'), 2, 'repeats the id'],
+		[
+			'a repeated name',
+			y('- {id: g, name: Grammo}', '- {id: gr, name: grammo}'),
+			2,
+			'repeats the name'
+		],
+		['a syntax error', y('- {id: g, name: g'), 2, '']
+	])('reports %s', (_, units, line, word) => {
+		expectErrors(errorsOf({ lists: { units } }), ['content/units.yaml', line, word]);
+	});
+});
+
+describe('YAML', () => {
+	it('reports a syntax error with the line of the parser', () => {
+		expectErrors(errorsOf({ ingredients: { pomodoro: y('name: "Pomodoro', 'cost: low') } }), [
+			I,
+			3,
+			'quote'
+		]);
+	});
+
+	it('reports a repeated key', () => {
+		expectErrors(errorsOf({ ingredients: { pomodoro: ingredientWith() + 'cost: high\n' } }), [
+			I,
+			5,
+			'unique'
+		]);
+	});
+
+	it.each([
+		['empty', ''],
+		['only comments', '# nothing\n']
+	])('reports a file that is %s', (_, text) => {
+		expectErrors(errorsOf({ ingredients: { pomodoro: text } }), [I, undefined, 'empty']);
+	});
+
+	it('reports a top level that is not a mapping', () => {
+		expectErrors(errorsOf({ ingredients: { pomodoro: y('- name: Pomodoro') } }), [I, 1, 'mapping']);
+	});
+
+	it('reads NO as the text Norway, not as a boolean', () => {
+		expect(
+			ok({ ingredients: { pomodoro: ingredientWith('origin: [NO, IT]') } }).ingredients[0].origin
+		).toEqual(['NO', 'IT']);
+	});
+});
+
+describe('ingredient file', () => {
+	it('reads a complete ingredient', () => {
+		const text = y(
+			'name:   Mozzarella ',
+			'category: latticini',
+			'cost: medium',
+			'diet: vegetarian',
+			'description: Fresca',
+			'months: [6, 7, 8]',
+			'origin: [IT, ES]',
+			'allergens: [milk]'
+		);
+		expect(ok({ ingredients: { mozzarella: text }, recipes: {} }).ingredients).toEqual([
+			{
+				id: 'mozzarella',
+				name: 'Mozzarella',
+				categoryId: 'latticini',
+				cost: 'medium',
+				diet: 'vegetarian',
+				description: 'Fresca',
+				months: [6, 7, 8],
+				origin: ['IT', 'ES'],
+				allergens: ['milk']
+			}
+		]);
+	});
+
+	it('reads a minimal ingredient', () => {
+		expect(ok().ingredients[0]).toEqual({
+			id: 'pomodoro',
+			name: 'Pomodoro',
+			categoryId: 'verdura',
+			cost: 'low',
+			diet: 'vegan',
+			description: undefined,
+			months: [],
+			origin: [],
+			allergens: []
+		});
+	});
+
+	it.each([
+		['an unknown field name', ingredientWith('costo: low'), 5, "unknown field 'costo'"],
+		[
+			'a missing field',
+			y('name: Pomodoro', 'category: verdura', 'diet: vegan'),
+			1,
+			"missing required field 'cost'"
+		],
+		['a cost outside the values', ingredientWith('cost: cheap'), 3, 'one of low, medium, high'],
+		['a diet outside the values', ingredientWith('diet: raw'), 4, 'one of vegan'],
+		['an allergen outside the values', ingredientWith('allergens: [pollen]'), 5, 'pollen'],
+		['an unknown category', ingredientWith('category: verdure'), 2, "unknown id 'verdure'"],
+		['an empty description', ingredientWith('description:'), 5, 'remove the field'],
+		['an empty text description', ingredientWith('description: "  "'), 5, 'remove the field'],
+		['empty months', ingredientWith('months: []'), 5, 'remove the field'],
+		['a month out of range', ingredientWith('months: [1, 13]'), 5, 'between 1 and 12'],
+		['a month that is a text', ingredientWith('months: [june]'), 5, 'whole number'],
+		['a name that is a number', ingredientWith('name: 42'), 1, 'quotes'],
+		['a name that is a list', ingredientWith('name: [a]'), 1, 'not a list'],
+		['months that is not a list', ingredientWith('months: 6'), 5, 'must be a list'],
+		['a repeated country', ingredientWith('origin: [IT, IT]'), 5, 'repeats']
+	])('reports %s', (_, text, line, word) => {
+		expectErrors(errorsOf({ ingredients: { pomodoro: text } }), [I, line, word]);
+	});
+
+	it('reports a repeated item on the line of the second occurrence', () => {
+		const text = ingredientWith('months:\n  - 5\n  - 5', 'origin:\n  - IT\n  - IT');
+		expectErrors(
+			errorsOf({ ingredients: { pomodoro: text } }),
+			[I, 7, 'repeats'],
+			[I, 10, 'repeats']
+		);
+		expectErrors(
+			errorsOf({ ingredients: { pomodoro: ingredientWith('allergens:\n  - milk\n  - milk') } }),
+			[I, 7, 'repeats']
+		);
+	});
+
+	it('accepts real country codes and rejects the others', () => {
+		expect(
+			ok({ ingredients: { pomodoro: ingredientWith('origin: [IT, FR, GB]') } }).ingredients[0]
+				.origin
+		).toEqual(['IT', 'FR', 'GB']);
+		for (const [code, word] of [
+			['XX', 'alpha-2'],
+			['UK', 'GB'],
+			['it', 'capital letters'],
+			['ITA', 'alpha-2']
+		]) {
+			expectErrors(errorsOf({ ingredients: { pomodoro: ingredientWith(`origin: [${code}]`) } }), [
+				I,
+				5,
+				word
+			]);
+		}
+	});
+});
+
+describe('recipe file', () => {
+	it('reads a complete recipe', () => {
+		const text = y(
+			'title: Pasta al pomodoro',
+			'description: Semplice',
+			'servings: 4',
+			'prep_minutes: 10',
+			'cook_minutes: 15',
+			'difficulty: 2',
+			'course: primo',
+			'source: Nonna',
+			'notes: Salare',
+			'tools: [pentola, forno]',
+			'ingredients:',
+			'  - ingredient: pomodoro',
+			'    quantity: 0.5',
+			'    unit: g',
+			'    note: maturo',
+			'  - ingredient: pomodoro',
+			'    quantity: 2',
+			'  - ingredient: pomodoro',
+			'steps:',
+			'  - Bollire',
+			'  - Servire'
+		);
+		const { recipes } = ok({
+			lists: { tools: y('- {id: pentola, name: Pentola}', '- {id: forno, name: Forno}') },
+			recipes: { pasta: text }
+		});
+		expect(recipes).toEqual([
+			{
+				id: 'pasta',
+				title: 'Pasta al pomodoro',
+				description: 'Semplice',
+				servings: 4,
+				prepMinutes: 10,
+				cookMinutes: 15,
+				difficulty: 2,
+				courseId: 'primo',
+				source: 'Nonna',
+				notes: 'Salare',
+				tools: ['pentola', 'forno'],
+				lines: [
+					{ ingredientId: 'pomodoro', quantity: 0.5, unitId: 'g', note: 'maturo' },
+					{ ingredientId: 'pomodoro', quantity: 2, unitId: undefined, note: undefined },
+					{ ingredientId: 'pomodoro', quantity: undefined, unitId: undefined, note: undefined }
+				],
+				steps: ['Bollire', 'Servire']
+			}
+		]);
+	});
+
+	it('reads a minimal recipe', () => {
+		const [r] = ok().recipes;
+		expect(r).toMatchObject({
+			cookMinutes: undefined,
+			source: undefined,
+			notes: undefined,
+			tools: []
+		});
+		expect(r.lines).toHaveLength(1);
+		expect(r.steps).toEqual(['Cuocere']);
+	});
+
+	it('trims texts and keeps the inner line breaks of a block', () => {
+		const text = recipeWith('title: "  Pasta  "', 'steps:\n  - |\n    Uno\n    due\n');
+		const [r] = ok({ recipes: { pasta: text } }).recipes;
+		expect(r.title).toBe('Pasta');
+		expect(r.steps).toEqual(['Uno\ndue']);
+	});
+
+	it('accepts 4.0 as a whole number and the same ingredient twice', () => {
+		const text = recipeWith(
+			'servings: 4.0',
+			'ingredients:\n  - ingredient: pomodoro\n  - ingredient: pomodoro'
+		);
+		expect(ok({ recipes: { pasta: text } }).recipes[0].servings).toBe(4);
+	});
+
+	it.each([
+		['servings 0', 'servings: 0', 3, 'at least 1'],
+		['servings 2.5', 'servings: 2.5', 3, 'whole number'],
+		['servings as a text', 'servings: "4"', 3, 'whole number'],
+		['difficulty 6', 'difficulty: 6', 5, 'between 1 and 5'],
+		['negative prep_minutes', 'prep_minutes: -5', 4, 'at least 0'],
+		['negative cook_minutes', 'cook_minutes: -1', 11, 'at least 0'],
+		['an unknown course', 'course: primi', 6, "unknown id 'primi'"],
+		['an unknown tool', 'tools: [forn]', 11, "unknown id 'forn'"],
+		['a repeated tool', 'tools:\n  - forno\n  - forno', 13, 'repeats'],
+		['a number as a text', 'title: 12', 1, 'quotes'],
+		['an empty source', 'source:', 11, 'remove the field'],
+		['an empty list of tools', 'tools: []', 11, 'remove the field']
+	])('reports %s', (_, change, line, word) => {
+		expectErrors(errorsOf({ recipes: { pasta: recipeWith(change) } }), [R, line, word]);
+	});
+
+	it('reports a typo in a field name and the missing field', () => {
+		const text = recipeWith().replace('servings:', 'serving:');
+		expectErrors(
+			errorsOf({ recipes: { pasta: text } }),
+			[R, 1, "missing required field 'servings'"],
+			[R, 3, "unknown field 'serving'"]
+		);
+	});
+
+	const withLine = (...rest: string[]) =>
+		recipeWith(
+			['ingredients:', '  - ingredient: pomodoro', ...rest.map((l) => `    ${l}`)].join('\n')
+		);
+
+	it.each([
+		['a text quantity', withLine('quantity: 1/2'), 9, 'not a text'],
+		['a zero quantity', withLine('quantity: 0'), 9, 'greater than 0'],
+		['a negative quantity', withLine('quantity: -1'), 9, 'greater than 0'],
+		['an infinite quantity', withLine('quantity: .inf'), 9, 'finite'],
+		['a unit without quantity', withLine('unit: g'), 9, 'needs a quantity'],
+		['an unknown unit', withLine('quantity: 1', 'unit: grammi'), 10, "unknown id 'grammi'"],
+		['an empty note', withLine('note: ""'), 9, 'remove the field'],
+		[
+			'an unknown ingredient',
+			recipeWith('ingredients:\n  - ingredient: pomodoro2'),
+			8,
+			'a file in content/ingredients/'
+		],
+		['no ingredient lines', recipeWith('ingredients: []'), 7, 'at least one'],
+		[
+			'an ingredient line that is not a mapping',
+			recipeWith('ingredients:\n  - pomodoro'),
+			8,
+			'mapping'
+		],
+		['an empty list of steps', recipeWith('steps: []'), 9, 'at least one'],
+		['a blank step', recipeWith('steps: ["  "]'), 9, 'not empty'],
+		[
+			'an unquoted colon in a step',
+			recipeWith('steps:\n  - Mescolare: poi aggiungere il sale'),
+			10,
+			'quotes'
+		]
+	])('reports %s', (_, text, line, word) => {
+		expectErrors(errorsOf({ recipes: { pasta: text } }), [R, line, word]);
+	});
+
+	it('reports a recipe without steps field', () => {
+		const text = y(...recipeLines.slice(0, 8));
+		expectErrors(errorsOf({ recipes: { pasta: text } }), [R, 1, "missing required field 'steps'"]);
+	});
+
+	it('does not require a unique title', () => {
+		const text = recipeWith();
+		expect(ok({ recipes: { pasta: text, pizza: text } }).recipes).toHaveLength(2);
+	});
+});
+
+describe('cross-file rules', () => {
+	it('reports the unknown ingredient on the line of its item', () => {
+		const text = recipeWith(
+			'ingredients:\n  - ingredient: pomodoro\n  - ingredient: pomodoro\n  - ingredient: basilico'
+		);
+		expectErrors(errorsOf({ recipes: { pasta: text } }), [R, 10, "unknown id 'basilico'"]);
+	});
+
+	it('does not report a reference to an ingredient whose file is broken', () => {
+		expectErrors(errorsOf({ ingredients: { pomodoro: y('name: [') } }), [I, 2, 'sequence']);
+	});
+
+	it('does not check references into a broken list', () => {
+		const errors = errorsOf({
+			lists: { courses: y('- {id: primo}') },
+			recipes: { pasta: recipeWith('course: dolce') }
+		});
+		expectErrors(errors, ['content/courses.yaml', 1, 'name']);
+	});
+
+	it('reports two ingredients with the same name ignoring case on the second', () => {
+		const errors = errorsOf({
+			ingredients: { aaa: ingredientWith('name: Uova'), bbb: ingredientWith('name: uova') },
+			recipes: {}
+		});
+		expectErrors(errors, ['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml']);
+	});
+
+	it('reports all the errors of all the files at once', () => {
+		const errors = errorsOf({
+			recipes: { pasta: recipeWith('course: primi', 'title:') },
+			ingredients: { pomodoro: ingredientWith('cost: cheap') }
+		});
+		expectErrors(errors, [I, 3, 'cost'], [R, 1, 'title'], [R, 6, 'primi']);
+	});
+
+	it('has no content when there is an error', () => {
+		expect(validate(snap({ ingredients: { pomodoro: '' } })).content).toBeUndefined();
+	});
+
+	it('accepts an unused list entry and an unused ingredient', () => {
+		expect(validate(snap({ recipes: {} })).errors).toEqual([]);
+	});
+});
+
+describe('photos', () => {
+	const P = 'data/photos';
+	const withPhotos = (photos: { recipes?: string[]; ingredients?: string[] }) =>
+		validate(snap({ photos }));
+
+	it('sets the photo of the matching id, keeping the real file name', () => {
+		for (const name of ['pasta.jpg', 'pasta.jpeg', 'pasta.png', 'pasta.webp', 'pasta.JPG']) {
+			expect(withPhotos({ recipes: [name] }).content!.recipes[0].photo).toBe(name);
+		}
+		expect(withPhotos({ ingredients: ['pomodoro.webp'] }).content!.ingredients[0].photo).toBe(
+			'pomodoro.webp'
+		);
+		expect(withPhotos({}).content!.recipes[0].photo).toBeUndefined();
+	});
+
+	it('reports a photo with no matching id', () => {
+		expectErrors(withPhotos({ recipes: ['carbonara.jpg'] }).errors, [
+			`${P}/recipes/carbonara.jpg`,
+			undefined,
+			'carbonara'
+		]);
+	});
+
+	it('reports a photo of the other kind', () => {
+		expectErrors(withPhotos({ ingredients: ['pasta.jpg'] }).errors, [
+			`${P}/ingredients/pasta.jpg`,
+			undefined,
+			"'pasta'"
+		]);
+	});
+
+	it.each([[['pasta.jpg', 'pasta.png']], [['pasta.jpg', 'pasta.jpeg']]])(
+		'reports two photos of one id, naming both: %j',
+		(names) => {
+			expectErrors(withPhotos({ recipes: names }).errors, [
+				`${P}/recipes/${names[1]}`,
+				undefined,
+				`${names[0]} and ${names[1]}`
+			]);
+		}
+	);
+
+	it.each(['pasta.heic', 'pasta.gif', 'pasta'])('reports the extension of %s', (name) => {
+		expectErrors(withPhotos({ recipes: [name] }).errors, [
+			`${P}/recipes/${name}`,
+			undefined,
+			'.jpg, .jpeg, .png, .webp'
+		]);
+	});
+});
