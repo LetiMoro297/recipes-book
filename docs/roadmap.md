@@ -32,3 +32,4 @@ discard them.
 - Process: agent child threads always shown in bb in the same section as the Recipes threads.
 - Import: report a duplicate ingredient name even when one of the files has other errors.
 - Process: agents keep temporary files inside the repository, never in `$TMPDIR`.
+- Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian).
