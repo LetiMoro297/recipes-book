@@ -6,7 +6,7 @@
 
 ## Context
 
-The owner writes recipes and ingredients herself and wants them safe, checked and easy to write. Later the site will let her add recipes by answering guided questions. Photos are optional and heavy.
+The owner writes recipes and ingredients by hand and wants them safe, checked and easy to write. Later the site will add recipes through guided questions. Photos are optional and heavy.
 
 ## Decision
 

@@ -53,7 +53,7 @@ Errors are collected from all files, then sorted by path and line. A file that f
 - **Optional field written empty** (`description:` with no value, `""`, `[]`): an error, so a blank left by copying the template does not hide a forgotten value. Templates keep optional fields as commented lines to avoid this.
 - **Country codes**: the 249 officially assigned alpha-2 codes as a constant list in `src/lib/content-codes.ts` with the other fixed lists, so the UI can use it. `Intl.DisplayNames` is not used: the regions it knows are not exactly the countries and depend on the ICU data of the Node build, so it is not a stable validator.
 - **Missing field line**: the line of the mapping's first key (line 1 for an empty-looking file).
-- **Photos**: matched by comparing the file name without its last extension with the ids; the extension is compared ignoring case and the stored `photo` is the real file name. `.jpeg` is rejected on purpose: one extension per format keeps the convention simple.
+- **Photos**: matched by comparing the file name without its last extension with the ids; the extension is compared ignoring case and the stored `photo` is the real file name. The accepted extensions are `.jpg`, `.jpeg`, `.png` and `.webp`; a second photo of the same id is an error whatever its extension (`aglio.jpg` + `aglio.jpeg`).
 - **Missing folders**: `recipes/` and `ingredients/` (and the photo folders) may be missing; the content root and the four list files may not. Git cannot keep an empty folder, so the repository keeps `.gitkeep` in the two content folders (hidden files are ignored).
 
 ### D5. Import is a full replace in one transaction
@@ -89,7 +89,7 @@ Templates are plain YAML with comments, in `content/templates/`: required fields
 
 ## Risks / Trade-offs
 
-- [Strictness annoys the human: unknown fields, empty optional fields, `.jpeg`, texts that must be quoted] → each error says what to change; the templates are written so the usual path (copy, fill the active lines) has none of them. The first real recipe is the usage test: friction found there is fed back as a change.
+- [Strictness annoys the human: unknown fields, empty optional fields, texts that must be quoted] → each error says what to change; the templates are written so the usual path (copy, fill the active lines) has none of them. The first real recipe is the usage test: friction found there is fed back as a change.
 - [Unit names have no plural: "2 cucchiaio"] → the schema has only `name`; plurals are a display matter for the change that shows recipes (it may add a column then). Metric units are written as symbols (`g`, `ml`) for this reason.
 - [Replace-all and future tables referencing content] → see D5; stated here so the next schema change decides it.
 - [The import runs at every start and rebuilds everything] → fast for a personal book; if it ever is not, a content hash check can skip it.
@@ -107,5 +107,5 @@ Templates are plain YAML with comments, in `content/templates/`: required fields
 - `servings` and `prep_minutes` are required in a recipe file (they are `NOT NULL` in the database); only `cook_minutes` is optional among the three numbers listed in the agreed scope.
 - The list fields keep the names of the agreed scope: `months`, `origin`, `allergens`, `tools`, `ingredients`, `steps`.
 - File names of the lists are `ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml` directly under `content/`; templates are in `content/templates/`.
-- A photo extension is accepted in any letter case; `.jpeg` is not accepted.
+- A photo extension is accepted in any letter case, and `.jpeg` is accepted like `.jpg`.
 - The extra courses (`lievitato`, `preparazione-base`), the 16 units and the 15 tools are the Planner's proposal.

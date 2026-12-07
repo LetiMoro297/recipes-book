@@ -100,7 +100,7 @@ An `origin` code SHALL be one of the officially assigned ISO 3166-1 alpha-2 code
 - **THEN** it has the 249 officially assigned codes, each two capital letters, without repetition
 
 ### Requirement: Photo checks
-The import SHALL list the files of `<photos>/recipes/` and `<photos>/ingredients/` (hidden files ignored; a missing folder means no photo) and report as errors: a photo whose name without extension is not the id of an existing recipe (respectively ingredient) file; two photos of the same id (for example `lasagne.jpg` and `lasagne.png`; the error names both); a file whose extension is not `.jpg`, `.png` or `.webp` (for example `.heic` or `.jpeg`; the error lists the accepted ones); a folder inside a photo folder; any entry directly in `<photos>/` other than the two folders.
+The import SHALL list the files of `<photos>/recipes/` and `<photos>/ingredients/` (hidden files ignored; a missing folder means no photo) and report as errors: a photo whose name without extension is not the id of an existing recipe (respectively ingredient) file; two photos of the same id, whatever their extensions (for example `lasagne.jpg` and `lasagne.png`, or `aglio.jpg` and `aglio.jpeg`; the error names both); a file whose extension is not `.jpg`, `.jpeg`, `.png` or `.webp` (for example `.heic` or `.gif`; the error lists the accepted ones); a folder inside a photo folder; any entry directly in `<photos>/` other than the two folders.
 
 #### Scenario: Orphan photo
 - **WHEN** `data/photos/recipes/carbonara.jpg` exists and there is no `content/recipes/carbonara.yaml`
@@ -111,12 +111,16 @@ The import SHALL list the files of `<photos>/recipes/` and `<photos>/ingredients
 - **THEN** the import reports an error for the photo
 
 #### Scenario: Two photos for one id
-- **WHEN** `data/photos/recipes/lasagne.jpg` and `data/photos/recipes/lasagne.png` exist
-- **THEN** the import reports one error naming both files
+- **WHEN** `data/photos/recipes/lasagne.jpg` and `data/photos/recipes/lasagne.png` exist, or `data/photos/ingredients/aglio.jpg` and `aglio.jpeg`
+- **THEN** the import reports one error per id naming both files
 
 #### Scenario: Wrong extension
-- **WHEN** `data/photos/recipes/lasagne.heic` or `lasagne.jpeg` exists
+- **WHEN** `data/photos/recipes/lasagne.heic` or `lasagne.gif` exists
 - **THEN** the import reports an error for it listing the accepted extensions
+
+#### Scenario: The `.jpeg` extension
+- **WHEN** `data/photos/recipes/lasagne.jpeg` exists with the recipe `lasagne`
+- **THEN** no error is reported and the stored `photo` is `lasagne.jpeg`
 
 #### Scenario: Uppercase extension
 - **WHEN** `data/photos/recipes/lasagne.JPG` exists with the recipe `lasagne`

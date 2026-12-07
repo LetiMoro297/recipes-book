@@ -112,7 +112,7 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** the stored step has no trailing line break and keeps its inner line breaks
 
 ### Requirement: Templates
-`content/templates/recipe.yaml` and `content/templates/ingredient.yaml` SHALL be commented templates that the human copies to `content/recipes/<id>.yaml` or `content/ingredients/<id>.yaml` and fills. Together they SHALL mention every field of the requirements "Ingredient file" and "Recipe file" (active or as a commented line), explain it in a comment (required or optional, accepted values, an example), and explain the id rule and where the photo goes. Their example values SHALL be valid with the starter lists: the recipe template uses the ingredient id `ingrediente-esempio` and the ingredient template copied under that id is valid, so the pair imports without error. The templates are not imported.
+`content/templates/recipe.yaml` and `content/templates/ingredient.yaml` SHALL be commented templates that the human copies to `content/recipes/<id>.yaml` or `content/ingredients/<id>.yaml` and fills. Together they SHALL mention every field of the requirements "Ingredient file" and "Recipe file" (active or as a commented line), explain it in a comment (required or optional, accepted values, an example), and explain the id rule and where the photo goes (with its accepted extensions). Their example values SHALL be valid with the starter lists: the recipe template uses the ingredient id `ingrediente-esempio` and the ingredient template copied under that id is valid, so the pair imports without error. The templates are not imported.
 
 #### Scenario: Templates import
 - **WHEN** the templates are copied as `content/recipes/ricetta-esempio.yaml` and `content/ingredients/ingrediente-esempio.yaml` next to the starter lists and the import runs
@@ -127,7 +127,7 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** nothing is imported from `content/templates/`
 
 ### Requirement: Photos
-Photos SHALL NOT be in git: they live in `data/photos/` (git-ignored), in the subfolders `recipes/` and `ingredients/`. The photo of a recipe or ingredient is the file whose name without extension is its id and whose extension is `.jpg`, `.png` or `.webp` (the extension is compared ignoring case). A photo is optional, and the YAML files have no `photo` field. After the import the `photo` column holds the name of the photo file with its extension (`spaghetti.jpg`), or null.
+Photos SHALL NOT be in git: they live in `data/photos/` (git-ignored), in the subfolders `recipes/` and `ingredients/`. The photo of a recipe or ingredient is the file whose name without extension is its id and whose extension is `.jpg`, `.jpeg`, `.png` or `.webp` (the extension is compared ignoring case). A photo is optional, and the YAML files have no `photo` field. After the import the `photo` column holds the name of the photo file with its extension (`spaghetti.jpg`), or null.
 
 #### Scenario: Recipe with a photo
 - **WHEN** `content/recipes/lasagne.yaml` and `data/photos/recipes/lasagne.webp` exist

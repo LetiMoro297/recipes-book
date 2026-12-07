@@ -18,7 +18,7 @@
 ## 4. Reading the folders and the photos
 
 - [ ] 4.1 `read`: the content folder, the four list files, `recipes/` and `ingredients/` (missing `recipes/` or `ingredients/` = no file, missing root or list file = error, hidden entries ignored, folders and files that are not `<id>.yaml` reported, valid id check on file names); tests on temporary folders (scenarios "Wrong extension", "Invalid id", "Hidden files are ignored", "Missing content")
-- [ ] 4.2 `read` and `validate` for photos: the two photo folders (missing = none), hidden entries ignored; errors for orphan photos, photos of the other kind, two photos of one id, wrong extension (`.heic`, `.jpeg`), folders inside photo folders, entries directly in `<photos>/`; accepted extensions compared ignoring case and the stored name kept; tests for every photo scenario of the spec
+- [ ] 4.2 `read` and `validate` for photos: the two photo folders (missing = none), hidden entries ignored; errors for orphan photos, photos of the other kind, two photos of one id, wrong extension (`.heic`, `.gif`), `.jpeg` accepted, `aglio.jpg` + `aglio.jpeg` as two photos, folders inside photo folders, entries directly in `<photos>/`; accepted extensions compared ignoring case and the stored name kept; tests for every photo scenario of the spec
 
 ## 5. Writing and importing
 
