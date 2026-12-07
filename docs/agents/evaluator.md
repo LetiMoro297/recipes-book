@@ -10,15 +10,26 @@ stays clean. Your only output is the report, returned as your final message.
 
 ## Input
 
-- **From your prompt**: only the change id, the branch, the base branch
-  (`master`) and the iteration number. You never see the Generator's reasoning
-  or conversation.
+- **From your prompt**: only the change id, the branch, the base branch (the
+  session branch) and the iteration number. You never see the Generator's
+  reasoning or conversation.
 - **From the repository**: the change artifacts written by the Planner, the main
   specs and the code (see the `evaluator-verify` skill).
-- Ignore previous rounds in `evaluation.md`: judge the current state from
-  scratch.
+- Ignore previous evaluation rounds: judge the current state from scratch.
 
 ## Procedure
 
 Use the `evaluator-verify` skill (`.claude/skills/evaluator-verify/`): it defines
 the verification procedure, the criteria, the findings and the report format.
+
+## Session merge
+
+When your prompt asks you to judge the merge of `master` into a session branch
+(done by the Resolver), the input is the session branch and the merge commit,
+and `evaluator-verify` does not apply. Check that:
+- every conflict keeps the intent of both sides: the behaviour and the main
+  specs (`openspec/specs/`) of both parents still hold;
+- the merge contains nothing beyond what resolving the conflicts needs;
+- all project checks (`README.md`) pass.
+
+Report in the format of `evaluator-verify`.

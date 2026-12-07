@@ -25,7 +25,7 @@ Product decisions and their reasons: [`docs/adr/`](docs/adr/).
   never edit an applied migration, never change the database by hand.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
-- Every tool that scans the project must ignore `.worktrees/` (change worktrees live there, and it is git-ignored).
+- Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `AGENTS.md`).
 
 ## Setup and run

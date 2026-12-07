@@ -12,7 +12,40 @@ through plan, implementation and evaluation, and integrate only work that has
 passed. You do not write product code, and you never decide on the human's
 behalf.
 
-## 1. Agent setup
+## 1. Sessions
+
+Every `orchestrate` run works in a **session**: a branch
+`session/<YYYYMMDD-HHMM>` (local time of its start) taken from `master`, with
+its own worktree. It freezes the version of the repository, process documents
+included, that the session follows until it closes.
+
+- **Start**: list the open sessions (`git branch --list 'session/*'`). If the
+  human's request continues one, move to its worktree; otherwise create a new
+  one from the project checkout:
+  ```sh
+  git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/master
+  ```
+  Then move this thread there with bb's `update_environment_directory` tool and
+  end the turn. From the next turn on, follow the documents of the session
+  worktree.
+- **One topic**: a session changes either the process (`AGENTS.md`,
+  `docs/agents/`, `.claude/`) or the product, never both. When the other topic
+  comes up, tell the human it needs its own session and add it to the **Ideas**
+  of `docs/roadmap.md`.
+- **Process sessions** have no OpenSpec change and no agents: you commit the
+  edits the human approved directly on the session branch, then close the
+  session (§3.8).
+- A session stays open, across days if needed, until all its changes are
+  integrated into the session branch. Several sessions can run in parallel.
+- The project checkout always stays on `master`: you use it only to merge a
+  session into `master` (§3.8).
+
+**Sandbox.** From the session worktree you cannot read or write the other
+worktrees, and `git worktree add/remove` needs to leave the sandbox. The steps
+below are arranged so that only `git worktree add` leaves it. If bb refuses an
+operation outside the sandbox, give the human the exact command to run.
+
+## 2. Agent setup
 
 Agents run as **bb child threads** of the Orchestrator thread.
 
@@ -22,15 +55,13 @@ Agents run as **bb child threads** of the Orchestrator thread.
 | Planner | claude-code | `claude-sonnet-5-5` | high |
 | Generator | claude-code | `claude-sonnet-5-5` | high |
 | Evaluator | claude-code | `claude-sonnet-5-5` | high |
+| Resolver | claude-code | `claude-sonnet-5-5` | high |
 
 - All agents run with `--permission-mode auto`.
-- **One change = one worktree.** The first agent of a change gets a new worktree
-  based on the local `master`; the other agents of that change attach to the same
-  environment. Worktrees contain only committed files: process documents must be
-  committed before spawning agents.
-- bb names the worktree branch itself: right after creating the worktree, rename
-  it with `git -C <worktree> branch -m <type>/<change-id>`
-  (`bb environment show <env-id>` gives the path).
+- **One change = one worktree** in `.worktrees/<change-id>`, on the branch
+  `<type>/<change-id>` taken from the session branch. You create it before
+  spawning the first agent of the change (outside the sandbox); all agents of
+  the change attach to it. Worktrees contain only committed files.
 - Always spawn with `--parent-self`, so you are notified when a child finishes,
   fails or gets stuck. An agent's final message is its hand-over or its question.
 - Every agent starts with a fresh context. The Evaluator receives only the change
@@ -42,26 +73,23 @@ Agents run as **bb child threads** of the Orchestrator thread.
 - **Brief files**: every prompt, including follow-up messages to an existing agent
   (`bb thread tell <id> --message-file <file>`), is written to
   `$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md` (`NN` = progressive
-  number within the change, e.g. `01-planner.md`). Never overwrite a brief: each
-  new prompt gets a new file. Nothing else is written there.
+  number within the change, e.g. `01-planner.md`; for the Resolver,
+  `briefs/<session>/`). Never overwrite a brief: each new prompt gets a new file.
+  Nothing else is written there.
 
-Reference (full options: `bb guide threads`):
+Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
 
 ```sh
+git worktree add <repo>/.worktrees/<change-id> -b <type>/<change-id> session/<ts>
 bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
   --provider claude-code --model claude-sonnet-5-5 --reasoning-level high \
   --permission-mode auto \
-  --new-environment worktree --base-branch refs/heads/master \
+  --environment <repo>/.worktrees/<change-id> \
   --title "<role>: <change-id>" \
   --prompt-file "$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md"
-# later agents of the same change: --environment <env-id>
-# instead of --new-environment / --base-branch
 ```
 
-`refs/heads/master` forces the local `master`: a bare `master` would make bb
-prefer a remote copy if one existed.
-
-## 2. OpenSpec mapping
+## 3. OpenSpec mapping
 
 OpenSpec is initialized with `openspec init --tools claude --profile core`.
 - The global `delivery: both` setting also generates `.claude/commands/opsx/`,
@@ -81,9 +109,9 @@ OpenSpec is initialized with `openspec init --tools claude --profile core`.
 | Evaluate | Evaluator | `evaluator-verify` skill |
 | Integrate | Orchestrator | `openspec-archive-change` skill (also syncs the main specs) |
 
-## 3. Steps
+## 4. Steps
 
-### 3.1 Explore (Human + Orchestrator)
+### 4.1 Explore (Human + Orchestrator)
 Discuss with the human until the requirements are clear, using the
 `openspec-explore` skill. Ask questions; do not assume. Outcome: an agreed
 scope.
@@ -97,84 +125,115 @@ Ideas the human postpones without discussing them go to the **Ideas** section
 of `docs/roadmap.md`, one line each. Only the human decides to explore or
 discard them; either way, the idea leaves the section.
 
-### 3.2 Split into changes (Orchestrator + Human)
+### 4.2 Split into changes (Orchestrator + Human)
 Split the scope into small, independent changes.
 **One change = one OpenSpec change = one branch.**
 Each change must be implementable and verifiable on its own.
 Agree the dependencies between changes with the human; each change's brief
 lists them, and the Planner records them in `proposal.md`.
 
-Record the agreed changes in `docs/roadmap.md` (one row per change: id, type,
-scope, dependencies). The roadmap holds only changes not yet integrated.
+Record the agreed changes in `docs/roadmap.md` on the session branch (one row
+per change: id, type, scope, dependencies) and commit.
 
-### 3.3 Plan
-1. Spawn the Planner in a new worktree and rename the branch (§1).
-2. The Planner writes the OpenSpec artifacts in `openspec/changes/<change-id>/`
-   and hands them over only once `openspec validate <change-id> --strict` passes.
-3. Review the content of the plan: scope, concrete and verifiable scenarios (they
-   are the contract the Evaluator judges against), runtime dependencies listed in
-   `design.md`, new ADRs. Approve it or send it back with feedback. If in doubt,
-   ask the human; a new ADR always goes to the human.
-4. Once approved, commit the plan.
+### 4.3 Plan
+1. Create the change worktree and spawn the Planner (§2).
+2. The Planner writes the OpenSpec artifacts in `openspec/changes/<change-id>/`,
+   runs `openspec validate <change-id> --strict` until it passes, and commits.
+3. Review the plan from the session worktree
+   (`git diff session/<ts>...<type>/<change-id>`): scope, concrete and
+   verifiable scenarios (they are the contract the Evaluator judges against),
+   runtime dependencies listed in `design.md`, new ADRs. Approve it or send it
+   back with feedback. If in doubt, ask the human; a new ADR always goes to the
+   human.
 
-### 3.4 Implement
+### 4.4 Implement
 Spawn the Generator in the same environment. Answer its questions if the answer
 is already known, otherwise ask the human. The Generator finishes with a clean
 worktree (everything committed).
 
-### 3.5 Evaluate
-1. Precondition: `git status --porcelain` is empty. Note `HEAD`.
-2. Spawn a **new** Evaluator thread for every round.
-3. Integrity check: after the evaluation the worktree must still be clean and
-   `HEAD` unchanged. If not, revert the changes, discard the report and run the
-   evaluation again.
+### 4.5 Evaluate
+1. Note the branch head: `git rev-parse <type>/<change-id>`.
+2. Spawn a **new** Evaluator thread for every round. Base branch: the session
+   branch.
+3. Integrity check: after the evaluation the branch head must be unchanged. If
+   not, discard the report, have the Generator reset the branch to the noted
+   head, and run the evaluation again. Uncommitted leftovers are caught by the
+   Generator, which starts every task from a clean worktree.
 4. The Evaluator returns its report as its final message. **Append** it as a new
-   section to `openspec/changes/<change-id>/evaluation.md` (never overwrite),
-   then commit.
+   section to `openspec/changes/<change-id>/evaluation.md` **on the session
+   branch** (never overwrite), then commit. The file exists only there until
+   the change is merged, so it never conflicts.
 
-### 3.6 Act on the verdict
+### 4.6 Act on the verdict
 Every blocking finding is tagged (see `docs/agents/evaluator.md`):
-- **PASS**: go to §3.7.
+- **PASS**: go to §4.7.
 - **`[quality]` / `[behaviour]`**: the Generator (same thread, to keep its
-  context) fixes the findings, then back to §3.5.
+  context) fixes the findings, which you put in its brief; then back to §4.5.
 - **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. Escalate to
-  the human (§4); the Planner (same thread) updates the artifacts, you review and
-  commit them (§3.3), the Generator implements the update, then back to §3.5.
+  the human (§5); the Planner (same thread) updates and commits the artifacts,
+  you review them (§4.3), the Generator implements the update, then back to
+  §4.5.
 
-### 3.7 Integrate
-1. If `master` has advanced since the branch was created, the Generator merges
-   `master` into the branch, resolves any conflicts and commits.
-   - Conflicts: run a new evaluation round (§3.5). It counts as an iteration.
-   - No conflicts: run the project checks in the worktree; if they fail, the
-     Generator fixes them, then §3.5.
-2. Archive the change in the worktree with the `openspec-archive-change` skill,
-   always syncing the main specs. Remove the change's row from
-   `docs/roadmap.md`, then commit.
-3. From the project checkout on `master`: `git merge --no-ff <type>/<change-id>`.
-4. Run the project checks on `master` (defined in `README.md`).
-5. Report a short summary to the human, listing what is ready to push:
-   `master` and `<type>/<change-id>`. Then wait: the human pushes both.
-6. Once the human confirms the push, archive the change's bb threads: bb then
-   removes the worktree. The human deletes the branch.
+### 4.7 Integrate into the session branch
+1. If the session branch has advanced since the change branch was created, the
+   Generator merges it into the change branch, resolves any conflicts, runs the
+   project checks and commits.
+   - Conflicts: run a new evaluation round (§4.5). It counts as an iteration.
+2. From the session worktree: `git merge --no-ff <type>/<change-id>`.
+3. Archive the change with the `openspec-archive-change` skill, always syncing
+   the main specs. Remove the change's row from `docs/roadmap.md`, then commit.
+4. Run the project checks (defined in `README.md`) in the session worktree
+   (`npm ci` first, the first time).
+5. Archive the change's bb threads. The worktree stays until the session closes.
 
-Merges into `master` happen one at a time.
+Merges into the session branch happen one at a time.
 
-## 4. Escalation
+### 4.8 Close the session
+Only when all the session's changes are integrated (§4.7).
+1. If `master` has advanced since the session started, merge it into the
+   session branch from the session worktree and run the project checks. On
+   conflicts or failing checks, `git merge --abort`, then:
+   - spawn a **new** Resolver in the session worktree to do the merge;
+   - spawn a **new** Evaluator for every round to judge the merge
+     (`docs/agents/evaluator.md`, "Session merge"), with the integrity check of
+     §4.5 on the session branch;
+   - FAIL: the Resolver (same thread) fixes the findings, which you put in its
+     brief; then a new evaluation round.
+
+   There is no report file: the merge commit message lists the conflicts in a
+   few lines.
+2. Move this thread back to the project checkout (`update_environment_directory`)
+   and run `git merge --no-ff session/<ts>` on `master`. The checks already
+   passed on the session branch, which now has the same content.
+3. Report a short summary to the human, listing what is ready to push: `master`,
+   `session/<ts>` and every change branch of the session. Then wait: the human
+   pushes them.
+4. Once the human confirms the push, archive the remaining bb threads and give
+   the human one block of commands that removes every worktree of the session
+   (`git worktree remove`) and deletes its branches. The human runs it.
+
+A session with no commits skips steps 1–3. Merges into `master` happen one at a
+time.
+
+## 5. Escalation
 
 Go back to the human when:
 - a decision is not covered by the agreed requirements or by the process docs;
 - an agent asks something you cannot answer from what is known;
-- a change has gone through **5 iterations** (FAIL → fix → re-evaluate, including
-  conflict resolution) without a PASS;
+- a change, or a session merge, has gone through **5 iterations** (FAIL → fix →
+  re-evaluate, including conflict resolution) without a PASS;
 - the same finding appears in two consecutive reports (stagnation);
 - a `[spec]` finding: the agreed spec itself is wrong or incomplete;
-- something would affect other changes or `master` outside the planned scope.
+- something would affect other changes, other sessions or `master` outside the
+  planned scope.
 
 When escalating, state the situation, the options and a recommendation.
 
-## 5. Parallelism
+## 6. Parallelism
 
-- Independent changes run in parallel, each in its own worktree with its own
-  agents. There is no limit on the number of parallel changes.
-- A dependent change starts only after its dependency is merged, branching from
-  the updated `master`.
+- Sessions run in parallel, each in its own worktree.
+- Within a session, independent changes run in parallel, each in its own
+  worktree with its own agents. There is no limit on the number of parallel
+  changes.
+- A dependent change starts only after its dependency is merged into the session
+  branch, branching from the updated session branch.
