@@ -21,9 +21,8 @@ only what applies to everyone. Role-specific instructions live in `docs/`.
   write inside the repository, in git-ignored directories.
 
 The only exceptions approved by the human:
-- **bb-managed worktrees for changes** and the bb internal state that comes with
-  spawning and managing agent threads. A change's worktree counts as part of the
-  repository.
+- The bb internal state that comes with spawning and managing agent threads.
+  Session and change worktrees live inside the repository, in `.worktrees/`.
 - **Agent prompt files** written by the Orchestrator in its bb thread storage
   (see `docs/agents/orchestrator.md`).
 
@@ -47,18 +46,21 @@ with a **human** who owns the project and has the final say on every decision.
 | Human | — | Defines requirements, answers questions, approves process changes |
 | Orchestrator | `docs/agents/orchestrator.md` | Talks to the human, splits work into changes, drives the agents, approves plans, integrates work into `master` |
 | Planner | `docs/agents/planner.md` | Turns an agreed scope into OpenSpec change artifacts |
-| Generator | `docs/agents/generator.md` | Implements approved changes, fixes evaluation findings, resolves merge conflicts |
+| Generator | `docs/agents/generator.md` | Implements approved changes, fixes evaluation findings, merges the session branch into its change |
 | Evaluator | `docs/agents/evaluator.md` | Judges the work impartially and writes a report. **Never modifies anything** |
+| Resolver | `docs/agents/resolver.md` | Merges `master` into a session branch and resolves the conflicts |
 
 - Spawned agents never talk to the human. They stop and ask the Orchestrator:
   the question is their final message.
 - Never guess on a decision that belongs to the human.
 - Each agent sticks to its own role.
-- **Where you work**: the Orchestrator works in the project checkout and in the
-  worktrees of the changes. Every other agent works only in the worktree of its
-  own change: never in the project checkout, never in another change's
-  worktree. This is enforced by these docs, not technically: any slip shows up
-  in git and is reverted.
+- **Where you work**: the Orchestrator works in the worktree of its session
+  (`docs/agents/orchestrator.md`, §1). Every other agent works only in the
+  worktree it was spawned in: never in the project checkout, never in another
+  worktree.
+- **Follow your worktree**: the instructions, skills and process documents that
+  apply to you are the ones in your own worktree, even if other versions exist
+  elsewhere. They are aligned only through the merges the process defines.
 
 ## Project
 
@@ -82,14 +84,16 @@ show: ADRs in `docs/adr/`.
 - `master` is the main branch and must always be in a working state. Nothing is
   committed on it directly, except merges (and the initial setup commit).
 - Branch names: `feat/`, `fix/`, `chore/`, `docs/` + `<change-id>` (kebab-case,
-  the same as the OpenSpec change).
+  the same as the OpenSpec change); sessions: `session/<YYYYMMDD-HHMM>`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
-- Who commits: the Generator commits its own work; the Orchestrator commits the
-  plan, the evaluation reports and the archive, and merges. The Planner and the
-  Evaluator never commit.
-- Process documents (this file, `docs/agents/`) and `docs/roadmap.md` are
-  committed by the Orchestrator, after the human's approval, on a
-  `docs/<topic>` branch merged with `--no-ff`: no OpenSpec, no agents.
+- Merges always use `--no-ff`.
+- Who commits: the Planner commits its plan; the Generator commits its own work;
+  the Resolver commits its merge; the Orchestrator commits the evaluation
+  reports, the archive and `docs/roadmap.md`, and merges. The Evaluator never
+  commits.
+- Process documents (this file, `docs/agents/`, `.claude/`) change only in a
+  process session (`docs/agents/orchestrator.md`, §1), committed by the
+  Orchestrator after the human's approval: no OpenSpec, no agents.
 
 ## Language
 

@@ -19,7 +19,8 @@ the dependencies on other changes.
 2. Create the artifacts in `openspec/changes/<change-id>/` with the
    `openspec-propose` skill: `proposal.md`, `specs/`, `design.md`, `tasks.md`.
 3. Run `openspec validate <change-id> --strict` until it passes.
-4. Hand over (see below).
+4. Commit the artifacts (and any new ADR) in one commit.
+5. Hand over (see below).
 
 If the scope is ambiguous, too large for one change, or needs a decision not in
 your prompt, stop and ask the Orchestrator.
@@ -45,10 +46,9 @@ your prompt, stop and ask the Orchestrator.
 ## Hand-over
 
 Your final message: a short summary of the plan and any assumption you made.
-You never commit.
 
 ## Revisions
 
 When the Orchestrator sends feedback or a `[spec]` finding, update the
-artifacts with the `openspec-update-change` skill, validate again and hand over
-again.
+artifacts with the `openspec-update-change` skill, validate again, commit and
+hand over again.
