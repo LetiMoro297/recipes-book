@@ -13,7 +13,10 @@
       "Bash(git worktree add *)",
       "Bash(git worktree move *)",
       "Bash(git worktree prune*)",
-      "Bash(git worktree remove *)"
+      "Bash(git worktree remove *)",
+      "Bash(npm ci)",
+      "Bash(npm ci *)",
+      "Bash(rm -rf .cache/test/*)"
     ]
   },
   "env": {

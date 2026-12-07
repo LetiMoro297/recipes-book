@@ -26,13 +26,9 @@ discard them.
 - Site in Italian or English, with automatic translation of the content.
 - Add recipes from the site, guided by questions.
 - Content check (`content:check`) run as a periodic test.
-- Process: how the human adds content files (recipes, ingredients) to git without a full change.
-- Process: fewer approval prompts for agents (safe in-worktree commands such as cleaning test temp dirs blocked by auto mode).
-- Process: the Orchestrator decides small spec corrections whose answer is obvious from the agreed context, without escalating to the human.
-- Process: agent child threads always shown in bb in the same section as the Recipes threads.
 - Import: report a duplicate ingredient name even when one of the files has other errors.
-- Process: agents keep temporary files inside the repository, never in `$TMPDIR`.
+- Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check.
 - Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian).
 - Git hooks: husky + lint-staged (Prettier, ESLint on staged files) on `pre-commit`, commitlint (Conventional Commits) on `commit-msg`. With dependencies missing (fresh worktree), a hook fails telling to run `npm ci`.
-- CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only. `README.md` states that CI runs all the project checks (no longer "all must pass before a change is integrated"; local checks: `AGENTS.md`). Dependabot: alerts only, enabled by the human in the GitHub settings, no config file.
+- CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only. Dependabot: alerts only, enabled by the human in the GitHub settings, no config file.
 - Templates for the PR texts (`develop` → `master`).

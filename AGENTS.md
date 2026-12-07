@@ -25,6 +25,8 @@ The only exceptions approved by the human:
   Session and change worktrees live inside the repository, in `.worktrees/`.
 - **Agent prompt files** written by the Orchestrator in its bb thread storage
   (see `docs/agents/orchestrator.md`).
+- **Temporary files** in `$TMPDIR` (never `/tmp` directly): only files needed
+  for the task at hand, deleted when done.
 
 ## Who you are
 
@@ -49,6 +51,7 @@ with a **human** who owns the project and has the final say on every decision.
 | Generator | `docs/agents/generator.md` | Implements approved changes, fixes evaluation findings, merges the session branch into its change |
 | Evaluator | `docs/agents/evaluator.md` | Judges the work impartially and writes a report. **Never modifies anything** |
 | Resolver | `docs/agents/resolver.md` | Merges `develop` into a session branch and resolves the conflicts |
+| Chef | `docs/agents/chef.md` | Writes recipes and ingredients in `content/` from the sources the human gives |
 
 - Spawned agents never talk to the human. They stop and ask the Orchestrator:
   the question is their final message.
@@ -61,12 +64,15 @@ with a **human** who owns the project and has the final say on every decision.
 - **Follow your worktree**: the instructions, skills and process documents that
   apply to you are the ones in your own worktree, even if other versions exist
   elsewhere. They are aligned only through the merges the process defines.
+- **Editing files**: use the Edit and Write tools, not shell rewrites
+  (`sed -i`, `perl -i`, redirections over existing files): they need manual
+  approval and block you.
 
 ## Project
 
-Project description, tech stack and coding conventions: **TBD** (will live in
-`README.md`). Business and customer decisions, with the reasons the code cannot
-show: ADRs in `docs/adr/`.
+Project description, tech stack, coding conventions, content format and project
+checks: `README.md`. Business and customer decisions, with the reasons the code
+cannot show: ADRs in `docs/adr/`.
 
 ## OpenSpec
 
@@ -89,13 +95,14 @@ show: ADRs in `docs/adr/`.
   they choose. CI runs on it; the human merges it by hand ("Create a merge
   commit") only when CI is green. Nobody else merges into `master`.
 - Branch names: `feat/`, `fix/`, `chore/`, `docs/` + `<change-id>` (kebab-case,
-  the same as the OpenSpec change); sessions: `session/<YYYYMMDD-HHMM>`.
+  the same as the OpenSpec change); content batches: `content/<batch-id>`;
+  sessions: `session/<YYYYMMDD-HHMM>`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 - Merges always use `--no-ff`.
 - Who commits: the Planner commits its plan; the Generator commits its own work;
-  the Resolver commits its merge; the Orchestrator commits the evaluation
-  reports, the archive and `docs/roadmap.md`, and merges. The Evaluator never
-  commits.
+  the Resolver commits its merge; the Chef commits its content files; the
+  Orchestrator commits the evaluation reports, the archive and
+  `docs/roadmap.md`, and merges. The Evaluator never commits.
 - Process documents (this file, `docs/agents/`, `.claude/`) change only in a
   process session (`docs/agents/orchestrator.md`, §1), committed by the
   Orchestrator after the human's approval: no OpenSpec, no agents.
@@ -108,6 +115,8 @@ show: ADRs in `docs/adr/`.
   tests. End-to-end tests are slow: run only the files relevant to the change
   (`npm run test:e2e -- <file>`). The Generator runs those it writes or changes;
   the Evaluator those covering the change's scenarios; no other agent runs them.
+- Content batches touch only `content/`, which no local check covers: there the
+  check is `npm run content:import`.
 - Git hooks run on every commit. **Never bypass them** (`git commit
   --no-verify` is forbidden). If a hook fails, fix the cause (missing
   dependencies: run `npm ci`); if you cannot, stop and ask.
