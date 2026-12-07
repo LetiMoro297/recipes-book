@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDb, type Db } from './index.ts';
@@ -9,21 +9,25 @@ import { tempDir } from './temp-dir.ts';
 let db: Db | undefined;
 afterEach(() => db?.$client.close());
 
+const committed = (
+	JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8')) as { entries: unknown[] }
+).entries.length;
+
 const applied = (db: Db) =>
 	db.$client.prepare('SELECT count(*) AS n FROM __drizzle_migrations').get() as { n: number };
 
 describe('runMigrations', () => {
-	it('applies the committed migration on a new database', () => {
+	it('applies the committed migrations on a new database', () => {
 		db = createDb(join(tempDir(), 'test.db'));
 		runMigrations(db);
-		expect(applied(db).n).toBe(1);
+		expect(applied(db).n).toBe(committed);
 	});
 
 	it('is idempotent', () => {
 		db = createDb(join(tempDir(), 'test.db'));
 		runMigrations(db);
 		runMigrations(db);
-		expect(applied(db).n).toBe(1);
+		expect(applied(db).n).toBe(committed);
 	});
 
 	it('creates a table added to a schema through a generated migration', () => {
