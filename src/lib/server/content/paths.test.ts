@@ -1,0 +1,28 @@
+import { afterEach, expect, it } from 'vitest';
+import { defaultContentPath, defaultPhotosPath } from './paths.ts';
+
+const saved = { c: process.env.CONTENT_PATH, p: process.env.PHOTOS_PATH };
+afterEach(() => {
+	for (const [key, value] of [
+		['CONTENT_PATH', saved.c],
+		['PHOTOS_PATH', saved.p]
+	] as const) {
+		if (value === undefined) delete process.env[key];
+		else process.env[key] = value;
+	}
+});
+
+it('defaults to content and data/photos', () => {
+	delete process.env.CONTENT_PATH;
+	delete process.env.PHOTOS_PATH;
+	expect([defaultContentPath(), defaultPhotosPath()]).toEqual(['content', 'data/photos']);
+});
+
+it('takes the folders from CONTENT_PATH and PHOTOS_PATH', () => {
+	process.env.CONTENT_PATH = '/somewhere/content';
+	process.env.PHOTOS_PATH = 'elsewhere/photos';
+	expect([defaultContentPath(), defaultPhotosPath()]).toEqual([
+		'/somewhere/content',
+		'elsewhere/photos'
+	]);
+});
