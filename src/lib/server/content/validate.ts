@@ -1,0 +1,221 @@
+import { extname, join, parse as parsePath } from 'node:path';
+import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
+import type { CountryCode } from '../../content-codes.ts';
+import type { ContentError } from './errors.ts';
+import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
+import type { Ctx, Field } from './reader.ts';
+import { listFiles } from './types.ts';
+import type { Content, Entry, Ingredient, ListName, Recipe, Snapshot, Source } from './types.ts';
+
+export const idRule = 'use only lowercase letters a-z, digits and hyphens';
+export const isId = (id: string) => /^[a-z0-9-]+$/.test(id);
+
+const photoExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+
+/** Ids a reference may use; undefined when the list is broken (then it is not checked). */
+type Refs = Partial<Record<ListName, Set<string>>> & { ingredients: Set<string> };
+
+function list(src: Source, errors: ContentError[]) {
+	const before = errors.length;
+	const p = parse(src.path, src.text, errors);
+	if (!p) return;
+	const { ctx, root } = p;
+	const out: Entry[] = [];
+	const ids = new Map<string, number>();
+	const names = new Map<string, { name: string; line: number }>();
+	for (const e of items(ctx, root) ?? []) {
+		const m = fields(ctx, e, { id: true, name: true });
+		const id = text(ctx, m?.id);
+		const name = text(ctx, m?.name);
+		if (m?.id && id !== undefined) {
+			if (!isId(id)) bad(ctx, m.id, `'${id}' is not a valid id: ${idRule}`);
+			else if (ids.has(id)) bad(ctx, m.id, `repeats the id of the entry on line ${ids.get(id)}`);
+			else ids.set(id, m.id.line);
+		}
+		if (m?.name && name !== undefined) {
+			const first = names.get(name.toLowerCase());
+			if (first) {
+				bad(ctx, m.name, `repeats the name '${first.name}' of the entry on line ${first.line}`);
+			} else names.set(name.toLowerCase(), { name, line: m.name.line });
+		}
+		if (id !== undefined && name !== undefined) out.push({ id, name });
+	}
+	return errors.length === before ? out : undefined;
+}
+
+function country(ctx: Ctx, f: Field) {
+	const v = text(ctx, f);
+	if (v === undefined) return;
+	const set: readonly string[] = countryCodes;
+	if (set.includes(v)) return v as CountryCode;
+	if (v === 'UK') return bad(ctx, f, "is not a country code: the United Kingdom is 'GB'");
+	if (v !== v.toUpperCase() && set.includes(v.toUpperCase())) {
+		return bad(ctx, f, `must be written in capital letters: '${v.toUpperCase()}'`);
+	}
+	return bad(
+		ctx,
+		f,
+		`'${v}' is not an ISO 3166-1 alpha-2 country code (two capital letters, e.g. IT)`
+	);
+}
+
+function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
+	const before = errors.length;
+	const p = parse(src.path, src.text, errors);
+	if (!p) return;
+	const { ctx, root } = p;
+	const m = fields(ctx, root, {
+		name: true,
+		category: true,
+		cost: true,
+		diet: true,
+		description: false,
+		months: false,
+		origin: false,
+		allergens: false
+	});
+	if (!m) return;
+	const value = {
+		id: src.id,
+		name: text(ctx, m.name),
+		categoryId: ref(ctx, m.category, refs.categories, 'ingredient-categories.yaml'),
+		cost: oneOf(ctx, m.cost, costs),
+		diet: oneOf(ctx, m.diet, diets),
+		description: text(ctx, m.description),
+		months: unique(ctx, items(ctx, m.months), (c, f) => int(c, f, 1, 12)),
+		origin: unique(ctx, items(ctx, m.origin), country),
+		allergens: unique(ctx, items(ctx, m.allergens), (c, f) => oneOf(c, f, allergens))
+	};
+	// Every required value is defined when no error was reported (`fields` reports the missing ones).
+	return errors.length === before
+		? { value: value as Ingredient, nameLine: m.name?.line ?? 1 }
+		: undefined;
+}
+
+function recipe(src: Source, refs: Refs, errors: ContentError[]) {
+	const before = errors.length;
+	const p = parse(src.path, src.text, errors);
+	if (!p) return;
+	const { ctx, root } = p;
+	const m = fields(ctx, root, {
+		title: true,
+		description: true,
+		servings: true,
+		prep_minutes: true,
+		cook_minutes: false,
+		difficulty: true,
+		course: true,
+		source: false,
+		notes: false,
+		tools: false,
+		ingredients: true,
+		steps: true
+	});
+	if (!m) return;
+	const lines = (items(ctx, m.ingredients) ?? []).map((entry) => {
+		const l = fields(ctx, entry, { ingredient: true, quantity: false, unit: false, note: false });
+		if (l?.unit && !l.quantity)
+			bad(ctx, l.unit, 'needs a quantity: add `quantity` or remove the unit');
+		return {
+			ingredientId: ref(ctx, l?.ingredient, refs.ingredients, 'a file in content/ingredients/'),
+			quantity: positive(ctx, l?.quantity),
+			unitId: ref(ctx, l?.unit, refs.units, 'units.yaml'),
+			note: text(ctx, l?.note)
+		};
+	});
+	const value = {
+		id: src.id,
+		title: text(ctx, m.title),
+		description: text(ctx, m.description),
+		servings: int(ctx, m.servings, 1),
+		prepMinutes: int(ctx, m.prep_minutes, 0),
+		cookMinutes: int(ctx, m.cook_minutes, 0),
+		difficulty: int(ctx, m.difficulty, 1, 5),
+		courseId: ref(ctx, m.course, refs.courses, 'courses.yaml'),
+		source: text(ctx, m.source),
+		notes: text(ctx, m.notes),
+		tools: unique(ctx, items(ctx, m.tools), (c, f) => ref(c, f, refs.tools, 'tools.yaml')),
+		lines,
+		steps: (items(ctx, m.steps) ?? []).map((f) => text(ctx, f))
+	};
+	return errors.length === before ? (value as Recipe) : undefined;
+}
+
+/** Matches the photos of one kind with the ids; returns id → photo file name. */
+function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], ids: Set<string>) {
+	const errors: ContentError[] = [];
+	const found = new Map<string, string[]>();
+	for (const name of files) {
+		const path = join(dir, kind, name);
+		if (!photoExtensions.includes(extname(name).toLowerCase())) {
+			errors.push({
+				path,
+				message: `unsupported photo extension: use ${photoExtensions.join(', ')}`
+			});
+			continue;
+		}
+		const id = parsePath(name).name;
+		if (ids.has(id)) found.set(id, [...(found.get(id) ?? []), name]);
+		else
+			errors.push({
+				path,
+				message: `no ${kind.slice(0, -1)} has the id '${id}': name the photo after the id`
+			});
+	}
+	for (const [id, names] of found) {
+		if (names.length > 1) {
+			errors.push({
+				path: join(dir, kind, names[1]),
+				message: `two photos for '${id}': ${names.join(' and ')}`
+			});
+		}
+	}
+	return { errors, found: new Map([...found].map(([id, names]) => [id, names[0]])) };
+}
+
+/** Checks every file, photo and cross-file rule. `content` is present only without errors. */
+export function validate(s: Snapshot) {
+	const errors: ContentError[] = [];
+	const lists: Partial<Record<ListName, Entry[]>> = {};
+	const refs: Refs = { ingredients: new Set(s.ingredients.map((i) => i.id)) };
+	for (const name of Object.keys(listFiles) as ListName[]) {
+		const src = s.lists[name];
+		const entries = src && list(src, errors);
+		if (entries) {
+			lists[name] = entries;
+			refs[name] = new Set(entries.map((e) => e.id));
+		}
+	}
+
+	const ingredients: Ingredient[] = [];
+	const names = new Map<string, string>();
+	for (const src of s.ingredients) {
+		const r = ingredient(src, refs, errors);
+		if (!r) continue;
+		const key = r.value.name.toLowerCase();
+		const first = names.get(key);
+		if (first) {
+			errors.push({
+				path: src.path,
+				line: r.nameLine,
+				message: `name repeats the name of ${first}`
+			});
+		} else names.set(key, src.path);
+		ingredients.push(r.value);
+	}
+	const recipes = s.recipes.flatMap((src) => recipe(src, refs, errors) ?? []);
+
+	const { dir } = s.photos;
+	const ofRecipes = photos(dir, 'recipes', s.photos.recipes, new Set(s.recipes.map((r) => r.id)));
+	const ofIngredients = photos(dir, 'ingredients', s.photos.ingredients, refs.ingredients);
+	errors.push(...ofRecipes.errors, ...ofIngredients.errors);
+	for (const r of recipes) r.photo = ofRecipes.found.get(r.id);
+	for (const i of ingredients) i.photo = ofIngredients.found.get(i.id);
+
+	const { categories, courses, tools, units } = lists;
+	if (errors.length || !categories || !courses || !tools || !units) return { errors };
+	return {
+		errors,
+		content: { categories, courses, tools, units, ingredients, recipes } as Content
+	};
+}
