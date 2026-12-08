@@ -1,10 +1,20 @@
-# Recipes Book
+# Ricettario collaborativo
 
 ## Description
 
 A personal recipes book: a single-user web app (PWA) that runs on the owner's own
 machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
+
+The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
+Every page has a header with the site name linking to the home. The home (provisional) lists the
+recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
+and `/ingredienti/<id>`. The recipe page shows photo, course, diet (derived from the ingredients),
+difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
+tools, steps and notes. The ingredient page shows photo, category,
+diet, cost, season, origin, allergens and the recipes using it. The site loads nothing from outside, so it
+works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
 
@@ -73,19 +83,84 @@ are the source of truth: the database is rebuilt from them by the import and is 
   a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
 - **Add an ingredient or a recipe**: copy the template to `content/ingredients/<id>.yaml` or
   `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
-  the recipes that use them. To extend a list, add an entry to its file.
+  the recipes that use them. To extend a list, add an entry to its file. A unit may have a `plural`
+  (`spicchio` → `spicchi`), shown for quantities above 1; without it the `name` is always used.
 - **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
   `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
-  `photo` field. Name, extension or place wrong: the import reports it.
+  `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
+  `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none).
 - **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
   replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
   every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
   `npm start` runs it after the migrations: if it fails, the errors are printed and the app starts
   anyway with the previous data. `npm run dev` does not import: run the command after editing files.
+  The site shows what the last import wrote, with no restart needed.
 
 ## Manual steps
 
 Browser behaviour has no automated test until a future CI change adds browser tests.
+
+### Look and layout
+
+Run `npm run build && npm start` with some content imported and open `http://localhost:3000`.
+
+- **Look**: cream background, warm brown text, serif headings, the site name in the header.
+- **Phone and desktop**: in DevTools, set the viewport to 360 px wide: the text is readable without zooming
+  and there is no horizontal scrolling. At 1280 px the content stays in a centred column of limited width.
+- **Colours**: in DevTools, `:root` computed styles, the six `--diet-*` colours: vegan reads as green,
+  vegetarian as lighter green with warm yellow, none as red/orange, all told apart at a glance.
+- **Header and 404**: the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
+- **Short and long pages**: open `/no-such-page` and an ingredient with few parts, then a recipe with many
+  steps, at 360 and 1280 px: the short pages fill the viewport with no scrolling; the long one ends right
+  after its content, with no large empty area below.
+- **Back link**: on a recipe and an ingredient page, "← Torna alla home" sits at the top of the content
+  column, reads as a link in the cookbook palette, and opens the home; the home and the 404 do not show it.
+- **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
+  the Network tab shows no request to another origin.
+
+### Ingredient page
+
+Run `npm run build && npm start` with ingredients imported (some with a photo, some without, with
+different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
+
+- **Square crop**: put a landscape and a portrait photo on two ingredients and open both at 360 and 1280 px:
+  each photo fills a square, cropped.
+- **Accent colours**: open three ingredients, one per diet: the accent (badge, top rule) is green for vegan,
+  lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
+- **Dimming**: with cost `medium`, "€€" is clearly stronger than the third "€", which is dimmed but visible.
+- **Strip highlighted**: an ingredient without months shows all 12 cells in the diet accent colour; one
+  with months 6 to 8 shows only three.
+- **Collapsed by default**: with recipes, only the summary is visible; a click opens the list, a second
+  click closes it.
+- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, the
+  season strip fits with no horizontal scrolling, and the text is readable without zooming. At 1280 px the
+  content stays in the centred column. Without photo the placeholder shows in the same square.
+
+### Recipe page
+
+Run `npm run build && npm start` with recipes imported (some with a photo, some without, with different
+diets, difficulties and units) and open `/ricette/<id>`.
+
+- **Landscape crop**: put a landscape and a portrait photo on two recipes and open both at 360 and 1280 px:
+  each photo fills a 4:3 landscape frame, cropped.
+- **Accent colours**: open three recipes, one per diet: the accent (badge, top rule) is green for vegan,
+  lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
+- **Dimming**: with difficulty 2, the first two hats are clearly stronger than the other three, which are
+  dimmed but visible.
+- **Controls**: with a recipe for 4 servings, click "+", then "−" twice, type 3 and press Enter, empty the
+  field and leave it, type 0 and press Enter, type 150 and leave the field. The field reads 5, 4, 3 and the
+  quantities follow each value live; after the empty field, `0` and `150` it returns to 3. "−" is disabled
+  at 1 and "+" at 99. Letters typed or pasted are dropped.
+- **Without JavaScript**: disable JavaScript in DevTools and reload: the page shows the recipe's own servings
+  and quantities, complete and readable.
+- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, no
+  horizontal scrolling, and the ingredients and the servings control are readable and usable. At 1280 px the
+  content stays in the centred column. Without photo the placeholder shows in the same frame.
+
+### Photos
+
+Put `data/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` and open
+`/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
 
 ### Service worker (production build)
 

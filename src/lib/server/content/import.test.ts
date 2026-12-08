@@ -1,6 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import type { Db } from '../db/index.ts';
 import { importContent } from './import.ts';
 import {
@@ -119,5 +120,32 @@ describe('importContent', () => {
 		const errors = failed(importContent(db, dirs));
 		expectErrors(errors, ['database', undefined, 'boom']);
 		expect(dump(db)).toEqual(before);
+	});
+});
+
+describe('content/units.yaml', () => {
+	it('holds the starter plurals', () => {
+		const units = parse(readFileSync('content/units.yaml', 'utf8')) as {
+			id: string;
+			plural?: string;
+		}[];
+		expect(Object.fromEntries(units.map((u) => [u.id, u.plural]))).toMatchObject({
+			cucchiaio: 'cucchiai',
+			cucchiaino: 'cucchiaini',
+			tazza: 'tazze',
+			bicchiere: 'bicchieri',
+			spicchio: 'spicchi',
+			pizzico: 'pizzichi',
+			fetta: 'fette',
+			foglia: 'foglie',
+			rametto: 'rametti',
+			mazzetto: 'mazzetti',
+			noce: 'noci',
+			bustina: 'bustine',
+			g: undefined,
+			kg: undefined,
+			ml: undefined,
+			l: undefined
+		});
 	});
 });

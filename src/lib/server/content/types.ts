@@ -19,7 +19,7 @@ export type Snapshot = {
 	photos: { dir: string; recipes: string[]; ingredients: string[] };
 };
 
-export type Entry = { id: string; name: string };
+export type Entry = { id: string; name: string; plural?: string };
 
 export type Ingredient = {
 	id: string;

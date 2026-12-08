@@ -49,7 +49,7 @@ export const tool = sqliteTable(
 
 export const unit = sqliteTable(
 	'unit',
-	{ id: text().primaryKey(), name: text().notNull() },
+	{ id: text().primaryKey(), name: text().notNull(), plural: text() },
 	(t) => [uniqueName('unit', t.name)]
 );
 

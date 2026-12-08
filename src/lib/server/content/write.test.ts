@@ -127,6 +127,23 @@ describe('replaceContent', () => {
 		expect(rows("select name from unit where id = 'g'")).toEqual([{ name: 'grammi' }]);
 	});
 
+	it('stores the plural of a unit and replaces it on re-import', () => {
+		db = migratedDb();
+		const withUnits = (units: string) => validContent({ ...full, lists: { units: y(units) } });
+		replaceContent(db, withUnits('- {id: s, name: s, plural: ss}\n- {id: g, name: g}'));
+		expect(rows('select id, plural from unit order by id')).toEqual([
+			{ id: 'g', plural: null },
+			{ id: 's', plural: 'ss' }
+		]);
+		replaceContent(db, withUnits('- {id: s, name: s, plural: sss}\n- {id: g, name: g, plural: gg}'));
+		expect(rows('select id, plural from unit order by id')).toEqual([
+			{ id: 'g', plural: 'gg' },
+			{ id: 's', plural: 'sss' }
+		]);
+		replaceContent(db, withUnits('- {id: s, name: s}\n- {id: g, name: g}'));
+		expect(rows('select plural from unit')).toEqual([{ plural: null }, { plural: null }]);
+	});
+
 	it('sets the photo columns', () => {
 		db = migratedDb();
 		const content = validContent({

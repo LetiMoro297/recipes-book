@@ -1,0 +1,45 @@
+import type { Diet } from './content-codes.ts';
+
+export const minServings = 1;
+export const maxServings = 99;
+
+/** The diet of a recipe from the diets of its ingredients. */
+export const recipeDiet = (diets: Diet[]): Diet =>
+	diets.every((d) => d === 'vegan')
+		? 'vegan'
+		: diets.every((d) => d === 'vegan' || d === 'vegetarian')
+			? 'vegetarian'
+			: 'none';
+
+/** "N min" below 60, "H h" or "H h M min" from 60. */
+export const formatMinutes = (minutes: number) => {
+	if (minutes < 60) return `${minutes} min`;
+	const rest = minutes % 60;
+	return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
+};
+
+/** Whole from 10, one decimal from 0,1, two decimals below (never under 0,01). Halves round up. */
+export const roundQuantity = (value: number) =>
+	value >= 10
+		? Math.round(value)
+		: value >= 0.1
+			? Math.round(value * 10) / 10
+			: Math.max(0.01, Math.round(value * 100) / 100);
+
+/** A rounded quantity with the Italian decimal comma. */
+export const formatQuantity = (rounded: number) => String(rounded).replace('.', ',');
+
+export const scaleQuantity = (quantity: number, servings: number, recipeServings: number) =>
+	(quantity * servings) / recipeServings;
+
+/** The unit's name up to 1 (as displayed), its plural above 1 (when it has one). */
+export const unitText = (unit: { name: string; plural: string | null }, rounded: number) =>
+	rounded > 1 && unit.plural ? unit.plural : unit.name;
+
+export const digitsOnly = (text: string) => text.replace(/\D/g, '');
+
+/** The servings of a field text when valid (1 to 99, leading zeros allowed), else `lastValid`. */
+export const commitServings = (text: string, lastValid: number) => {
+	const n = Number(text);
+	return text !== '' && n >= minServings && n <= maxServings ? n : lastValid;
+};

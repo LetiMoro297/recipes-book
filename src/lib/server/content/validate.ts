@@ -15,7 +15,7 @@ const photoExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
 /** Ids a reference may use; undefined when the list is broken (then it is not checked). */
 type Refs = Partial<Record<ListName, Set<string>>> & { ingredients: Set<string> };
 
-function list(src: Source, errors: ContentError[]) {
+function list(kind: ListName, src: Source, errors: ContentError[]) {
 	const before = errors.length;
 	const p = parse(src.path, src.text, errors);
 	if (!p) return;
@@ -24,9 +24,13 @@ function list(src: Source, errors: ContentError[]) {
 	const ids = new Map<string, number>();
 	const names = new Map<string, { name: string; line: number }>();
 	for (const e of items(ctx, root) ?? []) {
-		const m = fields(ctx, e, { id: true, name: true });
+		// Only units have a `plural`.
+		const spec: Record<string, boolean> = { id: true, name: true };
+		if (kind === 'units') spec.plural = false;
+		const m = fields(ctx, e, spec);
 		const id = text(ctx, m?.id);
 		const name = text(ctx, m?.name);
+		const plural = text(ctx, m?.plural);
 		if (m?.id && id !== undefined) {
 			if (!isId(id)) bad(ctx, m.id, `'${id}' is not a valid id: ${idRule}`);
 			else if (ids.has(id)) bad(ctx, m.id, `repeats the id of the entry on line ${ids.get(id)}`);
@@ -38,7 +42,7 @@ function list(src: Source, errors: ContentError[]) {
 				bad(ctx, m.name, `repeats the name '${first.name}' of the entry on line ${first.line}`);
 			} else names.set(name.toLowerCase(), { name, line: m.name.line });
 		}
-		if (id !== undefined && name !== undefined) out.push({ id, name });
+		if (id !== undefined && name !== undefined) out.push({ id, name, ...(plural && { plural }) });
 	}
 	return errors.length === before ? out : undefined;
 }
@@ -180,7 +184,7 @@ export function validate(s: Snapshot) {
 	const refs: Refs = { ingredients: new Set(s.ingredients.map((i) => i.id)) };
 	for (const name of Object.keys(listFiles) as ListName[]) {
 		const src = s.lists[name];
-		const entries = src && list(src, errors);
+		const entries = src && list(name, src, errors);
 		if (entries) {
 			lists[name] = entries;
 			refs[name] = new Set(entries.map((e) => e.id));

@@ -18,6 +18,14 @@ test('manifest is linked from the home page and valid', async ({ request }) => {
 	);
 });
 
+test('manifest identity matches the site and the theme-color meta tag', async ({ request }) => {
+	const html = await (await request.get('/')).text();
+	const meta = html.match(/<meta name="theme-color" content="([^"]+)"/)?.[1];
+	const manifest = await (await request.get('/manifest.webmanifest')).json();
+	expect(manifest).toMatchObject({ name: 'Ricettario collaborativo', short_name: 'Ricettario' });
+	expect(manifest.theme_color).toBe(meta);
+});
+
 test('icons are served with the declared size', async ({ request }) => {
 	const manifest = await (await request.get('/manifest.webmanifest')).json();
 	for (const icon of manifest.icons) {
