@@ -112,9 +112,12 @@ export const getRecipe = (db: Db, id: string) => {
 			.orderBy(asc(recipeTool.position))
 			.all()
 			.map((r) => r.name),
-		ingredients: ingredients.map(({ diet: _, unitName, unitPlural, ...line }) => ({
-			...line,
-			unit: unitName === null ? null : { name: unitName, plural: unitPlural }
+		ingredients: ingredients.map((i) => ({
+			id: i.id,
+			name: i.name,
+			quantity: i.quantity,
+			unit: i.unitName === null ? null : { name: i.unitName, plural: i.unitPlural },
+			note: i.note
 		})),
 		steps: db
 			.select({ text: recipeStep.text })
