@@ -6,6 +6,7 @@
 </script>
 
 <header>
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
 	<div class="page"><a href="/">{siteName}</a></div>
 </header>
 <main class="page">

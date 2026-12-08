@@ -26,5 +26,5 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 README: title, description of what the site shows, photos served by the app (`/foto/…`), manual steps "Look and layout" and "Photos" (scenarios marked manual: "Look on a page", "Colours distinguishable", "Phone and desktop"; offline check); `docs/adr/0003-*.md` is already in place
-- [ ] 6.2 Run all the local checks (`npm run lint`, `format:check`, `check`, `test:unit`) and the e2e files of this change (`npm run test:e2e -- e2e/home.spec.ts e2e/pwa.spec.ts` and the new file); `git status` clean after the build
+- [x] 6.1 README: title, description of what the site shows, photos served by the app (`/foto/…`), manual steps "Look and layout" and "Photos" (scenarios marked manual: "Look on a page", "Colours distinguishable", "Phone and desktop"; offline check); `docs/adr/0003-*.md` is already in place
+- [x] 6.2 Run all the local checks (`npm run lint`, `format:check`, `check`, `test:unit`) and the e2e files of this change (`npm run test:e2e -- e2e/home.spec.ts e2e/pwa.spec.ts` and the new file); `git status` clean after the build

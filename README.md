@@ -1,10 +1,16 @@
-# Recipes Book
+# Ricettario collaborativo
 
 ## Description
 
 A personal recipes book: a single-user web app (PWA) that runs on the owner's own
 machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
+
+The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
+Every page has a header with the site name linking to the home. The home (provisional) lists the
+recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
+and `/ingredienti/<id>` (those pages come in later changes). The site loads nothing from outside, so it
+works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`.
 
 ## Stack
 
@@ -76,16 +82,36 @@ are the source of truth: the database is rebuilt from them by the import and is 
   the recipes that use them. To extend a list, add an entry to its file.
 - **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
   `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
-  `photo` field. Name, extension or place wrong: the import reports it.
+  `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
+  `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none).
 - **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
   replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
   every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
   `npm start` runs it after the migrations: if it fails, the errors are printed and the app starts
   anyway with the previous data. `npm run dev` does not import: run the command after editing files.
+  The site shows what the last import wrote, with no restart needed.
 
 ## Manual steps
 
 Browser behaviour has no automated test until a future CI change adds browser tests.
+
+### Look and layout
+
+Run `npm run build && npm start` with some content imported and open `http://localhost:3000`.
+
+- **Look**: cream background, warm brown text, serif headings, the site name in the header.
+- **Phone and desktop**: in DevTools, set the viewport to 360 px wide: the text is readable without zooming
+  and there is no horizontal scrolling. At 1280 px the content stays in a centred column of limited width.
+- **Colours**: in DevTools, `:root` computed styles, the six `--diet-*` colours: vegan reads as green,
+  vegetarian as lighter green with warm yellow, none as red/orange, all told apart at a glance.
+- **Header and 404**: the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
+- **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
+  the Network tab shows no request to another origin.
+
+### Photos
+
+Put `data/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` and open
+`/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
 
 ### Service worker (production build)
 

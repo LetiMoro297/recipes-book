@@ -12,4 +12,5 @@
 
 <h1>{heading}</h1>
 {#if !notFound}<p>Errore {page.status}</p>{/if}
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
 <p><a href="/">Torna alla home</a></p>

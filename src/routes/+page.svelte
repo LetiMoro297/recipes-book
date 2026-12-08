@@ -13,6 +13,7 @@
 {#if data.recipes.length}
 	<ul>
 		{#each data.recipes as recipe (recipe.id)}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() rejects these routes until their pages exist -->
 			<li><a href={recipePath(recipe.id)}>{recipe.title}</a></li>
 		{/each}
 	</ul>
@@ -24,6 +25,7 @@
 {#if data.ingredients.length}
 	<ul>
 		{#each data.ingredients as ingredient (ingredient.id)}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() rejects these routes until their pages exist -->
 			<li><a href={ingredientPath(ingredient.id)}>{ingredient.name}</a></li>
 		{/each}
 	</ul>
