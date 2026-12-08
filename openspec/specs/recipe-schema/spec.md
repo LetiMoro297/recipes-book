@@ -12,7 +12,7 @@ The database SHALL have these list tables, each with `id` (text, primary key) an
 | `ingredient_category` | `position` (integer, required: display order) | categories of ingredients |
 | `course` | `position` (integer, required: display order) | courses (antipasto, primo, ...) |
 | `tool` | none | tools (oven, pan, ...) |
-| `unit` | none | units (g, ml, spoon, clove, pinch, ...) |
+| `unit` | `plural` (text, optional: the Italian plural of the name) | units (g, ml, spoon, clove, pinch, ...) |
 
 Every `id` of every table in this capability is a text slug. The database SHALL NOT validate its format (the import does).
 
@@ -27,6 +27,10 @@ Every `id` of every table in this capability is a text slug. The database SHALL 
 #### Scenario: Duplicate id
 - **WHEN** a list entry is inserted with the `id` of an existing entry of the same table
 - **THEN** the insert is rejected
+
+#### Scenario: Unit plural
+- **WHEN** a `unit` is inserted with a `plural`, and another without
+- **THEN** both inserts succeed and the second has `plural` null; after the migrations are applied to a new database `unit` has the column `plural`
 
 ### Requirement: Names are unique ignoring case
 The `name` of an ingredient and the `name` of an entry of each list table SHALL be unique within its table, ignoring case. The recipe `title` SHALL NOT be constrained.

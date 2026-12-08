@@ -9,8 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
-| `add-recipe-page` | feat | Recipe page: photo, course, diet derived from ingredients, difficulty icons, times, source, allergens, ingredients linked to their pages, servings with −/+ and rescaled quantities, tools, steps, notes; optional unit plurals in `units.yaml` | `add-site-theme`, `add-ingredient-page` |
-| `polish-pages` | feat | Ingredient available all year: whole month strip highlighted instead of "Tutto l'anno"; empty space at the bottom of every page; "back" link on the recipe and ingredient pages | `add-recipe-page` |
+| `polish-pages` | feat | Ingredient available all year: whole month strip highlighted instead of "Tutto l'anno"; empty space at the bottom of every page; "back" link on the recipe and ingredient pages | — |
 
 ## Ideas
 
