@@ -9,3 +9,5 @@ test-results/
 .worktrees/
 .env*
 !.env.example
+Claude-outputs/
+
