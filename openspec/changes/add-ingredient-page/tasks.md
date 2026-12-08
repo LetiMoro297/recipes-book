@@ -27,4 +27,4 @@
 
 ## 7. Checks
 
-- [ ] 7.1 Run `npm run lint`, `format:check`, `check`, `test:unit`, and the e2e files of this change (`npm run test:e2e -- e2e/ingredient-page.spec.ts e2e/home.spec.ts e2e/site.spec.ts`); `git status` clean after the build
+- [x] 7.1 Run `npm run lint`, `format:check`, `check`, `test:unit`, and the e2e files of this change (`npm run test:e2e -- e2e/ingredient-page.spec.ts e2e/home.spec.ts e2e/site.spec.ts`); `git status` clean after the build
