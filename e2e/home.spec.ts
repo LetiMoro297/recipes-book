@@ -26,12 +26,10 @@ test('unknown route is a 404 page with the header and a link to the home', async
 	expect(html).toContain('href="/"');
 });
 
-test('the pages of the next changes are not found yet', async ({ request }) => {
-	for (const path of ['/ricette/pasta-aglio-olio', '/ingredienti/aglio']) {
-		const response = await request.get(path);
-		expect(response.status(), path).toBe(404);
-		expect(await response.text()).toContain('Pagina non trovata');
-	}
+test('the recipe page of the next change is not found yet', async ({ request }) => {
+	const response = await request.get('/ricette/pasta-aglio-olio');
+	expect(response.status()).toBe(404);
+	expect(await response.text()).toContain('Pagina non trovata');
 });
 
 test('the home loads nothing from another origin', async ({ request, baseURL }) => {

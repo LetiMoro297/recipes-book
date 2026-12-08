@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
 
@@ -44,4 +44,87 @@ export const reachable = async (host: string, port: number) => {
 
 export async function waitUntilReachable(host: string, port: number) {
 	await expect.poll(() => reachable(host, port), { timeout: 30_000 }).toBe(true);
+}
+
+const lists = {
+	'ingredient-categories.yaml': '- {id: verdura, name: Verdura}\n',
+	'courses.yaml': '- {id: primo, name: Primo}\n',
+	'tools.yaml': '- {id: forno, name: Forno}\n',
+	'units.yaml': '- {id: g, name: g}\n'
+};
+
+export type IngredientFields = {
+	name: string;
+	description?: string;
+	cost?: string;
+	diet?: string;
+	months?: number[];
+	origin?: string[];
+	allergens?: string[];
+};
+export type RecipeFields = { title: string; ingredients?: string[] };
+
+const ingredient = ({
+	name,
+	description,
+	cost,
+	diet,
+	months,
+	origin,
+	allergens
+}: IngredientFields) =>
+	[
+		`name: ${JSON.stringify(name)}`,
+		'category: verdura',
+		`cost: ${cost ?? 'low'}`,
+		`diet: ${diet ?? 'vegan'}`,
+		...(description ? [`description: ${JSON.stringify(description)}`] : []),
+		...(months ? [`months: [${months}]`] : []),
+		...(origin ? [`origin: [${origin}]`] : []),
+		...(allergens ? [`allergens: [${allergens}]`] : [])
+	].join('\n') + '\n';
+
+const recipe = ({ title, ingredients = ['aglio'] }: RecipeFields) =>
+	`title: ${JSON.stringify(title)}\ndescription: Semplice\nservings: 2\nprep_minutes: 5\ndifficulty: 1\ncourse: primo\ningredients:\n${ingredients.map((id) => `  - ingredient: ${id}\n`).join('')}steps:\n  - Cuocere\n`;
+
+/** A content folder: `recipes` and `ingredients` map ids to a name or to fields (a recipe uses `aglio` unless told otherwise). */
+export function content(
+	recipes: Record<string, string | RecipeFields>,
+	ingredients: Record<string, string | IngredientFields>
+) {
+	const dir = `${tempDir()}/content`;
+	mkdirSync(`${dir}/recipes`, { recursive: true });
+	mkdirSync(`${dir}/ingredients`);
+	for (const [name, text] of Object.entries(lists)) writeFileSync(`${dir}/${name}`, text);
+	for (const [id, fields] of Object.entries(ingredients))
+		writeFileSync(
+			`${dir}/ingredients/${id}.yaml`,
+			ingredient(typeof fields === 'string' ? { name: fields } : fields)
+		);
+	for (const [id, fields] of Object.entries(recipes))
+		writeFileSync(
+			`${dir}/recipes/${id}.yaml`,
+			recipe(typeof fields === 'string' ? { title: fields } : fields)
+		);
+	return dir;
+}
+
+/** Starts a server on a fresh database; `photos` maps `<section>/<file>` to its text. */
+export async function serve(contentPath: string, photos: Record<string, string> = {}) {
+	const root = tempDir();
+	const photosPath = `${root}/photos`;
+	mkdirSync(`${photosPath}/recipes`, { recursive: true });
+	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
+	for (const [file, text] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, text);
+	writeFileSync(`${root}/secret.txt`, 'secret');
+	const port = await freePort();
+	const env = { DATABASE_PATH: `${root}/app.db`, PHOTOS_PATH: photosPath };
+	const server = start({ ...env, PORT: String(port), CONTENT_PATH: contentPath });
+	await waitUntilReachable('127.0.0.1', port);
+	return {
+		...server,
+		env,
+		url: `http://127.0.0.1:${port}`,
+		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
+	};
 }
