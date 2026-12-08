@@ -20,8 +20,13 @@ discard them.
 - CI pipeline running the browser e2e tests (Chromium, WebKit).
 - E2e tests always use port 4179: checks running in parallel worktrees can collide.
 - Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
+- Separate pages: home, recipes list, ingredients list.
+- Ingredient available all year: show the whole month strip highlighted instead of the text "Tutto l'anno".
+- Empty space at the bottom of every page, so the content does not end against the bottom edge.
+- "Back" link on the recipe and ingredient pages.
+- Animations, e.g. a card that flips when a recipe or an ingredient is opened.
 - Nutritional values of ingredients (e.g. kcal per 100 g).
-- Automatic resizing of photos.
+- Automatic resizing of photos (needed: the photos are much heavier than the pages need).
 - Ingredient groups in a recipe ("For the dough:", "For the cream:").
 - Backup of the photos in `data/photos/` and of the database.
 - Site in Italian or English, with automatic translation of the content.
