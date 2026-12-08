@@ -29,8 +29,8 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 README: description (the recipe page exists; the "comes in a later change" remark goes), the `plural` field of the units in "Content", and the manual steps "Recipe page" (scenarios "Landscape crop", "Accent colours", "Dimming", "Controls", "Without JavaScript", "Look and layout"), including the servings control in a browser
+- [x] 7.1 README: description (the recipe page exists; the "comes in a later change" remark goes), the `plural` field of the units in "Content", and the manual steps "Recipe page" (scenarios "Landscape crop", "Accent colours", "Dimming", "Controls", "Without JavaScript", "Look and layout"), including the servings control in a browser
 
 ## 8. Checks
 
-- [ ] 8.1 Run `npm run lint`, `format:check`, `check`, `test:unit`, and the e2e files of this change (`npm run test:e2e -- e2e/recipe-page.spec.ts e2e/ingredient-page.spec.ts e2e/home.spec.ts e2e/site.spec.ts`); `git status` clean after the build
+- [x] 8.1 Run `npm run lint`, `format:check`, `check`, `test:unit`, and the e2e files of this change (`npm run test:e2e -- e2e/recipe-page.spec.ts e2e/ingredient-page.spec.ts e2e/home.spec.ts e2e/site.spec.ts`); `git status` clean after the build
