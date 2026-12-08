@@ -17,9 +17,9 @@
 
 ## 5. End-to-end tests
 
-- [ ] 5.1 Move the fixture helpers (`content`, `serve`, builders) of `e2e/site.spec.ts` to `e2e/support.ts`, with the ingredient and recipe builders accepting optional fields (description, months, origin, allergens, cost, diet, ingredient lines); `site.spec.ts` unchanged in behaviour
-- [ ] 5.2 `e2e/ingredient-page.spec.ts` on a spawned server with fixture content and a temporary photos folder: scenarios "Existing ingredient", "Unknown ingredient", "Reflects the database" (run `content:import` on the same database while the server runs), "Names are text", "Full ingredient", "With a photo" (the photo URL answers 200), "Without a photo", "Vegan", "Vegetarian", "None", "Season months", "All year", origin scenarios, "EU order", "Recipes listed", "Several lines of one recipe", "No recipe", "Nothing from outside", "Ingredient path is served" (a home link requested)
-- [ ] 5.3 `e2e/home.spec.ts`: the "pages of the next changes" test checks only `/ricette/pasta-aglio-olio` (scenario "Pages of the next changes")
+- [x] 5.1 Move the fixture helpers (`content`, `serve`, builders) of `e2e/site.spec.ts` to `e2e/support.ts`, with the ingredient and recipe builders accepting optional fields (description, months, origin, allergens, cost, diet, ingredient lines); `site.spec.ts` unchanged in behaviour
+- [x] 5.2 `e2e/ingredient-page.spec.ts` on a spawned server with fixture content and a temporary photos folder: scenarios "Existing ingredient", "Unknown ingredient", "Reflects the database" (run `content:import` on the same database while the server runs), "Names are text", "Full ingredient", "With a photo" (the photo URL answers 200), "Without a photo", "Vegan", "Vegetarian", "None", "Season months", "All year", origin scenarios, "EU order", "Recipes listed", "Several lines of one recipe", "No recipe", "Nothing from outside", "Ingredient path is served" (a home link requested)
+- [x] 5.3 `e2e/home.spec.ts`: the "pages of the next changes" test checks only `/ricette/pasta-aglio-olio` (scenario "Pages of the next changes")
 
 ## 6. Documentation
 

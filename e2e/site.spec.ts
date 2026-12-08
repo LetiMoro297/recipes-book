@@ -1,50 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { freePort, start, tempDir, waitUntilReachable } from './support.ts';
-
-const lists = {
-	'ingredient-categories.yaml': '- {id: verdura, name: Verdura}\n',
-	'courses.yaml': '- {id: primo, name: Primo}\n',
-	'tools.yaml': '- {id: forno, name: Forno}\n',
-	'units.yaml': '- {id: g, name: g}\n'
-};
-const ingredient = (name: string) => `name: ${name}\ncategory: verdura\ncost: low\ndiet: vegan\n`;
-const recipe = (title: string) =>
-	`title: ${title}\ndescription: Semplice\nservings: 2\nprep_minutes: 5\ndifficulty: 1\ncourse: primo\ningredients:\n  - ingredient: aglio\nsteps:\n  - Cuocere\n`;
-
-/** A content folder (`recipes` and `ingredients` map ids to names; an ingredient `aglio` is added to the recipes' needs). */
-function content(recipes: Record<string, string>, ingredients: Record<string, string>) {
-	const dir = `${tempDir()}/content`;
-	mkdirSync(`${dir}/recipes`, { recursive: true });
-	mkdirSync(`${dir}/ingredients`);
-	for (const [name, text] of Object.entries(lists)) writeFileSync(`${dir}/${name}`, text);
-	for (const [id, name] of Object.entries(ingredients))
-		writeFileSync(`${dir}/ingredients/${id}.yaml`, ingredient(name));
-	for (const [id, title] of Object.entries(recipes))
-		writeFileSync(`${dir}/recipes/${id}.yaml`, recipe(JSON.stringify(title)));
-	return dir;
-}
-
-/** Starts a server on a fresh database; `photos` maps `<section>/<file>` to its text. */
-async function serve(contentPath: string, photos: Record<string, string> = {}) {
-	const root = tempDir();
-	const photosPath = `${root}/photos`;
-	mkdirSync(`${photosPath}/recipes`, { recursive: true });
-	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
-	for (const [file, text] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, text);
-	writeFileSync(`${root}/secret.txt`, 'secret');
-	const port = await freePort();
-	const env = { DATABASE_PATH: `${root}/app.db`, PHOTOS_PATH: photosPath };
-	const server = start({ ...env, PORT: String(port), CONTENT_PATH: contentPath });
-	await waitUntilReachable('127.0.0.1', port);
-	return {
-		...server,
-		env,
-		url: `http://127.0.0.1:${port}`,
-		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
-	};
-}
+import { content, serve, tempDir } from './support.ts';
 
 const links = (html: string, prefix: string) =>
 	[...html.matchAll(new RegExp(`<a href="(${prefix}[^"]*)">([^<]*)</a>`, 'g'))].map((m) => [
