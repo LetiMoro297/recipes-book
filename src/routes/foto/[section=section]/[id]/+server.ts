@@ -2,8 +2,9 @@ import { error } from '@sveltejs/kit';
 import { defaultPhotosPath } from '../../../../lib/server/content/paths.ts';
 import { getDb } from '../../../../lib/server/db/index.ts';
 import { readPhoto, sectionOf } from '../../../../lib/server/photos.ts';
+import type { RequestHandler } from './$types';
 
-export const GET = async ({ params }) => {
+export const GET: RequestHandler = async ({ params }) => {
 	const photo = await readPhoto(
 		getDb(),
 		defaultPhotosPath(),

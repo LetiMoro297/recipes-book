@@ -20,9 +20,9 @@
 
 ## 5. End-to-end tests
 
-- [ ] 5.1 Move the server-starting helper of `e2e/server.spec.ts` to a shared file in `e2e/` and use it from there (no behaviour change)
-- [ ] 5.2 Update `e2e/home.spec.ts` and `e2e/pwa.spec.ts` against the shared server: title "Ricettario collaborativo", `lang="it"`, header link, viewport meta, 404 page with title and link to the home, `/ricette/…` and `/ingredienti/…` answering 404, no outside origin in the HTML and in the linked stylesheets, manifest name, short name and `theme_color` equal to the meta tag (scenarios "Header on the home", "Header on the error page", "Home title", "Not-found title", "Unknown path", "Pages of the next changes", "Viewport declared", "Nothing from outside", "Manifest identity", "Build and start")
-- [ ] 5.3 New e2e file with a spawned server on fixture content and a temporary photos folder: scenarios "Both lists", "Empty sections", "One section empty", "Reflects the database" (run `content:import` against the same database while the server runs), "Names are text", "Home uses them", the photo scenarios over HTTP ("Recipe photo", "Content types", "Other section", "Path traversal in the URL" with a secret file next to the photos folder, "Unknown id")
+- [x] 5.1 Move the server-starting helper of `e2e/server.spec.ts` to a shared file in `e2e/` and use it from there (no behaviour change)
+- [x] 5.2 Update `e2e/home.spec.ts` and `e2e/pwa.spec.ts` against the shared server: title "Ricettario collaborativo", `lang="it"`, header link, viewport meta, 404 page with title and link to the home, `/ricette/…` and `/ingredienti/…` answering 404, no outside origin in the HTML and in the linked stylesheets, manifest name, short name and `theme_color` equal to the meta tag (scenarios "Header on the home", "Header on the error page", "Home title", "Not-found title", "Unknown path", "Pages of the next changes", "Viewport declared", "Nothing from outside", "Manifest identity", "Build and start")
+- [x] 5.3 New e2e file with a spawned server on fixture content and a temporary photos folder: scenarios "Both lists", "Empty sections", "One section empty", "Reflects the database" (run `content:import` against the same database while the server runs), "Names are text", "Home uses them", the photo scenarios over HTTP ("Recipe photo", "Content types", "Other section", "Path traversal in the URL" with a secret file next to the photos folder, "Unknown id")
 
 ## 6. Documentation
 
