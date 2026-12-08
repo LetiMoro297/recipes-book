@@ -10,6 +10,7 @@ Agreed with the human and not yet integrated into the session branch.
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
 | `add-recipe-page` | feat | Recipe page: photo, course, diet derived from ingredients, difficulty icons, times, source, allergens, ingredients linked to their pages, servings with −/+ and rescaled quantities, tools, steps, notes; optional unit plurals in `units.yaml` | `add-site-theme`, `add-ingredient-page` |
+| `polish-pages` | feat | Ingredient available all year: whole month strip highlighted instead of "Tutto l'anno"; empty space at the bottom of every page; "back" link on the recipe and ingredient pages | `add-recipe-page` |
 
 ## Ideas
 
@@ -21,9 +22,6 @@ discard them.
 - E2e tests always use port 4179: checks running in parallel worktrees can collide.
 - Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
 - Separate pages: home, recipes list, ingredients list.
-- Ingredient available all year: show the whole month strip highlighted instead of the text "Tutto l'anno".
-- Empty space at the bottom of every page, so the content does not end against the bottom edge.
-- "Back" link on the recipe and ingredient pages.
 - Animations, e.g. a card that flips when a recipe or an ingredient is opened.
 - Nutritional values of ingredients (e.g. kcal per 100 g).
 - Automatic resizing of photos (needed: the photos are much heavier than the pages need).
