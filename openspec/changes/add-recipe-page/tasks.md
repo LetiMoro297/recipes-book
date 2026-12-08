@@ -6,7 +6,7 @@
 
 ## 2. Page logic
 
-- [ ] 2.1 `src/lib/recipe-view.ts` (`recipeDiet`, `formatMinutes`, `roundQuantity`, `formatQuantity`, `scaleQuantity`, `unitText`, `digitsOnly`, `commitServings`, the servings bounds); unit test `recipe-view.test.ts`: scenarios "Vegan recipe", "Vegetarian recipe", "Other recipe", "Same ingredient on two lines" (diet function), "Minutes format", "Quantity format", "Unit singular and plural", "Plural follows the displayed quantity", "Rescaling", "Valid and invalid values", "Digits only"
+- [x] 2.1 `src/lib/recipe-view.ts` (`recipeDiet`, `formatMinutes`, `roundQuantity`, `formatQuantity`, `scaleQuantity`, `unitText`, `digitsOnly`, `commitServings`, the servings bounds); unit test `recipe-view.test.ts`: scenarios "Vegan recipe", "Vegetarian recipe", "Other recipe", "Same ingredient on two lines" (diet function), "Minutes format", "Quantity format", "Unit singular and plural", "Plural follows the displayed quantity", "Rescaling", "Valid and invalid values", "Digits only"
 
 ## 3. Data
 
