@@ -1,8 +1,8 @@
 ## 1. Shared code
 
-- [ ] 1.1 `src/lib/site.ts` (`siteName`, `pageTitle(title)`) and `src/lib/urls.ts` (`recipePath`, `ingredientPath`, `photoPath`, the Italian path words); unit tests: scenarios "Paths built", "With a photo", "Without a photo", `pageTitle` format with the en dash
-- [ ] 1.2 `src/lib/sort.ts` (Italian, case- and accent-insensitive comparison, id tie-breaker); unit tests: scenarios "Case and accents", "Same name differing in case only"
-- [ ] 1.3 `src/lib/server/catalog.ts` (`listRecipes(db)`, `listIngredients(db)`, sorted); tests on a temporary migrated database: sorted output, empty tables
+- [x] 1.1 `src/lib/site.ts` (`siteName`, `pageTitle(title)`) and `src/lib/urls.ts` (`recipePath`, `ingredientPath`, `photoPath`, the Italian path words); unit tests: scenarios "Paths built", "With a photo", "Without a photo", `pageTitle` format with the en dash
+- [x] 1.2 `src/lib/sort.ts` (Italian, case- and accent-insensitive comparison, id tie-breaker); unit tests: scenarios "Case and accents", "Same name differing in case only"
+- [x] 1.3 `src/lib/server/catalog.ts` (`listRecipes(db)`, `listIngredients(db)`, sorted); tests on a temporary migrated database: sorted output, empty tables
 
 ## 2. Look and layout
 
