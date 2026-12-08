@@ -6,9 +6,9 @@
 
 ## 2. Look and layout
 
-- [ ] 2.1 `src/app.css` with the tokens of design D1 (paper cookbook palette, serif headings, mobile-first base styles, centred column with a maximum width, the three diet colour pairs); unit test reading the file: scenarios "Palette defined once", "Three diets defined" (names, contrast ≥ 4.5:1 computed from the hex values, codes equal to `diets`), no `@font-face`, no `url(` or `@import` to another origin
-- [ ] 2.2 `src/routes/+layout.svelte` (header with the site name linking to `/`, `<main>`), `src/app.html` (`lang="it"`, `theme-color`), `static/manifest.webmanifest` (name, short name, colors from the palette)
-- [ ] 2.3 `src/routes/+error.svelte` (404 "Pagina non trovata" with link to the home; other statuses "Qualcosa è andato storto.", no technical detail) and `src/error.html` (Italian fallback, inline styles, no external resource); component test of the error page for status 404 and 500 (scenario "Unexpected error")
+- [x] 2.1 `src/app.css` with the tokens of design D1 (paper cookbook palette, serif headings, mobile-first base styles, centred column with a maximum width, the three diet colour pairs); unit test reading the file: scenarios "Palette defined once", "Three diets defined" (names, contrast ≥ 4.5:1 computed from the hex values, codes equal to `diets`), no `@font-face`, no `url(` or `@import` to another origin
+- [x] 2.2 `src/routes/+layout.svelte` (header with the site name linking to `/`, `<main>`), `src/app.html` (`lang="it"`, `theme-color`), `static/manifest.webmanifest` (name, short name, colors from the palette)
+- [x] 2.3 `src/routes/+error.svelte` (404 "Pagina non trovata" with link to the home; other statuses "Qualcosa è andato storto.", no technical detail) and `src/error.html` (Italian fallback, inline styles, no external resource); component test of the error page for status 404 and 500 (scenario "Unexpected error")
 
 ## 3. Home
 

@@ -1,0 +1,56 @@
+:root {
+	/* Paper cookbook palette. */
+	--color-paper: #fbf3e2;
+	--color-ink: #4a3426;
+	--color-accent: #9c4a2a;
+	--color-line: #dccbab;
+
+	/* System fonts only: the app must work offline and load nothing from outside. */
+	--font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+	/* Diet colours: strong for text and borders, soft for backgrounds. */
+	--diet-vegan: #2f7a3b;
+	--diet-vegan-soft: #d9ecd0;
+	--diet-vegetarian: #7a9a22;
+	--diet-vegetarian-soft: #f7e7a1;
+	--diet-none: #b4502c;
+	--diet-none-soft: #f4d3c0;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--color-paper);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	font-size: 1rem;
+	line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-serif);
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+h2 {
+	margin-top: 2rem;
+	padding-bottom: 0.25rem;
+	border-bottom: 1px solid var(--color-line);
+}
+
+a {
+	color: var(--color-accent);
+}
+
+.page {
+	max-width: 42rem;
+	margin: 0 auto;
+	padding: 0 1rem;
+}
