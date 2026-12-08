@@ -146,9 +146,7 @@ test.describe('recipe page', () => {
 		expect(html).toContain('Nonna Maria');
 		expect(html).toContain('Si conserva due giorni.');
 		inOrder(html, ['Strumenti', 'Pentola', 'Forno']);
-		expect(html).toMatch(
-			/<ol[^>]*>\s*<li>Bollire l'acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/
-		);
+		expect(html).toMatch(/<ol[^>]*>\s*<li>Bollire l'acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/);
 		const bare = await page(site, '/ricette/torta');
 		expect(bare).not.toMatch(/Cottura|Fonte|Note|Strumenti|Allergeni/);
 	});
