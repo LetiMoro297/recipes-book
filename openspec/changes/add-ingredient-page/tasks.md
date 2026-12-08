@@ -1,19 +1,19 @@
 ## 1. Shared labels
 
-- [ ] 1.1 `src/lib/labels.ts` (diet forms, costs, allergens, months, `countryName`, `countryFlag`; tables typed over the lists of `content-codes.ts`); unit test `labels.test.ts`: scenarios "Every code has a text", "Diet forms", "Texts", "Italian names", "Flags", "Every code has a name"
+- [x] 1.1 `src/lib/labels.ts` (diet forms, costs, allergens, months, `countryName`, `countryFlag`; tables typed over the lists of `content-codes.ts`); unit test `labels.test.ts`: scenarios "Every code has a text", "Diet forms", "Texts", "Italian names", "Flags", "Every code has a name"
 
 ## 2. Page logic
 
-- [ ] 2.1 `src/lib/ingredient-view.ts` (`visibleOrigin`, `seasonCells`, `costLevel`, `orderAllergens`); unit test `ingredient-view.test.ts`: scenarios "Italy first", "Written order", "More than three", "Exactly three", "Season months" (cells for `[6,7,8]`), "Months in any written order", "Levels" (cost levels), "EU order"
+- [x] 2.1 `src/lib/ingredient-view.ts` (`visibleOrigin`, `seasonCells`, `costLevel`, `orderAllergens`); unit test `ingredient-view.test.ts`: scenarios "Italy first", "Written order", "More than three", "Exactly three", "Season months" (cells for `[6,7,8]`), "Months in any written order", "Levels" (cost levels), "EU order"
 
 ## 3. Data
 
-- [ ] 3.1 `getIngredient(db, id)` in `src/lib/server/catalog.ts` (category name, months, origin in written order, allergens, recipes distinct and in Italian order, `undefined` for an unknown id); tests on a temporary migrated database in `catalog.test.ts`: scenarios "Recipes listed", "Several lines of one recipe", "Other recipes not listed", "No recipe", unknown id
+- [x] 3.1 `getIngredient(db, id)` in `src/lib/server/catalog.ts` (category name, months, origin in written order, allergens, recipes distinct and in Italian order, `undefined` for an unknown id); tests on a temporary migrated database in `catalog.test.ts`: scenarios "Recipes listed", "Several lines of one recipe", "Other recipes not listed", "No recipe", unknown id
 
 ## 4. Page
 
-- [ ] 4.1 `src/routes/ingredienti/[id]/+page.server.ts` (load, `error(404)` when unknown) and `+page.svelte` with the parts in the order of the spec, `data-diet` accent, photo or placeholder, cost, season strip, origin, allergens, `<details>` of the recipes, the empty text, scoped styles from the `app.css` tokens, title with `pageTitle`
-- [ ] 4.2 Component test with `render` from `svelte/server` and hand-made data: scenarios "Full ingredient", "With a photo", "Without a photo", "Vegan", "Vegetarian", "None", "Description present", "Description absent", "Levels", "Season months", "All year", "Italy first", "No origin", "No allergens", "Recipes listed", "No recipe", "Names are text"
+- [x] 4.1 `src/routes/ingredienti/[id]/+page.server.ts` (load, `error(404)` when unknown) and `+page.svelte` with the parts in the order of the spec, `data-diet` accent, photo or placeholder, cost, season strip, origin, allergens, `<details>` of the recipes, the empty text, scoped styles from the `app.css` tokens, title with `pageTitle`
+- [x] 4.2 Component test with `render` from `svelte/server` and hand-made data: scenarios "Full ingredient", "With a photo", "Without a photo", "Vegan", "Vegetarian", "None", "Description present", "Description absent", "Levels", "Season months", "All year", "Italy first", "No origin", "No allergens", "Recipes listed", "No recipe", "Names are text"
 
 ## 5. End-to-end tests
 
