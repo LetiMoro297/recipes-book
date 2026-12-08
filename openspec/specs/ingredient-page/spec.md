@@ -1,0 +1,170 @@
+# ingredient-page Specification
+
+## Purpose
+Defines the ingredient page: its route, the order of its parts (photo, category and diet, name, cost, season, origin, allergens) and the collapsible list of the recipes that use the ingredient.
+## Requirements
+
+### Requirement: Ingredient page route
+The site SHALL serve, at `/ingredienti/<id>` (the path of `ingredientPath(id)`), a page for every ingredient of the database. The data comes from the database filled by the content import, read on every request. An id that is not in the database SHALL answer HTTP 404 with the site's not-found page. The `<title>` is "<name> – Ricettario collaborativo" (`pageTitle` of the ingredient name) and the name is the only `h1` of the page. All text from the content (name, description, category, recipe titles) is shown as text: markup in it is escaped.
+
+#### Scenario: Existing ingredient
+- **WHEN** the ingredient `aglio` named "Aglio" exists and `GET /ingredienti/aglio` is requested over HTTP
+- **THEN** the answer is HTTP 200, the `<title>` is "Aglio – Ricettario collaborativo", the page has one `h1` with "Aglio" and the site header
+
+#### Scenario: Unknown ingredient
+- **WHEN** `GET /ingredienti/nope` is requested and no ingredient `nope` exists
+- **THEN** the answer is HTTP 404 with the page "Pagina non trovata" and the site header
+
+#### Scenario: Reflects the database
+- **WHEN** the content import changes the name of the ingredient while the server runs and the page is requested again
+- **THEN** the page shows the new name without restarting the server
+
+#### Scenario: Names are text
+- **WHEN** an ingredient is named `Sale & <pepe>` with the description `<b>forte</b>`
+- **THEN** the page shows them literally and the HTML contains them escaped (`&amp;`, `&lt;`), not as markup
+
+### Requirement: Page order
+The page SHALL present these parts, in this order from top to bottom: the photo, the category with the diet badge, the name and the description, the cost, the season, the origin, the allergens, the recipes using the ingredient. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
+
+#### Scenario: Full ingredient
+- **WHEN** an ingredient with a photo, a description, months, origin, allergens and one recipe is requested over HTTP
+- **THEN** in the HTML the photo, the category, the `h1`, the description, the cost, the season, the origin, the allergens and the recipes section appear in this order
+
+### Requirement: Photo
+The page SHALL show the ingredient's photo at the top, as an image whose source is `photoPath('ingredients', …)`, cropped to a square (`object-fit: cover`), with the ingredient name as its alternative text. An ingredient without photo SHALL show a decorative placeholder in the same square, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element and no request to another origin.
+
+#### Scenario: With a photo
+- **WHEN** the ingredient `aglio` has a photo and its page is requested
+- **THEN** the HTML has an `img` with `src="/foto/ingredienti/aglio"` and `alt="Aglio"`, and that URL answers HTTP 200
+
+#### Scenario: Without a photo
+- **WHEN** the ingredient `olio` has no photo and its page is requested
+- **THEN** the HTML has no `img` element, has the placeholder (hidden from assistive technology) and nothing in it points to another origin
+
+#### Scenario: Square crop (manual)
+- **WHEN** a landscape and a portrait photo are put on two ingredients and their pages are opened at 360 and 1280 pixels wide
+- **THEN** both photos are shown in a square, filling it and cropped; manual step in `README.md`
+
+### Requirement: Category and diet
+Below the photo the page SHALL show the name of the ingredient's category (from the categories list, not its id) and, for the diets `vegan` and `vegetarian`, a badge with the masculine label of the diet capitalised from `src/lib/labels.ts` ("Vegano", "Vegetariano"). For the diet `none` it SHALL show no badge text. The page SHALL carry the diet code in a `data-diet` attribute on its root element, and the page's diet accent (the badge, and a rule or border of the page) SHALL use the colours `--diet-<code>` and `--diet-<code>-soft` of the site stylesheet, so that all three diets, `none` included, are colour-coded.
+
+#### Scenario: Vegan
+- **WHEN** an ingredient of category "Verdura e ortaggi" and diet `vegan` is requested
+- **THEN** the HTML contains "Verdura e ortaggi" and a badge "Vegano", and the page root has `data-diet="vegan"`
+
+#### Scenario: Vegetarian
+- **WHEN** an ingredient with diet `vegetarian` is requested
+- **THEN** the HTML contains a badge "Vegetariano" and `data-diet="vegetarian"`, and no "Vegano"
+
+#### Scenario: None
+- **WHEN** an ingredient with diet `none` is requested
+- **THEN** the HTML contains neither "Vegano" nor "Vegetariano", has `data-diet="none"`, and still shows the category
+
+#### Scenario: Accent colours (manual)
+- **WHEN** three ingredients with the three diets are opened
+- **THEN** the accent of each page is green for vegan, lighter green and warm yellow for vegetarian, terracotta for none, and they are told apart at a glance; manual step in `README.md`
+
+### Requirement: Name and description
+The page SHALL show the ingredient's name as a serif heading (`h1`) and, when the ingredient has a description, the description as a paragraph below it. Without description no paragraph is shown.
+
+#### Scenario: Description present
+- **WHEN** the ingredient has the description "Bulbo aromatico."
+- **THEN** the HTML has a paragraph "Bulbo aromatico." after the `h1`
+
+#### Scenario: Description absent
+- **WHEN** the ingredient has no description
+- **THEN** the HTML has no description paragraph between the `h1` and the cost
+
+### Requirement: Cost
+The page SHALL show the relative cost as three euro signs, of which as many as the level are emphasised (`low` one, `medium` two, `high` three) and the others dimmed. The signs SHALL be hidden from assistive technology and the page SHALL contain, for them, the text from `src/lib/labels.ts`: "Costo basso", "Costo medio" or "Costo alto".
+
+#### Scenario: Levels
+- **WHEN** ingredients of cost `low`, `medium` and `high` are requested
+- **THEN** their pages show 1, 2 and 3 emphasised euro signs out of 3 and the texts "Costo basso", "Costo medio" and "Costo alto"
+
+#### Scenario: Dimming (manual)
+- **WHEN** an ingredient of cost `medium` is opened
+- **THEN** "€€" is clearly stronger than the third "€", which is dimmed but still visible; manual step in `README.md`
+
+### Requirement: Season
+Without months, the page SHALL show the text "Tutto l'anno" and no month strip. With months, the page SHALL show a strip of the 12 months in calendar order, each cell showing the initial of its month ("G F M A M G L A S O N D"), with the months of the ingredient's season highlighted. The accessible text of each cell is the full month name from `src/lib/labels.ts` and the accessible text of a highlighted cell is the month name followed by " (di stagione)", so the season does not rely on colour. An ingredient with all 12 months shows the strip fully highlighted, not the text.
+
+#### Scenario: Season months
+- **WHEN** the ingredient has the months 6, 7 and 8 and its page is requested
+- **THEN** the HTML has 12 month cells in order, whose accessible texts are "gennaio" … "dicembre", with "giugno (di stagione)", "luglio (di stagione)" and "agosto (di stagione)" in place of the plain names of those three, and the visible initials are G F M A M G L A S O N D; the text "Tutto l'anno" is absent
+
+#### Scenario: All year
+- **WHEN** the ingredient has no months
+- **THEN** the HTML shows "Tutto l'anno" and no month cell
+
+#### Scenario: Months in any written order
+- **WHEN** the ingredient has the months `[12, 1]`
+- **THEN** the cells are still in calendar order with "gennaio (di stagione)" and "dicembre (di stagione)" highlighted
+
+### Requirement: Origin
+When the ingredient has an origin, the page SHALL show, under the label "Origine", the Italian names of its countries from `src/lib/labels.ts`, each preceded by its flag emoji (hidden from assistive technology). Italy (`IT`), when present, comes first; the other countries follow in the order written. At most 3 countries are shown: when the origin has more, the text "e altri" follows the third. Without origin the line, with its label, is not shown.
+
+#### Scenario: Italy first
+- **WHEN** the origin is `[ES, IT]`
+- **THEN** the page shows "Italia" before "Spagna", each with its flag
+
+#### Scenario: Written order
+- **WHEN** the origin is `[FR, ES]`
+- **THEN** the page shows "Francia" before "Spagna", and no "e altri"
+
+#### Scenario: More than three
+- **WHEN** the origin is `[FR, ES, DE, IT, PT]`
+- **THEN** the page shows exactly "Italia", "Francia" and "Spagna" followed by "e altri", and neither "Germania" nor "Portogallo"
+
+#### Scenario: Exactly three
+- **WHEN** the origin is `[FR, ES, DE]`
+- **THEN** the page shows the three names and no "e altri"
+
+#### Scenario: No origin
+- **WHEN** the ingredient has no origin
+- **THEN** the HTML does not contain the label "Origine"
+
+### Requirement: Allergens
+When the ingredient has allergens, the page SHALL show, under the label "Allergeni", their Italian names from `src/lib/labels.ts`, in the order of the EU list of `src/lib/content-codes.ts` whatever the order written in the content. Without allergens the line, with its label, is not shown.
+
+#### Scenario: EU order
+- **WHEN** the allergens written are `[milk, gluten, eggs]`
+- **THEN** the page lists "Glutine", "Uova", "Latte" in this order
+
+#### Scenario: No allergens
+- **WHEN** the ingredient has no allergen
+- **THEN** the HTML does not contain the label "Allergeni"
+
+### Requirement: Recipes using the ingredient
+At the bottom the page SHALL list the recipes that use the ingredient. When there is at least one, it SHALL be a native collapsible section (`<details>`), closed by default, whose summary is "Ricette con questo ingrediente (N)" with N the number of recipes, containing a link to `recipePath(id)` for each recipe, showing its title. A recipe appears once even when the ingredient is on several of its lines. The links are in Italian alphabetical order of the titles (the order of the `home-page` capability: case and accents ignored, ties by id). When no recipe uses the ingredient, the page SHALL show the text "Nessuna ricetta usa ancora questo ingrediente." instead of the section. The links answer 404 until the recipe page exists.
+
+#### Scenario: Recipes listed
+- **WHEN** the recipes `zuppa` ("Zuppa") and `aglio-olio` ("Pasta aglio e olio") use the ingredient `aglio`, and its page is requested
+- **THEN** the HTML has a `<details>` without the `open` attribute, with summary "Ricette con questo ingrediente (2)", and inside links to `/ricette/aglio-olio` ("Pasta aglio e olio") then `/ricette/zuppa` ("Zuppa")
+
+#### Scenario: Several lines of one recipe
+- **WHEN** one recipe has the ingredient on two of its lines
+- **THEN** the summary says "(1)" and the recipe is linked once
+
+#### Scenario: Other recipes not listed
+- **WHEN** a recipe does not use the ingredient
+- **THEN** it is not in the list
+
+#### Scenario: No recipe
+- **WHEN** no recipe uses the ingredient
+- **THEN** the HTML shows "Nessuna ricetta usa ancora questo ingrediente." and contains neither a `<details>` nor a link to `/ricette/`
+
+#### Scenario: Collapsed by default (manual)
+- **WHEN** the page of an ingredient with recipes is opened in a browser
+- **THEN** only the summary is visible; a click opens the list and a second click closes it; manual step in `README.md`
+
+### Requirement: Look
+The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the custom properties of `src/app.css` (palette, fonts, diet colours) instead of repeating colour values, system fonts only, and no resource from another origin. At 360 pixels wide there is no horizontal scrolling and the text is readable without zooming.
+
+#### Scenario: Nothing from outside
+- **WHEN** the page of an ingredient with a photo, origin and recipes is requested over HTTP
+- **THEN** every `href`, `src` and CSS `url(...)` found in its HTML is relative or on the same origin
+
+#### Scenario: Look and layout (manual)
+- **WHEN** the page is opened at 360 and at 1280 pixels wide
+- **THEN** it has the cream background, warm brown text and serif heading of the site, no horizontal scrolling at 360 pixels, and the content stays in the centred column at 1280 pixels; manual step in `README.md`

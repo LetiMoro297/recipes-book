@@ -68,14 +68,14 @@ Every page SHALL have a `<title>`. The home page's title is the site name; the t
 - **THEN** the HTML `<title>` is "Pagina non trovata – Ricettario collaborativo"
 
 ### Requirement: Not-found and error page
-The site SHALL answer a request for a path that does not exist with HTTP 404 and a page, in the same style as the others, that tells in Italian that the page was not found and links to the home. Any other error raised while serving a page SHALL be shown in the same way with the status of the error and the Italian message "Qualcosa è andato storto." (without technical details). A request for the recipe or ingredient pages, which do not exist yet, is a not-found like any other.
+The site SHALL answer a request for a path that does not exist with HTTP 404 and a page, in the same style as the others, that tells in Italian that the page was not found and links to the home. Any other error raised while serving a page SHALL be shown in the same way with the status of the error and the Italian message "Qualcosa è andato storto." (without technical details). A request for a recipe page, which does not exist yet, is a not-found like any other, as is a request for an ingredient that is not in the database.
 
 #### Scenario: Unknown path
 - **WHEN** `GET /no-such-page` is requested over HTTP
 - **THEN** the answer is HTTP 404 with an HTML page containing "Pagina non trovata" and a link to `/`
 
 #### Scenario: Pages of the next changes
-- **WHEN** `GET /ricette/pasta-aglio-olio` or `GET /ingredienti/aglio` is requested over HTTP
+- **WHEN** `GET /ricette/pasta-aglio-olio` is requested over HTTP
 - **THEN** the answer is HTTP 404 with the same page
 
 #### Scenario: Unexpected error
