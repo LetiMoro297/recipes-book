@@ -9,7 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
-| `add-recipe-page` | feat | Recipe page: photo, course, diet derived from ingredients, difficulty icons, times, source, allergens, ingredients linked to their pages, servings with −/+ and rescaled quantities, tools, steps, notes; optional unit plurals in `units.yaml` | `add-site-theme` |
+| `add-recipe-page` | feat | Recipe page: photo, course, diet derived from ingredients, difficulty icons, times, source, allergens, ingredients linked to their pages, servings with −/+ and rescaled quantities, tools, steps, notes; optional unit plurals in `units.yaml` | `add-site-theme`, `add-ingredient-page` |
 | `add-ingredient-page` | feat | Ingredient page: photo, category, diet, cost, season months, origin (Italy first, max 3 then "e altri"), allergens, collapsible list of the recipes using it | `add-site-theme` |
 
 ## Ideas
