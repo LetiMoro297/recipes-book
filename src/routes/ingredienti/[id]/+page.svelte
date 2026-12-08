@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import {
 		costLevel,
 		orderAllergens,
@@ -27,17 +28,7 @@
 </svelte:head>
 
 <article data-diet={ingredient.diet}>
-	<div class="photo">
-		{#if photo}
-			<img src={photo} alt={ingredient.name} />
-		{:else}
-			<svg viewBox="0 0 100 100" aria-hidden="true">
-				<circle class="plate" cx="50" cy="50" r="40" />
-				<path class="leaf" d="M30 66C28 38 48 26 72 28C74 52 58 68 30 66Z" />
-				<path class="vein" d="M30 66C42 52 54 42 66 34" />
-			</svg>
-		{/if}
-	</div>
+	<PhotoFrame src={photo} alt={ingredient.name} ratio="1 / 1" />
 
 	<p class="meta">
 		<span>{ingredient.categoryName}</span>
@@ -106,46 +97,9 @@
 
 <style>
 	article {
-		--accent: var(--diet-none);
-		--accent-soft: var(--diet-none-soft);
 		margin-top: 1rem;
 		padding-top: 1rem;
 		border-top: 4px solid var(--accent);
-	}
-	article[data-diet='vegan'] {
-		--accent: var(--diet-vegan);
-		--accent-soft: var(--diet-vegan-soft);
-	}
-	article[data-diet='vegetarian'] {
-		--accent: var(--diet-vegetarian);
-		--accent-soft: var(--diet-vegetarian-soft);
-	}
-	.photo {
-		aspect-ratio: 1 / 1;
-		background: var(--accent-soft);
-		border: 1px solid var(--color-line);
-	}
-	.photo img,
-	.photo svg {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-	.photo img {
-		object-fit: cover;
-	}
-	.plate {
-		fill: var(--color-paper);
-		stroke: var(--accent);
-		stroke-width: 2;
-	}
-	.leaf {
-		fill: var(--accent);
-	}
-	.vein {
-		fill: none;
-		stroke: var(--color-paper);
-		stroke-width: 2;
 	}
 	.meta {
 		display: flex;
@@ -153,14 +107,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin: 1rem 0 0;
-	}
-	.badge {
-		padding: 0 0.6rem;
-		border: 1px solid var(--accent);
-		border-radius: 1rem;
-		background: var(--accent-soft);
-		font-size: 0.875rem;
-		font-weight: 600;
 	}
 	h1 {
 		margin: 0.25rem 0;
@@ -216,13 +162,5 @@
 	summary {
 		cursor: pointer;
 		font-weight: 600;
-	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

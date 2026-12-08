@@ -68,7 +68,7 @@ const step = make('recipe_step', { recipe_id: 'r1', position: 0, text: 'Mescola'
 beforeEach(() => {
 	run("INSERT INTO ingredient_category VALUES ('c1', 'Latticini', 0)");
 	run("INSERT INTO course VALUES ('co1', 'Dolce', 0)");
-	run("INSERT INTO unit VALUES ('g', 'g')");
+	run("INSERT INTO unit (id, name) VALUES ('g', 'g')");
 	run("INSERT INTO tool VALUES ('t1', 'Padella')");
 	run(
 		...insert(
@@ -109,6 +109,14 @@ describe('lists', () => {
 		course.rejected({ position: undefined });
 		tool.rejected({ name: undefined });
 		unit.rejected({ name: undefined });
+	});
+
+	it('has an optional plural on units', () => {
+		unit.ok({ id: 'u3', name: 'Spicchio', plural: 'Spicchi' });
+		expect(all("select plural from unit where id in ('u3', 'g') order by id desc")).toEqual([
+			{ plural: 'Spicchi' },
+			{ plural: null }
+		]);
 	});
 
 	it('rejects a duplicate id', () => {

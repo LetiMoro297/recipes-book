@@ -48,9 +48,9 @@ export async function waitUntilReachable(host: string, port: number) {
 
 const lists = {
 	'ingredient-categories.yaml': '- {id: verdura, name: Verdura}\n',
-	'courses.yaml': '- {id: primo, name: Primo}\n',
-	'tools.yaml': '- {id: forno, name: Forno}\n',
-	'units.yaml': '- {id: g, name: g}\n'
+	'courses.yaml': '- {id: primo, name: Primo}\n- {id: dolce, name: Dolce}\n',
+	'tools.yaml': '- {id: forno, name: Forno}\n- {id: pentola, name: Pentola}\n',
+	'units.yaml': '- {id: g, name: g}\n- {id: spicchio, name: spicchio, plural: spicchi}\n'
 };
 
 export type IngredientFields = {
@@ -62,7 +62,22 @@ export type IngredientFields = {
 	origin?: string[];
 	allergens?: string[];
 };
-export type RecipeFields = { title: string; ingredients?: string[] };
+/** An ingredient line of a recipe: an ingredient id, or the id with quantity, unit and note. */
+export type Line = string | { id: string; quantity?: number; unit?: string; note?: string };
+export type RecipeFields = {
+	title: string;
+	course?: string;
+	description?: string;
+	servings?: number;
+	prepMinutes?: number;
+	cookMinutes?: number;
+	difficulty?: number;
+	source?: string;
+	notes?: string;
+	tools?: string[];
+	ingredients?: Line[];
+	steps?: string[];
+};
 
 const ingredient = ({
 	name,
@@ -84,8 +99,46 @@ const ingredient = ({
 		...(allergens ? [`allergens: [${allergens}]`] : [])
 	].join('\n') + '\n';
 
-const recipe = ({ title, ingredients = ['aglio'] }: RecipeFields) =>
-	`title: ${JSON.stringify(title)}\ndescription: Semplice\nservings: 2\nprep_minutes: 5\ndifficulty: 1\ncourse: primo\ningredients:\n${ingredients.map((id) => `  - ingredient: ${id}\n`).join('')}steps:\n  - Cuocere\n`;
+const line = (l: Line) => {
+	const { id, quantity, unit, note } = typeof l === 'string' ? { id: l } : l;
+	return [
+		`  - ingredient: ${id}`,
+		...(quantity === undefined ? [] : [`    quantity: ${quantity}`]),
+		...(unit ? [`    unit: ${unit}`] : []),
+		...(note ? [`    note: ${JSON.stringify(note)}`] : [])
+	].join('\n');
+};
+
+const recipe = ({
+	title,
+	course = 'primo',
+	description = 'Semplice',
+	servings = 2,
+	prepMinutes = 5,
+	cookMinutes,
+	difficulty = 1,
+	source,
+	notes,
+	tools,
+	ingredients = ['aglio'],
+	steps = ['Cuocere']
+}: RecipeFields) =>
+	[
+		`title: ${JSON.stringify(title)}`,
+		`description: ${JSON.stringify(description)}`,
+		`servings: ${servings}`,
+		`prep_minutes: ${prepMinutes}`,
+		...(cookMinutes === undefined ? [] : [`cook_minutes: ${cookMinutes}`]),
+		`difficulty: ${difficulty}`,
+		`course: ${course}`,
+		...(source ? [`source: ${JSON.stringify(source)}`] : []),
+		...(notes ? [`notes: ${JSON.stringify(notes)}`] : []),
+		...(tools ? [`tools: [${tools}]`] : []),
+		'ingredients:',
+		...ingredients.map(line),
+		'steps:',
+		...steps.map((text) => `  - ${JSON.stringify(text)}`)
+	].join('\n') + '\n';
 
 /** A content folder: `recipes` and `ingredients` map ids to a name or to fields (a recipe uses `aglio` unless told otherwise). */
 export function content(

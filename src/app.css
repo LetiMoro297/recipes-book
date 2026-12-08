@@ -54,3 +54,37 @@ a {
 	margin: 0 auto;
 	padding: 0 1rem;
 }
+
+/* The accent of a page follows its diet: terracotta unless the diet is vegan or vegetarian. */
+[data-diet] {
+	--accent: var(--diet-none);
+	--accent-soft: var(--diet-none-soft);
+}
+
+[data-diet='vegan'] {
+	--accent: var(--diet-vegan);
+	--accent-soft: var(--diet-vegan-soft);
+}
+
+[data-diet='vegetarian'] {
+	--accent: var(--diet-vegetarian);
+	--accent-soft: var(--diet-vegetarian-soft);
+}
+
+.badge {
+	padding: 0 0.6rem;
+	border: 1px solid var(--accent);
+	border-radius: 1rem;
+	background: var(--accent-soft);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

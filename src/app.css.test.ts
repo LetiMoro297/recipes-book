@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { diets } from './lib/content-codes.ts';
 
@@ -42,4 +42,15 @@ it('loads nothing from outside', () => {
 	expect(css).not.toContain('@font-face');
 	expect(css).not.toContain('@import');
 	expect(css).not.toContain('url(');
+});
+
+it('defines the hidden text style once, in the stylesheet', () => {
+	expect(css).toMatch(/\.sr-only\s*\{/);
+	const components = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) =>
+		f.endsWith('.svelte')
+	);
+	expect(components.length).toBeGreaterThan(0);
+	for (const file of components) {
+		expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(/\.sr-only\s*\{/);
+	}
 });

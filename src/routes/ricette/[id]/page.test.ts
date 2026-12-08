@@ -1,0 +1,256 @@
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import Page from './+page.svelte';
+
+type Data = Parameters<typeof render<typeof Page>>[1] extends
+	{ props: { data: infer D } } | undefined
+	? D
+	: never;
+type Recipe = Data['recipe'];
+type Line = Recipe['ingredients'][number];
+
+const line = (changes: Partial<Line> = {}): Line => ({
+	id: 'pasta',
+	name: 'Pasta',
+	quantity: null,
+	unit: null,
+	note: null,
+	...changes
+});
+const base: Recipe = {
+	id: 'pasta-aglio-olio',
+	title: 'Pasta aglio e olio',
+	description: 'Pasta veloce.',
+	servings: 4,
+	prepMinutes: 15,
+	cookMinutes: null,
+	difficulty: 2,
+	courseId: 'primo',
+	courseName: 'Primo',
+	source: null,
+	notes: null,
+	photo: null,
+	tools: [],
+	ingredients: [line()],
+	steps: ['Bollire l’acqua.'],
+	allergens: [],
+	diet: 'vegan'
+};
+
+/** The body without comments and without the scoping classes of Svelte. */
+const body = (changes: Partial<Recipe> = {}) =>
+	render(Page, { props: { data: { recipe: { ...base, ...changes } } } })
+		.body.replace(/<!--.*?-->/g, '')
+		.replace(/ ?svelte-\w+/g, '')
+		.replace(/class=" +/g, 'class="')
+		.replace(/ class=""/g, '');
+const head = (changes: Partial<Recipe> = {}) =>
+	render(Page, { props: { data: { recipe: { ...base, ...changes } } } }).head;
+const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
+const inOrder = (text: string, parts: string[]) => {
+	const at = parts.map((p) => text.indexOf(p));
+	expect(at, parts.join(' < ')).not.toContain(-1);
+	expect(at).toEqual([...at].sort((a, b) => a - b));
+};
+const lines = (text: string) =>
+	all(text, /<li><a [^>]*>[^<]*<\/a>(.*?)<\/li>/g).map((l) =>
+		l
+			.replace(/<[^>]+>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim()
+	);
+
+describe('recipe page', () => {
+	it('shows every part in order', () => {
+		inOrder(
+			body({
+				photo: 'p.jpg',
+				cookMinutes: 20,
+				source: 'Nonna Maria',
+				notes: 'Si conserva.',
+				allergens: ['milk'],
+				tools: ['Pentola', 'Forno'],
+				steps: ['Uno', 'Due']
+			}),
+			[
+				'<img',
+				'Primo',
+				'<h1>',
+				'Pasta veloce.',
+				'Difficoltà 2 su 5',
+				'Preparazione',
+				'Cottura',
+				'Fonte',
+				'Allergeni',
+				'Ingredienti',
+				'Persone',
+				'Strumenti',
+				'Procedimento',
+				'Note'
+			]
+		);
+	});
+
+	it('has the title and one h1', () => {
+		expect(head()).toContain('<title>Pasta aglio e olio – Ricettario collaborativo</title>');
+		expect(body().match(/<h1>/g)).toHaveLength(1);
+		expect(body()).toMatch(/<h1>Pasta aglio e olio<\/h1>\s*<p>Pasta veloce\.<\/p>/);
+	});
+
+	it('shows the photo, or a hidden placeholder without it', () => {
+		expect(body({ photo: 'p.jpg' })).toMatch(
+			/<img src="\/foto\/ricette\/pasta-aglio-olio" alt="Pasta aglio e olio"/
+		);
+		const text = body();
+		expect(text).not.toContain('<img');
+		expect(text).toMatch(/<svg[^>]*aria-hidden="true"/);
+		expect(text).toContain('aspect-ratio: 4 / 3');
+	});
+
+	it.each([
+		['vegan', 'Vegana', 'Vegetariana'],
+		['vegetarian', 'Vegetariana', 'Vegana'],
+		['none', null, 'Vegan']
+	] as const)('shows the badge of the diet %s', (diet, shown, absent) => {
+		const text = body({ diet });
+		expect(text).toContain(`data-diet="${diet}"`);
+		expect(text).toContain('Primo');
+		if (shown) expect(text).toContain(`<span class="badge">${shown}</span>`);
+		else expect(text).not.toContain('badge');
+		expect(text).not.toContain(absent);
+	});
+
+	it.each([1, 3, 5])('shows %i filled hats out of 5 for the difficulty', (level) => {
+		const text = body({ difficulty: level });
+		expect(text.match(/<svg[^>]*class="on"/g)).toHaveLength(level);
+		expect(text.match(/<svg[^>]*viewBox="0 0 24 24"/g)).toHaveLength(5);
+		expect(text).toContain(`Difficoltà ${level} su 5`);
+	});
+
+	it('shows the preparation and, only when there is one, the cooking time', () => {
+		const both = body({ prepMinutes: 15, cookMinutes: 90 });
+		expect(both).toMatch(/Preparazione<\/span>\s*<span>15 min/);
+		expect(both).toMatch(/Cottura<\/span>\s*<span>1 h 30 min/);
+		expect(body()).not.toContain('Cottura');
+		expect(body({ cookMinutes: 0 })).toContain('0 min');
+	});
+
+	it('shows source and notes only when present', () => {
+		const text = body({ source: 'Nonna Maria', notes: 'Si conserva due giorni.' });
+		inOrder(text, ['Fonte', 'Nonna Maria', 'Procedimento', 'Note', 'Si conserva due giorni.']);
+		expect(body()).not.toMatch(/Fonte|Note/);
+	});
+
+	it('lists the allergens once, in EU order, or nothing', () => {
+		const text = body({ allergens: ['milk', 'eggs', 'gluten'] });
+		expect(all(text, /<li>(Glutine|Uova|Latte)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
+		expect(body()).not.toContain('Allergeni');
+	});
+
+	describe('ingredients', () => {
+		it('shows name, quantity with unit and note, in this order', () => {
+			const text = body({
+				ingredients: [
+					line({
+						id: 'cipolla',
+						name: 'Cipolla',
+						quantity: 1,
+						unit: { name: 'g', plural: null },
+						note: 'tritata'
+					})
+				]
+			});
+			expect(text).toContain('<a href="/ingredienti/cipolla">Cipolla</a>');
+			expect(lines(text)).toEqual(['1 g tritata']);
+			expect(text).toContain('<small>tritata</small>');
+		});
+
+		it('writes the unit in the plural from 2', () => {
+			const text = body({
+				ingredients: [
+					line({
+						id: 'aglio',
+						name: 'Aglio',
+						quantity: 6,
+						unit: { name: 'spicchio', plural: 'spicchi' }
+					}),
+					line({ quantity: 500, unit: { name: 'g', plural: null } })
+				]
+			});
+			expect(lines(text)).toEqual(['6 spicchi', '500 g']);
+			expect(text).toContain('<a href="/ingredienti/aglio">Aglio</a>');
+			expect(text).toContain('<a href="/ingredienti/pasta">Pasta</a>');
+		});
+
+		it('shows a line without quantity, or with a quantity and no unit', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'sale', name: 'Sale' }),
+					line({ id: 'uova', name: 'Uova', quantity: 2 })
+				]
+			});
+			expect(lines(text)).toEqual(['', '2']);
+			expect(text).not.toContain('quantity">0');
+		});
+
+		it('shows the same ingredient on two lines', () => {
+			const text = body({
+				ingredients: [line({ id: 'aglio', name: 'Aglio' }), line({ id: 'aglio', name: 'Aglio' })]
+			});
+			expect(text.match(/href="\/ingredienti\/aglio"/g)).toHaveLength(2);
+		});
+	});
+
+	describe('servings control', () => {
+		it('is rendered with the servings and the quantities of the recipe', () => {
+			const text = body({
+				ingredients: [line({ quantity: 500, unit: { name: 'g', plural: null } })]
+			});
+			expect(text).toMatch(/<label for="servings">Persone<\/label>/);
+			expect(text).toMatch(/<input[^>]*value="4"/);
+			expect(text).toContain('aria-label="Una persona in meno"');
+			expect(text).toContain('aria-label="Una persona in più"');
+			expect(lines(text)).toEqual(['500 g']);
+		});
+
+		it('disables "−" at 1 serving and "+" at 99', () => {
+			const minus = (t: string) => t.match(/<button[^>]*in meno"[^>]*>/)![0];
+			const plus = (t: string) => t.match(/<button[^>]*in più"[^>]*>/)![0];
+			const one = body({ servings: 1 });
+			expect(minus(one)).toContain('disabled');
+			expect(plus(one)).not.toContain('disabled');
+			const many = body({ servings: 99 });
+			expect(plus(many)).toContain('disabled');
+			expect(minus(many)).not.toContain('disabled');
+		});
+	});
+
+	it('shows the tools in order, or no heading', () => {
+		inOrder(body({ tools: ['Pentola', 'Forno'] }), ['Strumenti', 'Pentola', 'Forno']);
+		expect(body()).not.toContain('Strumenti');
+	});
+
+	it('shows the steps as a numbered list in order', () => {
+		const text = body({ steps: ['Bollire l’acqua.', 'Scolare la pasta.'] });
+		expect(text).toMatch(/<ol[^>]*>\s*<li>Bollire l’acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/);
+		expect(text).toContain('Procedimento');
+	});
+
+	it('shows the texts of the content as text', () => {
+		const text = body({
+			title: 'Pane & <burro>',
+			description: '<b>buono</b>',
+			steps: ['Mescolare <i>piano</i>'],
+			ingredients: [line({ note: 'a <cubetti>' })]
+		});
+		for (const raw of ['<burro>', '<b>', '<i>', '<cubetti>']) expect(text).not.toContain(raw);
+		for (const escaped of [
+			'Pane &amp; &lt;burro>',
+			'&lt;b>buono',
+			'&lt;i>piano',
+			'a &lt;cubetti>'
+		]) {
+			expect(text).toContain(escaped);
+		}
+	});
+});
