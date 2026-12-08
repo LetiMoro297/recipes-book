@@ -23,7 +23,7 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 README: description (the ingredient page exists, labels in `src/lib/labels.ts`, recipe page still to come) and the manual steps "Ingredient page" (scenarios "Square crop", "Accent colours", "Dimming", "Collapsed by default", "Look and layout")
+- [x] 6.1 README: description (the ingredient page exists, labels in `src/lib/labels.ts`, recipe page still to come) and the manual steps "Ingredient page" (scenarios "Square crop", "Accent colours", "Dimming", "Collapsed by default", "Look and layout")
 
 ## 7. Checks
 

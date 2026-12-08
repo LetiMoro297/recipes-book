@@ -9,8 +9,10 @@ Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with the site name linking to the home. The home (provisional) lists the
 recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
-and `/ingredienti/<id>` (those pages come in later changes). The site loads nothing from outside, so it
-works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`.
+(that page comes in a later change) and `/ingredienti/<id>`. The ingredient page shows photo, category,
+diet, cost, season, origin, allergens and the recipes using it. The site loads nothing from outside, so it
+works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
 
@@ -107,6 +109,22 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Header and 404**: the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
 - **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
   the Network tab shows no request to another origin.
+
+### Ingredient page
+
+Run `npm run build && npm start` with ingredients imported (some with a photo, some without, with
+different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
+
+- **Square crop**: put a landscape and a portrait photo on two ingredients and open both at 360 and 1280 px:
+  each photo fills a square, cropped.
+- **Accent colours**: open three ingredients, one per diet: the accent (badge, top rule) is green for vegan,
+  lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
+- **Dimming**: with cost `medium`, "€€" is clearly stronger than the third "€", which is dimmed but visible.
+- **Collapsed by default**: with recipes, only the summary is visible; a click opens the list, a second
+  click closes it.
+- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, the
+  season strip fits with no horizontal scrolling, and the text is readable without zooming. At 1280 px the
+  content stays in the centred column. Without photo the placeholder shows in the same square.
 
 ### Photos
 
