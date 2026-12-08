@@ -3,7 +3,6 @@
 ## Purpose
 Defines the recipe page `/ricette/<id>`: the parts shown, in order, the servings control that rescales the quantities, the unit plurals and the look.
 ## Requirements
-
 ### Requirement: Recipe page route
 The site SHALL serve, at `/ricette/<id>` (the path of `recipePath(id)`), a page for every recipe of the database. The data comes from the database filled by the content import, read on every request. An id that is not in the database SHALL answer HTTP 404 with the site's not-found page. The `<title>` is "<title> – Ricettario collaborativo" (`pageTitle` of the recipe title) and the recipe title is the only `h1` of the page. All text from the content (title, description, source, notes, ingredient names and notes, tool names, steps) is shown as text: markup in it is escaped.
 
@@ -24,11 +23,11 @@ The site SHALL serve, at `/ricette/<id>` (the path of `recipePath(id)`), a page 
 - **THEN** the page shows them literally and the HTML contains them escaped (`&amp;`, `&lt;`), not as markup
 
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
+The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`); the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
 
 #### Scenario: Full recipe
 - **WHEN** a recipe with a photo, a description, a cooking time, a source, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
-- **THEN** in the HTML the photo, the course, the `h1`, the description, the difficulty, the times, the source, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
+- **THEN** in the HTML the back link, the photo, the course, the `h1`, the description, the difficulty, the times, the source, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
 
 ### Requirement: Photo
 The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element and no request to another origin.
@@ -233,3 +232,4 @@ The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the cust
 #### Scenario: Look and layout (manual)
 - **WHEN** the page is opened at 360 and at 1280 pixels wide
 - **THEN** it has the cream background, warm brown text and serif heading of the site, no horizontal scrolling at 360 pixels, the ingredients and the servings control are readable and usable, and the content stays in the centred column at 1280 pixels; manual step in `README.md`
+

@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
-| `polish-pages` | feat | Ingredient available all year: whole month strip highlighted instead of "Tutto l'anno"; empty space at the bottom of every page; "back" link on the recipe and ingredient pages | — |
 
 ## Ideas
 
