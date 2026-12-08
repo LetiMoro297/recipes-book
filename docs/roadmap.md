@@ -36,3 +36,4 @@ discard them.
 - Git hooks: husky + lint-staged (Prettier, ESLint on staged files) on `pre-commit`, commitlint (Conventional Commits) on `commit-msg`. With dependencies missing (fresh worktree), a hook fails telling to run `npm ci`.
 - CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only. Dependabot: alerts only, enabled by the human in the GitHub settings, no config file.
 - Templates for the PR texts (`develop` → `master`).
+- Process: split the explore session from the work organisation, so that explore runs on Opus and the rest (orchestration, agents) on Sonnet, to reduce usage.
