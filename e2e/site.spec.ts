@@ -32,6 +32,7 @@ test.describe('home with content', () => {
 
 	test('both lists, in order, with the paths of the URL scheme', async () => {
 		const html = await (await site.get('/')).text();
+		expect(html).not.toContain('Torna alla home');
 		expect(html.indexOf('<h2>Ricette</h2>')).toBeLessThan(html.indexOf('<h2>Ingredienti</h2>'));
 		expect(links(section(html, 'Ricette'), '/ricette/')).toEqual([
 			['/ricette/pasta-aglio-olio', 'Pasta aglio e olio'],

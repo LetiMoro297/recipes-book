@@ -6,6 +6,8 @@ export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
 		diet as 'vegan' | 'vegetarian'
 	]?.[gender === 'm' ? 0 : 1];
 
+export const homeLinkLabel = 'Torna alla home';
+
 export const costLabels: Record<Cost, string> = {
 	low: 'Costo basso',
 	medium: 'Costo medio',

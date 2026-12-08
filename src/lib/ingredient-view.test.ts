@@ -30,6 +30,12 @@ describe('seasonCells', () => {
 		expect(cells.filter((c) => c.inSeason).map((c) => c.month)).toEqual([6, 7, 8]);
 	});
 
+	it('marks every month for no months, like for all twelve', () => {
+		const all = seasonCells([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+		expect(seasonCells([])).toEqual(all);
+		expect(all.every((c) => c.inSeason)).toBe(true);
+	});
+
 	it('ignores the order the months are written in', () => {
 		const cells = seasonCells([12, 1]);
 		expect(cells.map((c) => c.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);

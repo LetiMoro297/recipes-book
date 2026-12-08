@@ -87,6 +87,7 @@ test.describe('ingredient page', () => {
 	test('the parts come in order', async () => {
 		const html = await page(site, '/ingredienti/aglio');
 		const positions = [
+			'<a href="/"><span aria-hidden="true">←</span> Torna alla home',
 			'<img',
 			'Verdura',
 			'<h1',
@@ -155,13 +156,22 @@ test.describe('ingredient page', () => {
 			'gennaio (di stagione)',
 			'dicembre (di stagione)'
 		]);
-		expect(await page(site, '/ingredienti/aglio')).not.toContain("Tutto l'anno");
 	});
 
-	test('without months: "Tutto l\'anno" and no strip', async () => {
+	test('all year: all 12 cells highlighted, like with the 12 months written', async () => {
 		const html = await page(site, '/ingredienti/olio');
-		expect(html).toContain("Tutto l'anno");
-		expect(html).not.toContain('<ol');
+		const strip = seasonOf(html);
+		expect(all(strip, /sr-only">([^<]*)</g)).toHaveLength(12);
+		expect(strip.match(/<li class="on">/g)).toHaveLength(12);
+		expect(strip).toContain('gennaio (di stagione)');
+		expect(strip).toContain('dicembre (di stagione)');
+		expect(html).not.toContain("Tutto l'anno");
+	});
+
+	test('the back link is the first element of the page', async () => {
+		expect(await page(site, '/ingredienti/aglio')).toMatch(
+			/<main[^>]*>\s*<a href="\/"><span aria-hidden="true">←<\/span> Torna alla home<\/a>\s*<article/
+		);
 	});
 
 	test('origin: Italy first, written order, at most three then "e altri", hidden when empty', async () => {

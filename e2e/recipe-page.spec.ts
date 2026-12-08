@@ -122,6 +122,7 @@ test.describe('recipe page', () => {
 
 	test('the parts come in order', async () => {
 		inOrder(await page(site, '/ricette/pasta-aglio-olio'), [
+			'Torna alla home',
 			'<img',
 			'Primo',
 			'<h1',
@@ -137,6 +138,12 @@ test.describe('recipe page', () => {
 			'Procedimento',
 			'Note'
 		]);
+	});
+
+	test('the back link is the first element of the page', async () => {
+		expect(await page(site, '/ricette/pasta-aglio-olio')).toMatch(
+			/<main[^>]*>\s*<a href="\/"><span aria-hidden="true">←<\/span> Torna alla home<\/a>\s*<article/
+		);
 	});
 
 	test('times, source, notes, tools and steps', async () => {

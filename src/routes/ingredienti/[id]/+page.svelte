@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from '../../../lib/BackLink.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import {
 		costLevel,
@@ -27,6 +28,8 @@
 	<title>{pageTitle(ingredient.name)}</title>
 </svelte:head>
 
+<BackLink />
+
 <article data-diet={ingredient.diet}>
 	<PhotoFrame src={photo} alt={ingredient.name} ratio="1 / 1" />
 
@@ -44,18 +47,14 @@
 		<span class="sr-only">{costLabels[ingredient.cost]}</span>
 	</p>
 
-	{#if ingredient.months.length}
-		<ol class="season" aria-label="Stagione">
-			{#each seasonCells(ingredient.months) as cell (cell.month)}
-				<li class:on={cell.inSeason}>
-					<span aria-hidden="true">{cell.initial}</span>
-					<span class="sr-only">{cell.name}{cell.inSeason ? ' (di stagione)' : ''}</span>
-				</li>
-			{/each}
-		</ol>
-	{:else}
-		<p>Tutto l'anno</p>
-	{/if}
+	<ol class="season" aria-label="Stagione">
+		{#each seasonCells(ingredient.months) as cell (cell.month)}
+			<li class:on={cell.inSeason}>
+				<span aria-hidden="true">{cell.initial}</span>
+				<span class="sr-only">{cell.name}{cell.inSeason ? ' (di stagione)' : ''}</span>
+			</li>
+		{/each}
+	</ol>
 
 	{#if origin.codes.length}
 		<div class="line">

@@ -110,6 +110,11 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Colours**: in DevTools, `:root` computed styles, the six `--diet-*` colours: vegan reads as green,
   vegetarian as lighter green with warm yellow, none as red/orange, all told apart at a glance.
 - **Header and 404**: the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
+- **Short and long pages**: open `/no-such-page` and an ingredient with few parts, then a recipe with many
+  steps, at 360 and 1280 px: the short pages fill the viewport with no scrolling; the long one ends right
+  after its content, with no large empty area below.
+- **Back link**: on a recipe and an ingredient page, "← Torna alla home" sits at the top of the content
+  column, reads as a link in the cookbook palette, and opens the home; the home and the 404 do not show it.
 - **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
   the Network tab shows no request to another origin.
 
@@ -123,6 +128,8 @@ different diets, costs, months, origins and recipes) and open `/ingredienti/<id>
 - **Accent colours**: open three ingredients, one per diet: the accent (badge, top rule) is green for vegan,
   lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
 - **Dimming**: with cost `medium`, "€€" is clearly stronger than the third "€", which is dimmed but visible.
+- **Strip highlighted**: an ingredient without months shows all 12 cells in the diet accent colour; one
+  with months 6 to 8 shows only three.
 - **Collapsed by default**: with recipes, only the summary is visible; a click opens the list, a second
   click closes it.
 - **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, the
