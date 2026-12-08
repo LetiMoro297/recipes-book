@@ -33,7 +33,7 @@ export function replaceContent(db: Db, c: Content) {
 				.run();
 		}
 		for (const e of c.tools) tx.insert(t.tool).values(e).run();
-		for (const e of c.units) tx.insert(t.unit).values(e).run();
+		for (const e of c.units) tx.insert(t.unit).values(e).run(); // `plural` is optional: null when absent
 
 		for (const { months, origin, allergens, ...row } of c.ingredients) {
 			tx.insert(t.ingredient).values(row).run();

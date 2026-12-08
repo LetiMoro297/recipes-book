@@ -25,7 +25,10 @@ describe('list files', () => {
 		['an entry that is not a mapping', y('- g'), 1, 'mapping'],
 		['an invalid id', y('- {id: Grammo, name: Grammo}'), 1, 'valid id'],
 		['a missing name', y('- {id: g}'), 1, "missing required field 'name'"],
-		['an unknown field', y('- id: g', '  name: g', '  plural: gs'), 3, "unknown field 'plural'"],
+		['an unknown field', y('- id: g', '  name: g', '  colour: red'), 3, "unknown field 'colour'"],
+		['an empty plural', y('- {id: g, name: g, plural: ""}'), 1, 'plural'],
+		['a blank plural', y('- {id: g, name: g, plural: "  "}'), 1, 'plural'],
+		['a plural that is a number', y('- {id: g, name: g, plural: 3}'), 1, 'plural'],
 		['a repeated id', y('- {id: g, name: g}', '- {id: g, name: gr}'), 2, 'repeats the id'],
 		[
 			'a repeated name',
@@ -36,6 +39,23 @@ describe('list files', () => {
 		['a syntax error', y('- {id: g, name: g'), 2, '']
 	])('reports %s', (_, units, line, word) => {
 		expectErrors(errorsOf({ lists: { units } }), ['content/units.yaml', line, word]);
+	});
+});
+
+describe('unit plurals', () => {
+	it('reads the plural of a unit, trimmed', () => {
+		expect(ok({ lists: { units: y('- {id: s, name: s, plural: " ss "}', '- {id: g, name: g}') } }).units).toEqual([
+			{ id: 's', name: 's', plural: 'ss' },
+			{ id: 'g', name: 'g' }
+		]);
+	});
+
+	it('reports a plural in another list as an unknown field', () => {
+		expectErrors(errorsOf({ lists: { tools: y('- {id: forno, name: Forno, plural: forni}') } }), [
+			'content/tools.yaml',
+			1,
+			"unknown field 'plural'"
+		]);
 	});
 });
 

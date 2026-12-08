@@ -1,8 +1,8 @@
 ## 1. Unit plurals
 
-- [ ] 1.1 `plural` (nullable text) on the `unit` table in `src/lib/server/db/schema.ts`, migration generated with `npm run db:generate` and committed; test in `schema.test.ts`: scenario "Unit plural" (recipe-schema), and `npm run db:generate` reports no further change
-- [ ] 1.2 Import: the list reader accepts `plural` only in `units.yaml` (non-empty text), `Entry` and the writer carry it into `unit.plural`; tests in the import test files: scenarios "Plural stored", "Invalid plural", "Plural in another list", "Plural is replaced on re-import", "Unit with a plural"
-- [ ] 1.3 `content/units.yaml`: header comment explaining `plural` and the twelve starter plurals (none for `g`, `kg`, `ml`, `l`); test: scenario "Starter plurals" (the repository file imports without error and holds them)
+- [x] 1.1 `plural` (nullable text) on the `unit` table in `src/lib/server/db/schema.ts`, migration generated with `npm run db:generate` and committed; test in `schema.test.ts`: scenario "Unit plural" (recipe-schema), and `npm run db:generate` reports no further change
+- [x] 1.2 Import: the list reader accepts `plural` only in `units.yaml` (non-empty text), `Entry` and the writer carry it into `unit.plural`; tests in the import test files: scenarios "Plural stored", "Invalid plural", "Plural in another list", "Plural is replaced on re-import", "Unit with a plural"
+- [x] 1.3 `content/units.yaml`: header comment explaining `plural` and the twelve starter plurals (none for `g`, `kg`, `ml`, `l`); test: scenario "Starter plurals" (the repository file imports without error and holds them)
 
 ## 2. Page logic
 
