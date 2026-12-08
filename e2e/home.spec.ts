@@ -26,8 +26,8 @@ test('unknown route is a 404 page with the header and a link to the home', async
 	expect(html).toContain('href="/"');
 });
 
-test('the recipe page of the next change is not found yet', async ({ request }) => {
-	const response = await request.get('/ricette/pasta-aglio-olio');
+test('an unknown recipe is the 404 page', async ({ request }) => {
+	const response = await request.get('/ricette/no-such-recipe');
 	expect(response.status()).toBe(404);
 	expect(await response.text()).toContain('Pagina non trovata');
 });

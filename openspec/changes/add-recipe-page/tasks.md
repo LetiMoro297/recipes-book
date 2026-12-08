@@ -23,9 +23,9 @@
 
 ## 6. End-to-end tests
 
-- [ ] 6.1 Extend the fixture builders of `e2e/support.ts` (recipe: course, description, times, difficulty, source, notes, tools, ingredient lines with quantity, unit and note, steps, photo; units with plural; ingredient diet and allergens) without changing the behaviour of the existing e2e files
-- [ ] 6.2 `e2e/recipe-page.spec.ts` on a spawned server with fixture content and a temporary photos folder: scenarios "Existing recipe", "Unknown recipe", "Reflects the database" (run `content:import` on the same database while the server runs), "Texts are text", "Full recipe", "With a photo" (the photo URL answers 200), "Without a photo", "Vegan recipe", "Vegetarian recipe", "Other recipe", "Levels", "Line with quantity and unit", "Unit singular and plural", "Union in EU order", "Nothing from outside", "Ingredient links are served", "Recipe path is served" (a home link requested)
-- [ ] 6.3 `e2e/home.spec.ts`: the test "the recipe page of the next change is not found yet" becomes a test that an unknown recipe id (`/ricette/no-such-recipe`) is the 404 page (scenario "Unknown recipe" of `site-layout`)
+- [x] 6.1 Extend the fixture builders of `e2e/support.ts` (recipe: course, description, times, difficulty, source, notes, tools, ingredient lines with quantity, unit and note, steps, photo; units with plural; ingredient diet and allergens) without changing the behaviour of the existing e2e files
+- [x] 6.2 `e2e/recipe-page.spec.ts` on a spawned server with fixture content and a temporary photos folder: scenarios "Existing recipe", "Unknown recipe", "Reflects the database" (run `content:import` on the same database while the server runs), "Texts are text", "Full recipe", "With a photo" (the photo URL answers 200), "Without a photo", "Vegan recipe", "Vegetarian recipe", "Other recipe", "Levels", "Line with quantity and unit", "Unit singular and plural", "Union in EU order", "Nothing from outside", "Ingredient links are served", "Recipe path is served" (a home link requested)
+- [x] 6.3 `e2e/home.spec.ts`: the test "the recipe page of the next change is not found yet" becomes a test that an unknown recipe id (`/ricette/no-such-recipe`) is the 404 page (scenario "Unknown recipe" of `site-layout`)
 
 ## 7. Documentation
 
