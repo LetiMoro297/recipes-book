@@ -54,3 +54,23 @@ it('defines the hidden text style once, in the stylesheet', () => {
 		expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(/\.sr-only\s*\{/);
 	}
 });
+
+it('fills the viewport from the shared layout, with a small bottom padding', () => {
+	expect(css).toMatch(/body\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*100dvh/);
+	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;[^}]*padding-bottom:\s*2rem/);
+	for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
+		if (file.endsWith('.svelte') && !file.endsWith('+layout.svelte')) {
+			expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(/100dvh|100vh|min-height/);
+		}
+	}
+});
+
+it('defines the back link text once, in the labels, and uses one component', () => {
+	const read = (f: string) => readFileSync(`src/${f}`, 'utf8');
+	expect(read('lib/labels.ts')).toContain("homeLinkLabel = 'Torna alla home'");
+	for (const page of ['ricette', 'ingredienti']) {
+		const source = read(`routes/${page}/[id]/+page.svelte`);
+		expect(source).not.toContain('Torna alla home');
+		expect(source).toContain('<BackLink />');
+	}
+});

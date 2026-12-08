@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from '../../../lib/BackLink.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
 	import { allergenLabels, dietLabel } from '../../../lib/labels.ts';
@@ -45,6 +46,8 @@
 <svelte:head>
 	<title>{pageTitle(recipe.title)}</title>
 </svelte:head>
+
+<BackLink />
 
 <article data-diet={recipe.diet}>
 	<PhotoFrame src={photoPath('recipes', recipe)} alt={recipe.title} ratio="4 / 3" />

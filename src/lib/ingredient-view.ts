@@ -11,12 +11,17 @@ export const visibleOrigin = (codes: CountryCode[]) => {
 	return { codes: ordered.slice(0, maxCountries), more: ordered.length > maxCountries };
 };
 
-/** The 12 cells of the season strip, in calendar order. */
+/** The 12 cells of the season strip, in calendar order; no months means all year, so all are in season. */
 export const seasonCells = (months: number[]) =>
 	Array.from({ length: 12 }, (_, i) => {
 		const month = i + 1;
 		const name = monthName(month);
-		return { month, name, initial: name[0].toUpperCase(), inSeason: months.includes(month) };
+		return {
+			month,
+			name,
+			initial: name[0].toUpperCase(),
+			inSeason: !months.length || months.includes(month)
+		};
 	});
 
 /** 1, 2 or 3: how many euro signs are emphasised. */
