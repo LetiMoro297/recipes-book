@@ -4,11 +4,11 @@
 Defines how the recipes book is built and run: a single-user web app served by a Node server on the owner's own machine, with no login.
 ## Requirements
 ### Requirement: Production build served by a Node server
-The system SHALL build into a standalone Node server and start it with npm scripts. The server SHALL serve a placeholder home page titled "Recipes Book".
+The system SHALL build into a standalone Node server and start it with npm scripts. The server SHALL serve the site home page, titled "Ricettario collaborativo".
 
 #### Scenario: Build and start
 - **WHEN** `npm run build` and then `npm start` are run on a clean install with `PORT` set to a free port
-- **THEN** `GET /` on that port answers HTTP 200 with an HTML page whose `<title>` contains "Recipes Book"
+- **THEN** `GET /` on that port answers HTTP 200 with an HTML page whose `<title>` contains "Ricettario collaborativo"
 
 #### Scenario: Unknown route
 - **WHEN** a request is made for a path that does not exist

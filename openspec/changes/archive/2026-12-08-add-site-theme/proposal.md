@@ -28,7 +28,7 @@ The app shows only the heading "Recipes Book". The imported content (recipes and
 
 ## Impact
 
-- New: `src/app.css`, `src/routes/+layout.svelte`, `src/routes/+error.svelte`, `src/routes/foto/…`, `src/lib/site.ts`, `src/lib/urls.ts`, `src/lib/sort.ts`, `src/lib/server/catalog.ts`, `src/lib/server/photos.ts`, `src/params/`, unit and e2e tests, `docs/adr/0003-*.md`.
+- New: `src/app.css`, `src/routes/+layout.svelte`, `src/routes/+error.svelte`, `src/routes/foto/…`, `src/lib/site.ts`, `src/lib/urls.ts`, `src/lib/sort.ts`, `src/lib/server/catalog.ts`, `src/lib/server/photos.ts`, `src/params.ts`, unit and e2e tests, `docs/adr/0003-*.md`.
 - Modified: `src/app.html` (`lang`, `theme-color`), `src/routes/+page.svelte`, `static/manifest.webmanifest` (name, short name, colors), `e2e/home.spec.ts` (title), `README.md` (title, site, manual steps).
 - No new runtime dependencies.
 - Dependencies on other changes: none.

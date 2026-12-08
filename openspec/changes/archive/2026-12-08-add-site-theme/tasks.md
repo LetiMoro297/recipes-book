@@ -16,7 +16,7 @@
 
 ## 4. Photos
 
-- [x] 4.1 `src/lib/server/photos.ts` (`readPhoto`), the param matcher `src/params/section.ts` and the route `src/routes/foto/[section=section]/[id]/+server.ts` with the headers of the spec; unit tests of `readPhoto` on temporary folders and database: scenarios "Recipe photo", "Ingredient photo of the same id", "Content types" (including `.JPG`), "No photo", "File removed after the import", "Unknown id", "Path traversal in the stored name"
+- [x] 4.1 `src/lib/server/photos.ts` (`readPhoto`), the param matcher `section` in `src/params.ts` and the route `src/routes/foto/[section=section]/[id]/+server.ts` with the headers of the spec; unit tests of `readPhoto` on temporary folders and database: scenarios "Recipe photo", "Ingredient photo of the same id", "Content types" (including `.JPG`), "No photo", "File removed after the import", "Unknown id", "Path traversal in the stored name"
 
 ## 5. End-to-end tests
 
