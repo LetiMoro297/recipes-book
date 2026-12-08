@@ -9,6 +9,9 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on |
 |---|---|---|---|
+| `add-site-theme` | feat | Cookbook look (warm pastel palette, serif titles, diet colours), site header "Ricettario collaborativo", provisional home listing recipes and ingredients A–Z with links, photos served by the app | none |
+| `add-recipe-page` | feat | Recipe page: photo, course, diet derived from ingredients, difficulty icons, times, source, allergens, ingredients linked to their pages, servings with −/+ and rescaled quantities, tools, steps, notes; optional unit plurals in `units.yaml` | `add-site-theme` |
+| `add-ingredient-page` | feat | Ingredient page: photo, category, diet, cost, season months, origin (Italy first, max 3 then "e altri"), allergens, collapsible list of the recipes using it | `add-site-theme` |
 
 ## Ideas
 
@@ -18,7 +21,7 @@ discard them.
 - Share the app with friends through Tailscale (private network, HTTPS).
 - CI pipeline running the browser e2e tests (Chromium, WebKit).
 - E2e tests always use port 4179: checks running in parallel worktrees can collide.
-- Recipe and ingredient cards on the site: dish photo on top, then the details; difficulty as icons; origin with Italy first, at most 3 countries then "and others".
+- Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
 - Nutritional values of ingredients (e.g. kcal per 100 g).
 - Automatic resizing of photos.
 - Ingredient groups in a recipe ("For the dough:", "For the cream:").
