@@ -10,10 +10,10 @@ The home and the ingredient page link to `/ricette/<id>`, which answers 404: a r
   - the **title** (the page's `h1`) and the **description**;
   - the **difficulty** as five small icons, as many filled as the level, with accessible text "Difficoltà N su 5";
   - the **times** "Preparazione" and, when the recipe has cooking, "Cottura" ("N min", "H h", "H h M min");
-  - the **source** ("Fonte") and the **notes** ("Note"), each only when present;
+  - the **source** ("Fonte"), when present;
   - the **allergens** (union over the ingredients, Italian names, EU order), hidden when empty;
   - the **ingredients** with a **servings control** "Persone" (− button, numeric field, + button, 1–99) that rescales every quantity live in the browser; without JavaScript the page shows the recipe's own servings and quantities. Each line: ingredient name linked to its page, quantity and unit (plural when the quantity is above 1), note;
-  - the **tools** ("Strumenti"), when present, and the **steps** ("Procedimento"), numbered.
+  - the **tools** ("Strumenti"), when present, the **steps** ("Procedimento"), numbered, and the **notes** ("Note"), when present, at the bottom.
 - An unknown id answers the site's 404 page. The page title is the recipe title.
 - **Unit plurals**: an optional Italian `plural` field on the entries of `content/units.yaml`, through the database (`unit.plural`, generated migration), the import validation and the file's header comment. The starter units get their plurals. Recipe files do not change.
 - **Shared styles**: the `.sr-only` utility, the diet accent and the badge move from the ingredient page to `src/app.css`, and the photo frame becomes a small shared component, so both pages reuse them.

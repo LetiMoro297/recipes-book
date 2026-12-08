@@ -18,7 +18,7 @@
 
 ## 5. Page
 
-- [ ] 5.1 `src/routes/ricette/[id]/+page.server.ts` (load, `error(404)` when unknown) and `+page.svelte` with the parts in the order of the spec: photo, course and badge with `data-diet`, title and description, difficulty icons, times, source and notes, allergens, ingredients with the servings control (state, live rescaling, digits only, revert on blur and Enter, limits, `{#key}` on the recipe id), tools, steps; scoped styles from the `app.css` tokens; title with `pageTitle`
+- [ ] 5.1 `src/routes/ricette/[id]/+page.server.ts` (load, `error(404)` when unknown) and `+page.svelte` with the parts in the order of the spec: photo, course and badge with `data-diet`, title and description, difficulty icons, times, source, allergens, ingredients with the servings control (state, live rescaling, digits only, revert on blur and Enter, limits, `{#key}` on the recipe id), tools, steps, notes; scoped styles from the `app.css` tokens; title with `pageTitle`
 - [ ] 5.2 Component test with `render` from `svelte/server` and hand-made data: scenarios "Full recipe", "With a photo", "Without a photo", "Vegan recipe", "Vegetarian recipe", "Other recipe", "Title and description", "Levels" (difficulty), "Preparation and cooking", "No cooking", "Both present", "Both absent", "Union in EU order", "No allergens", "Line with quantity and unit", "Line parts in order", "Line without quantity", "Quantity without unit", "Several lines of one ingredient", "Server-rendered default", "Limits in the markup", "Tools in order", "No tools", "Steps in order", "Texts are text"
 
 ## 6. End-to-end tests

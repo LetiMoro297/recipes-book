@@ -20,11 +20,11 @@ The site SHALL serve, at `/ricette/<id>` (the path of `recipePath(id)`), a page 
 - **THEN** the page shows them literally and the HTML contains them escaped (`&amp;`, `&lt;`), not as markup
 
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the notes; the allergens; the ingredients with the servings control; the tools; the steps. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
+The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
 
 #### Scenario: Full recipe
 - **WHEN** a recipe with a photo, a description, a cooking time, a source, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
-- **THEN** in the HTML the photo, the course, the `h1`, the description, the difficulty, the times, the source, the notes, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading and the "Procedimento" heading appear in this order
+- **THEN** in the HTML the photo, the course, the `h1`, the description, the difficulty, the times, the source, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
 
 ### Requirement: Photo
 The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element and no request to another origin.
@@ -98,11 +98,11 @@ The page SHALL show the preparation time under the label "Preparazione" and, onl
 - **THEN** the page shows "Preparazione" and the HTML does not contain the label "Cottura"
 
 ### Requirement: Source and notes
-When the recipe has a source, the page SHALL show it under the label "Fonte"; when it has notes, the page SHALL show them under the label "Note", after the source. Line breaks in the notes are preserved. Without source (respectively notes) the label is not shown.
+When the recipe has a source, the page SHALL show it under the label "Fonte"; when it has notes, the page SHALL show them under the label "Note", at the bottom of the page, after the steps. Line breaks in the notes are preserved. Without source (respectively notes) the label is not shown.
 
 #### Scenario: Both present
 - **WHEN** a recipe has the source "Nonna Maria" and the notes "Si conserva due giorni."
-- **THEN** the page shows "Fonte" with "Nonna Maria" and then "Note" with "Si conserva due giorni."
+- **THEN** the page shows "Fonte" with "Nonna Maria" after the times, and "Note" with "Si conserva due giorni." after the steps
 
 #### Scenario: Both absent
 - **WHEN** a recipe has neither source nor notes
