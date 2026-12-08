@@ -25,14 +25,12 @@ function list(kind: ListName, src: Source, errors: ContentError[]) {
 	const names = new Map<string, { name: string; line: number }>();
 	for (const e of items(ctx, root) ?? []) {
 		// Only units have a `plural`.
-		const m = fields(
-			ctx,
-			e,
-			kind === 'units' ? { id: true, name: true, plural: false } : { id: true, name: true }
-		);
+		const spec: Record<string, boolean> = { id: true, name: true };
+		if (kind === 'units') spec.plural = false;
+		const m = fields(ctx, e, spec);
 		const id = text(ctx, m?.id);
 		const name = text(ctx, m?.name);
-		const plural = text(ctx, m && 'plural' in m ? m.plural : undefined);
+		const plural = text(ctx, m?.plural);
 		if (m?.id && id !== undefined) {
 			if (!isId(id)) bad(ctx, m.id, `'${id}' is not a valid id: ${idRule}`);
 			else if (ids.has(id)) bad(ctx, m.id, `repeats the id of the entry on line ${ids.get(id)}`);

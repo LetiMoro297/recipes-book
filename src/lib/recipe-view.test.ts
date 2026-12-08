@@ -12,8 +12,9 @@ import {
 
 const spicchio = { name: 'spicchio', plural: 'spicchi' };
 const cucchiaino = { name: 'cucchiaino', plural: 'cucchiaini' };
-const grammi = { name: 'g', plural: null };
-const shown = (value: number, unit: typeof grammi | null) => {
+type Unit = { name: string; plural: string | null };
+const grammi: Unit = { name: 'g', plural: null };
+const shown = (value: number, unit: Unit | null) => {
 	const rounded = roundQuantity(value);
 	return [formatQuantity(rounded), unit && unitText(unit, rounded)].filter(Boolean).join(' ');
 };

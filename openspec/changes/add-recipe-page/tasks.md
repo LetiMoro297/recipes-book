@@ -14,7 +14,7 @@
 
 ## 4. Shared styles and photo frame
 
-- [ ] 4.1 Move `.sr-only`, the `[data-diet]` accent mapping and `.badge` to `src/app.css`, and extract `src/lib/PhotoFrame.svelte` (`src`, `alt`, `ratio`) with the image or the placeholder; the ingredient page uses them with unchanged output; its existing component and e2e tests keep passing; test: scenario "One definition of the hidden text style" (in `app.css.test.ts` and a check that no page component defines `.sr-only`)
+- [x] 4.1 Move `.sr-only`, the `[data-diet]` accent mapping and `.badge` to `src/app.css`, and extract `src/lib/PhotoFrame.svelte` (`src`, `alt`, `ratio`) with the image or the placeholder; the ingredient page uses them with unchanged output; its existing component and e2e tests keep passing; test: scenario "One definition of the hidden text style" (in `app.css.test.ts` and a check that no page component defines `.sr-only`)
 
 ## 5. Page
 
