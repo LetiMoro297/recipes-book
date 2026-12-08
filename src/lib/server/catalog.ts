@@ -1,5 +1,6 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import type { CountryCode } from '../content-codes.ts';
+import { recipeDiet } from '../recipe-view.ts';
 import { byName } from '../sort.ts';
 import type { Db } from './db/index.ts';
 import {
@@ -8,8 +9,13 @@ import {
 	ingredientCategory,
 	ingredientMonth,
 	ingredientOrigin,
+	course,
 	recipe,
-	recipeIngredient
+	recipeIngredient,
+	recipeStep,
+	recipeTool,
+	tool,
+	unit
 } from './db/schema.ts';
 
 /** Every recipe, in Italian alphabetical order of its title. */
@@ -66,5 +72,63 @@ export const getIngredient = (db: Db, id: string) => {
 			.all()
 			.sort(byName)
 			.map(({ id, name }) => ({ id, title: name }))
+	};
+};
+
+/** One recipe with its course name, tools, lines and steps in written order, the allergens of its ingredients and its derived diet; `undefined` when unknown. */
+export const getRecipe = (db: Db, id: string) => {
+	const row = db
+		.select({ recipe, courseName: course.name })
+		.from(recipe)
+		.innerJoin(course, eq(recipe.courseId, course.id))
+		.where(eq(recipe.id, id))
+		.get();
+	if (!row) return undefined;
+	const ingredients = db
+		.select({
+			id: ingredient.id,
+			name: ingredient.name,
+			diet: ingredient.diet,
+			quantity: recipeIngredient.quantity,
+			unitName: unit.name,
+			unitPlural: unit.plural,
+			note: recipeIngredient.note
+		})
+		.from(recipeIngredient)
+		.innerJoin(ingredient, eq(recipeIngredient.ingredientId, ingredient.id))
+		.leftJoin(unit, eq(recipeIngredient.unitId, unit.id))
+		.where(eq(recipeIngredient.recipeId, id))
+		.orderBy(asc(recipeIngredient.position))
+		.all();
+	const ids = ingredients.map((i) => i.id);
+	return {
+		...row.recipe,
+		courseName: row.courseName,
+		tools: db
+			.select({ name: tool.name })
+			.from(recipeTool)
+			.innerJoin(tool, eq(recipeTool.toolId, tool.id))
+			.where(eq(recipeTool.recipeId, id))
+			.orderBy(asc(recipeTool.position))
+			.all()
+			.map((r) => r.name),
+		ingredients: ingredients.map(({ diet: _, unitName, unitPlural, ...line }) => ({
+			...line,
+			unit: unitName === null ? null : { name: unitName, plural: unitPlural }
+		})),
+		steps: db
+			.select({ text: recipeStep.text })
+			.from(recipeStep)
+			.where(eq(recipeStep.recipeId, id))
+			.orderBy(asc(recipeStep.position))
+			.all()
+			.map((r) => r.text),
+		allergens: db
+			.selectDistinct({ allergen: ingredientAllergen.allergen })
+			.from(ingredientAllergen)
+			.where(inArray(ingredientAllergen.ingredientId, ids))
+			.all()
+			.map((r) => r.allergen),
+		diet: recipeDiet(ingredients.map((i) => i.diet))
 	};
 };

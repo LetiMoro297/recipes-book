@@ -10,7 +10,7 @@
 
 ## 3. Data
 
-- [ ] 3.1 `getRecipe(db, id)` in `src/lib/server/catalog.ts` (course name, tools and lines and steps in written order, unit with plural, allergen union, derived diet, `undefined` for an unknown id); tests on a temporary migrated database in `catalog.test.ts`: scenarios "Line parts in order", "Line without quantity", "Quantity without unit", "Several lines of one ingredient", "Tools in order", "Steps in order", "Union in EU order", "No allergens", unknown id
+- [x] 3.1 `getRecipe(db, id)` in `src/lib/server/catalog.ts` (course name, tools and lines and steps in written order, unit with plural, allergen union, derived diet, `undefined` for an unknown id); tests on a temporary migrated database in `catalog.test.ts`: scenarios "Line parts in order", "Line without quantity", "Quantity without unit", "Several lines of one ingredient", "Tools in order", "Steps in order", "Union in EU order", "No allergens", unknown id
 
 ## 4. Shared styles and photo frame
 
