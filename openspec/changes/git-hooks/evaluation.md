@@ -47,3 +47,20 @@ None.
 1. `prepare` is `git config --local core.hooksPath .githooks || echo 'git hooks not installed' >&2`, not the plain command in `tasks.md`. Reasonable for "not fatal outside a git repository", but untested: the test only checks the string.
 2. The commitlint rejection test asserts only `type-empty`. Cosmetic.
 3. The README manual step says "delete the files and the commits afterwards"; risky for an agent committing on a real branch. A throw-away clone would be safer.
+
+## Iteration 2 — 2026-12-09 — PASS
+
+Judged at `5a04a15`, after merging the session branch with a conflict in `README.md`, resolved by keeping both sides (Commits line pointing to the `commit-msg` hook; PR template line). The diff against the session branch holds only `git-hooks` content, no conflict markers.
+
+### Checks run
+`openspec validate git-hooks --strict` valid; `lint`, `format:check` pass; `check` 0 errors; `test:unit` 27 files, 292 passed; `content:import` 1 recipe, 3 ingredients; `npm ci --dry-run --ignore-scripts` consistent, no `husky`; real commits in a `$TMPDIR` clone: all scenarios as specified; worktree clean, stash empty.
+
+### Completeness
+Tasks: 5/5. Requirements: 5/5. All 15 scenarios satisfied, with the same evidence as iteration 1 (test lines shifted by the merge: `githooks.test.ts:13`, `:19`, `:23`, `:41`, `:46`, `:60`; `project.test.ts:45`).
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1–3. As in iteration 1 (untested `prepare` fallback; commitlint test asserts only `type-empty`; README manual step commits and deletes on a real branch).
+4. Incident: the first real-commit attempt ran in the evaluated worktree because `mktemp` failed in the sandbox. Test commits, a `side` branch and a merge were created on `chore/git-hooks`, then undone with `git reset --hard 5a04a15`; `side` and `src/y.ts` removed. Final state verified: head `5a04a15`, clean, stash empty. The check was then repeated in a `$TMPDIR` clone.
