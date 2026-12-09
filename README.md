@@ -232,7 +232,7 @@ not list it.
 
 Make every test commit in a throw-away clone, never on a real branch and never changing the shared
 `.git/config`: `git clone . "$TMPDIR/hooks-check"`, then `npm ci` there (it sets the clone's own
-`core.hooksPath`). Delete the clone afterwards (`rm -rf "$TMPDIR/hooks-check"`).
+`core.hooksPath`). Delete the clone and the worktree afterwards (`rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"`).
 
 - **Formatting**: stage `src/x.ts` containing `export  const a  =1;` and commit: the commit succeeds and the
   committed file reads `export const a = 1;`.
