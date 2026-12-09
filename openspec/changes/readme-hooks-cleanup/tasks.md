@@ -4,4 +4,4 @@
 
 ## 2. Checks
 
-- [ ] 2.1 Run the local checks (lint, format:check, check, test:unit); no e2e test is affected
+- [x] 2.1 Run the local checks (lint, format:check, check, test:unit); no e2e test is affected
