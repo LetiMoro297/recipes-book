@@ -18,7 +18,8 @@
 		"test:e2e": "playwright test",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/migrate.ts",
-		"content:import": "node scripts/import-content.ts"
+		"content:import": "node scripts/import-content.ts",
+		"prepare": "git config --local core.hooksPath .githooks || echo 'git hooks not installed' >&2"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "^21.3.0",

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Validates the commit message with commitlint. Configuration: commitlint.config.js.
+# Git runs hooks from the root of the worktree, so the path is relative to it.
+if [ ! -x node_modules/.bin/commitlint ]; then
+	echo "commit-msg: dependencies missing, run 'npm ci' first" >&2
+	exit 1
+fi
+exec node_modules/.bin/commitlint --edit "$1"

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
@@ -7,6 +8,34 @@ import { expect, it } from 'vitest';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const pkg = JSON.parse(read('package.json'));
+const hooks = ['pre-commit', 'commit-msg'];
+
+it('ships executable hook scripts with a shell shebang', () => {
+	for (const hook of hooks) {
+		expect(read(`.githooks/${hook}`).startsWith('#!/bin/sh\n'), hook).toBe(true);
+		expect(statSync(join(root, '.githooks', hook)).mode & 0o111, hook).not.toBe(0);
+	}
+});
+
+it('points core.hooksPath to .githooks from the prepare script', () => {
+	expect(pkg.scripts.prepare).toContain('git config --local core.hooksPath .githooks');
+});
+
+it('refuses the commit and says to run npm ci when the dependencies are missing', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'githooks-'));
+	try {
+		for (const hook of hooks) {
+			const result = spawnSync(join(root, '.githooks', hook), [join(dir, 'COMMIT_EDITMSG')], {
+				cwd: dir,
+				encoding: 'utf8'
+			});
+			expect(result.status, hook).not.toBe(0);
+			expect(result.stderr, hook).toContain('npm ci');
+		}
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
 
 const commitlint = (message: string) =>
 	spawnSync(join(root, 'node_modules/.bin/commitlint'), {
