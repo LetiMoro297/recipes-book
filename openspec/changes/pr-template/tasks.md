@@ -4,7 +4,7 @@
 
 ## 2. Documentation
 
-- [ ] 2.1 `README.md`: one line in the coding conventions naming the template for PRs `develop` → `master` (design D4); add to `src/pr-template.test.ts` the check of scenario "README mention"
+- [x] 2.1 `README.md`: one line in the coding conventions naming the template for PRs `develop` → `master` (design D4); add to `src/pr-template.test.ts` the check of scenario "README mention"
 
 ## 3. Checks
 
