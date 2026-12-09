@@ -1,6 +1,6 @@
 ## 1. README
 
-- [ ] 1.1 `README.md`, manual step "Git hooks": the cleanup deletes both directories (design D1); in `src/project.test.ts` add the assertion of design D2: scenario "Worktree cleanup"
+- [x] 1.1 `README.md`, manual step "Git hooks": the cleanup deletes both directories (design D1); in `src/project.test.ts` add the assertion of design D2: scenario "Worktree cleanup"
 
 ## 2. Checks
 
