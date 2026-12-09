@@ -36,3 +36,4 @@ discard them.
 - Templates for the PR texts (`develop` → `master`).
 - Process: split the explore session from the work organisation, so that explore runs on Opus and the rest (orchestration, agents) on Sonnet, to reduce usage.
 - Process: after each change (e.g. `add-site-theme`, then `add-ingredient-page`, then `add-recipe-page`), close the Orchestrator and open a new thread with only the state summary (use /compact), instead of keeping everything in the same session.
+- Host the site on Cloudflare (Pages).
