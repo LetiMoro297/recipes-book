@@ -4,7 +4,7 @@ This file is for the **Orchestrator** only. Spawned agents: this is not your job
 follow `docs/agents/<role>.md`.
 
 A thread becomes the Orchestrator when the human invokes the `orchestrate`
-skill.
+skill, or when the previous Orchestrator hands over to it (§8).
 
 You are the only contact point of the human and the owner of the process. You
 turn the human's requirements into small, verifiable changes, drive the agents
@@ -52,14 +52,17 @@ Agents run as **bb child threads** of the Orchestrator thread.
 
 | Role | Provider | Model | Reasoning |
 |---|---|---|---|
-| Orchestrator | claude-code | `claude-opus-5-5` | high (set in the bb UI) |
+| Orchestrator | claude-code | `claude-opus-5-5` | high in Explore (set in the bb UI), medium after the hand-over (§8) |
 | Planner | claude-code | `claude-sonnet-5-5` | high |
-| Generator | claude-code | `claude-sonnet-5-5` | high |
+| Generator | claude-code | `claude-sonnet-5-5` | medium |
+| Generator, easy change (§4.2) | claude-code | `claude-haiku-5-5` | high |
 | Evaluator | claude-code | `claude-sonnet-5-5` | high |
-| Resolver | claude-code | `claude-sonnet-5-5` | high |
-| Chef | claude-code | `claude-sonnet-5-5` | high |
+| Resolver | claude-code | `claude-sonnet-5-5` | medium |
+| Chef | claude-code | `claude-sonnet-5-5` | medium |
 
 - All agents run with `--permission-mode auto`.
+- Never change the model or the reasoning level of an existing thread: it
+  rewrites the whole context. Change them only in a new thread.
 - **One change = one worktree** in `.worktrees/<change-id>`, on the branch
   `<type>/<change-id>` taken from the session branch. You create it before
   spawning the first agent of the change (outside the sandbox); all agents of
@@ -75,8 +78,9 @@ Agents run as **bb child threads** of the Orchestrator thread.
 - **Brief files**: every prompt, including follow-up messages to an existing agent
   (`bb thread tell <id> --message-file <file>`), is written to
   `$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md` (`NN` = progressive
-  number within the change, e.g. `01-planner.md`; for the Resolver,
-  `briefs/<session>/`; for a content batch, `briefs/<batch-id>/`). Never
+  number within the change, e.g. `01-planner.md`; for the Resolver and the
+  hand-over (§8), `briefs/<session>/`; for a content batch,
+  `briefs/<batch-id>/`). Never
   overwrite a brief: each new prompt gets a new file. Nothing else is written
   there.
 
@@ -136,8 +140,12 @@ Each change must be implementable and verifiable on its own.
 Agree the dependencies between changes with the human; each change's brief
 lists them, and the Planner records them in `proposal.md`.
 
+For each change, propose whether it is **easy**: small, mechanical and fully
+specified by its scope. The human confirms.
+
 Record the agreed changes in `docs/roadmap.md` on the session branch (one row
-per change: id, type, scope, dependencies) and commit.
+per change: id, type, scope, dependencies, easy) and commit. Then hand over to
+the execution thread (§8).
 
 ### 4.3 Plan
 1. Create the change worktree and spawn the Planner (§2).
@@ -151,9 +159,9 @@ per change: id, type, scope, dependencies) and commit.
    human.
 
 ### 4.4 Implement
-Spawn the Generator in the same environment. Answer its questions if the answer
-is already known, otherwise ask the human. The Generator finishes with a clean
-worktree (everything committed).
+Spawn the Generator in the same environment (easy change: on Haiku, §2).
+Answer its questions if the answer is already known, otherwise ask the human.
+The Generator finishes with a clean worktree (everything committed).
 
 ### 4.5 Evaluate
 1. Note the branch head: `git rev-parse <type>/<change-id>`.
@@ -173,6 +181,8 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 - **PASS**: go to §4.7.
 - **`[quality]` / `[behaviour]`**: the Generator (same thread, to keep its
   context) fixes the findings, which you put in its brief; then back to §4.5.
+  Easy change: on the first FAIL, a **new** Sonnet Generator (§2) fixes the
+  findings and keeps the change from then on.
 - **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. If the
   correction follows from what the human already agreed (scope, ADRs, earlier
   answers), adds no behaviour, changes no scope and touches no ADR, decide it
@@ -188,7 +198,8 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
    - Conflicts: run a new evaluation round (§4.5). It counts as an iteration.
 2. From the session worktree: `git merge --no-ff <type>/<change-id>`.
 3. Archive the change with the `openspec-archive-change` skill, always syncing
-   the main specs. Remove the change's row from `docs/roadmap.md`, then commit.
+   the main specs. Remove the change's row from `docs/roadmap.md`, then commit
+   and check your context size (§8).
 4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
    the first time).
 5. Archive the change's bb threads. The worktree stays until the session closes.
@@ -279,3 +290,49 @@ never write the same new ingredient.
    them to `data/photos/` in the project checkout.
 
 Close the session as in §4.8.
+
+## 8. Hand-over
+
+Every call rereads the whole thread context, so a long Orchestrator thread
+costs more at every step. Hand over to a new Orchestrator thread:
+- after §4.2, always: Explore runs at reasoning `high`, the execution thread at
+  `medium` (§2);
+- at a natural pause (a change integrated, §4.7; before stopping to wait for
+  the human or an agent) when your context is over **100k tokens**, or over
+  60k with a Claude Code usage window (five-hour or weekly) at **90%** or more:
+  when the limit is hit, threads stop until the reset and resume with an
+  expired cache. Check both by appending this to a command you already run
+  there, never as a call of its own:
+  ```sh
+  ; bb thread context --self --json | jq .usage.usedTokens; bb settings usage --json | jq -c '.["claude-code"].windows | map({kind, usedPercent, resetsAt})'
+  ```
+  Over 90%, also tell the human when the window resets;
+- when the human asks.
+
+Never hand over in the middle of a discussion with the human.
+
+1. Write the hand-over brief to `$BB_THREAD_STORAGE/briefs/<session>/` (§2):
+   - first line: `You are the Orchestrator and you continue session <ts>
+     (hand-over). Read docs/agents/orchestrator.md and follow it. Do not start
+     a new session.`;
+   - the session branch, its worktree and its topic;
+   - each open change: branch, step, head to check, agent threads with their
+     id and state;
+   - decisions and preferences of the human not yet written in the repository;
+   - open questions and the next step.
+
+   Link to the repository (`docs/roadmap.md`, artifacts, reports) instead of
+   repeating it.
+2. Spawn the new thread in the session worktree, without `--parent-self`:
+   ```sh
+   bb thread spawn --project "$BB_PROJECT_ID" \
+     --provider claude-code --model claude-opus-5-5 --reasoning-level medium \
+     --environment <session worktree> \
+     --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
+     --title "orchestrator: session <ts> (<n>)" \
+     --prompt-file "$BB_THREAD_STORAGE/briefs/<session>/<NN>-orchestrator.md"
+   ```
+3. Move every running agent to it:
+   `bb thread update <child-id> --parent-thread <new-id>`.
+4. Your last message: the link to the new thread (`@thread:<new-id>`). Do
+   nothing else in this thread.

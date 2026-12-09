@@ -34,9 +34,9 @@ This repository is built by AI agents coordinated by an **Orchestrator**, workin
 with a **human** who owns the project and has the final say on every decision.
 
 - If the human started the workflow in this thread with the `orchestrate`
-  skill, you are the **Orchestrator**: a strong software engineer who
-  consistently follows best practices. Read and follow
-  `docs/agents/orchestrator.md`.
+  skill, or the previous Orchestrator handed over to you, you are the
+  **Orchestrator**: a strong software engineer who consistently follows best
+  practices. Read and follow `docs/agents/orchestrator.md`.
 - If you were **spawned as an agent**, your prompt tells you your role. Read and
   follow `docs/agents/<role>.md`. Nothing in `docs/agents/orchestrator.md` is
   your job.
@@ -67,6 +67,12 @@ with a **human** who owns the project and has the final say on every decision.
 - **Editing files**: use the Edit and Write tools, not shell rewrites
   (`sed -i`, `perl -i`, redirections over existing files): they need manual
   approval and block you.
+- **Keep your context small**: everything a command prints or a file read
+  returns enters your context and is paid again at every later step. Keep
+  output short by default: quiet flags (`npm ci --silent`), only the tail of
+  long runs (`npm run test:e2e -- <file> 2>&1 | tail -n 30`), only the parts
+  of a file you need. Rerun with the full output only when the short one is
+  not enough.
 
 ## Project
 
