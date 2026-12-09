@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `ci-pr-checks` | chore | GitHub Actions on PRs to `master`: all project checks (`README.md`, e2e included, no browsers), `openspec validate --all --strict`, commitlint on the PR commits (config from `git-hooks`), `npm audit` as a warning only. Dependabot: alerts only, enabled by the human in the GitHub settings, no config file. | `git-hooks` | no |
 
 ## Ideas
 
