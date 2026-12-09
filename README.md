@@ -36,7 +36,7 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
-- Commits: Conventional Commits (see `AGENTS.md`).
+- Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](#setup-and-run)).
 - Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`.
 
 ## Setup and run
@@ -55,6 +55,13 @@ npm start              # applies pending migrations, imports the content, then s
 `binding.gyp`), which needs the Xcode command line tools and downloads the Node headers from
 nodejs.org into `node_modules/better-sqlite3/.cache/node-gyp`: inside the repository. The package also
 ships prebuilt binaries: `npm ci --ignore-scripts` skips the compilation and uses them.
+
+`npm ci` also installs the git hooks: its `prepare` script sets `core.hooksPath` to `.githooks` in the
+repository's `.git/config`, shared by all its worktrees. `npm ci --ignore-scripts` does not install
+them. A new worktree needs `npm ci` too: until then its commits are refused with a message to run it.
+The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged); the `commit-msg` hook
+checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
+The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)).
 
 | Variable        | Default           | Meaning                                                              |
 | --------------- | ----------------- | -------------------------------------------------------------------- |
@@ -220,6 +227,22 @@ photos). Delete the test files afterwards.
 
 With `DATABASE_PATH` unset, `npm run db:migrate` creates `data/recipes.db`, and `git status` does
 not list it.
+
+### Git hooks
+
+Run each commit in a throw-away way: delete the files and the commits afterwards.
+
+- **Formatting**: stage `src/x.ts` containing `export  const a  =1;` and commit: the commit succeeds and the
+  committed file reads `export const a = 1;`.
+- **Lint**: stage `src/x.ts` containing `var x: any = 1; export { x };`: the commit is refused and no commit is created.
+- **Staged only**: leave a file with a lint error unstaged, stage and commit another file: the commit succeeds and
+  the unstaged file is untouched.
+- **Ignored files**: stage a file under `docs/` or `content/` and a `.md` file: the commit succeeds.
+- **Messages**: `git commit -m "added some hooks"` is refused; `git commit -m "feat: x"` and a merge made with
+  `git merge --no-ff <branch>` are accepted.
+- **Fresh worktree**: in a new `git worktree add`, before `npm ci`, a commit of a staged file is refused with a
+  message to run `npm ci`.
+- `git stash list` is the same before and after a successful and after a refused commit.
 
 ## Project checks
 
