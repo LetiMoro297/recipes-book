@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `git-hooks` | chore | Committed hook scripts in `.githooks/`, activated by `npm ci` (no husky: its `core.hooksPath` breaks in fresh worktrees), lint-staged on `pre-commit` (Prettier, ESLint on staged files only), commitlint (Conventional Commits) on `commit-msg`; merge messages accepted. No type check or unit tests in hooks (the Generator and the Evaluator run them). With dependencies missing (fresh worktree), a hook fails telling to run `npm ci`. | — | yes |
 | `ci-pr-checks` | chore | GitHub Actions on PRs to `master`: all project checks (`README.md`, e2e included, no browsers), `openspec validate --all --strict`, commitlint on the PR commits (config from `git-hooks`), `npm audit` as a warning only. Dependabot: alerts only, enabled by the human in the GitHub settings, no config file. | `git-hooks` | no |
 
 ## Ideas
