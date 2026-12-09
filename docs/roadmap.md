@@ -34,3 +34,4 @@ discard them.
 - Process session, after `pr-template`: a skill that drafts the text of a given PR in chat following the template (no `gh pr edit`), adding images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload.
 - Host the site on Cloudflare (Pages).
 - `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies.
+- An easy task command that starts the site and opens the server on Chronos.
