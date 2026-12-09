@@ -42,6 +42,19 @@ it('makes every tool that scans the project ignore .worktrees/', () => {
 	}
 });
 
+it('documents the git hooks, how npm ci installs them and that they are never bypassed', () => {
+	const readme = read('README.md');
+	expect(readme).toContain('### Git hooks');
+	expect(readme).toContain('npm ci --ignore-scripts');
+	expect(readme).toContain('git commit --no-verify');
+	expect(readme).toContain('git clone . "$TMPDIR/hooks-check"');
+	expect(readme).toContain('rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"');
+});
+
+it('documents the CI workflow in the README', () => {
+	expect(readFileSync('README.md', 'utf8')).toContain('.github/workflows/ci.yml');
+});
+
 it('makes Prettier ignore the hand-written content', () => {
 	expect(read('.prettierignore').split('\n')).toContain('content/');
 });

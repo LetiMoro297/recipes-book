@@ -1,0 +1,13 @@
+## 1. Dependencies and configuration
+
+- [x] 1.1 Add the dev dependencies `lint-staged`, `@commitlint/cli` and `@commitlint/config-conventional` (`npm install -D`, lockfile updated; `npm ci` still passes under `engine-strict` on Node 26). Add `commitlint.config.js` (extends the conventional preset, no custom rule) and the `lint-staged` configuration (Prettier write with `--ignore-unknown` on every file; ESLint on `*.{js,ts,svelte}`; staged files ignored by ESLint must not fail). Test in `src/githooks.test.ts`: `husky` is not a dependency; commitlint accepts `feat: x`, `fix(scope): x`, a git merge message (`Merge branch 'x'`) and rejects `added some hooks`, run through the CLI from the repository root with no option (scenarios "Valid message", "Invalid message", "Merge message", "Config shared with CI"); the lint-staged configuration contains no `svelte-check`, Vitest or Playwright (scenario "Nothing else runs")
+
+## 2. Hook scripts and installation
+
+- [x] 2.1 Add `.githooks/pre-commit` (lint-staged) and `.githooks/commit-msg` (commitlint `--edit "$1"`): `#!/bin/sh`, executable bit committed, each checks its tool in `node_modules/.bin` and otherwise prints a message with `npm ci` on stderr and exits 1; no `npx`. Add `"prepare": "git config core.hooksPath .githooks"` to `package.json`, not fatal outside a git repository. Tests in `src/githooks.test.ts`: both files exist, start with a shell shebang, are executable; `prepare` sets `core.hooksPath` to `.githooks`; run in an empty temporary directory each script exits non-zero with `npm ci` on stderr (scenarios "Hook files", "Installation", "Fresh worktree")
+- [x] 2.2 Check by hand the commit scenarios in a throw-away way (files deleted, no commit left on the branch): "Unformatted file is fixed", "Lint error refuses the commit", "Only staged files", "Ignored and non-code files", "Valid message", "Invalid message", "Merge message", "Fresh worktree, real commit" (a temporary worktree removed afterwards); `git stash list` is unchanged after a successful and after a refused commit; `git status` is clean at the end
+
+## 3. Docs
+
+- [x] 3.1 `README.md`: in "Setup and run" the hooks (installed by `npm ci`, not by `npm ci --ignore-scripts`, what each checks, never bypassed, a fresh worktree needs `npm ci`); in "Manual steps" a "Git hooks" step with the commit scenarios of task 2.2; the "Commits" convention line points to the hook. `src/project.test.ts`: the README test also expects the new content (the hooks heading or mention). `AGENTS.md` is not edited (already accurate)
+- [x] 3.2 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`); nothing is left in `git status`

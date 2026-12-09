@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs lint-staged (Prettier, ESLint) on the staged files. Configuration: package.json.
+# Git runs hooks from the root of the worktree, so the path is relative to it.
+if [ ! -x node_modules/.bin/lint-staged ]; then
+	echo "pre-commit: dependencies missing, run 'npm ci' first" >&2
+	exit 1
+fi
+exec node_modules/.bin/lint-staged
