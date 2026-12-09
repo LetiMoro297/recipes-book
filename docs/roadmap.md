@@ -7,8 +7,8 @@ Maintained by the Orchestrator on the session branch (see
 
 Agreed with the human and not yet integrated into the session branch.
 
-| Change | Type | Scope | Depends on |
-|---|---|---|---|
+| Change | Type | Scope | Depends on | Easy |
+|---|---|---|---|---|
 
 ## Ideas
 
@@ -16,9 +16,22 @@ Postponed by the human, not yet explored. The human decides to explore or
 discard them.
 
 - Share the app with friends through Tailscale (private network, HTTPS).
-- Seasonality: an ingredient with no months given counts as all year, or must always be asked?
 - CI pipeline running the browser e2e tests (Chromium, WebKit).
 - E2e tests always use port 4179: checks running in parallel worktrees can collide.
-- Process: `develop` as the integration branch (sessions start from it and merge into it); the human opens PRs `develop` → `master` when they choose and merges only with green CI; agents never use `--no-verify`; Orchestrator reads the CI result.
-- Git hooks: husky + lint-staged (Prettier, ESLint on staged files) on `pre-commit`, commitlint (Conventional Commits) on `commit-msg`. After the `develop` process change.
-- CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only; Dependabot alerts. After the `develop` process change.
+- Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
+- Separate pages: home, recipes list, ingredients list.
+- Animations, e.g. a card that flips when a recipe or an ingredient is opened.
+- Nutritional values of ingredients (e.g. kcal per 100 g).
+- Automatic resizing of photos (needed: the photos are much heavier than the pages need).
+- Ingredient groups in a recipe ("For the dough:", "For the cream:").
+- Backup of the photos in `data/photos/` and of the database.
+- Site in Italian or English, with automatic translation of the content.
+- Add recipes from the site, guided by questions.
+- Content check (`content:check`) run as a periodic test.
+- Import: report a duplicate ingredient name even when one of the files has other errors.
+- Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check.
+- Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian).
+- Git hooks: husky + lint-staged (Prettier, ESLint on staged files) on `pre-commit`, commitlint (Conventional Commits) on `commit-msg`. With dependencies missing (fresh worktree), a hook fails telling to run `npm ci`.
+- CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only. Dependabot: alerts only, enabled by the human in the GitHub settings, no config file.
+- Templates for the PR texts (`develop` → `master`).
+- Host the site on Cloudflare (Pages).

@@ -28,6 +28,7 @@ it('documents every section in the README', () => {
 		'Stack',
 		'Coding conventions',
 		'Setup and run',
+		'Content',
 		'Manual steps',
 		'Project checks'
 	]) {
@@ -39,4 +40,8 @@ it('makes every tool that scans the project ignore .worktrees/', () => {
 	for (const file of ['eslint.config.js', '.prettierignore', 'vite.config.ts', 'tsconfig.json']) {
 		expect(read(file), file).toContain('.worktrees');
 	}
+});
+
+it('makes Prettier ignore the hand-written content', () => {
+	expect(read('.prettierignore').split('\n')).toContain('content/');
 });

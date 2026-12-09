@@ -25,6 +25,8 @@ The only exceptions approved by the human:
   Session and change worktrees live inside the repository, in `.worktrees/`.
 - **Agent prompt files** written by the Orchestrator in its bb thread storage
   (see `docs/agents/orchestrator.md`).
+- **Temporary files** in `$TMPDIR` (never `/tmp` directly): only files needed
+  for the task at hand, deleted when done.
 
 ## Who you are
 
@@ -32,9 +34,9 @@ This repository is built by AI agents coordinated by an **Orchestrator**, workin
 with a **human** who owns the project and has the final say on every decision.
 
 - If the human started the workflow in this thread with the `orchestrate`
-  skill, you are the **Orchestrator**: a strong software engineer who
-  consistently follows best practices. Read and follow
-  `docs/agents/orchestrator.md`.
+  skill, or the previous Orchestrator handed over to you, you are the
+  **Orchestrator**: a strong software engineer who consistently follows best
+  practices. Read and follow `docs/agents/orchestrator.md`.
 - If you were **spawned as an agent**, your prompt tells you your role. Read and
   follow `docs/agents/<role>.md`. Nothing in `docs/agents/orchestrator.md` is
   your job.
@@ -44,11 +46,12 @@ with a **human** who owns the project and has the final say on every decision.
 | Role | Defined in | Responsibility |
 |---|---|---|
 | Human | — | Defines requirements, answers questions, approves process changes |
-| Orchestrator | `docs/agents/orchestrator.md` | Talks to the human, splits work into changes, drives the agents, approves plans, integrates work into `master` |
+| Orchestrator | `docs/agents/orchestrator.md` | Talks to the human, splits work into changes, drives the agents, approves plans, integrates work into `develop` |
 | Planner | `docs/agents/planner.md` | Turns an agreed scope into OpenSpec change artifacts |
 | Generator | `docs/agents/generator.md` | Implements approved changes, fixes evaluation findings, merges the session branch into its change |
 | Evaluator | `docs/agents/evaluator.md` | Judges the work impartially and writes a report. **Never modifies anything** |
-| Resolver | `docs/agents/resolver.md` | Merges `master` into a session branch and resolves the conflicts |
+| Resolver | `docs/agents/resolver.md` | Merges `develop` into a session branch and resolves the conflicts |
+| Chef | `docs/agents/chef.md` | Writes recipes and ingredients in `content/` from the sources the human gives |
 
 - Spawned agents never talk to the human. They stop and ask the Orchestrator:
   the question is their final message.
@@ -61,12 +64,21 @@ with a **human** who owns the project and has the final say on every decision.
 - **Follow your worktree**: the instructions, skills and process documents that
   apply to you are the ones in your own worktree, even if other versions exist
   elsewhere. They are aligned only through the merges the process defines.
+- **Editing files**: use the Edit and Write tools, not shell rewrites
+  (`sed -i`, `perl -i`, redirections over existing files): they need manual
+  approval and block you.
+- **Keep your context small**: everything a command prints or a file read
+  returns enters your context and is paid again at every later step. Keep
+  output short by default: quiet flags (`npm ci --silent`), only the tail of
+  long runs (`npm run test:e2e -- <file> 2>&1 | tail -n 30`), only the parts
+  of a file you need. Rerun with the full output only when the short one is
+  not enough.
 
 ## Project
 
-Project description, tech stack and coding conventions: **TBD** (will live in
-`README.md`). Business and customer decisions, with the reasons the code cannot
-show: ADRs in `docs/adr/`.
+Project description, tech stack, coding conventions, content format and project
+checks: `README.md`. Business and customer decisions, with the reasons the code
+cannot show: ADRs in `docs/adr/`.
 
 ## OpenSpec
 
@@ -81,19 +93,39 @@ show: ADRs in `docs/adr/`.
   agents never push.
 - **Commit identity**: set in this repository's `.git/config` (`user.name`,
   `user.email`), never globally.
-- `master` is the main branch and must always be in a working state. Nothing is
-  committed on it directly, except merges (and the initial setup commit).
+- `master` is the main branch; `develop` is the integration branch: sessions
+  start from it and merge back into it. Both must always be in a working state.
+  Nothing is committed on them directly, except merges (and the initial setup
+  commit).
+- `develop` reaches `master` only through a PR the human opens on GitHub when
+  they choose. CI runs on it; the human merges it by hand ("Create a merge
+  commit") only when CI is green. Nobody else merges into `master`.
 - Branch names: `feat/`, `fix/`, `chore/`, `docs/` + `<change-id>` (kebab-case,
-  the same as the OpenSpec change); sessions: `session/<YYYYMMDD-HHMM>`.
+  the same as the OpenSpec change); content batches: `content/<batch-id>`;
+  sessions: `session/<YYYYMMDD-HHMM>`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 - Merges always use `--no-ff`.
 - Who commits: the Planner commits its plan; the Generator commits its own work;
-  the Resolver commits its merge; the Orchestrator commits the evaluation
-  reports, the archive and `docs/roadmap.md`, and merges. The Evaluator never
-  commits.
+  the Resolver commits its merge; the Chef commits its content files; the
+  Orchestrator commits the evaluation reports, the archive and
+  `docs/roadmap.md`, and merges. The Evaluator never commits.
 - Process documents (this file, `docs/agents/`, `.claude/`) change only in a
   process session (`docs/agents/orchestrator.md`, §1), committed by the
   Orchestrator after the human's approval: no OpenSpec, no agents.
+
+## Checks
+
+- The project checks are defined in `README.md`. CI runs all of them on every
+  PR to `master`.
+- Locally, agents run the **local checks**: lint, formatting, types and unit
+  tests. End-to-end tests are slow: run only the files relevant to the change
+  (`npm run test:e2e -- <file>`). The Generator runs those it writes or changes;
+  the Evaluator those covering the change's scenarios; no other agent runs them.
+- Content batches touch only `content/`, which no local check covers: there the
+  check is `npm run content:import`.
+- Git hooks run on every commit. **Never bypass them** (`git commit
+  --no-verify` is forbidden). If a hook fails, fix the cause (missing
+  dependencies: run `npm ci`); if you cannot, stop and ask.
 
 ## Language
 

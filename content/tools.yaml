@@ -1,0 +1,17 @@
+# Kitchen tools. Each entry: `id` (lowercase letters a-z, digits and hyphens) and `name`.
+# Add entries at will; names must be unique.
+- {id: forno, name: Forno}
+- {id: padella, name: Padella}
+- {id: pentola, name: Pentola}
+- {id: casseruola, name: Casseruola}
+- {id: teglia, name: Teglia}
+- {id: frullatore, name: Frullatore}
+- {id: frullatore-a-immersione, name: Frullatore a immersione}
+- {id: planetaria, name: Planetaria}
+- {id: frusta, name: Frusta}
+- {id: mattarello, name: Mattarello}
+- {id: colapasta, name: Colapasta}
+- {id: setaccio, name: Setaccio}
+- {id: grattugia, name: Grattugia}
+- {id: mortaio, name: Mortaio}
+- {id: pentola-a-pressione, name: Pentola a pressione}

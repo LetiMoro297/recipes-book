@@ -29,7 +29,7 @@ your final message instead of working around it.
 ## Merge the session branch
 
 Run `git merge --no-ff <session-branch>`, resolve conflicts keeping the intent
-of both sides, run the project checks and commit the merge.
+of both sides, run the local checks and commit the merge.
 
 ## Rules
 
@@ -46,6 +46,6 @@ of both sides, run the project checks and commit the merge.
 
 ## Hand-over
 
-- All project checks pass and `git status --porcelain` is empty.
+- The local checks (`AGENTS.md`) pass and `git status --porcelain` is empty.
 - Your final message: what you did, the checks you ran with their results, and
   anything the Orchestrator should know.

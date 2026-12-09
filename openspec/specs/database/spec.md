@@ -1,7 +1,7 @@
 # database Specification
 
 ## Purpose
-Defines the app's persistence foundation: a server-side SQLite database in a local file and a migration mechanism that later features use to add tables. No domain tables exist yet.
+Defines the app's persistence foundation: a server-side SQLite database in a local file and a migration mechanism that later features use to add tables. The domain tables are defined by the `recipe-schema` capability.
 ## Requirements
 ### Requirement: Server-side SQLite database file
 The system SHALL open a SQLite database from server-side code only. The DB file path SHALL come from the `DATABASE_PATH` environment variable and default to `data/recipes.db` relative to the project root. The directory of the DB file SHALL be created if missing. The default `data/` directory SHALL be git-ignored.
@@ -23,15 +23,15 @@ The system SHALL open a SQLite database from server-side code only. The DB file 
 - **THEN** it contains no code of the database module
 
 ### Requirement: Migrations are generated and applied
-The system SHALL keep its schema in code and provide npm scripts to generate migration files from schema changes (`npm run db:generate`) and to apply pending migrations to the database (`npm run db:migrate`). Migration files SHALL be committed. The repository SHALL contain no domain tables yet, only one empty initial migration so the mechanism is exercised.
+The system SHALL keep its schema in code and provide npm scripts to generate migration files from schema changes (`npm run db:generate`) and to apply pending migrations to the database (`npm run db:migrate`). Migration files SHALL be committed. The initial migration is an empty one that exercises the mechanism; the domain tables (see the `recipe-schema` capability) come in later migrations.
 
 #### Scenario: Apply on a new database
 - **WHEN** `npm run db:migrate` is run with `DATABASE_PATH` pointing to a file that does not exist
-- **THEN** the command exits with code 0, the file exists, and the initial migration is recorded as applied
+- **THEN** the command exits with code 0, the file exists, and every committed migration is recorded as applied
 
 #### Scenario: Apply is idempotent
 - **WHEN** `npm run db:migrate` is run twice on the same database
-- **THEN** both runs exit with code 0 and the migration is recorded exactly once
+- **THEN** both runs exit with code 0 and each migration is recorded exactly once
 
 #### Scenario: Generate from a schema change
 - **WHEN** a table is added to the schema and `npm run db:generate` is run

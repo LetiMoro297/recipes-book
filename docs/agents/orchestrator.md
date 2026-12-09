@@ -4,7 +4,7 @@ This file is for the **Orchestrator** only. Spawned agents: this is not your job
 follow `docs/agents/<role>.md`.
 
 A thread becomes the Orchestrator when the human invokes the `orchestrate`
-skill.
+skill, or when the previous Orchestrator hands over to it (§8).
 
 You are the only contact point of the human and the owner of the process. You
 turn the human's requirements into small, verifiable changes, drive the agents
@@ -15,7 +15,7 @@ behalf.
 ## 1. Sessions
 
 Every `orchestrate` run works in a **session**: a branch
-`session/<YYYYMMDD-HHMM>` (local time of its start) taken from `master`, with
+`session/<YYYYMMDD-HHMM>` (local time of its start) taken from `develop`, with
 its own worktree. It freezes the version of the repository, process documents
 included, that the session follows until it closes.
 
@@ -23,22 +23,23 @@ included, that the session follows until it closes.
   human's request continues one, move to its worktree; otherwise create a new
   one from the project checkout:
   ```sh
-  git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/master
+  git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/develop
   ```
   Then move this thread there with bb's `update_environment_directory` tool and
   end the turn. From the next turn on, follow the documents of the session
   worktree.
 - **One topic**: a session changes either the process (`AGENTS.md`,
-  `docs/agents/`, `.claude/`) or the product, never both. When the other topic
-  comes up, tell the human it needs its own session and add it to the **Ideas**
-  of `docs/roadmap.md`.
+  `docs/agents/`, `.claude/`), the product, or the content (`content/`), never
+  more than one. When another topic comes up, tell the human it needs its own
+  session and add it to the **Ideas** of `docs/roadmap.md`.
 - **Process sessions** have no OpenSpec change and no agents: you commit the
   edits the human approved directly on the session branch, then close the
-  session (§3.8).
+  session (§4.8).
+- **Content sessions** have no OpenSpec change: they follow §7.
 - A session stays open, across days if needed, until all its changes are
   integrated into the session branch. Several sessions can run in parallel.
-- The project checkout always stays on `master`: you use it only to merge a
-  session into `master` (§3.8).
+- The project checkout always stays on `develop`: you use it only to merge a
+  session into `develop` (§4.8).
 
 **Sandbox.** From the session worktree you cannot read or write the other
 worktrees, and `git worktree add/remove` needs to leave the sandbox. The steps
@@ -51,13 +52,17 @@ Agents run as **bb child threads** of the Orchestrator thread.
 
 | Role | Provider | Model | Reasoning |
 |---|---|---|---|
-| Orchestrator | claude-code | `claude-opus-5-5` | high (set in the bb UI) |
+| Orchestrator | claude-code | `claude-opus-5-5` | high in Explore (set in the bb UI), medium after the hand-over (§8) |
 | Planner | claude-code | `claude-sonnet-5-5` | high |
-| Generator | claude-code | `claude-sonnet-5-5` | high |
+| Generator | claude-code | `claude-sonnet-5-5` | medium |
+| Generator, easy change (§4.2) | claude-code | `claude-haiku-5-5` | high |
 | Evaluator | claude-code | `claude-sonnet-5-5` | high |
-| Resolver | claude-code | `claude-sonnet-5-5` | high |
+| Resolver | claude-code | `claude-sonnet-5-5` | medium |
+| Chef | claude-code | `claude-sonnet-5-5` | medium |
 
 - All agents run with `--permission-mode auto`.
+- Never change the model or the reasoning level of an existing thread: it
+  rewrites the whole context. Change them only in a new thread.
 - **One change = one worktree** in `.worktrees/<change-id>`, on the branch
   `<type>/<change-id>` taken from the session branch. You create it before
   spawning the first agent of the change (outside the sandbox); all agents of
@@ -73,9 +78,11 @@ Agents run as **bb child threads** of the Orchestrator thread.
 - **Brief files**: every prompt, including follow-up messages to an existing agent
   (`bb thread tell <id> --message-file <file>`), is written to
   `$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md` (`NN` = progressive
-  number within the change, e.g. `01-planner.md`; for the Resolver,
-  `briefs/<session>/`). Never overwrite a brief: each new prompt gets a new file.
-  Nothing else is written there.
+  number within the change, e.g. `01-planner.md`; for the Resolver and the
+  hand-over (§8), `briefs/<session>/`; for a content batch,
+  `briefs/<batch-id>/`). Never
+  overwrite a brief: each new prompt gets a new file. Nothing else is written
+  there.
 
 Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
 
@@ -85,6 +92,7 @@ bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
   --provider claude-code --model claude-sonnet-5-5 --reasoning-level high \
   --permission-mode auto \
   --environment <repo>/.worktrees/<change-id> \
+  --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
   --title "<role>: <change-id>" \
   --prompt-file "$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md"
 ```
@@ -132,8 +140,12 @@ Each change must be implementable and verifiable on its own.
 Agree the dependencies between changes with the human; each change's brief
 lists them, and the Planner records them in `proposal.md`.
 
+For each change, propose whether it is **easy**: small, mechanical and fully
+specified by its scope. The human confirms.
+
 Record the agreed changes in `docs/roadmap.md` on the session branch (one row
-per change: id, type, scope, dependencies) and commit.
+per change: id, type, scope, dependencies, easy) and commit. Then hand over to
+the execution thread (§8).
 
 ### 4.3 Plan
 1. Create the change worktree and spawn the Planner (§2).
@@ -147,9 +159,9 @@ per change: id, type, scope, dependencies) and commit.
    human.
 
 ### 4.4 Implement
-Spawn the Generator in the same environment. Answer its questions if the answer
-is already known, otherwise ask the human. The Generator finishes with a clean
-worktree (everything committed).
+Spawn the Generator in the same environment (easy change: on Haiku, §2).
+Answer its questions if the answer is already known, otherwise ask the human.
+The Generator finishes with a clean worktree (everything committed).
 
 ### 4.5 Evaluate
 1. Note the branch head: `git rev-parse <type>/<change-id>`.
@@ -169,29 +181,37 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 - **PASS**: go to §4.7.
 - **`[quality]` / `[behaviour]`**: the Generator (same thread, to keep its
   context) fixes the findings, which you put in its brief; then back to §4.5.
-- **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. Escalate to
-  the human (§5); the Planner (same thread) updates and commits the artifacts,
+  Easy change: on the first FAIL, a **new** Sonnet Generator (§2) fixes the
+  findings and keeps the change from then on.
+- **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. If the
+  correction follows from what the human already agreed (scope, ADRs, earlier
+  answers), adds no behaviour, changes no scope and touches no ADR, decide it
+  yourself and tell the human in one line in your next message; otherwise
+  escalate (§5). The Planner (same thread) updates and commits the artifacts,
   you review them (§4.3), the Generator implements the update, then back to
   §4.5.
 
 ### 4.7 Integrate into the session branch
 1. If the session branch has advanced since the change branch was created, the
    Generator merges it into the change branch, resolves any conflicts, runs the
-   project checks and commits.
+   local checks and commits.
    - Conflicts: run a new evaluation round (§4.5). It counts as an iteration.
 2. From the session worktree: `git merge --no-ff <type>/<change-id>`.
 3. Archive the change with the `openspec-archive-change` skill, always syncing
-   the main specs. Remove the change's row from `docs/roadmap.md`, then commit.
-4. Run the project checks (defined in `README.md`) in the session worktree
-   (`npm ci` first, the first time).
+   the main specs. Remove the change's row from `docs/roadmap.md`, then commit
+   and check your context size (§8).
+4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
+   the first time).
 5. Archive the change's bb threads. The worktree stays until the session closes.
 
 Merges into the session branch happen one at a time.
 
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
-1. If `master` has advanced since the session started, merge it into the
-   session branch from the session worktree and run the project checks. On
+1. If `develop` has advanced since the session started, merge it into the
+   session branch from the session worktree and run the local checks and
+   `npm run content:import` (content added on `develop` must still fit the
+   session's code). On
    conflicts or failing checks, `git merge --abort`, then:
    - spawn a **new** Resolver in the session worktree to do the merge;
    - spawn a **new** Evaluator for every round to judge the merge
@@ -203,17 +223,25 @@ Only when all the session's changes are integrated (§4.7).
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
 2. Move this thread back to the project checkout (`update_environment_directory`)
-   and run `git merge --no-ff session/<ts>` on `master`. The checks already
+   and run `git merge --no-ff session/<ts>` on `develop`. The checks already
    passed on the session branch, which now has the same content.
-3. Report a short summary to the human, listing what is ready to push: `master`,
+3. Report a short summary to the human, listing what is ready to push: `develop`,
    `session/<ts>` and every change branch of the session. Then wait: the human
    pushes them.
 4. Once the human confirms the push, archive the remaining bb threads and give
    the human one block of commands that removes every worktree of the session
    (`git worktree remove`) and deletes its branches. The human runs it.
 
-A session with no commits skips steps 1–3. Merges into `master` happen one at a
-time.
+A session with no commits skips steps 1–3. Merges into `develop` happen one at
+a time.
+
+### 4.9 PR to `master`
+The human opens the PR `develop` → `master` on GitHub when they choose, reads
+the CI result there and merges it (`AGENTS.md`, "Git conventions").
+- On request, draft its title and description: the sessions merged into
+  `develop` since the last PR, one line each.
+- You never read CI yourself: the human pastes the failures. They are fixed in
+  a new session.
 
 ## 5. Escalation
 
@@ -223,9 +251,9 @@ Go back to the human when:
 - a change, or a session merge, has gone through **5 iterations** (FAIL → fix →
   re-evaluate, including conflict resolution) without a PASS;
 - the same finding appears in two consecutive reports (stagnation);
-- a `[spec]` finding: the agreed spec itself is wrong or incomplete;
-- something would affect other changes, other sessions or `master` outside the
-  planned scope.
+- a `[spec]` finding you cannot decide yourself (§4.6);
+- something would affect other changes, other sessions, `develop` or `master`
+  outside the planned scope.
 
 When escalating, state the situation, the options and a recommendation.
 
@@ -237,3 +265,74 @@ When escalating, state the situation, the options and a recommendation.
   changes.
 - A dependent change starts only after its dependency is merged into the session
   branch, branching from the updated session branch.
+
+## 7. Content sessions
+
+A content session adds recipes and ingredients from sources the human gives
+(sites, texts, notes). The work is split into **batches**: one batch = one
+branch `content/<batch-id>` taken from the session branch, with its own
+worktree in `.worktrees/<batch-id>`. Batches run one at a time, so two of them
+never write the same new ingredient.
+
+1. Agree the batch with the human: the sources and what to take from each.
+2. Create the worktree and spawn the Chef (§2) with the batch id, the branch
+   and the sources.
+3. Note the branch head and spawn a **new** Evaluator for every round
+   (`docs/agents/evaluator.md`, "Content batch") with the batch id, the branch,
+   the base branch, the iteration number and the same sources: never the
+   Chef's hand-over. Integrity check as in §4.5. There is no report file.
+4. FAIL: the Chef (same thread) fixes the blocking findings, which you put in
+   its brief; then a new round. A `[source]` finding goes to the human. Limits:
+   §5.
+5. PASS: `git merge --no-ff content/<batch-id>` from the session worktree, then
+   tell the human in a few lines: recipes and ingredients added, new list
+   entries, values the Chef estimated. Photos are not in git: the human adds
+   them to `data/photos/` in the project checkout.
+
+Close the session as in §4.8.
+
+## 8. Hand-over
+
+Every call rereads the whole thread context, so a long Orchestrator thread
+costs more at every step. Hand over to a new Orchestrator thread:
+- after §4.2, always: Explore runs at reasoning `high`, the execution thread at
+  `medium` (§2);
+- at a natural pause (a change integrated, §4.7; before stopping to wait for
+  the human or an agent) when your context is over **100k tokens**, or over
+  60k with a Claude Code usage window (five-hour or weekly) at **90%** or more:
+  when the limit is hit, threads stop until the reset and resume with an
+  expired cache. Check both by appending this to a command you already run
+  there, never as a call of its own:
+  ```sh
+  ; bb thread context --self --json | jq .usage.usedTokens; bb settings usage --json | jq -c '.["claude-code"].windows | map({kind, usedPercent, resetsAt})'
+  ```
+  Over 90%, also tell the human when the window resets;
+- when the human asks.
+
+Never hand over in the middle of a discussion with the human.
+
+1. Write the hand-over brief to `$BB_THREAD_STORAGE/briefs/<session>/` (§2):
+   - first line: `You are the Orchestrator and you continue session <ts>
+     (hand-over). Read docs/agents/orchestrator.md and follow it. Do not start
+     a new session.`;
+   - the session branch, its worktree and its topic;
+   - each open change: branch, step, head to check, agent threads with their
+     id and state;
+   - decisions and preferences of the human not yet written in the repository;
+   - open questions and the next step.
+
+   Link to the repository (`docs/roadmap.md`, artifacts, reports) instead of
+   repeating it.
+2. Spawn the new thread in the session worktree, without `--parent-self`:
+   ```sh
+   bb thread spawn --project "$BB_PROJECT_ID" \
+     --provider claude-code --model claude-opus-5-5 --reasoning-level medium \
+     --environment <session worktree> \
+     --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
+     --title "orchestrator: session <ts> (<n>)" \
+     --prompt-file "$BB_THREAD_STORAGE/briefs/<session>/<NN>-orchestrator.md"
+   ```
+3. Move every running agent to it:
+   `bb thread update <child-id> --parent-thread <new-id>`.
+4. Your last message: the link to the new thread (`@thread:<new-id>`). Do
+   nothing else in this thread.

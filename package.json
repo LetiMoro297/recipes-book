@@ -9,7 +9,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"start": "npm run db:migrate && HOST=${HOST:-127.0.0.1} node build",
+		"start": "npm run db:migrate && (node scripts/import-content.ts || echo 'Content import failed: starting with the previous data.') && HOST=${HOST:-127.0.0.1} node build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
 		"format": "prettier --write .",
@@ -17,7 +17,8 @@
 		"test:unit": "vitest run",
 		"test:e2e": "playwright test",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "node scripts/migrate.ts"
+		"db:migrate": "node scripts/migrate.ts",
+		"content:import": "node scripts/import-content.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -43,6 +44,7 @@
 	},
 	"dependencies": {
 		"better-sqlite3": "^13.2.0",
-		"drizzle-orm": "^0.45.4"
+		"drizzle-orm": "^0.45.4",
+		"yaml": "^2.9.1"
 	}
 }
