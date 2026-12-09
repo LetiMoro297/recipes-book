@@ -37,6 +37,7 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](#setup-and-run)).
+- Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`.
 
 ## Setup and run
 
@@ -197,6 +198,12 @@ Add a temporary `src/bad.ts` containing `var x: any = 1; export { x };` (lint er
 `export  const a  =1` (unformatted), then `export const a: number = 'x';` (type error). Respectively
 `npm run lint`, `npm run format:check` and `npm run check` must exit non-zero. Delete the file after.
 
+### E2E port
+
+- **Busy former port**: in another terminal run `node -e "require('net').createServer().listen(4179)"`, then
+  `npm run test:e2e -- e2e/home.spec.ts`: it passes. Stop the listener afterwards.
+- **Two runs at the same time**: in two worktrees, start `npm run test:e2e -- e2e/home.spec.ts` at once: both pass.
+
 ### Nothing left behind
 
 After `npm run build` and all the project checks, `git status --porcelain` is empty.
@@ -249,6 +256,6 @@ CI runs all of them on every PR to `master`; the ones agents run locally: [`AGEN
 | Unit tests       | `npm run test:unit`    |
 | End-to-end tests | `npm run test:e2e`     |
 
-`npm run format` rewrites files with Prettier. The e2e tests build and start the production app on
-port 4179 with a throw-away database (`data/e2e.db`), send HTTP requests and spawn `npm start`; they
-need no browser.
+`npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
+free port, picked at every run, with a throw-away database (`data/e2e.db`), send HTTP requests and spawn
+`npm start`; they need no browser.
