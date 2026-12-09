@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `readme-hooks-cleanup` | docs | README manual step "Git hooks": the cleanup also removes the worktree `$TMPDIR/hooks-check-wt` created by the "Fresh worktree" bullet, so no temporary directory is left behind. | — | yes |
 
 ## Ideas
 
