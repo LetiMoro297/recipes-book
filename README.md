@@ -230,7 +230,9 @@ not list it.
 
 ### Git hooks
 
-Run each commit in a throw-away way: delete the files and the commits afterwards.
+Make every test commit in a throw-away clone, never on a real branch and never changing the shared
+`.git/config`: `git clone . "$TMPDIR/hooks-check"`, then `npm ci` there (it sets the clone's own
+`core.hooksPath`). Delete the clone afterwards (`rm -rf "$TMPDIR/hooks-check"`).
 
 - **Formatting**: stage `src/x.ts` containing `export  const a  =1;` and commit: the commit succeeds and the
   committed file reads `export const a = 1;`.
@@ -240,13 +242,21 @@ Run each commit in a throw-away way: delete the files and the commits afterwards
 - **Ignored files**: stage a file under `docs/` or `content/` and a `.md` file: the commit succeeds.
 - **Messages**: `git commit -m "added some hooks"` is refused; `git commit -m "feat: x"` and a merge made with
   `git merge --no-ff <branch>` are accepted.
-- **Fresh worktree**: in a new `git worktree add`, before `npm ci`, a commit of a staged file is refused with a
-  message to run `npm ci`.
-- `git stash list` is the same before and after a successful and after a refused commit.
+- **Fresh worktree**: in the clone, run `git worktree add ../hooks-check-wt` (inside `$TMPDIR`), and before
+  `npm ci` there a commit of a staged file is refused with a message to run `npm ci`.
+- `git stash list` (in the clone) is the same before and after a successful and after a refused commit.
+
+### CI (first PR to `master`)
+
+On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The
+`checks` log has no browser download. An `npm audit` finding appears as a warning annotation, not as a failure.
 
 ## Project checks
 
-CI runs all of them on every PR to `master`; the ones agents run locally: [`AGENTS.md`](AGENTS.md), "Checks". Each exits non-zero on failure.
+CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus
+`npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
+hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
+run locally: [`AGENTS.md`](AGENTS.md), "Checks". Each exits non-zero on failure.
 
 | Check            | Command                |
 | ---------------- | ---------------------- |
@@ -259,3 +269,6 @@ CI runs all of them on every PR to `master`; the ones agents run locally: [`AGEN
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
 free port, picked at every run, with a throw-away database (`data/e2e.db`), send HTTP requests and spawn
 `npm start`; they need no browser.
+
+Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
+Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.
