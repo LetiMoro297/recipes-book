@@ -5,7 +5,7 @@
 
 ## 2. Pure logic
 
-- [ ] 2.1 Create `src/lib/card-index.ts` with `indexLetters`, `byIndexKey`, `fileCards`, `titleParts`, `cardIngredients` and `openCardId` (design.md, "Pure module"). Unit tests in `src/lib/card-index.test.ts`, one per card-index scenario they cover: "Empty database" and "Empty letters still shown" (26 groups `A`–`Z`, empty ones included), "Filed by index title", "Sorted within a letter", "Accented letter filed under its base letter", "Equal keys ordered by id", "Index part in bold", "Whole title in bold", "Index part in the middle", "Index part repeated in the title" (on `titleParts`), "Ingredients once, linked, without quantities" (on `cardIngredients`), "Card from the address"
+- [x] 2.1 Create `src/lib/card-index.ts` with `indexLetters`, `byIndexKey`, `fileCards`, `titleParts`, `cardIngredients` and `openCardId` (design.md, "Pure module"). Unit tests in `src/lib/card-index.test.ts`, one per card-index scenario they cover: "Empty database" and "Empty letters still shown" (26 groups `A`–`Z`, empty ones included), "Filed by index title", "Sorted within a letter", "Accented letter filed under its base letter", "Equal keys ordered by id", "Index part in bold", "Whole title in bold", "Index part in the middle", "Index part repeated in the title" (on `titleParts`), "Ingredients once, linked, without quantities" (on `cardIngredients`), "Card from the address"
 
 ## 3. Data
 
