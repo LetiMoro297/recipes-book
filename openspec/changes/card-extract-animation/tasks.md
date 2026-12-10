@@ -1,6 +1,6 @@
 ## 1. Pure logic
 
-- [ ] 1.1 Create `src/lib/card-motion.ts` with `Box`, `extractFrame`, `cardMotionMs` and `cardMotionDuration` (design.md, "Pure module"). Unit tests in `src/lib/card-motion.test.ts`: card-index scenarios "Start and end of the movement" and "When the card moves", plus a tab wider than the card (scale above 1)
+- [x] 1.1 Create `src/lib/card-motion.ts` with `Box`, `extractFrame`, `cardMotionMs` and `cardMotionDuration` (design.md, "Pure module"). Unit tests in `src/lib/card-motion.test.ts`: card-index scenarios "Start and end of the movement" and "When the card moves", plus a tab wider than the card (scale above 1)
 
 ## 2. The page
 
