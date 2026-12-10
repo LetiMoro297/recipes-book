@@ -23,4 +23,4 @@
 
 ## 5. Checks
 
-- [ ] 5.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
+- [x] 5.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
