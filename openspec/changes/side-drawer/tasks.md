@@ -1,17 +1,17 @@
 ## 1. URLs and labels
 
-- [ ] 1.1 In `src/lib/urls.ts` add `ingredientsPath`; in `src/lib/urls.test.ts` assert it is `/ingredienti` (site-urls "Path built")
-- [ ] 1.2 In `src/lib/labels.ts` add `menuLabel`, `closeMenuLabel`, `recipesLabel`, `ingredientsLabel` and `noIngredientsLabel`, and remove `homeLinkLabel` (design.md, "Labels and URLs")
+- [x] 1.1 In `src/lib/urls.ts` add `ingredientsPath`; in `src/lib/urls.test.ts` assert it is `/ingredienti` (site-urls "Path built")
+- [x] 1.2 In `src/lib/labels.ts` add `menuLabel`, `closeMenuLabel`, `recipesLabel`, `ingredientsLabel` and `noIngredientsLabel`, and remove `homeLinkLabel` (design.md, "Labels and URLs")
 
 ## 2. Back link
 
-- [ ] 2.1 The ingredient page passes `ingredientsPath` and `ingredientsLabel` to `BackLink`. Update `src/routes/ingredienti/[id]/page.test.ts`, `src/app.css.test.ts` ("One definition": `ingredientsLabel` and `cardLinkLabel` in `labels.ts`, no literal text or `<a href="/">` in the pages), `e2e/ingredient-page.spec.ts` (site-layout "On the two pages": `href="/ingredienti"`, "Ingredienti", no "Torna alla home"), `e2e/site.spec.ts` and `src/routes/schedario/page.test.ts` ("Not elsewhere": no "←" and no "Scheda ricetta" on `/`, `/schedario`, `/ingredienti`)
+- [x] 2.1 The ingredient page passes `ingredientsPath` and `ingredientsLabel` to `BackLink`. Update `src/routes/ingredienti/[id]/page.test.ts`, `src/app.css.test.ts` ("One definition": `ingredientsLabel` and `cardLinkLabel` in `labels.ts`, no literal text or `<a href="/">` in the pages), `e2e/ingredient-page.spec.ts` (site-layout "On the two pages": `href="/ingredienti"`, "Ingredienti", no "Torna alla home"), `e2e/site.spec.ts` and `src/routes/schedario/page.test.ts` ("Not elsewhere": no "←" and no "Scheda ricetta" on `/`, `/schedario`, `/ingredienti`)
 
 ## 3. Ingredient list
 
-- [ ] 3.1 Create `src/routes/ingredienti/+page.server.ts` and `+page.svelte` (design.md, "`/ingredienti`")
-- [ ] 3.2 Component test `src/routes/ingredienti/page.test.ts`: title, one `h1` "Ingredienti" without `sr-only`, links in the order given, empty message and no link, escaped name, no "←"
-- [ ] 3.3 HTTP e2e `e2e/ingredient-list.spec.ts` (with `serve` and `content` of `e2e/support.ts`): "Page served", "Links are served", "Empty database", "Reflects the database", "Names are text", "Case and accents", "Nothing from outside", site-urls "Ingredient list path is served"
+- [x] 3.1 Create `src/routes/ingredienti/+page.server.ts` and `+page.svelte` (design.md, "`/ingredienti`")
+- [x] 3.2 Component test `src/routes/ingredienti/page.test.ts`: title, one `h1` "Ingredienti" without `sr-only`, links in the order given, empty message and no link, escaped name, no "←"
+- [x] 3.3 HTTP e2e `e2e/ingredient-list.spec.ts` (with `serve` and `content` of `e2e/support.ts`): "Page served", "Links are served", "Empty database", "Reflects the database", "Names are text", "Case and accents", "Nothing from outside", site-urls "Ingredient list path is served"
 
 ## 4. Menu
 
