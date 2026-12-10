@@ -9,6 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
+| `pr-template-sections` | fix | Align the `pr-template` spec and `src/pr-template.test.ts` with the current `.github/pull_request_template.md` (sections Features, Fixes, Content, Tooling & CI, Documentation, Process, Checklist; changed by the `pr-description` process session), so the unit tests pass again | — | yes |
 
 ## Ideas
 
