@@ -31,8 +31,8 @@
 
 ## 7. Docs
 
-- [ ] 7.1 In `README.md`, "Description": add the card index `/schedario` (the A–Z box, tabs, card opened at `/schedario#<id>`) and change the recipe page's back link; say the home is still provisional and does not link to it yet
-- [ ] 7.2 In `README.md`, "Manual steps": update "Back link" (the recipe page shows "← Scheda ricetta" and opens its card; the ingredient page keeps "← Torna alla home"); add a section "Card index" with one bullet per manual scenario of card-index ("Open, Back, Forward", "Click outside and Escape", "Direct address", "Unknown id", "Paper, colours and tape", "Box and scroll", "Phone"), with the content to import (recipes under several letters, the three diets, one with a photo and one with many ingredients)
+- [x] 7.1 In `README.md`, "Description": add the card index `/schedario` (the A–Z box, tabs, card opened at `/schedario#<id>`) and change the recipe page's back link; say the home is still provisional and does not link to it yet
+- [x] 7.2 In `README.md`, "Manual steps": update "Back link" (the recipe page shows "← Scheda ricetta" and opens its card; the ingredient page keeps "← Torna alla home"); add a section "Card index" with one bullet per manual scenario of card-index ("Open, Back, Forward", "Click outside and Escape", "Direct address", "Unknown id", "Paper, colours and tape", "Box and scroll", "Phone"), with the content to import (recipes under several letters, the three diets, one with a photo and one with many ingredients)
 
 ## 8. Checks
 
