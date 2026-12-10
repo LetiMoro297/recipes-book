@@ -16,8 +16,7 @@ Postponed by the human, not yet explored. The human decides to explore or
 discard them.
 
 - Share the app with friends through Tailscale (private network, HTTPS).
-- CI pipeline running the browser e2e tests (Chromium, WebKit).
-- E2e tests always use port 4179: checks running in parallel worktrees can collide.
+- Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`.
 - Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
 - Separate pages: home, recipes list, ingredients list.
 - Animations, e.g. a card that flips when a recipe or an ingredient is opened.
@@ -31,7 +30,7 @@ discard them.
 - Import: report a duplicate ingredient name even when one of the files has other errors.
 - Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check.
 - Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian).
-- Git hooks: husky + lint-staged (Prettier, ESLint on staged files) on `pre-commit`, commitlint (Conventional Commits) on `commit-msg`. With dependencies missing (fresh worktree), a hook fails telling to run `npm ci`.
-- CI (GitHub Actions) on PRs to `master`: all project checks, `openspec validate --all --strict`, commitlint on the PR commits, `npm audit` as a warning only. Dependabot: alerts only, enabled by the human in the GitHub settings, no config file.
-- Templates for the PR texts (`develop` → `master`).
+- `pr-description` skill: add images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload.
 - Host the site on Cloudflare (Pages).
+- `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies.
+- An easy task command that starts the site and opens the server on Chronos.

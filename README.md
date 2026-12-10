@@ -36,7 +36,8 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
-- Commits: Conventional Commits (see `AGENTS.md`).
+- Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](#setup-and-run)).
+- Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
 
 ## Setup and run
 
@@ -54,6 +55,13 @@ npm start              # applies pending migrations, imports the content, then s
 `binding.gyp`), which needs the Xcode command line tools and downloads the Node headers from
 nodejs.org into `node_modules/better-sqlite3/.cache/node-gyp`: inside the repository. The package also
 ships prebuilt binaries: `npm ci --ignore-scripts` skips the compilation and uses them.
+
+`npm ci` also installs the git hooks: its `prepare` script sets `core.hooksPath` to `.githooks` in the
+repository's `.git/config`, shared by all its worktrees. `npm ci --ignore-scripts` does not install
+them. A new worktree needs `npm ci` too: until then its commits are refused with a message to run it.
+The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged); the `commit-msg` hook
+checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
+The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)).
 
 | Variable        | Default           | Meaning                                                              |
 | --------------- | ----------------- | -------------------------------------------------------------------- |
@@ -190,6 +198,12 @@ Add a temporary `src/bad.ts` containing `var x: any = 1; export { x };` (lint er
 `export  const a  =1` (unformatted), then `export const a: number = 'x';` (type error). Respectively
 `npm run lint`, `npm run format:check` and `npm run check` must exit non-zero. Delete the file after.
 
+### E2E port
+
+- **Busy former port**: in another terminal run `node -e "require('net').createServer().listen(4179)"`, then
+  `npm run test:e2e -- e2e/home.spec.ts`: it passes. Stop the listener afterwards.
+- **Two runs at the same time**: in two worktrees, start `npm run test:e2e -- e2e/home.spec.ts` at once: both pass.
+
 ### Nothing left behind
 
 After `npm run build` and all the project checks, `git status --porcelain` is empty.
@@ -214,9 +228,35 @@ photos). Delete the test files afterwards.
 With `DATABASE_PATH` unset, `npm run db:migrate` creates `data/recipes.db`, and `git status` does
 not list it.
 
+### Git hooks
+
+Make every test commit in a throw-away clone, never on a real branch and never changing the shared
+`.git/config`: `git clone . "$TMPDIR/hooks-check"`, then `npm ci` there (it sets the clone's own
+`core.hooksPath`). Delete the clone and the worktree afterwards (`rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"`).
+
+- **Formatting**: stage `src/x.ts` containing `export  const a  =1;` and commit: the commit succeeds and the
+  committed file reads `export const a = 1;`.
+- **Lint**: stage `src/x.ts` containing `var x: any = 1; export { x };`: the commit is refused and no commit is created.
+- **Staged only**: leave a file with a lint error unstaged, stage and commit another file: the commit succeeds and
+  the unstaged file is untouched.
+- **Ignored files**: stage a file under `docs/` or `content/` and a `.md` file: the commit succeeds.
+- **Messages**: `git commit -m "added some hooks"` is refused; `git commit -m "feat: x"` and a merge made with
+  `git merge --no-ff <branch>` are accepted.
+- **Fresh worktree**: in the clone, run `git worktree add ../hooks-check-wt` (inside `$TMPDIR`), and before
+  `npm ci` there a commit of a staged file is refused with a message to run `npm ci`.
+- `git stash list` (in the clone) is the same before and after a successful and after a refused commit.
+
+### CI (first PR to `master`)
+
+On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The
+`checks` log has no browser download. An `npm audit` finding appears as a warning annotation, not as a failure.
+
 ## Project checks
 
-CI runs all of them on every PR to `master`; the ones agents run locally: [`AGENTS.md`](AGENTS.md), "Checks". Each exits non-zero on failure.
+CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus
+`npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
+hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
+run locally: [`AGENTS.md`](AGENTS.md), "Checks". Each exits non-zero on failure.
 
 | Check            | Command                |
 | ---------------- | ---------------------- |
@@ -226,6 +266,9 @@ CI runs all of them on every PR to `master`; the ones agents run locally: [`AGEN
 | Unit tests       | `npm run test:unit`    |
 | End-to-end tests | `npm run test:e2e`     |
 
-`npm run format` rewrites files with Prettier. The e2e tests build and start the production app on
-port 4179 with a throw-away database (`data/e2e.db`), send HTTP requests and spawn `npm start`; they
-need no browser.
+`npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
+free port, picked at every run, with a throw-away database (`data/e2e.db`), send HTTP requests and spawn
+`npm start`; they need no browser.
+
+Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
+Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.
