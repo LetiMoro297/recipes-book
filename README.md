@@ -37,7 +37,7 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](#setup-and-run)).
-- Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`.
+- Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description <base>`.
 
 ## Setup and run
 

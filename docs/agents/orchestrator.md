@@ -238,8 +238,7 @@ a time.
 ### 4.9 PR to `master`
 The human opens the PR `develop` → `master` on GitHub when they choose, reads
 the CI result there and merges it (`AGENTS.md`, "Git conventions").
-- On request, draft its title and description: the sessions merged into
-  `develop` since the last PR, one line each.
+- The human drafts its title and description with the `pr-description` skill.
 - You never read CI yourself: the human pastes the failures. They are fixed in
   a new session.
 

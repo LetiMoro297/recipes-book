@@ -1,6 +1,26 @@
-## Sessions
+<!-- Draft with `/pr-description <base>`. -->
 
-<!-- One line per session merged into `develop` since the last PR to `master`. -->
+## Features
+
+-
+
+## Fixes
+
+-
+
+## Content
+
+-
+
+## Tooling & CI
+
+-
+
+## Documentation
+
+-
+
+## Process
 
 -
 
