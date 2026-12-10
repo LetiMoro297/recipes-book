@@ -24,10 +24,10 @@
 
 ## 6. The page
 
-- [ ] 6.1 Create `src/routes/schedario/+page.svelte`: `<title>` from `pageTitle(cardIndexTitle)`, `h1` with class `sr-only`, the box from `fileCards` with the markup of design.md "Look", tabs from `titleParts` linking to `cardPath(id)` with `data-diet`; no back link; box look of card-index "Card index look"
-- [ ] 6.2 In the same page, the open card from the hash and the `<dialog>` with its closing rules (design.md, "Open card from the URL hash" and "The card is a modal `<dialog>`"); no transition or animation
-- [ ] 6.3 Component test `src/routes/schedario/page.test.ts`: title and `h1` ("Page served"), 26 dividers in order with empty letters, tabs after the right divider and in order, bold part, `data-diet`, escaped title, and no open card in the server render ("Server-rendered box")
-- [ ] 6.4 HTTP e2e `e2e/card-index.spec.ts` (with `serve` and `content` of `e2e/support.ts`): "Page served", "Card index path is served", "Empty database", "Filed by index title", "Texts are text", "Reflects the database", "Nothing from outside", "Server-rendered box"; run it with `npm run test:e2e -- e2e/card-index.spec.ts`, then the changed `e2e/recipe-page.spec.ts`, `e2e/ingredient-page.spec.ts` and `e2e/site.spec.ts`
+- [x] 6.1 Create `src/routes/schedario/+page.svelte`: `<title>` from `pageTitle(cardIndexTitle)`, `h1` with class `sr-only`, the box from `fileCards` with the markup of design.md "Look", tabs from `titleParts` linking to `cardPath(id)` with `data-diet`; no back link; box look of card-index "Card index look"
+- [x] 6.2 In the same page, the open card from the hash and the `<dialog>` with its closing rules (design.md, "Open card from the URL hash" and "The card is a modal `<dialog>`"); no transition or animation
+- [x] 6.3 Component test `src/routes/schedario/page.test.ts`: title and `h1` ("Page served"), 26 dividers in order with empty letters, tabs after the right divider and in order, bold part, `data-diet`, escaped title, and no open card in the server render ("Server-rendered box")
+- [x] 6.4 HTTP e2e `e2e/card-index.spec.ts` (with `serve` and `content` of `e2e/support.ts`): "Page served", "Card index path is served", "Empty database", "Filed by index title", "Texts are text", "Reflects the database", "Nothing from outside", "Server-rendered box"; run it with `npm run test:e2e -- e2e/card-index.spec.ts`, then the changed `e2e/recipe-page.spec.ts`, `e2e/ingredient-page.spec.ts` and `e2e/site.spec.ts`
 
 ## 7. Docs
 

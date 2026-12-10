@@ -66,6 +66,7 @@ export type IngredientFields = {
 export type Line = string | { id: string; quantity?: number; unit?: string; note?: string };
 export type RecipeFields = {
 	title: string;
+	indexTitle?: string;
 	course?: string;
 	description?: string;
 	servings?: number;
@@ -111,6 +112,7 @@ const line = (l: Line) => {
 
 const recipe = ({
 	title,
+	indexTitle,
 	course = 'primo',
 	description = 'Semplice',
 	servings = 2,
@@ -125,6 +127,7 @@ const recipe = ({
 }: RecipeFields) =>
 	[
 		`title: ${JSON.stringify(title)}`,
+		...(indexTitle ? [`index_title: ${JSON.stringify(indexTitle)}`] : []),
 		`description: ${JSON.stringify(description)}`,
 		`servings: ${servings}`,
 		`prep_minutes: ${prepMinutes}`,
