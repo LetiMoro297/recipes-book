@@ -9,6 +9,11 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
+| `recipe-index-title` | feat | Optional recipe field `index_title` (YAML, template, import, database): must be a part of the title; the index key (`index_title`, else the title) must start with a letter A–Z, accents folded to the base letter | — | yes |
+| `card-index` | feat | `/schedario`: a divider for each letter A–Z (empty ones too), recipe tabs coloured by diet with the index part in bold, normal scroll; card extracted at `/schedario#<id>` over the box, without animation; recipe page link "← Scheda ricetta"; ADR 0003 updated | `recipe-index-title` | no |
+| `card-box-home` | feat | New home: embroidered pastel title, SVG box that opens and zooms into `/schedario`; removes the provisional home | `card-index` | no |
+| `card-extract-animation` | feat | Animation of the card pulled out of and put back into the box; none under reduced motion | `card-index` | no |
+| `side-drawer` | feat | Left drawer opened by ☰ on every page: "Ricette" (`/schedario`), "Ingredienti" (new `/ingredienti` alphabetical list) | `card-index` | no |
 
 ## Ideas
 
@@ -17,9 +22,6 @@ discard them.
 
 - Share the app with friends through Tailscale (private network, HTTPS).
 - Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`.
-- Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
-- Separate pages: home, recipes list, ingredients list.
-- Animations, e.g. a card that flips when a recipe or an ingredient is opened.
 - Nutritional values of ingredients (e.g. kcal per 100 g).
 - Automatic resizing of photos (needed: the photos are much heavier than the pages need).
 - Ingredient groups in a recipe ("For the dough:", "For the cream:").
