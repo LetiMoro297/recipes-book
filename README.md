@@ -93,6 +93,9 @@ are the source of truth: the database is rebuilt from them by the import and is 
   `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
   the recipes that use them. To extend a list, add an entry to its file. A unit may have a `plural`
   (`spicchio` → `spicchi`), shown for quantities above 1; without it the `name` is always used.
+- **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
+  title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
+  `À` → `A`), numbers in words; otherwise the import reports an error.
 - **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
   `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
   `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at

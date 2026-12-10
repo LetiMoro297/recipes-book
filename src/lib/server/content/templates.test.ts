@@ -28,10 +28,18 @@ describe('templates', () => {
 		const text = templates.recipe + templates.ingredient;
 		const names = [
 			...['name', 'category', 'cost', 'diet', 'description', 'months', 'origin', 'allergens'],
-			...['title', 'servings', 'prep_minutes', 'cook_minutes', 'difficulty', 'course', 'source'],
+			...['title', 'index_title', 'servings', 'prep_minutes', 'cook_minutes', 'difficulty'],
+			...['course', 'source'],
 			...['notes', 'tools', 'ingredients', 'steps', 'ingredient', 'quantity', 'unit', 'note']
 		];
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
+	});
+
+	it('import with the index title example uncommented', () => {
+		const recipe = templates.recipe.replace('# index_title: esempio', 'index_title: esempio');
+		expect(recipe).not.toBe(templates.recipe);
+		const dirs = copied({ 'content/recipes/ricetta-esempio.yaml': recipe });
+		expect(importContent(migratedDb(), dirs)).toEqual({ ok: true, recipes: 1, ingredients: 1 });
 	});
 
 	it('are not read by the import', () => {

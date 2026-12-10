@@ -17,9 +17,9 @@
 
 ## 4. Template and docs
 
-- [ ] 4.1 In `content/templates/recipe.yaml`: under the `title` comment add that the title must start with a letter (accents allowed) and that numbers are written in words (`Quattro formaggi`, not `4 formaggi`). After `title:` add a commented block for `index_title`: optional; the part of the title the recipe is filed under in the card index A–Z, copied exactly from the title (same case and accents), e.g. `aglio e olio` for `Pasta aglio e olio`; without it the recipe is filed under its title; it must start with a letter. End the block with the commented example line `# index_title: esempio` (valid for the template title `Ricetta di esempio`)
-- [ ] 4.2 In `src/lib/server/content/templates.test.ts` add `index_title` to the field names of "explain every field"; add a test that the template with `# index_title: esempio` uncommented still imports
-- [ ] 4.3 In `README.md`, section "Content", add after the "Add an ingredient or a recipe" bullet one bullet "**Index title**": recipes are filed A–Z by their index key, the optional `index_title` (a part of the title, written exactly as in it) or else the title; the key must start with a letter (accents folded: `À` → `A`), numbers in words; otherwise the import reports an error
+- [x] 4.1 In `content/templates/recipe.yaml`: under the `title` comment add that the title must start with a letter (accents allowed) and that numbers are written in words (`Quattro formaggi`, not `4 formaggi`). After `title:` add a commented block for `index_title`: optional; the part of the title the recipe is filed under in the card index A–Z, copied exactly from the title (same case and accents), e.g. `aglio e olio` for `Pasta aglio e olio`; without it the recipe is filed under its title; it must start with a letter. End the block with the commented example line `# index_title: esempio` (valid for the template title `Ricetta di esempio`)
+- [x] 4.2 In `src/lib/server/content/templates.test.ts` add `index_title` to the field names of "explain every field"; add a test that the template with `# index_title: esempio` uncommented still imports
+- [x] 4.3 In `README.md`, section "Content", add after the "Add an ingredient or a recipe" bullet one bullet "**Index title**": recipes are filed A–Z by their index key, the optional `index_title` (a part of the title, written exactly as in it) or else the title; the key must start with a letter (accents folded: `À` → `A`), numbers in words; otherwise the import reports an error
 
 ## 5. Checks
 
