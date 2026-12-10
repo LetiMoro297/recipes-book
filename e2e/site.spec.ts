@@ -32,7 +32,6 @@ test.describe('home with content', () => {
 
 	test('both lists, in order, with the paths of the URL scheme', async () => {
 		const html = await (await site.get('/')).text();
-		expect(html).not.toContain('Torna alla home');
 		expect(html.indexOf('<h2>Ricette</h2>')).toBeLessThan(html.indexOf('<h2>Ingredienti</h2>'));
 		expect(links(section(html, 'Ricette'), '/ricette/')).toEqual([
 			['/ricette/pasta-aglio-olio', 'Pasta aglio e olio'],
@@ -42,6 +41,13 @@ test.describe('home with content', () => {
 			['/ingredienti/aglio', 'Aglio'],
 			['/ingredienti/olio', 'Olio']
 		]);
+	});
+
+	test('neither the home nor the card index has a back link', async () => {
+		for (const path of ['/', '/schedario']) {
+			const html = await (await site.get(path)).text();
+			expect(html, path).not.toMatch(/Torna alla home|Scheda ricetta/);
+		}
 	});
 
 	test('the home reflects a re-import without a restart, and names are text', async () => {

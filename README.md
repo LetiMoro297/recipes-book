@@ -9,9 +9,13 @@ Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with the site name linking to the home. The home (provisional) lists the
 recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
-and `/ingredienti/<id>`. The recipe page shows photo, course, diet (derived from the ingredients),
+and `/ingredienti/<id>`; it does not link to the card index yet. The card index `/schedario` is a box of
+index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
+title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
+`/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
+recipe page. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
-tools, steps and notes. The ingredient page shows photo, category,
+tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient page shows photo, category,
 diet, cost, season, origin, allergens and the recipes using it. The site loads nothing from outside, so it
 works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
@@ -124,8 +128,10 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Short and long pages**: open `/no-such-page` and an ingredient with few parts, then a recipe with many
   steps, at 360 and 1280 px: the short pages fill the viewport with no scrolling; the long one ends right
   after its content, with no large empty area below.
-- **Back link**: on a recipe and an ingredient page, "← Torna alla home" sits at the top of the content
-  column, reads as a link in the cookbook palette, and opens the home; the home and the 404 do not show it.
+- **Back link**: on an ingredient page "← Torna alla home", on a recipe page "← Scheda ricetta", at 360 and
+  1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
+  opens the home; the second opens the card index with that recipe's card open. The home, the card index and
+  the 404 do not show it.
 - **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
   the Network tab shows no request to another origin.
 
@@ -167,6 +173,29 @@ diets, difficulties and units) and open `/ricette/<id>`.
 - **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, no
   horizontal scrolling, and the ingredients and the servings control are readable and usable. At 1280 px the
   content stays in the centred column. Without photo the placeholder shows in the same frame.
+
+### Card index
+
+Run `npm run build && npm start` with recipes imported under several letters (some with an `index_title`),
+with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
+
+- **Open, Back, Forward**: click a tab: the card shows over the box and the address is `/schedario#<id>`.
+  Press Back: the card is gone, the address is `/schedario` and the box has not moved. Press Forward: the
+  card shows again.
+- **Click outside and Escape**: open a card from a tab; click inside it: it stays open. Click outside it: it
+  closes and the address is `/schedario`. Open another card from a tab and press Escape: it closes the same
+  way. Press Back: the browser leaves the card index, no card reopens.
+- **Direct address**: open `/schedario#<id>` of an existing recipe in a new tab: the box shows with that card
+  open. Click outside it: the card closes, the address is `/schedario`, and Back leaves the card index.
+- **Unknown id**: open `/schedario#nope`: the box shows with no card open.
+- **Paper, colours and tape**: at 1280 px open a card of each diet: each reads as a paper index card with a
+  border and faint ruled lines, its background green for vegan, warm yellow for vegetarian, terracotta for the
+  others, told apart at a glance. The photo is medium-small and looks taped on with sticky tape.
+- **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, the dividers `A` to
+  `Z` from top to bottom, each recipe's tab after its letter with the index part in bold, coloured by diet
+  like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
+- **Phone**: at 360 px the tabs and an open card are readable without zooming, there is no horizontal
+  scrolling, and the card of the recipe with many ingredients scrolls inside when taller than the screen.
 
 ### Photos
 

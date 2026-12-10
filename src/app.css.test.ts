@@ -65,12 +65,13 @@ it('fills the viewport from the shared layout, with a small bottom padding', () 
 	}
 });
 
-it('defines the back link text once, in the labels, and uses one component', () => {
+it('defines the back link texts once, in the labels, and uses one component', () => {
 	const read = (f: string) => readFileSync(`src/${f}`, 'utf8');
 	expect(read('lib/labels.ts')).toContain("homeLinkLabel = 'Torna alla home'");
+	expect(read('lib/labels.ts')).toContain("cardLinkLabel = 'Scheda ricetta'");
 	for (const page of ['ricette', 'ingredienti']) {
 		const source = read(`routes/${page}/[id]/+page.svelte`);
-		expect(source).not.toContain('Torna alla home');
-		expect(source).toContain('<BackLink />');
+		expect(source).not.toMatch(/Torna alla home|Scheda ricetta|<a href="\/">/);
+		expect(source).toContain('<BackLink ');
 	}
 });

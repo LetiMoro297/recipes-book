@@ -7,6 +7,9 @@ export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
 	]?.[gender === 'm' ? 0 : 1];
 
 export const homeLinkLabel = 'Torna alla home';
+export const cardLinkLabel = 'Scheda ricetta';
+export const recipeLinkLabel = 'Vai alla ricetta';
+export const cardIndexTitle = 'Schedario';
 
 export const costLabels: Record<Cost, string> = {
 	low: 'Costo basso',
