@@ -1,7 +1,7 @@
 ## 1. URLs and labels
 
-- [ ] 1.1 In `src/lib/urls.ts` add `cardIndexPath` and `cardPath(id)` (design.md, "Labels and URLs"). In `src/lib/urls.test.ts` extend "builds the page paths" with `cardPath('pasta-aglio-olio')` and `cardIndexPath` (site-urls scenario "Paths built")
-- [ ] 1.2 In `src/lib/labels.ts` add `cardLinkLabel`, `recipeLinkLabel` and `cardIndexTitle` (design.md, "Labels and URLs")
+- [x] 1.1 In `src/lib/urls.ts` add `cardIndexPath` and `cardPath(id)` (design.md, "Labels and URLs"). In `src/lib/urls.test.ts` extend "builds the page paths" with `cardPath('pasta-aglio-olio')` and `cardIndexPath` (site-urls scenario "Paths built")
+- [x] 1.2 In `src/lib/labels.ts` add `cardLinkLabel`, `recipeLinkLabel` and `cardIndexTitle` (design.md, "Labels and URLs")
 
 ## 2. Pure logic
 
