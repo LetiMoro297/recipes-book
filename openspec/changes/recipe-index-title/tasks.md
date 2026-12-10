@@ -1,10 +1,10 @@
 ## 1. Index key functions
 
-- [ ] 1.1 Create `src/lib/index-key.ts` with `indexKey(title, indexTitle?)` and `indexLetter(key)` exactly as in design.md ("Shared module"). Unit test `src/lib/index-key.test.ts`: `indexKey('Pasta aglio e olio', 'aglio e olio')` is `'aglio e olio'`; `indexKey('Zuppa di farro')`, `indexKey('Zuppa di farro', null)` are the title; `indexLetter` gives `A` for `aglio e olio`, `Z` for `Zuppa di farro`, `E` for `Éclair al caffè`, `O` for `Ópera`, `Q` for `Quattro formaggi`, `R` for `Risotto`, and `undefined` for `4 formaggi`, `«Carbonara» della nonna`, `(Quasi) carbonara`, `'Nduja e patate`, `Œufs en meurette`
+- [x] 1.1 Create `src/lib/index-key.ts` with `indexKey(title, indexTitle?)` and `indexLetter(key)` exactly as in design.md ("Shared module"). Unit test `src/lib/index-key.test.ts`: `indexKey('Pasta aglio e olio', 'aglio e olio')` is `'aglio e olio'`; `indexKey('Zuppa di farro')`, `indexKey('Zuppa di farro', null)` are the title; `indexLetter` gives `A` for `aglio e olio`, `Z` for `Zuppa di farro`, `E` for `Éclair al caffè`, `O` for `Ópera`, `Q` for `Quattro formaggi`, `R` for `Risotto`, and `undefined` for `4 formaggi`, `«Carbonara» della nonna`, `(Quasi) carbonara`, `'Nduja e patate`, `Œufs en meurette`
 
 ## 2. Database
 
-- [ ] 2.1 In `src/lib/server/db/schema.ts` add `indexTitle: text('index_title')` to `recipe`, right after `title`. Run `npm run db:generate -- --name add_recipe_index_title`; check `drizzle/0003_add_recipe_index_title.sql` holds only `ALTER TABLE \`recipe\` ADD \`index_title\` text;`; commit the SQL, its snapshot and `_journal.json` as generated; run `npm run db:generate` again: it reports no change (delete nothing it did not create)
+- [x] 2.1 In `src/lib/server/db/schema.ts` add `indexTitle: text('index_title')` to `recipe`, right after `title`. Run `npm run db:generate -- --name add_recipe_index_title`; check `drizzle/0003_add_recipe_index_title.sql` holds only `ALTER TABLE \`recipe\` ADD \`index_title\` text;`; commit the SQL, its snapshot and `_journal.json` as generated; run `npm run db:generate` again: it reports no change (delete nothing it did not create)
 - [ ] 2.2 In `src/lib/server/db/schema.test.ts`, `describe('recipe')`: extend "accepts a minimal row, with null optional columns" so `index_title` is also null; add a test for scenario "Index title column" (recipe-schema)
 
 ## 3. Import
