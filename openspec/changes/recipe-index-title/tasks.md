@@ -5,7 +5,7 @@
 ## 2. Database
 
 - [x] 2.1 In `src/lib/server/db/schema.ts` add `indexTitle: text('index_title')` to `recipe`, right after `title`. Run `npm run db:generate -- --name add_recipe_index_title`; check `drizzle/0003_add_recipe_index_title.sql` holds only `ALTER TABLE \`recipe\` ADD \`index_title\` text;`; commit the SQL, its snapshot and `_journal.json` as generated; run `npm run db:generate` again: it reports no change (delete nothing it did not create)
-- [ ] 2.2 In `src/lib/server/db/schema.test.ts`, `describe('recipe')`: extend "accepts a minimal row, with null optional columns" so `index_title` is also null; add a test for scenario "Index title column" (recipe-schema)
+- [x] 2.2 In `src/lib/server/db/schema.test.ts`, `describe('recipe')`: extend "accepts a minimal row, with null optional columns" so `index_title` is also null; add a test for scenario "Index title column" (recipe-schema)
 
 ## 3. Import
 
