@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `card-index` | feat | `/schedario`: a divider for each letter A–Z (empty ones too), recipe tabs coloured by diet with the index part in bold, normal scroll; card extracted at `/schedario#<id>` over the box, without animation; recipe page link "← Scheda ricetta"; ADR 0003 updated | `recipe-index-title` | no |
 | `card-box-home` | feat | New home: embroidered pastel title, SVG box that opens and zooms into `/schedario`; removes the provisional home | `card-index` | no |
 | `card-extract-animation` | feat | Animation of the card pulled out of and put back into the box; none under reduced motion | `card-index` | no |
 | `side-drawer` | feat | Left drawer opened by ☰ on every page: "Ricette" (`/schedario`), "Ingredienti" (new `/ingredienti` alphabetical list) | `card-index` | no |
