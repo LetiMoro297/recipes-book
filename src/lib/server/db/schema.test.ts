@@ -216,8 +216,15 @@ describe('months, origins and allergens', () => {
 describe('recipe', () => {
 	it('accepts a minimal row, with null optional columns', () => {
 		recipe.ok();
-		expect(all("SELECT cook_minutes, source, notes, photo FROM recipe WHERE id = 'r2'")).toEqual([
-			{ cook_minutes: null, source: null, notes: null, photo: null }
+		expect(
+			all("SELECT index_title, cook_minutes, source, notes, photo FROM recipe WHERE id = 'r2'")
+		).toEqual([{ index_title: null, cook_minutes: null, source: null, notes: null, photo: null }]);
+	});
+
+	it('stores the index title as written', () => {
+		recipe.ok({ index_title: 'aglio e olio' });
+		expect(all("SELECT index_title FROM recipe WHERE id = 'r2'")).toEqual([
+			{ index_title: 'aglio e olio' }
 		]);
 	});
 

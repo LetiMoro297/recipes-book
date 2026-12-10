@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { indexKey, indexLetter } from '../../index-key.ts';
 import { expectErrors, ingredientWith, recipeLines, recipeWith, snap, y } from './test-support.ts';
 import { validate } from './validate.ts';
 
@@ -197,6 +198,7 @@ describe('recipe file', () => {
 	it('reads a complete recipe', () => {
 		const text = y(
 			'title: Pasta al pomodoro',
+			'index_title: al pomodoro',
 			'description: Semplice',
 			'servings: 4',
 			'prep_minutes: 10',
@@ -226,6 +228,7 @@ describe('recipe file', () => {
 			{
 				id: 'pasta',
 				title: 'Pasta al pomodoro',
+				indexTitle: 'al pomodoro',
 				description: 'Semplice',
 				servings: 4,
 				prepMinutes: 10,
@@ -248,6 +251,7 @@ describe('recipe file', () => {
 	it('reads a minimal recipe', () => {
 		const [r] = ok().recipes;
 		expect(r).toMatchObject({
+			indexTitle: undefined,
 			cookMinutes: undefined,
 			source: undefined,
 			notes: undefined,
@@ -344,6 +348,112 @@ describe('recipe file', () => {
 	it('does not require a unique title', () => {
 		const text = recipeWith();
 		expect(ok({ recipes: { pasta: text, pizza: text } }).recipes).toHaveLength(2);
+	});
+});
+
+describe('index title', () => {
+	const T = 'content/recipes/torta.yaml';
+	const withIndex = (title: string, index: string) =>
+		recipeWith(`title: ${title}`, `index_title: ${index}`);
+
+	it('reports an index title that is not a part of the title, on its line', () => {
+		expectErrors(
+			errorsOf({ recipes: { pasta: withIndex('Pasta aglio e olio', 'aglio olio') } }),
+			[R, 11, "is not a part of the title 'Pasta aglio e olio'"]
+		);
+	});
+
+	it('reports an index title that differs in case or accents', () => {
+		expectErrors(
+			errorsOf({
+				recipes: {
+					pasta: withIndex('Pasta aglio e olio', 'Aglio e olio'),
+					torta: withIndex('Torta al caffè', 'caffe')
+				}
+			}),
+			[R, 11, 'is not a part of the title'],
+			[T, 11, 'is not a part of the title']
+		);
+	});
+
+	it('reports a title that does not start with a letter, on the title line', () => {
+		expectErrors(errorsOf({ recipes: { pasta: recipeWith('title: 4 formaggi') } }), [
+			R,
+			1,
+			'must start with a letter'
+		]);
+	});
+
+	it('reports an index title that starts with a digit, and nothing on the title', () => {
+		expectErrors(errorsOf({ recipes: { pasta: withIndex('Pizza 4 formaggi', '4 formaggi') } }), [
+			R,
+			11,
+			'must start with a letter'
+		]);
+	});
+
+	it('reports a wrong index title once, without the letter check', () => {
+		expectErrors(errorsOf({ recipes: { pasta: withIndex('Pasta', '4 stagioni') } }), [
+			R,
+			11,
+			'is not a part of the title'
+		]);
+	});
+
+	it.each([
+		['«Carbonara» della nonna', '"«Carbonara» della nonna"'],
+		['(Quasi) carbonara', '(Quasi) carbonara'],
+		["'Nduja e patate", '"\'Nduja e patate"'],
+		['Œufs en meurette', 'Œufs en meurette']
+	])('reports the title %s, which does not start with a letter', (_, title) => {
+		expectErrors(errorsOf({ recipes: { pasta: recipeWith(`title: ${title}`) } }), [
+			R,
+			1,
+			'must start with a letter'
+		]);
+	});
+
+	it('accepts numbers written in words, and an index title that fixes the first character', () => {
+		const { recipes } = ok({
+			recipes: {
+				pasta: recipeWith('title: Quattro formaggi'),
+				torta: withIndex('"«Carbonara» della nonna"', 'Carbonara')
+			}
+		});
+		expect(recipes.map((r) => indexLetter(indexKey(r.title, r.indexTitle)))).toEqual(['Q', 'C']);
+	});
+
+	it('accepts accented first letters, with and without index title', () => {
+		const { recipes } = ok({
+			recipes: {
+				pasta: recipeWith('title: Éclair al caffè'),
+				torta: withIndex('Torta Ópera', 'Ópera')
+			}
+		});
+		expect(recipes.map((r) => indexLetter(indexKey(r.title, r.indexTitle)))).toEqual(['E', 'O']);
+	});
+
+	it('accepts the whole title as index title', () => {
+		const { recipes } = ok({ recipes: { pasta: withIndex('Risotto', 'Risotto') } });
+		expect(recipes[0].indexTitle).toBe('Risotto');
+	});
+
+	it('trims the index title', () => {
+		const { recipes } = ok({
+			recipes: { pasta: withIndex('Pasta aglio e olio', '"  aglio e olio  "') }
+		});
+		expect(recipes[0].indexTitle).toBe('aglio e olio');
+	});
+
+	it.each([
+		['no value', 'index_title:'],
+		['blank', 'index_title: "  "']
+	])('reports an index title with %s, on its line', (_, change) => {
+		expectErrors(errorsOf({ recipes: { pasta: recipeWith(change) } }), [
+			R,
+			11,
+			'remove the field or give it a value'
+		]);
 	});
 });
 
