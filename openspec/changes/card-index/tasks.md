@@ -19,8 +19,8 @@
 
 ## 5. The card
 
-- [ ] 5.1 Create `src/lib/IndexCard.svelte`: one card from a `Card`, content in the order of card-index "Card content" (heading with `id="card-title"`, taped photo only when there is one, "Ingredienti" with the linked names, times, tools, `Difficulty`, course, allergens, "Vai alla ricetta →" with the arrow `aria-hidden`), `data-diet` on its root, look of "Card look" and design.md "Look" (CSS only, no `data:` URL)
-- [ ] 5.2 Component test `src/lib/IndexCard.test.ts` (render with `svelte/server`, as `src/routes/ricette/[id]/page.test.ts` does): scenarios "Full card", "Ingredients once, linked, without quantities", "Times and difficulty", "Parts left out without data", "Not on the card", "Link to the recipe page", "Allergens in EU order", "Diet of the card", and "Texts are text" for the card
+- [x] 5.1 Create `src/lib/IndexCard.svelte`: one card from a `Card`, content in the order of card-index "Card content" (heading with `id="card-title"`, taped photo only when there is one, "Ingredienti" with the linked names, times, tools, `Difficulty`, course, allergens, "Vai alla ricetta →" with the arrow `aria-hidden`), `data-diet` on its root, look of "Card look" and design.md "Look" (CSS only, no `data:` URL)
+- [x] 5.2 Component test `src/lib/IndexCard.test.ts` (render with `svelte/server`, as `src/routes/ricette/[id]/page.test.ts` does): scenarios "Full card", "Ingredients once, linked, without quantities", "Times and difficulty", "Parts left out without data", "Not on the card", "Link to the recipe page", "Allergens in EU order", "Diet of the card", and "Texts are text" for the card
 
 ## 6. The page
 
