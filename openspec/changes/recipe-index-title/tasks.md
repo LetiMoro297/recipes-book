@@ -9,11 +9,11 @@
 
 ## 3. Import
 
-- [ ] 3.1 In `src/lib/server/content/types.ts` add `indexTitle?: string` to `Recipe`, right after `title`
-- [ ] 3.2 In `recipe()` of `src/lib/server/content/validate.ts`: add `index_title: false` to the field spec (after `title`) and `indexTitle: text(ctx, m.index_title)` to `value` (after `title`); then the two checks of design.md ("Validation in `recipe()`"), using `indexKey` and `indexLetter` from `src/lib/index-key.ts`. `write.ts` stays unchanged
-- [ ] 3.3 In `src/lib/server/content/validate.test.ts`, `describe('recipe file')`: add `indexTitle` to the expected object of "reads a complete recipe" (add an `index_title` line to its YAML) and check `indexTitle` is `undefined` for a minimal recipe. New `describe('index title')` with one test per scenario of content-import "Index title checks" except "Existing content imports" (use `recipeWith('title: …', 'index_title: …')` and `expectErrors` with path, line and a distinctive word), and a test for content-files "Index title trimmed", "Whole title as index title", "Accented first letter"
-- [ ] 3.4 In `src/lib/server/content/write.test.ts` add a test: importing recipes with and without `index_title` stores `aglio e olio` and null in `recipe.index_title` (content-files scenarios "Index title given", "No index title")
-- [ ] 3.5 Run `npm run content:import` on the repository content: it succeeds (scenario "Existing content imports")
+- [x] 3.1 In `src/lib/server/content/types.ts` add `indexTitle?: string` to `Recipe`, right after `title`
+- [x] 3.2 In `recipe()` of `src/lib/server/content/validate.ts`: add `index_title: false` to the field spec (after `title`) and `indexTitle: text(ctx, m.index_title)` to `value` (after `title`); then the two checks of design.md ("Validation in `recipe()`"), using `indexKey` and `indexLetter` from `src/lib/index-key.ts`. `write.ts` stays unchanged
+- [x] 3.3 In `src/lib/server/content/validate.test.ts`, `describe('recipe file')`: add `indexTitle` to the expected object of "reads a complete recipe" (add an `index_title` line to its YAML) and check `indexTitle` is `undefined` for a minimal recipe. New `describe('index title')` with one test per scenario of content-import "Index title checks" except "Existing content imports" (use `recipeWith('title: …', 'index_title: …')` and `expectErrors` with path, line and a distinctive word), and a test for content-files "Index title trimmed", "Whole title as index title", "Accented first letter"
+- [x] 3.4 In `src/lib/server/content/write.test.ts` add a test: importing recipes with and without `index_title` stores `aglio e olio` and null in `recipe.index_title` (content-files scenarios "Index title given", "No index title")
+- [x] 3.5 Run `npm run content:import` on the repository content: it succeeds (scenario "Existing content imports")
 
 ## 4. Template and docs
 

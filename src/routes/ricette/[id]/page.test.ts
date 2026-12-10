@@ -20,6 +20,7 @@ const line = (changes: Partial<Line> = {}): Line => ({
 const base: Recipe = {
 	id: 'pasta-aglio-olio',
 	title: 'Pasta aglio e olio',
+	indexTitle: null,
 	description: 'Pasta veloce.',
 	servings: 4,
 	prepMinutes: 15,

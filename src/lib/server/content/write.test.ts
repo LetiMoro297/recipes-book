@@ -161,6 +161,23 @@ describe('replaceContent', () => {
 		]);
 	});
 
+	it('stores the index title as written, or null when there is none', () => {
+		db = migratedDb();
+		replaceContent(
+			db,
+			validContent({
+				recipes: {
+					pasta: recipeWith('title: Pasta aglio e olio', 'index_title: "  aglio e olio  "'),
+					zuppa: recipeWith('title: Zuppa di farro')
+				}
+			})
+		);
+		expect(rows('select id, index_title from recipe order by id')).toEqual([
+			{ id: 'pasta', index_title: 'aglio e olio' },
+			{ id: 'zuppa', index_title: null }
+		]);
+	});
+
 	it('rolls back everything when a write fails, and leaves the migration history alone', () => {
 		db = migratedDb();
 		replaceContent(db, validContent());
