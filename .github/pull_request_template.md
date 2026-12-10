@@ -1,4 +1,4 @@
-<!-- Draft with `/pr-description <base>`. -->
+<!-- Draft with `/pr-description`. -->
 
 ## Features
 

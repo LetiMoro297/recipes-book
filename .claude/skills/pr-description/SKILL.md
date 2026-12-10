@@ -10,10 +10,9 @@ Read-only: write no files, run no `gh` command. Output in English.
 
 ## 1. Base
 
-The human gives the base: a git ref (`master` after a pull, a commit hash);
-a PR number is not enough, GitHub is not reachable. No ref given: ask and stop.
-If it is not an ancestor of `develop` (`git merge-base --is-ancestor`), say
-so and stop.
+The base is `origin/master`, as of the human's last `git fetch origin`
+(GitHub is not reachable from here), unless the human gives another git ref.
+A PR number is not a ref: use `origin/master`.
 
 ## 2. Items
 
@@ -53,4 +52,5 @@ Conventional Commits, at most 72 characters, naming the main topics. Type:
 
 ## 5. Output
 
-The title on one line, then the body in a `markdown` code block.
+The base used (hash and subject, so a stale fetch shows), the title on one
+line, then the body in a `markdown` code block.
