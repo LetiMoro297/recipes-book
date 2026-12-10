@@ -12,7 +12,8 @@
 		costLabels,
 		countryFlag,
 		countryName,
-		dietLabel
+		dietLabel,
+		homeLinkLabel
 	} from '../../../lib/labels.ts';
 	import { pageTitle } from '../../../lib/site.ts';
 	import { photoPath, recipePath } from '../../../lib/urls.ts';
@@ -28,7 +29,7 @@
 	<title>{pageTitle(ingredient.name)}</title>
 </svelte:head>
 
-<BackLink />
+<BackLink href="/" label={homeLinkLabel} />
 
 <article data-diet={ingredient.diet}>
 	<PhotoFrame src={photo} alt={ingredient.name} ratio="1 / 1" />

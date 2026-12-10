@@ -122,7 +122,7 @@ test.describe('recipe page', () => {
 
 	test('the parts come in order', async () => {
 		inOrder(await page(site, '/ricette/pasta-aglio-olio'), [
-			'Torna alla home',
+			'Scheda ricetta',
 			'<img',
 			'Primo',
 			'<h1',
@@ -140,10 +140,12 @@ test.describe('recipe page', () => {
 		]);
 	});
 
-	test('the back link is the first element of the page', async () => {
-		expect(await page(site, '/ricette/pasta-aglio-olio')).toMatch(
-			/<main[^>]*>\s*<a href="\/"><span aria-hidden="true">←<\/span> Torna alla home<\/a>\s*<article/
+	test('the back link to the card is the first element of the page', async () => {
+		const html = await page(site, '/ricette/pasta-aglio-olio');
+		expect(html).toMatch(
+			/<main[^>]*>\s*<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>\s*<article/
 		);
+		expect(html).not.toContain('Torna alla home');
 	});
 
 	test('times, source, notes, tools and steps', async () => {

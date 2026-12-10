@@ -14,8 +14,8 @@
 
 ## 4. Shared components
 
-- [ ] 4.1 Move the difficulty hats of `src/routes/ricette/[id]/+page.svelte` into `src/lib/Difficulty.svelte` (prop `level`), markup and style unchanged, and use it in the recipe page; `src/routes/ricette/[id]/page.test.ts` passes unchanged
-- [ ] 4.2 Give `src/lib/BackLink.svelte` the props `href` and `label`; the ingredient page passes `/` and `homeLinkLabel`, the recipe page `cardPath(recipe.id)` and `cardLinkLabel`. Update the tests: `src/app.css.test.ts` (both texts defined in `labels.ts`, not written in the pages; both pages use `BackLink`), `src/routes/ricette/[id]/page.test.ts` ("Scheda ricetta" with `href="/schedario#pasta-aglio-olio"`, no "Torna alla home"), `e2e/recipe-page.spec.ts` (site-layout "On the two pages"), `e2e/ingredient-page.spec.ts` unchanged in meaning ("On the two pages"), `e2e/site.spec.ts` (`/` and `/schedario` contain neither text: "Not elsewhere")
+- [x] 4.1 Move the difficulty hats of `src/routes/ricette/[id]/+page.svelte` into `src/lib/Difficulty.svelte` (prop `level`), markup and style unchanged, and use it in the recipe page; `src/routes/ricette/[id]/page.test.ts` passes unchanged
+- [x] 4.2 Give `src/lib/BackLink.svelte` the props `href` and `label`; the ingredient page passes `/` and `homeLinkLabel`, the recipe page `cardPath(recipe.id)` and `cardLinkLabel`. Update the tests: `src/app.css.test.ts` (both texts defined in `labels.ts`, not written in the pages; both pages use `BackLink`), `src/routes/ricette/[id]/page.test.ts` ("Scheda ricetta" with `href="/schedario#pasta-aglio-olio"`, no "Torna alla home"), `e2e/recipe-page.spec.ts` (site-layout "On the two pages"), `e2e/ingredient-page.spec.ts` unchanged in meaning ("On the two pages"), `e2e/site.spec.ts` (`/` and `/schedario` contain neither text: "Not elsewhere")
 
 ## 5. The card
 
