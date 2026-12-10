@@ -7,7 +7,9 @@ machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
-Every page has a header with the site name linking to the home. The home (provisional) lists the
+Every page has a header with the site name linking to the home and, at its left, a ☰ button opening a
+side menu with "Ricette" (`/schedario`) and "Ingredienti" (`/ingredienti`); the menu works without
+JavaScript (HTML popover). The home (provisional) lists the
 recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
 and `/ingredienti/<id>`; it does not link to the card index yet. The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
@@ -15,8 +17,9 @@ title (index part in bold) coloured by diet. A tab opens the recipe's index card
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
 recipe page. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
-tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient page shows photo, category,
-diet, cost, season, origin, allergens and the recipes using it. The site loads nothing from outside, so it
+tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
+ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
+diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The site loads nothing from outside, so it
 works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
@@ -128,12 +131,43 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Short and long pages**: open `/no-such-page` and an ingredient with few parts, then a recipe with many
   steps, at 360 and 1280 px: the short pages fill the viewport with no scrolling; the long one ends right
   after its content, with no large empty area below.
-- **Back link**: on an ingredient page "← Torna alla home", on a recipe page "← Scheda ricetta", at 360 and
+- **Back link**: on an ingredient page "← Ingredienti", on a recipe page "← Scheda ricetta", at 360 and
   1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
-  opens the home; the second opens the card index with that recipe's card open. The home, the card index and
-  the 404 do not show it.
+  opens `/ingredienti`; the second opens the card index with that recipe's card open. The home, the card
+  index, the ingredient list and the 404 do not show it.
 - **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
   the Network tab shows no request to another origin.
+
+### Menu
+
+Run `npm run build && npm start` with some content imported.
+
+- **Open and close with the mouse**: at 1280 px click ☰, then ✕; then ☰ and the dimmed page outside the
+  drawer; then ☰ and "Ingredienti". Each ☰ click opens the drawer from the left with the page dimmed behind
+  it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed. Open it
+  there and click "Ingredienti" again: the drawer closes.
+- **Keyboard and focus**: reach ☰ with Tab and press Enter: the drawer opens with the focus on ✕; Tab reaches
+  "Ricette" then "Ingredienti"; one more Tab closes the drawer. Activate ☰ with Space and press Escape: the
+  drawer closes and the focus is on ☰. The accessibility pane of DevTools shows ☰ as expanded only while the
+  drawer is open.
+- **Current entry looks different**: open the menu on `/schedario`, then on `/ingredienti`: the entry of the
+  current page is bold with an accent bar, clearly told apart from the other one.
+- **Slide and reduced motion**: at 1280 px open and close the menu: the drawer slides in and out from the left
+  in about 200 ms and the dimming fades. Emulate "prefers-reduced-motion: reduce" in DevTools (Rendering) and
+  repeat: it appears and disappears at once, with no movement.
+- **JavaScript disabled**: disable JavaScript in DevTools and reload; click ☰, then ✕, then ☰ and "Ricette":
+  the drawer opens and closes, and "Ricette" opens `/schedario`.
+- **Card index**: on `/schedario` open and close the menu as on the other pages; open a card: the menu cannot
+  be reached, and Escape closes the card as before.
+- **Look and phone**: open the menu at 1280 and at 360 px: the button and the drawer read as part of the
+  paper cookbook; at 1280 px the drawer is a narrow column at the left; at 360 px it leaves part of the page
+  visible, its entries are readable without zooming and there is no horizontal scrolling.
+
+### Ingredient list
+
+- **Phone and desktop**: with many ingredients imported, open `/ingredienti` at 360 and 1280 px: at 360 px the
+  names are readable without zooming and there is no horizontal scrolling; at 1280 px the list stays in the
+  centred column.
 
 ### Ingredient page
 

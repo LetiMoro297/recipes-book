@@ -24,9 +24,9 @@
 
 ## 5. Docs
 
-- [ ] 5.1 In `README.md`, "Description": the menu on every page (☰, "Ricette" → `/schedario`, "Ingredienti" → `/ingredienti`), the `/ingredienti` list, and the ingredient page's back link "← Ingredienti"
-- [ ] 5.2 In `README.md`, "Manual steps": update "Back link" (ingredient page: "← Ingredienti" opens `/ingredienti`; the home, the card index and the ingredient list do not show it); add a section "Menu" with one bullet per manual scenario of site-menu ("Open and close with the mouse", "Keyboard and focus", "Current entry looks different", "Slide and reduced motion", "JavaScript disabled", "Card index", "Look and phone"); add the `/ingredienti` "Phone and desktop" step
+- [x] 5.1 In `README.md`, "Description": the menu on every page (☰, "Ricette" → `/schedario`, "Ingredienti" → `/ingredienti`), the `/ingredienti` list, and the ingredient page's back link "← Ingredienti"
+- [x] 5.2 In `README.md`, "Manual steps": update "Back link" (ingredient page: "← Ingredienti" opens `/ingredienti`; the home, the card index and the ingredient list do not show it); add a section "Menu" with one bullet per manual scenario of site-menu ("Open and close with the mouse", "Keyboard and focus", "Current entry looks different", "Slide and reduced motion", "JavaScript disabled", "Card index", "Look and phone"); add the `/ingredienti` "Phone and desktop" step
 
 ## 6. Checks
 
-- [ ] 6.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
+- [x] 6.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
