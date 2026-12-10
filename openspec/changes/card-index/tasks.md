@@ -9,8 +9,8 @@
 
 ## 3. Data
 
-- [ ] 3.1 In `src/lib/server/catalog.ts` add `listCards(db)` and export its `Card` type (design.md, "One load with every card"). In `src/lib/server/catalog.test.ts`: the card fields of a recipe (diet, course name, tools, allergens, times, difficulty, photo, ingredients unique in first-appearance order) and that no description, servings, source, notes, steps or quantity is returned; cards in index-key order
-- [ ] 3.2 Create `src/routes/schedario/+page.server.ts` loading `{ cards: listCards(getDb()) }`
+- [x] 3.1 In `src/lib/server/catalog.ts` add `listCards(db)` and export its `Card` type (design.md, "One load with every card"). In `src/lib/server/catalog.test.ts`: the card fields of a recipe (diet, course name, tools, allergens, times, difficulty, photo, ingredients unique in first-appearance order) and that no description, servings, source, notes, steps or quantity is returned; cards in index-key order
+- [x] 3.2 Create `src/routes/schedario/+page.server.ts` loading `{ cards: listCards(getDb()) }`
 
 ## 4. Shared components
 
