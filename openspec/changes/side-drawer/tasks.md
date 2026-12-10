@@ -15,12 +15,12 @@
 
 ## 4. Menu
 
-- [ ] 4.1 Create `src/lib/site-menu.ts` with `menuEntries` and `currentEntry(pathname)` (design.md, "Current entry"); unit test `src/lib/site-menu.test.ts` for "Current entry from the path"
-- [ ] 4.2 Create `src/lib/SiteMenu.svelte`: ☰ button, popover `nav` with ✕ and the entries, `aria-current="page"` on the current entry, the script handlers and the look and motion of design.md ("Popover API for the drawer", "What the script adds", "Header and look"); no `100vh`, `100dvh` or `min-height`
-- [ ] 4.3 In `src/routes/+layout.svelte` render `SiteMenu` in the header before the site name, with the three-column header (design.md, "Header and look")
-- [ ] 4.4 Component test `src/lib/SiteMenu.test.ts` (`$app/state` mocked): markup and order of "On every page", "Popover markup", `aria-current` for `/schedario`, `/ingredienti` and `/` ("Current entry")
-- [ ] 4.5 In `src/app.css.test.ts`: the four menu texts are defined in `labels.ts` and not written in `SiteMenu.svelte`; only `+layout.svelte` imports `SiteMenu` ("One definition"); in `SiteMenu.svelte` every `transition` is inside `@media (prefers-reduced-motion: no-preference)` ("Still under reduced motion")
-- [ ] 4.6 HTTP e2e `e2e/site-menu.spec.ts` (with imported content): "On every page" for `/`, `/schedario`, `/ingredienti`, `/ingredienti/<id>`, `/ricette/<id>`, `/no-such-page`; "Current entry"; "Popover markup". Run it and `e2e/ingredient-list.spec.ts`, `e2e/ingredient-page.spec.ts`, `e2e/site.spec.ts`, `e2e/home.spec.ts` (header regex still matches) with `npm run test:e2e -- <file>`
+- [x] 4.1 Create `src/lib/site-menu.ts` with `menuEntries` and `currentEntry(pathname)` (design.md, "Current entry"); unit test `src/lib/site-menu.test.ts` for "Current entry from the path"
+- [x] 4.2 Create `src/lib/SiteMenu.svelte`: ☰ button, popover `nav` with ✕ and the entries, `aria-current="page"` on the current entry, the script handlers and the look and motion of design.md ("Popover API for the drawer", "What the script adds", "Header and look"); no `100vh`, `100dvh` or `min-height`
+- [x] 4.3 In `src/routes/+layout.svelte` render `SiteMenu` in the header before the site name, with the three-column header (design.md, "Header and look")
+- [x] 4.4 Component test `src/lib/SiteMenu.test.ts` (`$app/state` mocked): markup and order of "On every page", "Popover markup", `aria-current` for `/schedario`, `/ingredienti` and `/` ("Current entry")
+- [x] 4.5 In `src/app.css.test.ts`: the four menu texts are defined in `labels.ts` and not written in `SiteMenu.svelte`; only `+layout.svelte` imports `SiteMenu` ("One definition"); in `SiteMenu.svelte` every `transition` is inside `@media (prefers-reduced-motion: no-preference)` ("Still under reduced motion")
+- [x] 4.6 HTTP e2e `e2e/site-menu.spec.ts` (with imported content): "On every page" for `/`, `/schedario`, `/ingredienti`, `/ingredienti/<id>`, `/ricette/<id>`, `/no-such-page`; "Current entry"; "Popover markup". Run it and `e2e/ingredient-list.spec.ts`, `e2e/ingredient-page.spec.ts`, `e2e/site.spec.ts`, `e2e/home.spec.ts` (header regex still matches) with `npm run test:e2e -- <file>`
 
 ## 5. Docs
 
