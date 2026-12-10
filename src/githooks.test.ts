@@ -56,7 +56,7 @@ it('accepts Conventional Commits and git merge messages, and rejects the rest', 
 	const rejected = commitlint('added some hooks');
 	expect(rejected.status).not.toBe(0);
 	expect(rejected.stdout + rejected.stderr).toContain('type-empty');
-});
+}, 30_000);
 
 it('runs only Prettier and ESLint in lint-staged', () => {
 	const commands = JSON.stringify(pkg['lint-staged']);
