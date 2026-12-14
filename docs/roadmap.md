@@ -34,3 +34,4 @@ discard them.
 - Host the site on Cloudflare (Pages).
 - `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies.
 - An easy task command that starts the site and opens the server on Chronos.
+- ADR 0003: make "Phone first, scaling up to desktop" neutral (pleasant on both phone and desktop), without recording the desktop focus.
