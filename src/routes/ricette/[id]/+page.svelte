@@ -1,8 +1,9 @@
 <script lang="ts">
 	import BackLink from '../../../lib/BackLink.svelte';
+	import Difficulty from '../../../lib/Difficulty.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
-	import { allergenLabels, dietLabel } from '../../../lib/labels.ts';
+	import { allergenLabels, cardLinkLabel, dietLabel } from '../../../lib/labels.ts';
 	import {
 		commitServings,
 		digitsOnly,
@@ -15,7 +16,7 @@
 		unitText
 	} from '../../../lib/recipe-view.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { ingredientPath, photoPath } from '../../../lib/urls.ts';
+	import { cardPath, ingredientPath, photoPath } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const recipe = $derived(data.recipe);
@@ -47,7 +48,7 @@
 	<title>{pageTitle(recipe.title)}</title>
 </svelte:head>
 
-<BackLink />
+<BackLink href={cardPath(recipe.id)} label={cardLinkLabel} />
 
 <article data-diet={recipe.diet}>
 	<PhotoFrame src={photoPath('recipes', recipe)} alt={recipe.title} ratio="4 / 3" />
@@ -59,16 +60,7 @@
 	<h1>{recipe.title}</h1>
 	<p>{recipe.description}</p>
 
-	<p class="difficulty">
-		<span aria-hidden="true">
-			{#each [1, 2, 3, 4, 5] as n (n)}
-				<svg viewBox="0 0 24 24" class:on={n <= recipe.difficulty}>
-					<path d="M7 21h10v-5H7zM7 16C2 16 2 8 8 8.5C9 4 15 4 16 8.5C22 8 22 16 17 16" />
-				</svg>
-			{/each}
-		</span>
-		<span class="sr-only">Difficoltà {recipe.difficulty} su 5</span>
-	</p>
+	<Difficulty level={recipe.difficulty} />
 
 	<div class="line">
 		<span class="label">Preparazione</span>
@@ -169,21 +161,6 @@
 	}
 	h1 {
 		margin: 0.25rem 0;
-	}
-	.difficulty {
-		margin: 0.5rem 0;
-	}
-	.difficulty svg {
-		width: 1.5rem;
-		height: 1.5rem;
-		fill: var(--accent);
-		stroke: var(--accent);
-		stroke-width: 1.5;
-		stroke-linejoin: round;
-		opacity: 0.25;
-	}
-	.difficulty svg.on {
-		opacity: 1;
 	}
 	.line {
 		display: flex;

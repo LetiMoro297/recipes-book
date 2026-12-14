@@ -1,0 +1,220 @@
+# card-index Specification
+
+## Purpose
+
+Defines the card index `/schedario`: a box of index cards with a divider for every letter A–Z, the recipes filed and sorted by their index key with a tab each, and the index card of a recipe opened over the box.
+
+## Requirements
+
+### Requirement: Card index route
+The site SHALL serve the card index at `/schedario` (`cardIndexPath`, capability `site-urls`). The data comes from the database filled by the content import, read on every request. The `<title>` is "Schedario – Ricettario collaborativo" (`pageTitle`) and the page has one `h1`, "Schedario", hidden visually but read by assistive technology (`.sr-only`). The page has the site header and no back link. All text from the content (titles, ingredient, tool and course names) is shown as text: markup in it is escaped.
+
+#### Scenario: Page served
+- **WHEN** `GET /schedario` is requested over HTTP
+- **THEN** the answer is HTTP 200, the `<title>` is "Schedario – Ricettario collaborativo", the page has the site header and exactly one `h1`, with the text "Schedario" and the class `sr-only`
+
+#### Scenario: Reflects the database
+- **WHEN** the content import changes the title of a recipe while the server runs and `/schedario` is requested again
+- **THEN** the page shows the new title without restarting the server
+
+#### Scenario: Texts are text
+- **WHEN** a recipe is titled `Pane & <burro>` and `/schedario` is requested
+- **THEN** its tab shows the title literally and the HTML contains it escaped (`&amp;`, `&lt;`), not as markup
+
+### Requirement: Letter dividers
+The box SHALL hold, from top to bottom, one divider card for each letter `A` to `Z` in alphabetical order, all 26 (`J`, `K`, `W`, `X`, `Y` included), each showing its letter, whether or not any recipe is filed under it. There SHALL be no other divider (no "#" or "other").
+
+#### Scenario: Empty database
+- **WHEN** the database holds no recipe and `/schedario` is requested
+- **THEN** the answer is HTTP 200, the page shows the 26 dividers `A` to `Z` in order and no link to `/schedario#` or `/ricette/`
+
+#### Scenario: Empty letters still shown
+- **WHEN** the database holds only recipes filed under `A` and `P`
+- **THEN** the page still shows the 26 dividers `A` to `Z` in order, the dividers `B` to `O` and `Q` to `Z` with no tab after them
+
+### Requirement: Filing and order
+Every recipe SHALL appear once in the box, after the divider of its index letter and before the next divider (the index key and letter of `content-files`, "Recipe index key": the `index_title` when written, else the title). Within a letter the recipes SHALL be sorted by index key in Italian alphabetical order, ignoring case and accents; recipes whose keys compare equal are ordered by id.
+
+#### Scenario: Filed by index title
+- **WHEN** the recipes are `pasta-aglio-olio` ("Pasta aglio e olio", `index_title` "aglio e olio") and `pane` ("Pane", no `index_title`)
+- **THEN** the tab of `pasta-aglio-olio` is after the divider `A` and before `B`, and the tab of `pane` is after `P` and before `Q`
+
+#### Scenario: Sorted within a letter
+- **WHEN** the recipes filed under `A` have the index keys "Arancini", "aglio e olio", "Àcini di pepe" and "Asparagi"
+- **THEN** their tabs appear in the order "Àcini di pepe", "aglio e olio", "Arancini", "Asparagi"
+
+#### Scenario: Accented letter filed under its base letter
+- **WHEN** a recipe is titled "Éclair al caffè" with no `index_title`
+- **THEN** its tab is after the divider `E` and before `F`
+
+#### Scenario: Equal keys ordered by id
+- **WHEN** the recipes `spaghetti-aglio-olio` ("Spaghetti aglio e olio") and `pasta-aglio-olio` ("Pasta aglio e olio") both have the `index_title` "aglio e olio"
+- **THEN** the tab of `pasta-aglio-olio` comes before the tab of `spaghetti-aglio-olio`
+
+### Requirement: Recipe tabs
+Every recipe in the box SHALL have a tab showing its full title, with its index part in bold: the first occurrence of the `index_title` in the title is bold and the rest of the title is in normal weight; without `index_title` the whole title is bold. The tab SHALL be a link to `cardPath(id)` (`/schedario#<id>`) whose text is the full title. The tab SHALL carry the recipe's diet code (derived as on the recipe page, capability `recipe-page`) in a `data-diet` attribute and be coloured with the colours of that diet (`--diet-<code>`, `--diet-<code>-soft`), like the recipe's card.
+
+#### Scenario: Index part in bold
+- **WHEN** the recipe `pasta-aglio-olio` is titled "Pasta aglio e olio" with `index_title` "aglio e olio"
+- **THEN** its tab is a link with `href="/schedario#pasta-aglio-olio"` whose text is "Pasta aglio e olio", of which only "aglio e olio" is inside a bold element (`strong`)
+
+#### Scenario: Whole title in bold
+- **WHEN** the recipe `risotto` is titled "Risotto alla milanese" with no `index_title`
+- **THEN** its tab's text is "Risotto alla milanese", all inside one `strong` element
+
+#### Scenario: Index part in the middle
+- **WHEN** a recipe is titled "Torta di mele della nonna" with `index_title` "mele"
+- **THEN** its tab reads "Torta di ", then "mele" in bold, then " della nonna" in normal weight
+
+#### Scenario: Index part repeated in the title
+- **WHEN** a recipe is titled "Pane e pane" with `index_title` "pane"
+- **THEN** only the second word, "pane", is bold (the first occurrence of the exact text `pane`)
+
+#### Scenario: Diet colour
+- **WHEN** three recipes are vegan, vegetarian and with an ingredient of diet `none`
+- **THEN** their tabs carry `data-diet="vegan"`, `data-diet="vegetarian"` and `data-diet="none"`
+
+### Requirement: Opening and closing the card
+Clicking a tab SHALL show the index card of that recipe over the box and change the address to `/schedario#<id>`, adding one entry to the browser history; the box stays under it and is not scrolled. While a card is open:
+- the browser's Back button closes it (the address returns to `/schedario`);
+- a click outside the card closes it: when the card was opened from a tab, as Back does (the history entry of the card is removed, so Forward reopens it and Back from the box does not); when the page was opened at `/schedario#<id>`, the address becomes `/schedario` with no new history entry;
+- the Escape key closes it as a click outside does.
+
+Opening `/schedario#<id>` directly SHALL show the box with that recipe's card open. An address whose hash is not the id of a recipe in the box (`/schedario#nope`, `/schedario#`) SHALL show the box with no card open. The card SHALL be a modal dialog labelled by the recipe title. Opening and closing move as defined in "Card animation"; the page and the box appear with no animation.
+
+#### Scenario: Card from the address (checked on the pure function)
+- **WHEN** the open card is computed for the recipe ids `pasta-aglio-olio` and `torta` from the hashes `#torta`, `#nope`, `#` and the empty hash
+- **THEN** the results are `torta`, none, none and none
+
+#### Scenario: Server-rendered box
+- **WHEN** `GET /schedario` is requested over HTTP for a database with recipes
+- **THEN** the HTML has the box with all the tabs and no open card (the hash is never sent to the server)
+
+#### Scenario: Open, Back, Forward (manual)
+- **WHEN** `/schedario` is opened, a tab is clicked, then Back, then Forward are pressed
+- **THEN** after the click the card is shown over the box and the address is `/schedario#<id>`; after Back the card is gone and the address is `/schedario`, with the box where it was; after Forward the card is shown again; manual step in `README.md`
+
+#### Scenario: Click outside and Escape (manual)
+- **WHEN** a card is opened from a tab and the area outside the card is clicked, then another card is opened and Escape is pressed, then Back is pressed
+- **THEN** each card closes, the address is `/schedario`, and the last Back leaves the card index (it reopens no card); a click inside the card does not close it; manual step in `README.md`
+
+#### Scenario: Direct address (manual)
+- **WHEN** `/schedario#<id>` of an existing recipe is opened in a new tab and the area outside the card is clicked
+- **THEN** the card of that recipe is shown open over the box; after the click the card is gone, the address is `/schedario` and Back leaves the card index; manual step in `README.md`
+
+#### Scenario: Unknown id (manual)
+- **WHEN** `/schedario#nope` is opened
+- **THEN** the box is shown with no card open; manual step in `README.md`
+
+### Requirement: Card content
+The index card SHALL show, in this order from top to bottom:
+1. the recipe title, as the heading of the card;
+2. the recipe photo, only when the recipe has one: an image whose source is `photoPath('recipes', …)` with the recipe title as its alternative text; without photo nothing is shown in its place (no placeholder);
+3. the label "Ingredienti" and the names of the recipe's ingredients, each once, in the order of their first line in the recipe, each a link to `ingredientPath(id)`, with no quantity, unit or note;
+4. the preparation time under the label "Preparazione" and, only when the recipe has a cooking time (`cook_minutes` present, even 0), the cooking time under the label "Cottura", in the time format of the recipe page;
+5. when the recipe has tools, the label "Strumenti" and the tool names in the order written;
+6. the difficulty, with the same five icons and the same hidden text "Difficoltà N su 5" as the recipe page;
+7. the course name;
+8. when at least one ingredient has allergens, the label "Allergeni" and the Italian names of the union of the allergens, each once, in the EU order (as on the recipe page);
+9. at the bottom, the link "Vai alla ricetta →" (the arrow hidden from assistive technology) to `recipePath(id)`.
+
+The card SHALL NOT show the servings, the source, the description, the steps or the notes. A part with no data leaves no label or empty space behind.
+
+#### Scenario: Full card
+- **WHEN** the card of a recipe with a photo, two ingredients, a cooking time, two tools and an ingredient with allergens is rendered
+- **THEN** the title, the photo, "Ingredienti", "Preparazione", "Cottura", "Strumenti", "Difficoltà", the course name, "Allergeni" and "Vai alla ricetta" appear in this order in its HTML
+
+#### Scenario: Ingredients once, linked, without quantities
+- **WHEN** a recipe has the lines `aglio` 6 `spicchio`, `pasta` 500 `g` and `aglio` 1 `spicchio` with the note "tritato"
+- **THEN** the card lists "Aglio" linked to `/ingredienti/aglio` then "Pasta" linked to `/ingredienti/pasta`, two items in all, and contains none of "6", "500", "spicchi", "g" as a quantity or unit, nor "tritato"
+
+#### Scenario: Times and difficulty
+- **WHEN** a recipe has `prep_minutes` 15, `cook_minutes` 90 and difficulty 3
+- **THEN** the card shows "Preparazione" with "15 min", "Cottura" with "1 h 30 min", 3 filled icons out of 5 and the text "Difficoltà 3 su 5"
+
+#### Scenario: Parts left out without data
+- **WHEN** a recipe has no photo, no `cook_minutes`, no tools and no ingredient with allergens
+- **THEN** the card has no `img` element and contains neither "Cottura", "Strumenti" nor "Allergeni"
+
+#### Scenario: Not on the card
+- **WHEN** a recipe with servings 4, the source "Nonna Maria", the description "Pasta veloce.", the step "Bollire l'acqua." and the notes "Si conserva due giorni." is rendered as a card
+- **THEN** the card contains none of "Persone", "Nonna Maria", "Pasta veloce.", "Bollire l'acqua." and "Si conserva due giorni."
+
+#### Scenario: Link to the recipe page
+- **WHEN** the card of `pasta-aglio-olio` is rendered
+- **THEN** its last element is a link with `href="/ricette/pasta-aglio-olio"` and the text "Vai alla ricetta", followed by the arrow "→" hidden from assistive technology
+
+#### Scenario: Allergens in EU order
+- **WHEN** one ingredient has the allergens `[milk]`, another `[gluten, milk]` and a third `[eggs]`
+- **THEN** the card lists "Glutine", "Uova", "Latte" in this order, each once
+
+### Requirement: Card look
+The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute. The photo is medium-small (well under the card's width on a desktop) and looks taped onto the card with sticky tape. The texture, the tape and every other decoration are drawn with CSS or inline SVG: no image file, no `data:` URL and nothing from another origin. The card fits the viewport: when its content is taller than the viewport, the card scrolls inside.
+
+#### Scenario: Diet of the card
+- **WHEN** the cards of a vegan, a vegetarian and an other recipe are rendered
+- **THEN** they carry `data-diet="vegan"`, `data-diet="vegetarian"` and `data-diet="none"`
+
+#### Scenario: Paper, colours and tape (manual)
+- **WHEN** the cards of three recipes with the three diets, one with a photo, are opened at 1280 pixels wide
+- **THEN** each card reads as a paper index card with a border and a texture, its background green for vegan, warm yellow for vegetarian, terracotta for the others, told apart at a glance; the photo is medium-small and looks taped on with sticky tape; manual step in `README.md`
+
+### Requirement: Card index look
+The page SHALL show the box of index cards seen from above, the dividers and the recipe tabs standing in it from `A` at the top to `Z` at the bottom, in the paper cookbook look of ADR 0003 (the custom properties of `src/app.css`, system fonts only, no resource from another origin). The page scrolls vertically in the normal way (mouse wheel, finger), with no scroll effect. At 360 pixels wide the page and an open card work and stay readable, with no horizontal scrolling.
+
+#### Scenario: Nothing from outside
+- **WHEN** `GET /schedario` is requested over HTTP for a database with recipes with photos
+- **THEN** every `href`, `src` and CSS `url(...)` found in its HTML is relative or on the same origin
+
+#### Scenario: Box and scroll (manual)
+- **WHEN** `/schedario` is opened at 1280 pixels wide with recipes under several letters and scrolled with the mouse wheel
+- **THEN** it reads as a box of index cards seen from above, dividers `A` to `Z` from top to bottom with each recipe's tab, its index part in bold, coloured by diet like its card; the page scrolls normally with no effect; manual step in `README.md`
+
+#### Scenario: Phone (manual)
+- **WHEN** `/schedario` is opened at 360 pixels wide and a card is opened
+- **THEN** the tabs and the card are readable without zooming, there is no horizontal scrolling, and a card taller than the screen scrolls inside; manual step in `README.md`
+
+### Requirement: Card animation
+When a card opens while the card index is already shown (a tab clicked, or Forward to `/schedario#<id>`), the card SHALL slide out of the box: it starts at its tab's place in the box, as small as the tab is wide, and moves and grows until it is over the box where it rests (centred, full size). When it closes (Back, a click outside, Escape), it SHALL slide back into the box: the same movement in reverse, ending at its tab's place, wherever the tab is at that moment (also when the tab is outside the viewport). The dimming over the box SHALL fade in and out over the same time. Each movement lasts 0.45 seconds; the box does not move or scroll.
+
+A movement interrupted by the opposite one (closing while the card is still sliding out, reopening while it slides back) SHALL turn round from where the card is, with no jump. While the card moves it keeps its content (the closing card still shows its recipe).
+
+The card SHALL NOT move when the page is arrived at with a card open (`/schedario#<id>` opened directly or reloaded, the "← Scheda ricetta" link of the recipe page, Back or Forward from another page): it is shown at rest at once, like the box. Closing it afterwards slides it back into its tab. Leaving the page while a card is open (a link in the card, Back or Forward to another page) shows the next page at once, with no movement.
+
+When the device asks for reduced motion (`prefers-reduced-motion: reduce`, ADR 0003), nothing SHALL move or fade: the card and the dimming appear and disappear at once, in the same cases.
+
+#### Scenario: Start and end of the movement (checked on the pure function)
+- **WHEN** the frame of the movement is computed for a tab at left 100, top 600, width 160 and a card at rest at left 400, top 100, width 512, at progress 0, 0.5 and 1
+- **THEN** at 0 the card is moved by (−300, 500) and scaled by 0.3125 (the tab's width over the card's), at 0.5 moved by (−150, 250) and scaled by 0.65625, at 1 not moved and at scale 1
+
+#### Scenario: When the card moves (checked on the pure function)
+- **WHEN** the duration of the movement is computed for a card opened after the page is shown, a card open on arrival, and each of them with reduced motion
+- **THEN** it is 450 milliseconds for the first, 0 for the second, and 0 for both with reduced motion
+
+#### Scenario: Slide out and back (manual)
+- **WHEN** at 1280 pixels wide a tab in the middle of the viewport is clicked, then Back is pressed; then a tab is clicked, the area outside the card is clicked; then a tab is clicked and Escape is pressed
+- **THEN** each time the card rises from its tab and grows to its place over the box while the dimming fades in, and on closing shrinks back into its tab while the dimming fades out; the box does not move; the address, history and focus behave as in "Opening and closing the card"; manual step in `README.md`
+
+#### Scenario: Forward (manual)
+- **WHEN** a card is opened from a tab, closed with Back, and Forward is pressed
+- **THEN** the card slides out of its tab again; manual step in `README.md`
+
+#### Scenario: Turned round (manual)
+- **WHEN** a tab is clicked and Escape is pressed while the card is still sliding out
+- **THEN** the card goes back into its tab from where it was, with no jump; manual step in `README.md`
+
+#### Scenario: Arrival with a card open (manual)
+- **WHEN** `/schedario#<id>` of a recipe filed under `Z` is opened in a new tab, or "← Scheda ricetta" is clicked on a recipe page, and then the area outside the card is clicked
+- **THEN** the card is shown at rest at once, with no movement; after the click it slides back towards its tab (leaving the viewport when the tab is below it); manual step in `README.md`
+
+#### Scenario: Leaving the page (manual)
+- **WHEN** a card is opened from a tab and its "Vai alla ricetta" link is clicked
+- **THEN** the recipe page shows at once, with no movement of the card; manual step in `README.md`
+
+#### Scenario: Reduced motion (manual)
+- **WHEN** reduced motion is emulated (DevTools, Rendering, `prefers-reduced-motion: reduce`), a tab is clicked, then Escape is pressed
+- **THEN** the card and the dimming appear at once at rest and disappear at once, with no movement or fade; manual step in `README.md`
+
+#### Scenario: Phone (manual)
+- **WHEN** at 360 pixels wide a tab is clicked, then the area outside the card is clicked, for a short recipe and for the recipe with many ingredients
+- **THEN** the card slides out of its tab and back in, with no horizontal scrolling during or after the movement, and the tall card still scrolls inside once at rest; manual step in `README.md`

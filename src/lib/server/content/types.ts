@@ -44,6 +44,7 @@ export type RecipeLine = {
 export type Recipe = {
 	id: string;
 	title: string;
+	indexTitle?: string;
 	description: string;
 	servings: number;
 	prepMinutes: number;

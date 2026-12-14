@@ -20,6 +20,7 @@ const line = (changes: Partial<Line> = {}): Line => ({
 const base: Recipe = {
 	id: 'pasta-aglio-olio',
 	title: 'Pasta aglio e olio',
+	indexTitle: null,
 	description: 'Pasta veloce.',
 	servings: 4,
 	prepMinutes: 15,
@@ -61,9 +62,11 @@ const lines = (text: string) =>
 	);
 
 describe('recipe page', () => {
-	it('starts with the back link to the home', () => {
-		expect(body()).toMatch(/^<a href="\/">/);
-		expect(body()).toContain('Torna alla home');
+	it('starts with the back link to the card of the recipe', () => {
+		expect(body()).toMatch(
+			/^<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>/
+		);
+		expect(body()).not.toContain('Torna alla home');
 	});
 
 	it('shows every part in order', () => {
@@ -78,7 +81,7 @@ describe('recipe page', () => {
 				steps: ['Uno', 'Due']
 			}),
 			[
-				'href="/">',
+				'Scheda ricetta',
 				'<img',
 				'Primo',
 				'<h1>',

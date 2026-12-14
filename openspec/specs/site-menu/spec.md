@@ -1,0 +1,83 @@
+# site-menu Specification
+
+## Purpose
+Defines the site menu: the ☰ button in the header of every page and the side drawer it opens, with the entries "Ricette" and "Ingredienti", how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
+## Requirements
+### Requirement: Menu button and drawer on every page
+Every page, including the not-found and error pages, SHALL show in its header, at the top left, a button showing "☰" (hidden from assistive technology) whose accessible name is "Menu". On every page except the home (an error page shown at `/` included) the site name link stays centred in the header and the menu comes before it; on the home the header has no site name link (capability `site-layout`, "Site header and identity") and shows only the menu. The button SHALL open a side drawer that comes from the left edge of the viewport, as tall as the viewport, over the page. The drawer SHALL be a navigation landmark with the accessible name "Menu" and SHALL hold, from top to bottom:
+- a close button showing "✕" (hidden from assistive technology) whose accessible name is "Chiudi il menu";
+- the entry "Ricette", a link to `/schedario` (`cardIndexPath`, capability `site-urls`);
+- the entry "Ingredienti", a link to `/ingredienti` (`ingredientsPath`, capability `site-urls`).
+
+The not-found and error pages get it from the shared layout, like the header (the static fallback page `src/error.html`, shown only when the layout itself fails, has no menu). The drawer SHALL NOT be shown until the button is used. The texts "Menu", "Chiudi il menu", "Ricette" and "Ingredienti" SHALL be defined once, in `src/lib/labels.ts`, and the menu SHALL be rendered by one shared component used by the shared layout, not by each page.
+
+#### Scenario: On every page
+- **WHEN** every page but the home is requested over HTTP: `GET /schedario`, `GET /ingredienti`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` are requested over HTTP for an existing ingredient and recipe
+- **THEN** each HTML has, inside the header and before the site name link, a `button` with `aria-label="Menu"` showing "☰" in an element with `aria-hidden="true"`, and a `nav` with `aria-label="Menu"` containing, in this order, a `button` with `aria-label="Chiudi il menu"` showing "✕" in an element with `aria-hidden="true"`, a link with `href="/schedario"` and the text "Ricette", and a link with `href="/ingredienti"` and the text "Ingredienti"
+
+#### Scenario: On the home
+- **WHEN** `GET /` is requested over HTTP
+- **THEN** the HTML has, inside the header, the same `button` and `nav` as on the other pages, with the same content in the same order, and the header contains no link to `/` and not the text "Ricettario collaborativo"
+
+#### Scenario: One definition
+- **WHEN** `src/lib/labels.ts`, the shared layout and the pages are read
+- **THEN** the four texts are defined in `src/lib/labels.ts`, the layout renders the menu through one component, and no page under `src/routes/` other than the layout renders it
+
+### Requirement: Current page in the menu
+The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entry (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page no entry is current.
+
+#### Scenario: Current entry
+- **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /`, `GET /ingredienti/aglio` and `GET /ricette/pasta-aglio-olio` are requested over HTTP
+- **THEN** on `/schedario` only "Ricette" has `aria-current="page"`; on `/ingredienti` only "Ingredienti" has it; on the other three no entry has `aria-current`
+
+#### Scenario: Current entry from the path (checked on the pure function)
+- **WHEN** the current entry is computed for the paths `/schedario`, `/ingredienti`, `/`, `/ingredienti/aglio`, `/ricette/pasta-aglio-olio` and `/schedario/x`
+- **THEN** the results are "Ricette", "Ingredienti", none, none, none and none
+
+#### Scenario: Current entry looks different (manual)
+- **WHEN** the menu is opened on `/schedario`, then on `/ingredienti`
+- **THEN** the entry of the current page is clearly told apart from the other one; manual step in `README.md`
+
+### Requirement: Opening and closing the menu
+The drawer SHALL open when the menu button is activated (click, Enter or Space) and SHALL close when the close button or the menu button is activated, when Escape is pressed, when the area outside the drawer is clicked, and when an entry is chosen (the chosen page is then shown with the drawer closed). While the drawer is open, the rest of the page is lightly dimmed behind it. The menu button SHALL expose whether the drawer is open (`aria-expanded` in the accessibility tree). Opening the drawer SHALL move the focus into it, on the close button; Tab and Shift+Tab move through its close button and its entries; when the focus leaves the drawer, the drawer closes; closing it with the close button, Escape or a click outside SHALL return the focus to the menu button. On the card index, while an index card is open, the menu button is not reachable (the card is modal) and the card's own closing rules are unchanged.
+
+#### Scenario: Open and close with the mouse (manual)
+- **WHEN** on a page at 1280 pixels wide ☰ is clicked, then ✕; then ☰ and the dimmed page outside the drawer; then ☰ and "Ingredienti"
+- **THEN** each ☰ click opens the drawer from the left with the page dimmed behind it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed; manual step in `README.md`
+
+#### Scenario: Keyboard and focus (manual)
+- **WHEN** ☰ is reached with Tab and activated with Enter, Tab is pressed until the focus leaves the drawer, then ☰ is activated with Space and Escape is pressed
+- **THEN** after Enter the drawer is open and the focus is on ✕, and Tab reaches "Ricette" then "Ingredienti"; when the focus leaves the drawer it closes; after Escape the drawer is closed and the focus is on ☰; the accessibility pane of DevTools shows ☰ as expanded only while the drawer is open; manual step in `README.md`
+
+#### Scenario: Card index (manual)
+- **WHEN** on `/schedario` the menu is opened and closed, then a card is opened and Escape is pressed
+- **THEN** the menu opens and closes as on the other pages; with the card open the menu cannot be reached, and Escape closes the card as before; manual step in `README.md`
+
+### Requirement: Menu motion
+The drawer SHALL slide in from the left when it opens and out to the left when it closes, in about 200 milliseconds, and the dimming SHALL fade in and out with it. When the device asks for reduced motion (`prefers-reduced-motion: reduce`), the drawer and the dimming SHALL appear and disappear with no movement and no transition (ADR 0003).
+
+#### Scenario: Still under reduced motion
+- **WHEN** the stylesheet of the menu component is read
+- **THEN** its transitions are declared only for `prefers-reduced-motion: no-preference`, or are removed under `prefers-reduced-motion: reduce`
+
+#### Scenario: Slide and reduced motion (manual)
+- **WHEN** the menu is opened and closed at 1280 pixels wide, then again with "prefers-reduced-motion: reduce" emulated in DevTools (Rendering)
+- **THEN** first the drawer slides in and out from the left in about 200 ms; then it appears and disappears at once, with no movement; manual step in `README.md`
+
+### Requirement: Menu without JavaScript
+The menu SHALL work without JavaScript: the menu button opens the drawer, the close button, Escape and a click outside close it, and both entries are links that can be followed. The page SHALL rely on the HTML popover attributes for this, not on a script.
+
+#### Scenario: Popover markup
+- **WHEN** any page is requested over HTTP
+- **THEN** the drawer `nav` has the `popover` attribute and an `id`, the menu button has `popovertarget` set to that `id`, and the close button has `popovertarget` set to that `id` and `popovertargetaction="hide"`
+
+#### Scenario: JavaScript disabled (manual)
+- **WHEN** JavaScript is disabled in DevTools, a page is reloaded, ☰ is clicked, then ✕, then ☰ and "Ricette"
+- **THEN** the drawer opens and closes, and "Ricette" opens `/schedario`; manual step in `README.md`
+
+### Requirement: Menu look
+The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the custom properties of `src/app.css`, system fonts only, no image file and nothing loaded from another origin. On a desktop the drawer is a narrow column at the left edge; at 360 pixels wide it leaves part of the page visible, its entries are readable without zooming and nothing scrolls horizontally, open or closed.
+
+#### Scenario: Look and phone (manual)
+- **WHEN** the menu is opened at 1280 and at 360 pixels wide
+- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; at 360 px it leaves part of the page visible, its entries are readable without zooming and there is no horizontal scrolling; manual step in `README.md`

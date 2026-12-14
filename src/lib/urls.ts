@@ -12,3 +12,7 @@ export const ingredientPath = (id: string) => `/${sections.ingredients}/${id}`;
 /** The URL of the photo of a recipe or ingredient row, or `undefined` when it has none. */
 export const photoPath = (section: Section, item: { id: string; photo?: string | null }) =>
 	item.photo ? `/${photoWord}/${sections[section]}/${item.id}` : undefined;
+
+export const cardIndexPath = '/schedario';
+export const cardPath = (id: string) => `${cardIndexPath}#${id}`;
+export const ingredientsPath = `/${sections.ingredients}`;

@@ -6,7 +6,15 @@ export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
 		diet as 'vegan' | 'vegetarian'
 	]?.[gender === 'm' ? 0 : 1];
 
-export const homeLinkLabel = 'Torna alla home';
+export const cardLinkLabel = 'Scheda ricetta';
+export const recipeLinkLabel = 'Vai alla ricetta';
+export const cardIndexTitle = 'Schedario';
+export const openBoxLabel = 'Apri lo schedario';
+export const menuLabel = 'Menu';
+export const closeMenuLabel = 'Chiudi il menu';
+export const recipesLabel = 'Ricette';
+export const ingredientsLabel = 'Ingredienti';
+export const noIngredientsLabel = 'Nessun ingrediente.';
 
 export const costLabels: Record<Cost, string> = {
 	low: 'Costo basso',

@@ -17,9 +17,6 @@ discard them.
 
 - Share the app with friends through Tailscale (private network, HTTPS).
 - Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`.
-- Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
-- Separate pages: home, recipes list, ingredients list.
-- Animations, e.g. a card that flips when a recipe or an ingredient is opened.
 - Nutritional values of ingredients (e.g. kcal per 100 g).
 - Automatic resizing of photos (needed: the photos are much heavier than the pages need).
 - Ingredient groups in a recipe ("For the dough:", "For the cream:").
@@ -34,3 +31,4 @@ discard them.
 - Host the site on Cloudflare (Pages).
 - `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies.
 - An easy task command that starts the site and opens the server on Chronos.
+- ADR 0003: make "Phone first, scaling up to desktop" neutral (pleasant on both phone and desktop), without recording the desktop focus.

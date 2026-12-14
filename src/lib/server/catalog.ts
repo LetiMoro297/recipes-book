@@ -1,4 +1,5 @@
 import { asc, eq, inArray } from 'drizzle-orm';
+import { byIndexKey, cardIngredients } from '../card-index.ts';
 import type { CountryCode } from '../content-codes.ts';
 import { recipeDiet } from '../recipe-view.ts';
 import { byName } from '../sort.ts';
@@ -17,15 +18,6 @@ import {
 	tool,
 	unit
 } from './db/schema.ts';
-
-/** Every recipe, in Italian alphabetical order of its title. */
-export const listRecipes = (db: Db) =>
-	db
-		.select({ id: recipe.id, name: recipe.title })
-		.from(recipe)
-		.all()
-		.sort(byName)
-		.map(({ id, name }) => ({ id, title: name }));
 
 /** Every ingredient, in Italian alphabetical order of its name. */
 export const listIngredients = (db: Db) =>
@@ -135,3 +127,30 @@ export const getRecipe = (db: Db, id: string) => {
 		diet: recipeDiet(ingredients.map((i) => i.diet))
 	};
 };
+
+/** Every recipe as the data of its tab and its index card, in index-key order. */
+export const listCards = (db: Db) =>
+	db
+		.select({ id: recipe.id })
+		.from(recipe)
+		.all()
+		.map(({ id }) => {
+			const r = getRecipe(db, id)!;
+			return {
+				id: r.id,
+				title: r.title,
+				indexTitle: r.indexTitle,
+				diet: r.diet,
+				photo: r.photo,
+				courseName: r.courseName,
+				prepMinutes: r.prepMinutes,
+				cookMinutes: r.cookMinutes,
+				difficulty: r.difficulty,
+				tools: r.tools,
+				allergens: r.allergens,
+				ingredients: cardIngredients(r.ingredients)
+			};
+		})
+		.sort(byIndexKey);
+
+export type Card = ReturnType<typeof listCards>[number];

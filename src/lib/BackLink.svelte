@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { homeLinkLabel } from './labels.ts';
+	let { href, label }: { href: string; label: string } = $props();
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
-<a href="/"><span aria-hidden="true">←</span> {homeLinkLabel}</a>
+<a {href}><span aria-hidden="true">←</span> {label}</a>
 
 <style>
 	a {

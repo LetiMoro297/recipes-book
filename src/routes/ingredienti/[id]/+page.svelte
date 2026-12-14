@@ -12,10 +12,11 @@
 		costLabels,
 		countryFlag,
 		countryName,
-		dietLabel
+		dietLabel,
+		ingredientsLabel
 	} from '../../../lib/labels.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { photoPath, recipePath } from '../../../lib/urls.ts';
+	import { ingredientsPath, photoPath, recipePath } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const ingredient = $derived(data.ingredient);
@@ -28,7 +29,7 @@
 	<title>{pageTitle(ingredient.name)}</title>
 </svelte:head>
 
-<BackLink />
+<BackLink href={ingredientsPath} label={ingredientsLabel} />
 
 <article data-diet={ingredient.diet}>
 	<PhotoFrame src={photo} alt={ingredient.name} ratio="1 / 1" />
