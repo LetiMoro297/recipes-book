@@ -13,6 +13,9 @@
 
 - [x] 3.1 In `src/routes/+layout.svelte` render the site-name link only when `page.route.id !== '/'` or `page.error` is set; the `<header>` stays on every page (design.md, "Header on the home")
 
+- [ ] 3.2 In `src/routes/+layout.svelte` make sure the menu (button and nav, through the shared menu component) is rendered on every page including `/`, outside the condition that hides the site-name link; on `/` the header holds only the menu (site-menu "Menu button and drawer on every page")
+- [ ] 3.3 In `e2e/site-menu.spec.ts` split the markup test: for every page but `/` keep the parts in order up to the site name link (site-menu "On every page"); for `/` check the button and the nav parts in order and that the header has no `<a href="/">` and not "Ricettario collaborativo" (site-menu "On the home"). Keep the "current page" test unchanged. Run `npm run test:e2e -- e2e/site-menu.spec.ts e2e/home.spec.ts`
+
 ## 4. The home
 
 - [x] 4.1 Add the `--thread-<name>` pastel colours to `src/app.css` (design.md, "Embroidered title"); in `src/app.css.test.ts` assert at least two are defined, the home uses `var(--thread-` and writes no hex or `rgb(` colour, and "Apri lo schedario" is in `labels.ts` and not in the home (cookbook-home "Thread colours defined once", "Label defined once")

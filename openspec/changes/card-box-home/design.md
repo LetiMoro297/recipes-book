@@ -73,7 +73,7 @@ Back to the home: SvelteKit's client router remounts `+page.svelte` on Back, so 
 
 ### Header on the home
 
-`+layout.svelte` keeps `<header>` on every page and renders the site-name link only when `page.route.id !== '/'` or `page.error` is set (`$app/state`), so an error page shown at `/` keeps the link. The header bar keeps its double rule, which leaves room for `side-drawer`'s ☰. No other page changes.
+`+layout.svelte` keeps `<header>` on every page, with the shared menu component (the ☰ button and the drawer of `site-menu`) always rendered, and renders the site-name link only when `page.route.id !== '/'` or `page.error` is set (`$app/state`), so an error page shown at `/` keeps the link. On the home the header therefore holds only the menu. The `site-menu` requirement "Menu button and drawer on every page" is modified to say so. No other page changes.
 
 ### What goes
 
@@ -92,7 +92,7 @@ Back to the home: SvelteKit's client router remounts `+page.svelte` on Back, so 
 
 ## Risks / Trade-offs
 
-- [Overlap with `side-drawer`] → both changes edit `src/routes/+layout.svelte` (header), the site-layout requirement "Site header and identity" (if `side-drawer` modifies it for the ☰), the site-urls requirement "URL scheme" (`side-drawer` adds `/ingredienti`), `e2e/ingredient-page.spec.ts` and `e2e/site.spec.ts`, `src/lib/labels.ts`, and the README description and "Back link" manual step (`side-drawer` changes the ingredient page back link to "← Ingredienti"). The second to integrate gets merge conflicts in code and spec text, for the Resolver. Keeping `listIngredients` and `byName` avoids a conflict on the catalog.
+- [Overlap with `side-drawer`] → both changes edit `src/routes/+layout.svelte` (header), the site-layout requirement "Site header and identity" and the site-menu requirement "Menu button and drawer on every page" (it asked for the site-name link on every page, so this change modifies it; `side-drawer` is integrated, which makes it a plain delta), the site-urls requirement "URL scheme" (`side-drawer` adds `/ingredienti`), `e2e/ingredient-page.spec.ts` and `e2e/site.spec.ts`, `src/lib/labels.ts`, and the README description and "Back link" manual step (`side-drawer` changes the ingredient page back link to "← Ingredienti"). The second to integrate gets merge conflicts in code and spec text, for the Resolver. Keeping `listIngredients` and `byName` avoids a conflict on the catalog.
 - [Overlap with `card-extract-animation`] → it edits `/schedario` only; this change does not touch it. Its arrival must stay still (card-index "no animation" on arrival).
 - [System fonts vary between devices] → `textLength` keeps the title inside its box; the look varies slightly (ADR 0003 consequence).
 - [The zoom's last frame and `/schedario` do not match exactly (header, scroll position)] → same colours, so no flash; checked manually.

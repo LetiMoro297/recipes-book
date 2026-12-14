@@ -36,11 +36,12 @@ Out of scope:
 
 - `home-page`: removed (all requirements): the provisional lists go.
 - `site-layout`: the header of the home has no site-name link; the embroidered title is the home's `h1`.
+- `site-menu`: on the home the header shows the ☰ button and the drawer with no site-name link; on every other page the menu stays before the centred site-name link (requirement "Menu button and drawer on every page").
 - `site-urls`: the scenarios that followed the home's lists now follow the box link, the card index tabs and the links between recipe and ingredient pages.
 
 ## Impact
 
 - New: `src/lib/home-box.ts` (+ unit test), `src/routes/page.test.ts` (component test of the home).
-- Changed: `src/routes/+page.svelte` (rewritten), `src/routes/+layout.svelte`, `src/app.css` (thread colours) and `src/app.css.test.ts`, `src/lib/labels.ts`, `src/lib/server/catalog.ts` (+ test), `e2e/home.spec.ts`, `e2e/site.spec.ts`, `e2e/recipe-page.spec.ts`, `e2e/ingredient-page.spec.ts`, `README.md`.
+- Changed: `src/routes/+page.svelte` (rewritten), `src/routes/+layout.svelte`, `e2e/site-menu.spec.ts`, `src/app.css` (thread colours) and `src/app.css.test.ts`, `src/lib/labels.ts`, `src/lib/server/catalog.ts` (+ test), `e2e/home.spec.ts`, `e2e/site.spec.ts`, `e2e/recipe-page.spec.ts`, `e2e/ingredient-page.spec.ts`, `README.md`.
 - Removed: `src/routes/+page.server.ts`, `listRecipes`.
 - No new dependency, no schema change.
