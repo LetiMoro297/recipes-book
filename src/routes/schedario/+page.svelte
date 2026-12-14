@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import type { TransitionConfig } from 'svelte/transition';
 	import IndexCard from '../../lib/IndexCard.svelte';
+	import { cardMotionDuration, extractFrame } from '../../lib/card-motion.ts';
 	import { fileCards, openCardId, titleParts } from '../../lib/card-index.ts';
 	import { cardIndexTitle } from '../../lib/labels.ts';
 	import { pageTitle } from '../../lib/site.ts';
@@ -17,10 +22,53 @@
 	);
 	const open = $derived(data.cards.find((c) => c.id === openId));
 
+	// The last open card: the closing card keeps its content and finds its tab.
+	let shown = $state(untrack(() => open));
+	$effect.pre(() => {
+		if (open) shown = open;
+	});
+
 	// Set when a tab opens the card: then the previous history entry is this box without card.
 	let fromTab = false;
+	// Set while the card open when the page arrived has not been closed: its opening does not move.
+	let arrived = untrack(() => !!open);
 	$effect(() => {
-		if (!open) fromTab = false;
+		if (!open) fromTab = arrived = false;
+	});
+
+	// Not reactive: read only when a movement starts.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const tabs = new Map<string, HTMLElement>();
+	const tab = (id: string) => (a: HTMLElement) => {
+		tabs.set(id, a);
+		return () => tabs.delete(id);
+	};
+
+	const motion = () => ({
+		duration: cardMotionDuration({
+			reducedMotion: prefersReducedMotion.current,
+			arrived: arrived && !!open
+		}),
+		easing: cubicOut
+	});
+
+	// The card slides out of its tab and back in (FLIP from the tab's rectangle).
+	const extract = (node: HTMLElement, id: string) => {
+		const card = node.getBoundingClientRect();
+		const from = tabs.get(id)?.getBoundingClientRect() ?? card;
+		return {
+			...motion(),
+			css: (t: number) => {
+				const { x, y, scale } = extractFrame(from, card, t);
+				return `transform-origin: top left; transform: translate(${x}px, ${y}px) scale(${scale});`;
+			}
+		};
+	};
+
+	// Only the dimming fades, not the card in the dialog.
+	const dim: (node: Element) => TransitionConfig = () => ({
+		...motion(),
+		css: (t: number) => `background-color: color-mix(in srgb, var(--dim) ${t * 100}%, transparent);`
 	});
 
 	const close = () => {
@@ -45,10 +93,16 @@
 					{#each group.cards as card (card.id)}
 						{@const parts = titleParts(card.title, card.indexTitle)}
 						<li>
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-							<a href={cardPath(card.id)} data-diet={card.diet} onclick={() => (fromTab = true)}>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+							<a
+								href={cardPath(card.id)}
+								data-diet={card.diet}
+								{@attach tab(card.id)}
+								onclick={() => (fromTab = true)}
+							>
 								{parts.before}<strong>{parts.index}</strong>{parts.after}
 							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						</li>
 					{/each}
 				</ol>
@@ -57,10 +111,11 @@
 	{/each}
 </ol>
 
-{#if open}
+{#if open && shown}
 	<!-- Escape arrives as `cancel`; a click on the dialog itself is a click outside the card. -->
 	<dialog
 		aria-labelledby="card-title"
+		transition:dim
 		{@attach (dialog) => dialog.showModal()}
 		oncancel={(e) => {
 			e.preventDefault();
@@ -68,7 +123,9 @@
 		}}
 		onclick={(e) => e.target === e.currentTarget && close()}
 	>
-		<IndexCard card={open} />
+		<div class="card-slot" transition:extract={shown.id}>
+			<IndexCard card={shown} />
+		</div>
 	</dialog>
 {/if}
 
@@ -147,7 +204,8 @@
 		margin: 0;
 		padding: 1rem;
 		border: 0;
-		background: transparent;
+		--dim: rgb(0 0 0 / 0.35);
+		background: var(--dim);
 	}
 	dialog[open] {
 		display: flex;
@@ -155,6 +213,14 @@
 		justify-content: center;
 	}
 	dialog::backdrop {
-		background: rgb(0 0 0 / 0.35);
+		background: transparent;
+	}
+	/* Keeps the card's sizing: up to 32rem wide, a tall card scrolls inside. */
+	.card-slot {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: 32rem;
+		max-height: 100%;
 	}
 </style>
