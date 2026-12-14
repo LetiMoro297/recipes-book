@@ -12,19 +12,23 @@ The site SHALL use these paths, where `<id>` is the content id of the recipe or 
 - **THEN** they are `/ricette/pasta-aglio-olio`, `/ingredienti/aglio`, `/schedario#pasta-aglio-olio` and `/schedario`
 
 #### Scenario: Home uses them
-- **WHEN** `GET /` lists a recipe `torta` and an ingredient `aglio`
-- **THEN** the links are exactly the strings returned by `recipePath('torta')` and `ingredientPath('aglio')`
+- **WHEN** `GET /` is requested
+- **THEN** the box link of the home is exactly the string `cardIndexPath`
+
+#### Scenario: Card index uses them
+- **WHEN** `GET /schedario` is requested for a database with the recipe `torta`
+- **THEN** the tab of `torta` links to exactly the string returned by `cardPath('torta')`
 
 #### Scenario: Ingredient path is served
-- **WHEN** the home links to `/ingredienti/aglio` for an imported ingredient and that link is requested over HTTP
+- **WHEN** the recipe page of `pasta-aglio-olio` links to `/ingredienti/aglio` for an imported ingredient and that link is requested over HTTP
 - **THEN** the answer is HTTP 200 with the ingredient page
 
 #### Scenario: Recipe path is served
-- **WHEN** the home links to `/ricette/pasta-aglio-olio` for an imported recipe and that link is requested over HTTP
+- **WHEN** the ingredient page of `aglio` links to `/ricette/aglio-olio` for an imported recipe using it and that link is requested over HTTP
 - **THEN** the answer is HTTP 200 with the recipe page
 
 #### Scenario: Card index path is served
-- **WHEN** `GET /schedario` is requested over HTTP
+- **WHEN** the box link of the home, `/schedario`, is requested over HTTP
 - **THEN** the answer is HTTP 200 with the card index page
 
 ### Requirement: Ingredient list path
