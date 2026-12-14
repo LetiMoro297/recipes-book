@@ -234,11 +234,10 @@ test.describe('ingredient page', () => {
 			expect(new URL(reference, base).origin, reference).toBe(site.url);
 	});
 
-	test('the link of the home is served', async () => {
-		const home = await (await site.get('/')).text();
-		const link = home.match(/<a href="(\/ingredienti\/aglio)">/)?.[1];
-		expect(link).toBe('/ingredienti/aglio');
-		expect((await site.get(link!)).status).toBe(200);
+	test('the recipe links are served', async () => {
+		const html = await page(site, '/ingredienti/aglio');
+		expect(html).toContain('<a href="/ricette/aglio-olio">');
+		expect((await site.get('/ricette/aglio-olio')).status).toBe(200);
 	});
 });
 

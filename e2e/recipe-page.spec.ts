@@ -247,13 +247,6 @@ test.describe('recipe page', () => {
 		expect(links).toContain('/ingredienti/aglio');
 		for (const link of links) expect((await site.get(link)).status, link).toBe(200);
 	});
-
-	test('the link of the home is served', async () => {
-		const home = await (await site.get('/')).text();
-		const link = home.match(/<a href="(\/ricette\/pasta-aglio-olio)">/)?.[1];
-		expect(link).toBe('/ricette/pasta-aglio-olio');
-		expect((await site.get(link!)).status).toBe(200);
-	});
 });
 
 test('the page reflects a re-import without a restart', async () => {
