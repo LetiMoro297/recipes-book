@@ -7,7 +7,7 @@
 - [x] 2.1 In `src/routes/schedario/+page.svelte` keep the tab links by recipe id and the last open card `shown`; render `IndexCard card={shown}` inside a wrapper `div` that keeps the card's sizing (tall card still scrolls inside) (design.md, "Wiring in the page")
 - [x] 2.2 Add the `extract` transition on the wrapper: tab and card measured at its start, `extractFrame` as `transform`, `cubicOut`, duration from `cardMotionDuration` with `prefersReducedMotion.current` and the arrival rule (design.md, "A FLIP transition" and "Wiring in the page")
 - [x] 2.3 Move the dimming from `dialog::backdrop` to the dialog's background and fade only its alpha with a transition of the same duration; the dialog logic of `card-index` (hash, history, `fromTab`, Escape, click outside, `showModal`) unchanged
-- [ ] 2.4 Check that `src/routes/schedario/page.test.ts` and `e2e/card-index.spec.ts` still pass unchanged (`npm run test:e2e -- e2e/card-index.spec.ts`)
+- [ ] 2.4 Check that `src/routes/schedario/page.test.ts` and `e2e/card-index.spec.ts` still pass (`npm run test:e2e -- e2e/card-index.spec.ts`). Both stay unchanged, except one markup check in `page.test.ts`: in "shows the card named by the hash as a dialog labelled by its title", which expects `<article class="card"` right after `<dialog …>`, allow the card wrapper between the dialog and the card (design.md, "Wiring in the page", "Wrapper"). Nothing else in either file changes
 
 ## 3. Documentation
 

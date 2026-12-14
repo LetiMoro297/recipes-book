@@ -49,7 +49,7 @@ Svelte's transitions, `svelte/easing` and `svelte/motion` cover everything; no a
 ### Tests
 
 - Unit: `src/lib/card-motion.test.ts`: `extractFrame` ("Start and end of the movement", plus a tab wider than the card: scale above 1, still correct), `cardMotionDuration` ("When the card moves").
-- Existing component and HTTP tests stay green: the server render has no open card, so no transition runs there (`src/routes/schedario/page.test.ts`, `e2e/card-index.spec.ts` unchanged).
+- Existing component and HTTP tests stay green: the server render has no open card, so no transition runs there (`src/routes/schedario/page.test.ts`, `e2e/card-index.spec.ts` unchanged), except the one markup check of `page.test.ts` that expects the card right after `<dialog …>`: it admits the card wrapper in between.
 - Manual: the scenarios marked manual in card-index "Card animation", in `README.md` "Card index".
 
 ## Risks / Trade-offs
