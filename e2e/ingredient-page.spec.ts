@@ -87,7 +87,7 @@ test.describe('ingredient page', () => {
 	test('the parts come in order', async () => {
 		const html = await page(site, '/ingredienti/aglio');
 		const positions = [
-			'<a href="/"><span aria-hidden="true">←</span> Torna alla home',
+			'<a href="/ingredienti"><span aria-hidden="true">←</span> Ingredienti',
 			'<img',
 			'Verdura',
 			'<h1',
@@ -168,10 +168,12 @@ test.describe('ingredient page', () => {
 		expect(html).not.toContain("Tutto l'anno");
 	});
 
-	test('the back link is the first element of the page', async () => {
-		expect(await page(site, '/ingredienti/aglio')).toMatch(
-			/<main[^>]*>\s*<a href="\/"><span aria-hidden="true">←<\/span> Torna alla home<\/a>\s*<article/
+	test('the back link to the ingredient list is the first element of the page', async () => {
+		const html = await page(site, '/ingredienti/aglio');
+		expect(html).toMatch(
+			/<main[^>]*>\s*<a href="\/ingredienti"><span aria-hidden="true">←<\/span> Ingredienti<\/a>\s*<article/
 		);
+		expect(html).not.toContain('Torna alla home');
 	});
 
 	test('origin: Italy first, written order, at most three then "e altri", hidden when empty', async () => {

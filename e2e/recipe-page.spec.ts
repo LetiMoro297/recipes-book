@@ -23,7 +23,9 @@ const lines = (html: string) =>
 			.replace(/\s+/g, ' ')
 			.trim()
 	);
-const inOrder = (html: string, parts: string[]) => {
+const inOrder = (page: string, parts: string[]) => {
+	// The menu in the header has its own "Ricette" and "Ingredienti".
+	const html = page.slice(page.indexOf('</header>'));
 	const at = parts.map((p) => html.indexOf(p));
 	expect(at, parts.join(' < ')).not.toContain(-1);
 	expect(at).toEqual([...at].sort((a, b) => a - b));

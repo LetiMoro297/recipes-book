@@ -68,7 +68,8 @@
 		const decision = boxClick(event, { reducedMotion, opening });
 		if (decision === 'follow') return;
 		event.preventDefault();
-		if (decision === 'animate') open();
+		// A reset cancels the animations, which rejects their `finished`: nothing more to do then.
+		if (decision === 'animate') open().catch(() => {});
 	};
 </script>
 
