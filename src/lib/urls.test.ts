@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cardIndexPath, cardPath, ingredientPath, photoPath, recipePath } from './urls.ts';
+import {
+	cardIndexPath,
+	cardPath,
+	ingredientPath,
+	ingredientsPath,
+	photoPath,
+	recipePath
+} from './urls.ts';
 
 describe('urls', () => {
 	it('builds the page paths', () => {
@@ -7,6 +14,7 @@ describe('urls', () => {
 		expect(ingredientPath('aglio')).toBe('/ingredienti/aglio');
 		expect(cardPath('pasta-aglio-olio')).toBe('/schedario#pasta-aglio-olio');
 		expect(cardIndexPath).toBe('/schedario');
+		expect(ingredientsPath).toBe('/ingredienti');
 	});
 
 	it('gives the photo path of an item with a photo', () => {

@@ -43,10 +43,10 @@ test.describe('home with content', () => {
 		]);
 	});
 
-	test('neither the home nor the card index has a back link', async () => {
-		for (const path of ['/', '/schedario']) {
+	test('neither the home, the card index nor the ingredient list has a back link', async () => {
+		for (const path of ['/', '/schedario', '/ingredienti']) {
 			const html = await (await site.get(path)).text();
-			expect(html, path).not.toMatch(/Torna alla home|Scheda ricetta/);
+			expect(html, path).not.toMatch(/←|Scheda ricetta/);
 		}
 	});
 
