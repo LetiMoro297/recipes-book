@@ -114,3 +114,68 @@ Tasks: 15/15. Requirements: 5/5 of `cookbook-home`, plus the `site-layout`, `sit
 ### Non-blocking notes
 - `reset()` in `src/routes/+page.svelte:15` cancels every animation in the document, not only the box's. This is harmless today, since only the home runs animations, but a narrower reset is safer.
 - Manual scenarios (look, animation, reduced motion, back, bfcache) were not run: there is no browser here. They remain README steps for the human.
+
+## Iteration 3 — 2026-12-14 — PASS
+
+### Alignment
+- The proposal, design, tasks and delta specs agree with each other. They are consistent with the main specs and with ADR 0003, which already records the embroidered title and the reduced-motion rule.
+- The `home-page` removal is complete. The ingredient-page delta rewrites the ordering sentence so that it no longer points at the removed `home-page` capability.
+- `site-layout` ("Header on the home") and `site-menu` ("On the home") say the same thing. The `side-drawer` requirements that the change touches are now plain deltas.
+- The main spec `openspec/specs/home-page` still exists. That is expected, because the archive step removes it.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate card-box-home --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 37 files, 382 tests pass |
+| `npm run test:e2e -- e2e/home.spec.ts e2e/site.spec.ts e2e/recipe-page.spec.ts e2e/ingredient-page.spec.ts e2e/card-index.spec.ts e2e/site-menu.spec.ts` | 55 passed |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 17/17. Requirements: 5/5 (Home route, Embroidered title, Recipe box link, Opening the box, Reduced motion).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Home route | Page served | yes | `e2e/home.spec.ts:10`, one `h1` then the first `<a`, title checked |
+| Home route | No lists | yes | `e2e/site.spec.ts:12` |
+| Home route | Empty database | yes | `e2e/site.spec.ts:26` |
+| Embroidered title | Title markup | yes | `src/routes/page.test.ts` (one `h1`, `sr-only` text, `aria-hidden` svg); `+page.svelte` h1 |
+| Embroidered title | Thread colours defined once | yes | `src/app.css:20-25`, `src/app.css.test.ts:111` |
+| Embroidered title | Nothing from outside | yes | `e2e/home.spec.ts` (`<img` and `data:` checks, same-origin stylesheets) |
+| Embroidered title | Embroidered look (manual) | not run | README "Home" step present |
+| Recipe box link | Link markup | yes | `e2e/home.spec.ts:30`, `src/routes/page.test.ts` |
+| Recipe box link | Label defined once | yes | `src/lib/labels.ts:12`, `src/app.css.test.ts:117` |
+| Recipe box link | Keyboard, Without JavaScript, Size and look (manual) | not run | README steps present; the box is a plain `<a>` with `:focus-visible` |
+| Opening the box | Click decision | yes | `src/lib/home-box.ts`, `src/lib/home-box.test.ts` |
+| Opening the box | Open and land, Second click, Back to the home, Modified click (manual) | not run | README steps present; the code follows `design.md` (`open()` sets `opening` synchronously, `reset()` on `pageshow` with `persisted`, overflow restored on destroy) |
+| Reduced motion | Reduced motion (manual) | not run | `boxClick` returns `follow` when reduced motion is asked |
+| Site header | Header on the home, another page, error page | yes | `e2e/home.spec.ts`, `e2e/card-index.spec.ts:57`, `+layout.svelte` condition `page.route.id !== '/' \|\| page.error` |
+| Site menu | On every page / On the home | yes | `e2e/site-menu.spec.ts` (split test) |
+| Site URLs | Home uses them, Card index path is served | yes | `e2e/home.spec.ts` |
+| Site URLs | Card index uses them | yes | `e2e/card-index.spec.ts:71` (already covered) |
+| Site URLs | Recipe path is served | yes | `e2e/ingredient-page.spec.ts:239` |
+| Site URLs | Ingredient path is served | yes | `e2e/recipe-page.spec.ts:246` (already covered) |
+
+No browser is installed here (`~/Library/Caches/ms-playwright` is missing), so I did not run the animation. The code matches the design, and the plan leaves the animation and the look as manual steps.
+
+### Quality
+- The code follows `design.md`. Timing sits in `home-box.ts`, and the pure decision function is separate from the component, which only wires events and runs the animation.
+- Dead code and scope:
+  - There is no dead code.
+  - `listRecipes`, `+page.server.ts` and the old e2e tests are removed.
+  - `listIngredients` and `byName` stay, as planned.
+  - There are no changes outside the scope and no new dependency.
+- README: the description, "Header and 404" and the new "Home" section are consistent with the specs.
+- No hex or `rgb(` colours in the home, and no outside resources.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `src/routes/+page.svelte`, `open()`: setting `html { overflow: hidden }` before the lid phase removes a vertical scrollbar if the page has one. On a short viewport the content would shift sideways by the scrollbar width at the start of the animation. The spec only requires that the zoom adds no scrollbar, so this is not a violation. Check it in the manual "Open and land" step on a short window.
+2. `e2e/site.spec.ts:7`: the describe is still named "home with content", but it now checks only the absence of lists and the missing back links. Renaming it would be tidier.
+3. `reset()` cancels every animation of the document (`document.getAnimations()`), not just the box and lid animations. It only runs on a bfcache restore, so it is harmless today.
