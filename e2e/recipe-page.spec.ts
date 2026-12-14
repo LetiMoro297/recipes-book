@@ -23,7 +23,9 @@ const lines = (html: string) =>
 			.replace(/\s+/g, ' ')
 			.trim()
 	);
-const inOrder = (html: string, parts: string[]) => {
+const inOrder = (page: string, parts: string[]) => {
+	// The menu in the header has its own "Ricette" and "Ingredienti".
+	const html = page.slice(page.indexOf('</header>'));
 	const at = parts.map((p) => html.indexOf(p));
 	expect(at, parts.join(' < ')).not.toContain(-1);
 	expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -246,13 +248,6 @@ test.describe('recipe page', () => {
 		const links = [...new Set(all(html, /<a href="(\/ingredienti\/[^"]*)"/g))];
 		expect(links).toContain('/ingredienti/aglio');
 		for (const link of links) expect((await site.get(link)).status, link).toBe(200);
-	});
-
-	test('the link of the home is served', async () => {
-		const home = await (await site.get('/')).text();
-		const link = home.match(/<a href="(\/ricette\/pasta-aglio-olio)">/)?.[1];
-		expect(link).toBe('/ricette/pasta-aglio-olio');
-		expect((await site.get(link!)).status).toBe(200);
 	});
 });
 

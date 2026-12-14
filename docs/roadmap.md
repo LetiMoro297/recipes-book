@@ -9,9 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `card-box-home` | feat | New home: embroidered pastel title, SVG box that opens and zooms into `/schedario`; removes the provisional home | `card-index` | no |
 | `card-extract-animation` | feat | Animation of the card pulled out of and put back into the box; none under reduced motion | `card-index` | no |
-| `side-drawer` | feat | Left drawer opened by ☰ on every page: "Ricette" (`/schedario`), "Ingredienti" (new `/ingredienti` alphabetical list) | `card-index` | no |
 
 ## Ideas
 
@@ -34,3 +32,4 @@ discard them.
 - Host the site on Cloudflare (Pages).
 - `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies.
 - An easy task command that starts the site and opens the server on Chronos.
+- ADR 0003: make "Phone first, scaling up to desktop" neutral (pleasant on both phone and desktop), without recording the desktop focus.

@@ -59,7 +59,7 @@ describe('card index page', () => {
 		expect(head).toContain('<title>Schedario – Ricettario collaborativo</title>');
 		expect(body.match(/<h1/g)).toHaveLength(1);
 		expect(body).toContain('<h1 class="sr-only">Schedario</h1>');
-		expect(body).not.toMatch(/Torna alla home|Scheda ricetta/);
+		expect(body).not.toMatch(/←|Scheda ricetta/);
 	});
 
 	it('shows the 26 dividers in order and no link with an empty database', () => {

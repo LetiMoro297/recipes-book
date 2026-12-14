@@ -15,3 +15,4 @@ export const photoPath = (section: Section, item: { id: string; photo?: string |
 
 export const cardIndexPath = '/schedario';
 export const cardPath = (id: string) => `${cardIndexPath}#${id}`;
+export const ingredientsPath = `/${sections.ingredients}`;

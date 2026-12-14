@@ -16,6 +16,13 @@
 	--diet-vegetarian-soft: #f7e7a1;
 	--diet-none: #b4502c;
 	--diet-none-soft: #f4d3c0;
+
+	/* Embroidery threads of the home title: pastel fills, a darker thread for the stitches. */
+	--thread-rose: #eab3bb;
+	--thread-sage: #b5cfa8;
+	--thread-butter: #f2dc95;
+	--thread-sky: #a9c8de;
+	--thread-stitch: #7d4f5e;
 }
 
 * {

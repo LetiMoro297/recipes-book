@@ -51,7 +51,7 @@ describe('ingredient page', () => {
 			recipes: [{ id: 'zuppa', title: 'Zuppa' }]
 		});
 		const parts = [
-			'href="/">',
+			'href="/ingredienti">',
 			'<img',
 			'Verdura e ortaggi',
 			'<h1>',
@@ -141,9 +141,11 @@ describe('ingredient page', () => {
 		expect(body({ months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] })).toBe(text);
 	});
 
-	it('starts with the back link to the home', () => {
-		expect(body()).toMatch(/^<a href="\/">/);
-		expect(body()).toContain('Torna alla home');
+	it('starts with the back link to the ingredient list', () => {
+		expect(body()).toMatch(
+			/^<a href="\/ingredienti"><span aria-hidden="true">←<\/span> Ingredienti<\/a>/
+		);
+		expect(body()).not.toContain('Torna alla home');
 	});
 
 	it('shows the origin with Italy first and "e altri" after three', () => {

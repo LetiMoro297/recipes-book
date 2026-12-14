@@ -143,7 +143,7 @@ When the ingredient has allergens, the page SHALL show, under the label "Allerge
 - **THEN** the HTML does not contain the label "Allergeni"
 
 ### Requirement: Recipes using the ingredient
-At the bottom the page SHALL list the recipes that use the ingredient. When there is at least one, it SHALL be a native collapsible section (`<details>`), closed by default, whose summary is "Ricette con questo ingrediente (N)" with N the number of recipes, containing a link to `recipePath(id)` for each recipe, showing its title. A recipe appears once even when the ingredient is on several of its lines. The links are in Italian alphabetical order of the titles (the order of the `home-page` capability: case and accents ignored, ties by id). When no recipe uses the ingredient, the page SHALL show the text "Nessuna ricetta usa ancora questo ingrediente." instead of the section.
+At the bottom the page SHALL list the recipes that use the ingredient. When there is at least one, it SHALL be a native collapsible section (`<details>`), closed by default, whose summary is "Ricette con questo ingrediente (N)" with N the number of recipes, containing a link to `recipePath(id)` for each recipe, showing its title. A recipe appears once even when the ingredient is on several of its lines. The links are in Italian alphabetical order of the titles, ignoring case; accents sort with their base letter; recipes whose titles compare equal are ordered by id. When no recipe uses the ingredient, the page SHALL show the text "Nessuna ricetta usa ancora questo ingrediente." instead of the section.
 
 #### Scenario: Recipes listed
 - **WHEN** the recipes `zuppa` ("Zuppa") and `aglio-olio` ("Pasta aglio e olio") use the ingredient `aglio`, and its page is requested
