@@ -13,7 +13,8 @@ and `/ingredienti/<id>`; it does not link to the card index yet. The card index 
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
 title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
-recipe page. The recipe page shows photo, course, diet (derived from the ingredients),
+recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
+`prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
 tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient page shows photo, category,
 diet, cost, season, origin, allergens and the recipes using it. The site loads nothing from outside, so it
@@ -179,14 +180,23 @@ diets, difficulties and units) and open `/ricette/<id>`.
 Run `npm run build && npm start` with recipes imported under several letters (some with an `index_title`),
 with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
 
-- **Open, Back, Forward**: click a tab: the card shows over the box and the address is `/schedario#<id>`.
-  Press Back: the card is gone, the address is `/schedario` and the box has not moved. Press Forward: the
-  card shows again.
+- **Open, Back, Forward**: at 1280 px click a tab in the middle of the viewport: the card rises from its tab
+  and grows to its place over the box while the dimming fades in; the address is `/schedario#<id>`. Press
+  Back: the card shrinks back into its tab while the dimming fades out, the address is `/schedario` and the
+  box has not moved. Press Forward: the card slides out of its tab again.
 - **Click outside and Escape**: open a card from a tab; click inside it: it stays open. Click outside it: it
-  closes and the address is `/schedario`. Open another card from a tab and press Escape: it closes the same
-  way. Press Back: the browser leaves the card index, no card reopens.
-- **Direct address**: open `/schedario#<id>` of an existing recipe in a new tab: the box shows with that card
-  open. Click outside it: the card closes, the address is `/schedario`, and Back leaves the card index.
+  slides back into its tab and the address is `/schedario`. Open another card from a tab and press Escape:
+  it closes the same way. Press Back: the browser leaves the card index, no card reopens.
+- **Turned round**: click a tab and press Escape while the card is still sliding out: it goes back into its
+  tab from where it was, with no jump.
+- **Direct address**: open `/schedario#<id>` of a recipe filed under `Z` in a new tab, and also click "←
+  Scheda ricetta" on a recipe page: the card shows at rest at once, with no movement. Click outside it: it
+  slides back towards its tab (leaving the viewport), the address is `/schedario`, and Back leaves the card
+  index.
+- **Leaving the page**: open a card from a tab and click its "Vai alla ricetta": the recipe page shows at
+  once, with no movement of the card.
+- **Reduced motion**: emulate `prefers-reduced-motion: reduce` (DevTools, Rendering), click a tab, then press
+  Escape: the card and the dimming appear at once at rest and disappear at once, with no movement or fade.
 - **Unknown id**: open `/schedario#nope`: the box shows with no card open.
 - **Paper, colours and tape**: at 1280 px open a card of each diet: each reads as a paper index card with a
   border and faint ruled lines, its background green for vegan, warm yellow for vegetarian, terracotta for the
@@ -194,8 +204,9 @@ with the three diets, one with a photo and one with many ingredients, and open `
 - **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, the dividers `A` to
   `Z` from top to bottom, each recipe's tab after its letter with the index part in bold, coloured by diet
   like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
-- **Phone**: at 360 px the tabs and an open card are readable without zooming, there is no horizontal
-  scrolling, and the card of the recipe with many ingredients scrolls inside when taller than the screen.
+- **Phone**: at 360 px the tabs and an open card are readable without zooming; click a tab, then outside the
+  card, for a short recipe and for the recipe with many ingredients: the card slides out of its tab and back
+  in with no horizontal scrolling during or after, and the tall card scrolls inside once at rest.
 
 ### Photos
 
