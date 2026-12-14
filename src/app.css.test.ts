@@ -107,3 +107,15 @@ it('declares the menu transitions only without a reduced motion preference', () 
 	expect(style.slice(start, end)).toContain('transition');
 	expect(style.slice(0, start) + style.slice(end)).not.toContain('transition');
 });
+
+it('defines the thread colours once, and the home uses them and no colour value', () => {
+	expect(css.match(/--thread-[a-z]+:/g)!.length).toBeGreaterThanOrEqual(2);
+	const home = readFileSync('src/routes/+page.svelte', 'utf8');
+	expect(home).toContain('var(--thread-');
+	expect(home).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+});
+
+it('defines the open box label once, in the labels', () => {
+	expect(readFileSync('src/lib/labels.ts', 'utf8')).toContain("openBoxLabel = 'Apri lo schedario'");
+	expect(readFileSync('src/routes/+page.svelte', 'utf8')).not.toContain('Apri lo schedario');
+});

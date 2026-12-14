@@ -9,6 +9,7 @@ export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
 export const cardLinkLabel = 'Scheda ricetta';
 export const recipeLinkLabel = 'Vai alla ricetta';
 export const cardIndexTitle = 'Schedario';
+export const openBoxLabel = 'Apri lo schedario';
 export const menuLabel = 'Menu';
 export const closeMenuLabel = 'Chiudi il menu';
 export const recipesLabel = 'Ricette';

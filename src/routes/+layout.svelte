@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '../app.css';
 	import SiteMenu from '../lib/SiteMenu.svelte';
 	import { siteName } from '../lib/site.ts';
@@ -9,8 +10,10 @@
 <header>
 	<div class="page">
 		<SiteMenu />
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
-		<a href="/">{siteName}</a>
+		{#if page.route.id !== '/' || page.error}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
+			<a href="/">{siteName}</a>
+		{/if}
 		<span class="spacer"></span>
 	</div>
 </header>

@@ -28,26 +28,35 @@ test.describe('site menu', () => {
 	});
 	test.afterAll(() => site.stop());
 
-	test('on every page, in the header before the site name, with the popover markup', () => {
-		for (const path of pages) {
-			const parts = [
-				'<button type="button" aria-label="Menu" popovertarget="site-menu"><span aria-hidden="true">☰</span></button>',
-				'<nav id="site-menu" popover="" aria-label="Menu">',
-				'<button type="button" aria-label="Chiudi il menu" popovertarget="site-menu" popovertargetaction="hide"><span aria-hidden="true">✕</span></button>',
-				'<a href="/schedario">Ricette</a>',
-				'<a href="/ingredienti">Ingredienti</a>',
-				'</nav>',
-				'<a href="/">Ricettario collaborativo</a>'
-			];
-			const text = header(htmls[path]);
-			const positions = parts.map((p) => text.replace(/ aria-current="page"/, '').indexOf(p));
-			expect(
-				positions.every((p) => p >= 0),
-				`${path}: ${text}`
-			).toBe(true);
-			expect(positions, path).toEqual([...positions].sort((a, b) => a - b));
-		}
+	const menu = [
+		'<button type="button" aria-label="Menu" popovertarget="site-menu"><span aria-hidden="true">☰</span></button>',
+		'<nav id="site-menu" popover="" aria-label="Menu">',
+		'<button type="button" aria-label="Chiudi il menu" popovertarget="site-menu" popovertargetaction="hide"><span aria-hidden="true">✕</span></button>',
+		'<a href="/schedario">Ricette</a>',
+		'<a href="/ingredienti">Ingredienti</a>',
+		'</nav>'
+	];
+	const inOrder = (path: string, parts: string[]) => {
+		const text = header(htmls[path]).replace(/ aria-current="page"/, '');
+		const positions = parts.map((p) => text.indexOf(p));
+		expect(
+			positions.every((p) => p >= 0),
+			`${path}: ${text}`
+		).toBe(true);
+		expect(positions, path).toEqual([...positions].sort((a, b) => a - b));
+	};
+
+	test('on every page but the home, in the header before the site name, with the popover markup', () => {
+		for (const path of pages.filter((p) => p !== '/'))
+			inOrder(path, [...menu, '<a href="/">Ricettario collaborativo</a>']);
 		expect(htmls['/no-such-page']).toContain('Pagina non trovata');
+	});
+
+	test('on the home, only the menu: no link to the home and no site name', () => {
+		inOrder('/', menu);
+		const text = header(htmls['/']);
+		expect(text).not.toContain('<a href="/"');
+		expect(text).not.toContain('Ricettario collaborativo');
 	});
 
 	test('marks the entry of the current page only', () => {
