@@ -122,7 +122,9 @@ describe('card index page', () => {
 		state.url = new URL('http://localhost/schedario#pane');
 		try {
 			const { body } = view([card('pane', 'Pane'), card('torta', 'Torta')]);
-			expect(body).toMatch(/<dialog aria-labelledby="card-title"[^>]*>\s*<article class="card"/);
+			expect(body).toMatch(
+				/<dialog aria-labelledby="card-title"[^>]*>\s*<div class="card-slot"[^>]*>\s*<article class="card"/
+			);
 			expect(body).toContain('<h2 id="card-title">Pane</h2>');
 			expect(body).not.toContain('<h2 id="card-title">Torta</h2>');
 		} finally {
