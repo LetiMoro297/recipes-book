@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '../app.css';
 	import { siteName } from '../lib/site.ts';
 
@@ -6,8 +7,13 @@
 </script>
 
 <header>
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
-	<div class="page"><a href="/">{siteName}</a></div>
+	<!-- On the home the embroidered title is the site name; an error shown at `/` keeps the link. -->
+	<div class="page">
+		{#if page.route.id !== '/' || page.error}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
+			<a href="/">{siteName}</a>
+		{/if}
+	</div>
 </header>
 <main class="page">
 	{@render children()}

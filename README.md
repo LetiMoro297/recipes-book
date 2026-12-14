@@ -7,9 +7,10 @@ machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
-Every page has a header with the site name linking to the home. The home (provisional) lists the
-recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
-and `/ingredienti/<id>`; it does not link to the card index yet. The card index `/schedario` is a box of
+Every page except the home has a header with the site name linking to the home. The home shows the
+embroidered title "Ricettario collaborativo" and a vintage recipe box: a click opens its lid, zooms into it
+and lands on the card index (nothing moves under reduced motion; without JavaScript it is a plain link).
+The home's header bar has no site-name link. The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
 title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
@@ -124,7 +125,7 @@ Run `npm run build && npm start` with some content imported and open `http://loc
   and there is no horizontal scrolling. At 1280 px the content stays in a centred column of limited width.
 - **Colours**: in DevTools, `:root` computed styles, the six `--diet-*` colours: vegan reads as green,
   vegetarian as lighter green with warm yellow, none as red/orange, all told apart at a glance.
-- **Header and 404**: the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
+- **Header and 404**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
 - **Short and long pages**: open `/no-such-page` and an ingredient with few parts, then a recipe with many
   steps, at 360 and 1280 px: the short pages fill the viewport with no scrolling; the long one ends right
   after its content, with no large empty area below.
@@ -173,6 +174,28 @@ diets, difficulties and units) and open `/ricette/<id>`.
 - **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, no
   horizontal scrolling, and the ingredients and the servings control are readable and usable. At 1280 px the
   content stays in the centred column. Without photo the placeholder shows in the same frame.
+
+### Home
+
+Run `npm run build && npm start` and open `http://localhost:3000`.
+
+- **Embroidered look**: at 1280 and at 360 px the title reads "Ricettario collaborativo" embroidered in pastel
+  thread with visible stitches, vintage, readable at a glance; at 360 px it fits with no horizontal scrolling.
+- **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and reads as a closed
+  vintage recipe box in the cookbook palette; at 360 px it fits the width with no horizontal scrolling;
+  nothing moves while the page is idle or the pointer hovers it.
+- **Keyboard**: press Tab until the box has a visible focus indicator, then Enter: it opens as a click does.
+- **Without JavaScript**: disable JavaScript in DevTools, reload the home and click the box: `/schedario` opens.
+- **Open and land**: click the box: the lid opens, then the view zooms into the open box seen from above (about
+  1.2 s in all), then `/schedario` shows with no animation of its own and no flash of another colour.
+- **Second click**: click the box again while it opens: the animation goes on unchanged, and a single Back
+  returns to the home.
+- **Back to the home**: after landing on `/schedario`, press Back: the home shows with the title and the box
+  closed and at rest.
+- **Modified click**: click the box with Cmd (macOS) or Ctrl (other systems), or with the middle button:
+  `/schedario` opens in a new tab and the box on the home does not move.
+- **Reduced motion**: in DevTools > Rendering, emulate `prefers-reduced-motion: reduce` and click the box:
+  `/schedario` opens at once, with no movement on the home.
 
 ### Card index
 
