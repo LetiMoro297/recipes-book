@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `card-extract-animation` | feat | Animation of the card pulled out of and put back into the box; none under reduced motion | `card-index` | no |
 
 ## Ideas
 
