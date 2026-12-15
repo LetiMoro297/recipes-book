@@ -158,6 +158,8 @@ Run `npm run build && npm start` with some content imported.
   be reached, and Escape closes the card as before.
 - **Look**: at 1280 px the button and the drawer read as part of the paper cookbook, and the drawer is a
   narrow column at the left.
+- **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
+  is centred, on a page with the name and on the home.
 
 ### Ingredient list
 
