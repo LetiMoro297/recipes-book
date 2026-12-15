@@ -25,6 +25,12 @@ it('has one link to the card index, named and without visible text', () => {
 	expect(links[0]).toMatch(/aria-label="Apri lo schedario"/);
 	const images = links[0].match(/<img\b[^>]*>/g)!;
 	expect(images).toHaveLength(3);
+	// Back to front: the open lid, the box, the closed lid.
+	expect(images.map((image) => image.match(/box(?:-lid(?:-open)?)?\.png/)?.[0])).toEqual([
+		'box-lid-open.png',
+		'box.png',
+		'box-lid.png'
+	]);
 	for (const image of images) {
 		expect(image).toMatch(/alt=""/);
 		expect(image).toMatch(/width="1200"/);
