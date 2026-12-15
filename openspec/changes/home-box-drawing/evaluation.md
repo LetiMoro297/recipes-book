@@ -53,3 +53,55 @@ None.
 1. `migrate.test.ts` timed out once in the full unit run, then passed alone. It is unrelated to this change (drizzle-kit generate under 38 parallel workers).
 2. The spec scenario "Nothing from outside" also says there is no `img` outside the box link, but the HTTP e2e test only refuses `data:`. The component test (`page.test.ts`) covers the `img` part, so the scenario is still covered.
 3. The manual scenarios (animation, hover, zoom on a phone-sized viewport, Back, reduced motion) were not run in a browser; there is no browser harness in the project, as `design.md` states. I judged them from the code and the README steps only.
+
+## Iteration 2 — 2026-12-15 — FAIL
+
+### Alignment
+- The delta spec, `design.md`, `tasks.md` and the main specs agree. The change adds "Box drawing" and modifies "Recipe box link", "Opening the box" and "Embroidered home title". That last one now follows the merged `adr-0003-trim` text (no 360 px rule, no rule about resources from outside).
+- No ADR is contradicted.
+- `openspec validate home-box-drawing --strict`: valid.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate home-box-drawing --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 38 files, 389 tests, all pass |
+| `npm run test:e2e -- e2e/home.spec.ts` | 6/6 pass |
+| Browser measurement of the stack | **not run**: Chrome would not start in the sandbox (it needs its profile outside the repo). I did not retry unsandboxed. |
+
+### Completeness
+Tasks: 13/13 ticked. Requirements: 4/5. The "Box drawing" layout requirement (three images stacked on the same rectangle) is not met in the markup and CSS, see finding 1.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| Box drawing | Files | yes | `src/lib/home-box.test.ts` reads the IHDR of the 3 PNGs |
+| Box drawing | Geometry written once | yes | `src/lib/home-box.ts:25-30`, tested |
+| Box drawing | Layers in the markup | yes (HTTP) | `e2e/home.spec.ts:27` (3 `img`, `alt=""`, 1200/900, 200 `image/png`) |
+| Box drawing | Placeholders mark the geometry (manual) | not run | I did not look at the files on a coloured background |
+| Recipe box link | Link markup / Label defined once | yes | `src/routes/page.test.ts`, `e2e/home.spec.ts` |
+| Recipe box link | Size and look, Hover (manual) | not run | Blocked by finding 1 |
+| Opening the box | Click decision | yes | `home-box.test.ts` |
+| Opening the box | Zoom target | yes | `home-box.test.ts`: (192, 110.4), scales 27.78 and 10.42 |
+| Opening the box | Open and land, Second click, Back, Modified click (manual) | not run | Not checkable here. The code paths match the spec. |
+| Embroidered home title | No image and no font file | yes | `e2e/home.spec.ts:75` |
+
+### Quality
+- Code follows `design.md`: `?no-inline` imports, stack order open lid → box → closed lid, `zoomTarget` is a pure function, the hinge is duplicated once in the CSS with a comment pointing at `home-box.ts`.
+- The throwaway placeholder script is not in the repo, and `git status` is clean.
+- The README description and manual steps follow the merged spec.
+- Apart from finding 1, I found no dead code, no out-of-scope change and no new dependency.
+
+### Blocking findings
+1. [behaviour] `src/routes/+page.svelte:176-180` (with `:107-120`) — The three `img` carry `height="900"`. The `.stack img` rule sets only `width: 100%` and no `height`, and nothing global resets it (`grep` of `src/app.css`, `src/routes/+layout.svelte` and `src/app.html` finds no `img` rule and no `height: auto`). The HTML `height` attribute is a presentational hint, so each image keeps `height: 900px`. The images are absolutely positioned at `inset: 0`, so they should be about 384 × 900 px, not 384 × 288. They would be stretched about 3× vertically and overflow the `.stack` (`aspect-ratio: 4 / 3`, 288 px tall at 24rem wide).
+   - **Effect on the spec:** the layers no longer share one rectangle (Box drawing), and the drawing would not match the geometry. The hinge origin (`calc(300 / 900 * 100%)`) and the zoom point from `zoomTarget`, which assumes a box of `width × width·3/4`, would then be wrong. This breaks "Size and look", "Hover" and "Open and land".
+   - **Why the tests miss it:** no test or manual step measures the rendered size, so unit, component and e2e checks all pass.
+   - **Not confirmed in a browser:** I derived this from the cascade and could not measure it. The fix is small: add `height: auto` to `.stack img`, or set `height: 100%`. Someone should then confirm in a real browser that each layer measures 384 × 288 at 1280 px.
+   - **To reproduce:** open `/` at 1280 px and read `getBoundingClientRect()` of `.box img`.
+
+### Non-blocking notes
+- The manual scenarios (placeholders on a coloured background, hover, open and land at 1280 px and on a phone-sized viewport) were not run here. They should be done once finding 1 is fixed, since the lid animation and zoom depend on the layout.
+- `.box { z-index: 1 }` in `src/routes/+page.svelte` has no effect on a non-positioned element until the zoom makes it `position: fixed`. It is pre-existing and harmless.
