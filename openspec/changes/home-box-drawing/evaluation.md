@@ -160,3 +160,62 @@ I did not re-run `npm run build`. The e2e run served the images as 200 `image/pn
 - Hover darkening and the lid animation are verified by reading the CSS and script only. Browser behaviour and the zoom on a phone viewport remain the manual steps in `README.md`, as the design says.
 - The `hingeY` constant (300) is also written in the CSS as `calc(300 / 900 * 100%)`. The design accepts this duplication, and it is commented in both places.
 - The hover `filter` stays applied while the box is lifted for the zoom if the pointer is still on it. This is harmless, since it is a slight darkening during a blurred zoom.
+
+## Iteration 4 — 2026-12-15 — PASS
+
+### Alignment
+- The proposal, the delta spec, `design.md` and `tasks.md` agree with each other.
+- The delta spec modifies three existing requirements: "Recipe box link", "Opening the box" and "Embroidered home title". It adds "Box drawing". Each MODIFIED block keeps every scenario of the main spec and adds only "Hover".
+- Nothing in the delta contradicts or duplicates a main-spec requirement.
+- The main spec `cookbook-home` is identical on the session branch and on this branch.
+- "Home route" and "Reduced motion on the home" still hold.
+- No ADR is touched. `docs/roadmap.md` lists the change.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate home-box-drawing --strict` | valid |
+| `npm run lint` | no output |
+| `npm run format:check` | all files formatted |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 38 files, 389 tests passed |
+| `npm run test:e2e -- e2e/home.spec.ts` | 6 of 6 passed |
+| `npm run build` | OK |
+| `git status` after all runs | clean |
+
+I did not check for `data:` in `build/` separately. The e2e test "no data URL" passes against the build.
+
+### Completeness
+Tasks: 13/13. Requirements: 4/4 (the new "Box drawing" and the three modified ones).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| Box drawing | Files | yes | `home-box.test.ts` ("%s is a 1200 × 900 RGBA PNG") checks the signature, IHDR, 1200 × 900, depth 8 and colour type 6 for the three files. |
+| Box drawing | Geometry written once | yes | `home-box.ts` exports `canvas`, `hingeY` and `opening`. `home-box.test.ts` ("writes the geometry once") checks the values. `+page.svelte` reads the zoom target from `zoomTarget`. |
+| Box drawing | Layers in the markup | yes | `page.test.ts` checks three `img` in the order `box-lid-open`, `box`, `box-lid`, each with `alt=""`, `width="1200"` and `height="900"`. `e2e/home.spec.ts:27` checks the three `img` and that every `src` is not `data:` and answers 200 `image/png`. |
+| Box drawing | Placeholders mark the geometry (manual) | yes | I decoded the PNGs. `box.png` covers x 150–1049, y 300–854. At y 300 it is x 200–999, and nothing is above y 300. `box-lid.png` covers y 300–419 and is x 200–999 at y 300. `box-lid-open.png` covers x 200–999, y 45–299. The margin is at least 45 px and the background is transparent. The colours are terracotta, butter and line beige in `box.png`, rose in `box-lid.png` and sky in `box-lid-open.png`, all from `app.css`. |
+| Recipe box link | Link markup | yes | `page.test.ts` and `e2e/home.spec.ts:27`: one link, with `href` and `aria-label`, whose only content is the three images, with no visible text. |
+| Recipe box link | Label defined once | yes | Unchanged. `openBoxLabel` still comes from `labels.ts`. |
+| Recipe box link | Keyboard, Without JavaScript | not run | Manual scenarios. The link, its focus outline and `href` are untouched. |
+| Recipe box link | Size and look, Hover | not run | Manual scenarios. `+page.svelte` sets `.box:hover .stack { filter: brightness(0.9) }` on the stack, so the three layers darken together. The README manual steps match. |
+| Opening the box | Click decision | yes | `home-box.test.ts` (unchanged). |
+| Opening the box | Zoom target | yes | `home-box.test.ts` ("zooms on the centre of the opening…"): (192, 110.4) in both viewports, scales about 27.78 and 10.42. |
+| Opening the box | Open and land, Second click, Back to the home, Modified click | not run | Manual scenarios. In code, the closed lid animates to `scaleY(0)` for `lidMs/2`, then the open lid animates from 0 to 1 for `lidMs/2`, both on the hinge origin. The zoom uses `zoomTarget(rect, viewport)`. `reset()` cancels all animations, which returns the open lid to CSS `scaleY(0)`, and clears the link's style. `boxClick` and `goto` are unchanged. |
+| Embroidered home title | No image and no font file | yes | `e2e/home.spec.ts:75` and `page.test.ts` check no `data:`, no `@font-face` and no `<img` outside the link. |
+| Embroidered home title | Title markup, Thread colours | yes | The title is untouched, and its `svg` is still `aria-hidden`. |
+
+### Quality
+- The code follows `design.md`: one `.stack` with three `img` using `?no-inline`, `zoomTarget` as a pure function, and a single hinge number duplicated in the CSS with a comment pointing at `home-box.ts`.
+- There is no dead code. The SVG-only styles are removed, and no throwaway script was committed.
+- No dependency was added.
+- The changes stay in scope: `README.md`, the home page and its tests, `home-box.ts` and the PNGs.
+- The README description and manual steps are updated: the description, "Size and look", "Hover" and "Open and land", with the phone-sized check.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. The scenario "Layers in the markup" asks for the order open lid, box, closed lid over HTTP. The order is checked in `src/routes/page.test.ts`, not in `e2e/home.spec.ts:27`. Both read the same server render, so coverage is equivalent.
+2. The hinge value (`300 / 900`) exists in the CSS and in `hingeY`. The design accepts this duplication and the comment points at it.
+3. The hover value `brightness(0.9)` is a first guess, as the design says. It needs the human's eye in the manual "Hover" step.
