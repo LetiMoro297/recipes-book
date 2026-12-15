@@ -1,7 +1,7 @@
 # site-layout Specification
 
 ## Purpose
-Defines the shared look of the site (a paper cookbook, diet colours, mobile first, no outside resources), its Italian header and identity, page titles and the not-found and error page.
+Defines the shared look of the site (a paper cookbook, diet colours), its Italian header and identity, page titles and the not-found and error page.
 ## Requirements
 ### Requirement: Paper cookbook look
 Every page SHALL have the look of a paper cookbook: a cream/ivory background, warm brown text, warm pastel colours, serif headings and a light vintage touch. The colours SHALL be defined once, as CSS custom properties in one global stylesheet (`src/app.css`), and the pages SHALL use them instead of repeating values. The body text and its background SHALL have a contrast ratio of at least 4.5:1.
