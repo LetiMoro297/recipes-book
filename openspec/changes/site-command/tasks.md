@@ -9,6 +9,7 @@
 - [x] 2.1 Create `src/lib/server/site-command.ts` with `resolveBrowser` and `siteUrl` (design.md, "Opening the browser") and unit test `site-command.test.ts`: default Chrome, case-insensitive names, unknown name gives a warning listing the known ones, URL from `HOST` and `PORT` (unset, loopback, wildcard, specific host)
 - [x] 2.2 Create `scripts/site.ts` (design.md, "`site`: shell chain then one Node script")
 - [x] 2.3 E2E in `e2e/site-command.spec.ts` for app-runtime "Site command" with the fake `open` on `PATH`: default browser, named browser, unknown browser, browser not installed, opened only once the server answers, port already taken, stopped with SIGINT. Run it
+- [x] 2.5 Unit test in `src/project.test.ts` for dev-environment "Browsers only from the site command": no script installs a browser, only `scripts/site.ts` launches one, through `open`
 - [x] 2.4 Run `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`
 
 ## 3. Docs

@@ -28,11 +28,16 @@ const server = spawn('node', ['build'], {
 });
 let ready = false;
 let failed = false;
+let interrupted = false;
 server.on('exit', (code) => {
-	if (!ready && !failed) console.error('Error: the server stopped before answering.');
+	if (!ready && !failed)
+		console.error(interrupted ? 'Interrupted.' : 'Error: the server stopped before answering.');
 	process.exit(failed || !ready ? code || 1 : (code ?? 0));
 });
-const stop = () => server.kill('SIGTERM');
+const stop = () => {
+	interrupted = true;
+	server.kill('SIGTERM');
+};
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, stop);
 
 const answers = async () => {

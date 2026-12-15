@@ -88,8 +88,9 @@ that is not installed gives a warning and the site opens in the system default b
 (`open`); elsewhere it prints the address. Ctrl+C stops the server.
 
 `npm run dev` applies the migrations and imports the content, then starts the Vite dev server. In both
-(and in `npm start`) an import error is printed and the previous data is kept. `npm run db:generate` generates a migration after a
-schema change in `src/lib/server/db/schema.ts`.
+(and in `npm start`) an import error is printed and the previous data is kept.
+
+`npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 
 ## Content
 
