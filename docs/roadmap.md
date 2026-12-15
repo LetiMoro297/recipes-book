@@ -9,6 +9,9 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
+| `menu-button-screen-edge` | fix | ☰ button at the left edge of the screen, outside the content column; the drawer keeps opening from the screen edge; the site name stays centred. | — | yes |
+| `adr-0003-trim` | docs | ADR 0003: remove "No outside resources" and "Phone first, scaling up to desktop". | — | yes |
+| `home-box-drawing` | feat | Home recipe box as three PNG layers (box, closed lid, open lid) at fixed geometry, with placeholders the human replaces with the final drawings; the lid opens in 2D on the hinge, then the zoom into the opening; hover darkens the whole image. | — | no |
 
 ## Ideas
 
@@ -28,12 +31,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| ☰ button at the left edge of the screen, not of the content column; the drawer keeps opening from the screen edge. | low | mid |
-| Home recipe box: a much more realistic drawing than today's stylised one. | high | low |
-| Explore libraries or approaches that make the frontend (drawings, decorations, animations) easier than hand-written SVG/CSS. To settle before redoing the home title and the recipe box. | mid | low |
-| ADR 0003: revisit "No outside resources" (fonts, scripts, images, stylesheets from other sites), which can be useful and in some cases safe. | mid | low |
-| Rethink the home title: one colour for both words, no dashed border, no dashed rectangular frame; more elaborate shapes. | low | low |
-| ADR 0003: make "Phone first, scaling up to desktop" neutral (pleasant on both phone and desktop), without recording the desktop focus. | low | low |
+| Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 
 ### Features
 
