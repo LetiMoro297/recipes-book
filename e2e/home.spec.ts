@@ -35,11 +35,22 @@ test('the box is one plain link to the card index, served, with no visible text'
 	expect(attributes).toContain('aria-label="Apri lo schedario"');
 	expect(
 		content
-			.replace(/<svg[\s\S]*?<\/svg>/g, '')
-			.replace(/<[^>]*>/g, '')
+			.replace(/<\/?div\b[^>]*>/g, '')
+			.replace(/<img\b[^>]*>/g, '')
 			.trim()
 	).toBe('');
-	expect(content).toMatch(/^\s*<svg[^>]*aria-hidden="true"/);
+	const images = [...content.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
+	expect(images).toHaveLength(3);
+	for (const attributes of images) {
+		expect(attributes).toContain('alt=""');
+		expect(attributes).toContain('width="1200"');
+		expect(attributes).toContain('height="900"');
+		const src = attributes.match(/src="([^"]+)"/)![1];
+		expect(src).not.toMatch(/^data:/);
+		const image = await request.get(src);
+		expect(image.status(), src).toBe(200);
+		expect(image.headers()['content-type'], src).toBe('image/png');
+	}
 	const card = await request.get('/schedario');
 	expect(card.status()).toBe(200);
 	expect(await card.text()).toContain('<title>Schedario – Ricettario collaborativo</title>');
@@ -61,9 +72,13 @@ test('an unknown recipe is the 404 page', async ({ request }) => {
 	expect(await response.text()).toContain('Pagina non trovata');
 });
 
-test('the home has no image, no data URL and no font file', async ({ request, baseURL }) => {
+test('the home has no data URL, no font file, no image outside the box link', async ({
+	request,
+	baseURL
+}) => {
 	const html = await (await request.get('/')).text();
-	expect(html).not.toMatch(/<img|["(]data:/);
+	expect(html).not.toMatch(/["(]data:/);
+	expect(html.replace(/<a\b[\s\S]*?<\/a>/g, '')).not.toContain('<img');
 	const sheets = [...html.matchAll(/(?:href|src)="([^"]+)"/g)]
 		.map((m) => m[1])
 		.filter((f) => /\.css(\?|$)/.test(f));
