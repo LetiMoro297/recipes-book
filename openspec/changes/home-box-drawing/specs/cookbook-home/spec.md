@@ -10,9 +10,9 @@ The recipe box SHALL be a drawing in three PNG layers on one canvas, in `src/lib
 | Open lid | between y 45 and the hinge |
 | Body of the box | below the opening, down to y 855 at most |
 
-Nothing in `box.png` SHALL stick out of the closed lid's outline (cards and tabs stay below the hinge line), and the drawings keep about 45 px of transparent margin at the canvas edges. The three images SHALL be stacked on the same rectangle, in this order from back to front: the open lid, the box, the closed lid. They are served by the app itself (a build asset, never a `data:` URL).
+Nothing in `box.png` SHALL stick out of the closed lid's outline (cards and tabs stay below the hinge line), and the drawings keep about 45 px of transparent margin at the canvas edges. The three images SHALL be stacked on the same rectangle, in this order from back to front: the open lid, the box, the closed lid. They are served by the app itself as build assets, never as `data:` URLs.
 
-The placeholders SHALL mark this geometry: the hinge line, the opening rectangle and the body, each in a different site colour (custom properties' values of `src/app.css`), with a transparent background and margin.
+The placeholders SHALL mark this geometry: the hinge line, the opening rectangle and the body, each in a different site colour (the values of the custom properties of `src/app.css`), with a transparent background and margin.
 
 #### Scenario: Files
 - **WHEN** `src/lib/assets/home/` is read
@@ -24,7 +24,7 @@ The placeholders SHALL mark this geometry: the hinge line, the opening rectangle
 
 #### Scenario: Layers in the markup
 - **WHEN** `GET /` is requested over HTTP
-- **THEN** the box link holds exactly three `img` elements with `alt=""`, in the order open lid, box, closed lid, each with `src` on the same origin (not a `data:` URL) and `width="1200"` and `height="900"`; each `src` answers HTTP 200 with `Content-Type: image/png`
+- **THEN** the box link holds exactly three `img` elements with `alt=""`, in the order open lid, box, closed lid, each with a `src` that is not a `data:` URL and `width="1200"` and `height="900"`; each `src` answers HTTP 200 with `Content-Type: image/png`
 
 #### Scenario: Placeholders mark the geometry (manual)
 - **WHEN** the three placeholder files are opened on a coloured background
@@ -32,31 +32,12 @@ The placeholders SHALL mark this geometry: the hinge line, the opening rectangle
 
 ## MODIFIED Requirements
 
-### Requirement: Embroidered title
-The top of the home SHALL show the site name "Ricettario collaborativo" (`siteName`, `src/lib/site.ts`) as the page's only `h1`, read by assistive technology as that exact text. It SHALL look vintage and embroidered in pastel thread: a system font (the serif stack of `src/app.css`) with a stitch effect drawn with inline SVG and/or CSS. The thread colours SHALL be CSS custom properties named `--thread-<name>` in `src/app.css`, used by the title instead of repeated values. The title uses no font file, `@font-face`, image file, `data:` URL or resource from another origin; the only images of the home are the three layers of the box drawing. The title stays on one screen width: at 360 pixels wide it fits with no horizontal scrolling and is readable without zooming.
-
-#### Scenario: Title markup
-- **WHEN** the home is rendered
-- **THEN** it has exactly one `h1`, whose text read by assistive technology is "Ricettario collaborativo"; any decorative drawing inside it is hidden from assistive technology (`aria-hidden="true"`)
-
-#### Scenario: Thread colours defined once
-- **WHEN** `src/app.css` and the home are read
-- **THEN** `src/app.css` defines at least two `--thread-<name>` custom properties, and the home's title uses them through `var(--thread-…)`, with no colour value written in the home's markup or style
-
-#### Scenario: Nothing from outside
-- **WHEN** `GET /` is requested over HTTP and every stylesheet it links is requested
-- **THEN** the HTML has no `data:` URL and no `img` element outside the box link, every `href`, `src` and CSS `url(...)` is relative or on the same origin, and no `@font-face` is declared
-
-#### Scenario: Embroidered look (manual)
-- **WHEN** the home is opened at 1280 and at 360 pixels wide
-- **THEN** the title reads as "Ricettario collaborativo" embroidered on the page in pastel thread, with visible stitches, vintage, readable at a glance, and at 360 pixels it fits with no horizontal scrolling; manual step in `README.md`
-
 ### Requirement: Recipe box link
-Below the title the home SHALL show the recipe box, the drawing of "Box drawing" (three stacked images, decorative: `alt=""`), with no inline SVG and no `data:` URL. The box SHALL be one plain link to `/schedario` (`cardIndexPath`) with the accessible name "Apri lo schedario" (defined once in `src/lib/labels.ts`) and no visible text. It is reachable with the Tab key and shows a visible focus indicator. Without JavaScript, activating it opens `/schedario`. At 1280 pixels wide the box is about 24rem wide and centred; at 360 pixels it shrinks to the content width with no horizontal scrolling. While the pointer hovers the box, the whole image SHALL be slightly darker than at rest (all three layers together, not one part of the drawing). Apart from the opening animation, nothing on the home moves.
+Below the title the home SHALL show the recipe box, the drawing of "Box drawing" (three stacked images, decorative: `alt=""`), with no inline SVG and no `data:` URL. The box SHALL be one plain link to `/schedario` (`cardIndexPath`) with the accessible name "Apri lo schedario" (defined once in `src/lib/labels.ts`) and no visible text; its drawing is hidden from assistive technology. It is reachable with the Tab key and shows a visible focus indicator. Without JavaScript, activating it opens `/schedario`. At 1280 pixels wide the box is about 24rem wide and centred. While the pointer hovers the box, the whole image SHALL be slightly darker than at rest (all three layers together, not one part of the drawing). Apart from the opening animation, nothing on the home moves.
 
 #### Scenario: Link markup
 - **WHEN** `GET /` is requested over HTTP
-- **THEN** the page content has exactly one link, with `href="/schedario"` and `aria-label="Apri lo schedario"`, whose content is only the three images of "Box drawing" (no visible text, no other element with content)
+- **THEN** the page content has exactly one link, with `href="/schedario"` and `aria-label="Apri lo schedario"`, whose content is only the three images of "Box drawing", hidden from assistive technology (no visible text)
 
 #### Scenario: Label defined once
 - **WHEN** `src/lib/labels.ts` and the home are read
@@ -71,8 +52,8 @@ Below the title the home SHALL show the recipe box, the drawing of "Box drawing"
 - **THEN** `/schedario` opens; manual step in `README.md`
 
 #### Scenario: Size and look (manual)
-- **WHEN** the home is opened at 1280 and at 360 pixels wide
-- **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and shows the closed box drawing (box and closed lid; the open lid is not visible); at 360 pixels it fits the width with no horizontal scrolling; nothing moves while the page is idle or the pointer hovers it; manual step in `README.md`
+- **WHEN** the home is opened at 1280 pixels wide
+- **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and shows the closed box drawing (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the pointer hovers it; manual step in `README.md`
 
 #### Scenario: Hover (manual)
 - **WHEN** the pointer moves onto the box and then away
@@ -106,3 +87,22 @@ The decision for a click SHALL be a pure function in `src/lib/home-box.ts` that,
 #### Scenario: Modified click (manual)
 - **WHEN** the box is clicked with Cmd (macOS) or Ctrl (other systems), or with the middle button
 - **THEN** `/schedario` opens in a new tab and the box on the home does not move; manual step in `README.md`
+
+### Requirement: Embroidered home title
+The top of the home SHALL show the site name "Ricettario collaborativo" (`siteName`, `src/lib/site.ts`) as the page's only `h1`, read by assistive technology as that exact text. It SHALL look vintage and embroidered in pastel thread: a system font (the serif stack of `src/app.css`) with a stitch effect drawn with inline SVG and/or CSS. The thread colours SHALL be CSS custom properties named `--thread-<name>` in `src/app.css`, used by the title instead of repeated values. No font file, `@font-face`, image file or `data:` URL is used by the title; the only images of the home are the three layers of the box drawing.
+
+#### Scenario: Title markup
+- **WHEN** the home is rendered
+- **THEN** it has exactly one `h1`, whose text read by assistive technology is "Ricettario collaborativo"; any decorative drawing inside it is hidden from assistive technology (`aria-hidden="true"`)
+
+#### Scenario: Thread colours defined once
+- **WHEN** `src/app.css` and the home are read
+- **THEN** `src/app.css` defines at least two `--thread-<name>` custom properties, and the home's title uses them through `var(--thread-…)`, with no colour value written in the home's markup or style
+
+#### Scenario: No image and no font file
+- **WHEN** `GET /` is requested over HTTP and every stylesheet it links is requested
+- **THEN** the HTML has no `img` element outside the box link and no `data:` URL, and no `@font-face` is declared
+
+#### Scenario: Embroidered look (manual)
+- **WHEN** the home is opened at 1280 pixels wide
+- **THEN** the title reads as "Ricettario collaborativo" embroidered on the page in pastel thread, with visible stitches, vintage, readable at a glance; manual step in `README.md`

@@ -84,7 +84,7 @@ The script is not kept: the placeholders are meant to be replaced, so a generato
 
 - Unit (`src/lib/home-box.test.ts`): `zoomTarget` ("Zoom target": the two viewports of the spec, plus the exported constants of "Geometry written once"); the three files of `src/lib/assets/home/` read as PNG with `node:fs` (signature, IHDR: 1200 × 900, bit depth 8, colour type 6) ("Files"). The test also guards the human's replacements against a wrong size or format.
 - Component (`src/routes/page.test.ts`): the box link holds exactly three `img` with `alt=""`, `width="1200"`, `height="900"` and no `data:` in the HTML, no visible text, the title's `svg` still `aria-hidden`; the "no image" test becomes "the only images are the three of the box link".
-- HTTP (`e2e/home.spec.ts`): link content is the three images and nothing else; every image `src` answers 200 `image/png`; the "nothing from another origin" test accepts `img` and still refuses `data:`. `e2e/home.spec.ts` is the only e2e file affected; it is run by the Generator.
+- HTTP (`e2e/home.spec.ts`): link content is the three images and nothing else; every image `src` answers 200 `image/png` and is not a `data:` URL; the test of the home's HTML and stylesheets ("No image and no font file") has no `img` outside the box link, no `data:` URL and no `@font-face`. `e2e/home.spec.ts` is the only e2e file affected; it is run by the Generator.
 - Manual: the scenarios marked manual in `cookbook-home`, in `README.md` "Home".
 
 ## Risks / Trade-offs

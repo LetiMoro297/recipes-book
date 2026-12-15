@@ -12,7 +12,7 @@
 - [x] 3.2 Hover: darken the whole stack slightly (design.md, "The zoom", hover); tune the value by eye on the placeholders
 - [x] 3.3 Rewrite the lid step of `open()`: the closed lid shrinks to the hinge line, then the open lid grows from it, `lidMs / 2` each (design.md, "The lid animation"); zoom with `zoomTarget(...)` instead of the inline arithmetic; `reset()` still returns the box to rest (cancels the animations, clears the link's style); decision, reduced motion, second click and `goto` unchanged
 - [x] 3.4 Update `src/routes/page.test.ts`: the box link holds exactly three `img` (`alt=""`, `width="1200"`, `height="900"`), no visible text and no `data:`; the title's `svg` is still `aria-hidden`; "has no image and no data URL" becomes "the only images are the three of the box link, and no data URL"
-- [x] 3.5 Update `e2e/home.spec.ts`: the link content is the three images and nothing else; every `img` `src` answers 200 `image/png` (cookbook-home scenario "Layers in the markup"); "loads nothing from another origin" accepts `img` and still refuses `data:`. Run `npm run test:e2e -- e2e/home.spec.ts`
+- [x] 3.5 Update `e2e/home.spec.ts`: the link content is the three images and nothing else; every `img` `src` answers 200 `image/png` (cookbook-home scenario "Layers in the markup"). Run `npm run test:e2e -- e2e/home.spec.ts`
 
 ## 4. Documentation
 
@@ -21,3 +21,10 @@
 ## 5. Checks
 
 - [x] 5.1 Run the local checks: `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`; `npm run build` and look for `data:` in the home's HTML
+
+## 6. Follow the merged main spec (after `adr-0003-trim`)
+
+- [ ] 6.1 `e2e/home.spec.ts`: the test "the home has no data URL and no font file" follows the scenario "No image and no font file" (cookbook-home, "Embroidered home title"): besides no `data:` URL and no `@font-face`, the HTML has no `img` outside the box link (remove the `<a>…</a>` link, then no `<img`). In the test of the box link, an image `src` only has to be not a `data:` URL (replace the check that it starts with `/`); the 200 `image/png` check stays. No test refers to 360 px or to the origin of resources. Run `npm run test:e2e -- e2e/home.spec.ts`
+- [ ] 6.2 `src/routes/page.test.ts`: check that it follows "Link markup" and "No image and no font file" (three `img` with `alt=""`, `width="1200"`, `height="900"`, no visible text in the link, no `img` outside the link, no `data:`); change only what differs
+- [ ] 6.3 `README.md`: check that the description of the home and the manual steps of "Home" follow the merged spec: no 360 px guarantee and no resources-from-outside rule (a phone-sized viewport stays only as the condition of the zoom check in "Open and land"); change only what differs
+- [ ] 6.4 Run the local checks again (task 5.1, without the build)

@@ -29,7 +29,7 @@ None.
 
 ### Modified Capabilities
 
-- `cookbook-home`: "Embroidered title" (the home may carry images: the three box layers), "Recipe box link" (a drawing of three PNG layers instead of inline SVG, hover darkens the whole image), "Opening the box" (the lid opens in 2D on the hinge line, the zoom targets the opening rectangle); new requirement "Box drawing" (files, size, geometry, stacking, placeholders replaceable by file swap).
+- `cookbook-home`: "Embroidered home title" (the home may carry images: the three box layers), "Recipe box link" (a drawing of three PNG layers instead of inline SVG, hover darkens the whole image), "Opening the box" (the lid opens in 2D on the hinge line, the zoom targets the opening rectangle); new requirement "Box drawing" (files, size, geometry, stacking, placeholders replaceable by file swap).
 
 ## Impact
 
