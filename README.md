@@ -10,8 +10,11 @@ The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
 home also has the site name in the header, linking to the home. The home shows the
-embroidered title "Ricettario collaborativo" and a vintage recipe box: a click opens its lid, zooms into it
-and lands on the card index (nothing moves under reduced motion; without JavaScript it is a plain link).
+embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
+lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
+reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
+(1200 × 900, transparent; placeholders until the final drawings replace them) and the geometry they follow
+is in `src/lib/home-box.ts`.
 The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
 title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
@@ -216,13 +219,17 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 
 - **Embroidered look**: at 1280 and at 360 px the title reads "Ricettario collaborativo" embroidered in pastel
   thread with visible stitches, vintage, readable at a glance; at 360 px it fits with no horizontal scrolling.
-- **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and reads as a closed
-  vintage recipe box in the cookbook palette; at 360 px it fits the width with no horizontal scrolling;
-  nothing moves while the page is idle or the pointer hovers it.
+- **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and shows the closed
+  box drawing (box and closed lid; the open lid is not visible); at 360 px it fits the width with no
+  horizontal scrolling; nothing moves while the page is idle or the pointer hovers it.
+- **Hover**: move the pointer onto the box and away: the whole image, lid and box, gets slightly darker while
+  the pointer is on it and returns to its look at rest afterwards.
 - **Keyboard**: press Tab until the box has a visible focus indicator, then Enter: it opens as a click does.
 - **Without JavaScript**: disable JavaScript in DevTools, reload the home and click the box: `/schedario` opens.
-- **Open and land**: click the box: the lid opens, then the view zooms into the open box seen from above (about
-  1.2 s in all), then `/schedario` shows with no animation of its own and no flash of another colour.
+- **Open and land**: click the box: the closed lid shrinks up to the hinge line, the open lid grows up from it,
+  then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view
+  fades in (about 1.2 s in all), then `/schedario` shows with no animation of its own and no flash of another
+  colour. Repeat in a phone-sized viewport: the zoom stays smooth.
 - **Second click**: click the box again while it opens: the animation goes on unchanged, and a single Back
   returns to the home.
 - **Back to the home**: after landing on `/schedario`, press Back: the home shows with the title and the box

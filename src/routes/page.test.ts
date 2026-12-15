@@ -23,14 +23,18 @@ it('has one link to the card index, named and without visible text', () => {
 	expect(links).toHaveLength(1);
 	expect(links[0]).toMatch(/href="\/schedario"/);
 	expect(links[0]).toMatch(/aria-label="Apri lo schedario"/);
-	expect(links[0]).toMatch(/<svg[^>]*aria-hidden="true"/);
-	expect(
-		hidden(links[0])
-			.replace(/<[^>]*>/g, '')
-			.trim()
-	).toBe('');
+	const images = links[0].match(/<img\b[^>]*>/g)!;
+	expect(images).toHaveLength(3);
+	for (const image of images) {
+		expect(image).toMatch(/alt=""/);
+		expect(image).toMatch(/width="1200"/);
+		expect(image).toMatch(/height="900"/);
+	}
+	expect(links[0].replace(/<[^>]*>/g, '').trim()).toBe('');
 });
 
-it('has no image and no data URL', () => {
-	expect(body).not.toMatch(/<img|data:/);
+it('has no image outside the box link, and no data URL', () => {
+	expect(body.match(/<img\b/g)).toHaveLength(3);
+	expect(body.replace(/<a\b[\s\S]*?<\/a>/g, '')).not.toContain('<img');
+	expect(body).not.toContain('data:');
 });
