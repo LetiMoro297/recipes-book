@@ -69,3 +69,61 @@ None.
 ### Non-blocking notes
 1. `README.md:23-24` (Description): after the sentence was removed, the line is long and the wrapping is uneven. Prettier accepts it, so it is cosmetic only.
 2. `docs/roadmap.md:13` still lists the `adr-0003-trim` row. It is maintained by the Orchestrator and was out of scope, as the proposal says.
+
+## Iteration 2 — 2026-12-15 — PASS
+
+`git status` is clean. Nothing was modified.
+
+### Alignment
+- The proposal, design, tasks and seven delta specs agree with each other.
+- The session merge changed `site-menu` (the "Button at the screen edge" scenario and the new text of "Menu button and drawer on every page"). The delta touches only "Menu look", which that merge left alone, so the two do not collide.
+- I diffed each `MODIFIED` and `ADDED` requirement word for word against the current main spec, including the renames. The only differences are the removed clauses and scenarios (system fonts, another origin, mobile first, 360 px "no horizontal scrolling / without zooming", the 1280 px centred column). Scenarios that use 360 or 1280 px only as a test condition are kept.
+- The ADR edit matches `design.md`: the date and change lines are updated, and the "Embroidered title" bullet is kept (it still says "a system font … (no font file)").
+- The delta does not contradict ADR 0001 or the `pwa-shell` spec. The PWA stays and offline behaviour was already left to later changes.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate adr-0003-trim --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 38 files, 384 tests pass |
+| `npm run test:e2e -- home, card-index, recipe-page, ingredient-page, ingredient-list` | 46 passed |
+| grep for the removed phrases in README, `docs/`, `src/`, `e2e/` | only the intended leftovers (see notes) |
+
+### Completeness
+Tasks: 16/16. Requirements: 7/7 capabilities handled.
+- `docs/adr/0003-…md`: the bullet, the sentence, both Context sentences and the Consequence are removed, and the date and change lines are updated.
+- `src/app.css.test.ts`: the `loads nothing from outside` test is deleted.
+- `e2e/home.spec.ts`: the viewport assertion and the origin check are dropped. The no-`<img`/no-`data:` check and the `@font-face` check on every linked stylesheet stay, and the test is renamed.
+- The four other e2e files: the `nothing comes from another origin` test is deleted. The `all` helper is still used in `card-index`, `recipe-page` and `ingredient-page`. It is removed from `ingredient-list`, where nothing uses it any more. Lint is clean.
+- `src/app.css`: one comment line is removed and nothing else.
+- `README.md`: the description sentence and the manual steps of the removed scenarios are removed. The kept steps match the kept scenarios, including the menu's "Button at the screen edge" step from the session merge.
+- `openspec/specs/site-layout/spec.md`: the `Purpose` line is updated.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| Embroidered home title | No image and no font file | yes | `e2e/home.spec.ts:64` (no `<img`, no `data:`, no `@font-face`) |
+| Embroidered home title | Look at 1280 px (manual) | n/a | README "Embroidered look" |
+| Recipe box link | Size and look (manual) | n/a | README "Size and look" |
+| Page look, Ingredient list appearance, Menu appearance | Look (manual) | n/a | README "Look and layout" (recipe page and ingredient page), "Ingredient list → Look", "Menu → Look" |
+| Page order, Photo (`recipe-page`, `ingredient-page`) | placeholder without photo | yes | the existing placeholder tests still pass (e2e green) |
+| Card animation | Phone (manual) | n/a | README "Card index → Phone" |
+| Card look, Card index appearance, Back link | unchanged apart from the removed clauses | yes | unit and e2e pass |
+| Mobile first, no outside resources (removed) | Viewport declared, Nothing from outside, Phone and desktop | n/a | the tests are removed with the requirement |
+
+### Quality
+- No production code changes. The viewport meta tag, manifest and service worker are untouched.
+- No dead code or unused imports.
+- The deleted tests have no replacement, as the plan says.
+- The README text is short and consistent with the specs.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. The old requirement text still sits in `openspec/specs/` (for example `site-layout/spec.md:28`, plus `card-index`, `ingredient-*` and `recipe-page`). It disappears when the change is archived and synced, so task 5.3's "no match left" holds only after the archive.
+2. The "content column" no longer has a defining requirement. `site-layout/spec.md:116` and `site-menu/spec.md:7` and `:28` mention it, and the new "Ingredient list appearance" text does too. The column still exists in the code, so nothing is wrong now. If the human later wants to drop or change the column, there is no requirement to point to.
+3. The viewport meta tag stays in `src/app.html` and `src/error.html`, now without a spec or test. This is declared out of scope in the proposal.
