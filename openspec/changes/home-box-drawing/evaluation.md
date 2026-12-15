@@ -105,3 +105,58 @@ Tasks: 13/13 ticked. Requirements: 4/5. The "Box drawing" layout requirement (th
 ### Non-blocking notes
 - The manual scenarios (placeholders on a coloured background, hover, open and land at 1280 px and on a phone-sized viewport) were not run here. They should be done once finding 1 is fixed, since the lid animation and zoom depend on the layout.
 - `.box { z-index: 1 }` in `src/routes/+page.svelte` has no effect on a non-positioned element until the zoom makes it `position: fixed`. It is pre-existing and harmless.
+
+## Iteration 3 — 2026-12-15 — FAIL
+
+### Alignment
+- `proposal.md`, `design.md`, the delta spec and `tasks.md` agree with each other.
+- The delta follows the merged main spec. "Embroidered home title" carries the `adr-0003-trim` wording and adds "outside the box link".
+- ADR 0003 is not contradicted: the look, the palette and reduced motion are unchanged.
+- No delta requirement duplicates an existing one.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate home-box-drawing --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 38 files, 389 tests passed |
+| `npm run test:e2e -- e2e/home.spec.ts` | 6 passed |
+| Pixel probe of the three PNGs (throwaway script in `$TMPDIR`, deleted) | geometry matches, see "Scenarios" |
+| `git status` after all runs | clean |
+
+### Completeness
+Tasks: 13/13. Requirements: 3/3 (Box drawing, Recipe box link, Opening the box). The change leaves "Embroidered home title" unchanged apart from its wording.
+
+I did not re-run `npm run build`. The e2e run served the images as 200 `image/png`, and no `data:` URL appears in the HTML.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Box drawing | Files | yes | `src/lib/home-box.test.ts:38-46` checks the signature, IHDR, 1200 × 900, depth 8, colour type 6 on the three files. |
+| Box drawing | Geometry written once | yes | `src/lib/home-box.ts:25-33` exports the constants. `home-box.test.ts:33-37` checks them. The page reads `zoomTarget` (`+page.svelte:46`). |
+| Box drawing | Layers in the markup | **partly** | Count, `alt=""`, size and `src` not `data:` are tested (`e2e/home.spec.ts:44-53`, `page.test.ts:26-31`). Status 200 and `image/png` are tested in the e2e. **The order open lid, box, closed lid is not tested** (finding 1). The markup itself has the right order (`+page.svelte:103-122`). |
+| Box drawing | Placeholders mark the geometry (manual) | yes | Probe results: `box.png` bbox x150–1049, y300–854, with the hinge (beige) at y300, x200–999. The butter opening runs from y301 to y389 (widening to x150–1049). `box-lid.png` bbox y300–419, back edge x200–999 on y300. `box-lid-open.png` bbox x200–999, y45–299. Everything is inside the 45 px margin. |
+| Recipe box link | Link markup | yes | `e2e/home.spec.ts:27-57` and `page.test.ts:19-34`. |
+| Recipe box link | Label defined once, Keyboard, No JS | yes | Unchanged. The label is in `labels.ts`, the focus outline is at `+page.svelte:168`, and the link is a plain `<a href>`. |
+| Recipe box link | Size and look (manual) | yes | `.box` width is `min(24rem, 100%)`. `.open-lid` is `scaleY(0)` at rest (`+page.svelte:187-189`). The README step is updated. |
+| Recipe box link | Hover (manual) | yes | `.box:hover .stack { filter: brightness(0.9) }` (`+page.svelte:190`) darkens the three layers together. The README step "Hover" is added. |
+| Opening the box | Click decision | yes | `boxClick` is unchanged and its test is unchanged. |
+| Opening the box | Zoom target | yes | `home-box.test.ts:25-31`: (192, 110.4), 27.78 and 10.42. |
+| Opening the box | Open and land, Second click, Back, Modified click (manual) | yes (by reading) | Two steps of `lidMs / 2` (`+page.svelte:33-43`), then the zoom with `zoomTarget`. `reset()` cancels all animations and clears the style. The decision logic is untouched. The README steps are updated. |
+| Embroidered home title | No image and no font file | yes | `e2e/home.spec.ts:75-95`: no `data:`, no `<img` outside the link, no `@font-face`. `page.test.ts:36-40` covers the same. |
+
+### Quality
+- The code follows `design.md`: one stack of three `img`, `?no-inline` imports, a single geometry source with the hinge value duplicated once in the CSS and commented, and a `zoomTarget` that is pure and tested.
+- The SVG-only styles are removed. There is no dead code and no new dependency. The throwaway generator script is not committed.
+- The diff stays inside the change's scope: README, tests, `home-box.ts`, the page and the assets.
+- The last commit, `ce49d6b`, fixes the layers' rectangle (`height: 100%` against the `height="900"` attribute). The comment explains why.
+
+### Blocking findings
+1. [behaviour] `e2e/home.spec.ts:44-53`, `src/routes/page.test.ts:26-31` — the scenario "Layers in the markup" requires the three `img` "in the order open lid, box, closed lid", but no automated test checks the order. The tests only count the images and check their common attributes, so swapping the three `<img>` in `+page.svelte:103-122` would still pass every check. That would paint the open lid in front of the box, or the closed lid behind it. Expected: a test that identifies each layer (for example by the file name in `src`, or by `class`) and asserts the order, in the component test or the e2e. To reproduce, reorder the images in `+page.svelte` and run `npm run test:unit` and `npm run test:e2e -- e2e/home.spec.ts`. Both pass.
+
+### Non-blocking notes
+- Hover darkening and the lid animation are verified by reading the CSS and script only. Browser behaviour and the zoom on a phone viewport remain the manual steps in `README.md`, as the design says.
+- The `hingeY` constant (300) is also written in the CSS as `calc(300 / 900 * 100%)`. The design accepts this duplication, and it is commented in both places.
+- The hover `filter` stays applied while the box is lifted for the zoom if the pointer is still on it. This is harmless, since it is a slight darkening during a blurred zoom.
