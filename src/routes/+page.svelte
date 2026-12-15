@@ -177,6 +177,7 @@
 		position: absolute;
 		inset: 0;
 		width: 100%;
+		height: 100%; /* the height="900" attribute would otherwise win over the aspect ratio */
 	}
 	/* The hinge of the lids: y 300 of the 900 px canvas (hingeY in src/lib/home-box.ts). */
 	.lid,
