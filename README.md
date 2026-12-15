@@ -164,6 +164,8 @@ Run `npm run build && npm start` with some content imported.
 - **Look and phone**: open the menu at 1280 and at 360 px: the button and the drawer read as part of the
   paper cookbook; at 1280 px the drawer is a narrow column at the left; at 360 px it leaves part of the page
   visible, its entries are readable without zooming and there is no horizontal scrolling.
+- **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
+  is centred, on a page with the name and on the home.
 
 ### Ingredient list
 
