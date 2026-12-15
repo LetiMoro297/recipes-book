@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `site-command` | feat | `npm run site [browser]`: migrations and content import (errors reported, starts with the previous data), build, start, then opens the site in the given browser (default Chrome; missing or unknown → warning and the system default browser) once the server answers. `npm run dev` also runs migrations and content import first, with the same error rule. README updated. | — | no |
 
 ## Ideas
 
