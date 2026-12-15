@@ -82,8 +82,17 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](#content))                |
 | `PHOTOS_PATH`   | `data/photos`     | Folder of the photos (see [Content](#content))                       |
 
-`npm run dev` starts the Vite dev server. `npm run db:generate` generates a migration after a
-schema change in `src/lib/server/db/schema.ts`.
+`npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
+content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
+once the server answers, opens the site in a browser. The browser is the optional argument, written
+without `--`: `chrome` (default), `firefox`, `safari`, `edge` or `brave`. An unknown name or a browser
+that is not installed gives a warning and the site opens in the system default browser. It needs macOS
+(`open`); elsewhere it prints the address. Ctrl+C stops the server.
+
+`npm run dev` applies the migrations and imports the content, then starts the Vite dev server. In both
+(and in `npm start`) an import error is printed and the previous data is kept.
+
+`npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 
 ## Content
 
@@ -114,8 +123,9 @@ are the source of truth: the database is rebuilt from them by the import and is 
 - **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
   replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
   every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
-  `npm start` runs it after the migrations: if it fails, the errors are printed and the app starts
-  anyway with the previous data. `npm run dev` does not import: run the command after editing files.
+  `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
+  before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with
+  the previous data. After editing files while the server runs, run `npm run content:import`.
   The site shows what the last import wrote, with no restart needed.
 
 ## Manual steps
@@ -269,6 +279,16 @@ with the three diets, one with a photo and one with many ingredients, and open `
 
 Put `data/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` and open
 `/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
+
+### Site command
+
+Run `npm run site`: the content is imported, the site is built, and Chrome opens `http://localhost:3000`
+only after the server answers. Stop it with Ctrl+C: the server stops too. Run `npm run site firefox`:
+Firefox opens it. Run `npm run site nonsense`: a warning lists the known browsers and the system default
+browser opens the site.
+
+Check out a branch that adds a migration and run `npm run dev` (no `npm run db:migrate` before):
+`/schedario` answers 200, not 500.
 
 ### Service worker (production build)
 
