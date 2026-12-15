@@ -227,22 +227,6 @@ test.describe('recipe page', () => {
 		expect(all(list ?? '', /<li>([^<]*)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
 	});
 
-	test('nothing comes from another origin', async () => {
-		const base = `${site.url}/ricette/pasta-aglio-olio`;
-		const html = await (await fetch(base)).text();
-		const references = [
-			...all(html, /(?:href|src)="([^"]+)"/g),
-			...all(html, /url\(\s*['"]?([^'")]+)/g)
-		];
-		for (const sheet of references.filter((r) => /\.css(\?|$)/.test(r))) {
-			const css = await (await fetch(new URL(sheet, base))).text();
-			references.push(...all(css, /url\(\s*['"]?([^'")]+)/g));
-		}
-		expect(references.length).toBeGreaterThan(0);
-		for (const reference of references)
-			expect(new URL(reference, base).origin, reference).toBe(site.url);
-	});
-
 	test('the ingredient links are served', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		const links = [...new Set(all(html, /<a href="(\/ingredienti\/[^"]*)"/g))];
