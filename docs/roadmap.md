@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `adr-0003-trim` | docs | ADR 0003: remove "No outside resources" and "Phone first, scaling up to desktop". | — | yes |
 | `home-box-drawing` | feat | Home recipe box as three PNG layers (box, closed lid, open lid) at fixed geometry, with placeholders the human replaces with the final drawings; the lid opens in 2D on the hinge, then the zoom into the opening; hover darkens the whole image. | — | no |
 
 ## Ideas

@@ -3,9 +3,7 @@
 ## Purpose
 
 Defines the card index `/schedario`: a box of index cards with a divider for every letter A–Z, the recipes filed and sorted by their index key with a tab each, and the index card of a recipe opened over the box.
-
 ## Requirements
-
 ### Requirement: Card index route
 The site SHALL serve the card index at `/schedario` (`cardIndexPath`, capability `site-urls`). The data comes from the database filled by the content import, read on every request. The `<title>` is "Schedario – Ricettario collaborativo" (`pageTitle`) and the page has one `h1`, "Schedario", hidden visually but read by assistive technology (`.sr-only`). The page has the site header and no back link. All text from the content (titles, ingredient, tool and course names) is shown as text: markup in it is escaped.
 
@@ -149,7 +147,7 @@ The card SHALL NOT show the servings, the source, the description, the steps or 
 - **THEN** the card lists "Glutine", "Uova", "Latte" in this order, each once
 
 ### Requirement: Card look
-The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute. The photo is medium-small (well under the card's width on a desktop) and looks taped onto the card with sticky tape. The texture, the tape and every other decoration are drawn with CSS or inline SVG: no image file, no `data:` URL and nothing from another origin. The card fits the viewport: when its content is taller than the viewport, the card scrolls inside.
+The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute. The photo is medium-small (well under the card's width on a desktop) and looks taped onto the card with sticky tape. The texture, the tape and every other decoration are drawn with CSS or inline SVG: no image file, no `data:` URL. The card fits the viewport: when its content is taller than the viewport, the card scrolls inside.
 
 #### Scenario: Diet of the card
 - **WHEN** the cards of a vegan, a vegetarian and an other recipe are rendered
@@ -158,21 +156,6 @@ The card SHALL look like a real paper index card: a visible border and a paper t
 #### Scenario: Paper, colours and tape (manual)
 - **WHEN** the cards of three recipes with the three diets, one with a photo, are opened at 1280 pixels wide
 - **THEN** each card reads as a paper index card with a border and a texture, its background green for vegan, warm yellow for vegetarian, terracotta for the others, told apart at a glance; the photo is medium-small and looks taped on with sticky tape; manual step in `README.md`
-
-### Requirement: Card index look
-The page SHALL show the box of index cards seen from above, the dividers and the recipe tabs standing in it from `A` at the top to `Z` at the bottom, in the paper cookbook look of ADR 0003 (the custom properties of `src/app.css`, system fonts only, no resource from another origin). The page scrolls vertically in the normal way (mouse wheel, finger), with no scroll effect. At 360 pixels wide the page and an open card work and stay readable, with no horizontal scrolling.
-
-#### Scenario: Nothing from outside
-- **WHEN** `GET /schedario` is requested over HTTP for a database with recipes with photos
-- **THEN** every `href`, `src` and CSS `url(...)` found in its HTML is relative or on the same origin
-
-#### Scenario: Box and scroll (manual)
-- **WHEN** `/schedario` is opened at 1280 pixels wide with recipes under several letters and scrolled with the mouse wheel
-- **THEN** it reads as a box of index cards seen from above, dividers `A` to `Z` from top to bottom with each recipe's tab, its index part in bold, coloured by diet like its card; the page scrolls normally with no effect; manual step in `README.md`
-
-#### Scenario: Phone (manual)
-- **WHEN** `/schedario` is opened at 360 pixels wide and a card is opened
-- **THEN** the tabs and the card are readable without zooming, there is no horizontal scrolling, and a card taller than the screen scrolls inside; manual step in `README.md`
 
 ### Requirement: Card animation
 When a card opens while the card index is already shown (a tab clicked, or Forward to `/schedario#<id>`), the card SHALL slide out of the box: it starts at its tab's place in the box, as small as the tab is wide, and moves and grows until it is over the box where it rests (centred, full size). When it closes (Back, a click outside, Escape), it SHALL slide back into the box: the same movement in reverse, ending at its tab's place, wherever the tab is at that moment (also when the tab is outside the viewport). The dimming over the box SHALL fade in and out over the same time. Each movement lasts 0.45 seconds; the box does not move or scroll.
@@ -217,4 +200,12 @@ When the device asks for reduced motion (`prefers-reduced-motion: reduce`, ADR 0
 
 #### Scenario: Phone (manual)
 - **WHEN** at 360 pixels wide a tab is clicked, then the area outside the card is clicked, for a short recipe and for the recipe with many ingredients
-- **THEN** the card slides out of its tab and back in, with no horizontal scrolling during or after the movement, and the tall card still scrolls inside once at rest; manual step in `README.md`
+- **THEN** the card slides out of its tab and back in, and the tall card still scrolls inside once at rest; manual step in `README.md`
+
+### Requirement: Card index appearance
+The page SHALL show the box of index cards seen from above, the dividers and the recipe tabs standing in it from `A` at the top to `Z` at the bottom, in the paper cookbook look of ADR 0003 (the custom properties of `src/app.css`). The page scrolls vertically in the normal way (mouse wheel, finger), with no scroll effect.
+
+#### Scenario: Box and scroll (manual)
+- **WHEN** `/schedario` is opened at 1280 pixels wide with recipes under several letters and scrolled with the mouse wheel
+- **THEN** it reads as a box of index cards seen from above, dividers `A` to `Z` from top to bottom with each recipe's tab, its index part in bold, coloured by diet like its card; the page scrolls normally with no effect; manual step in `README.md`
+

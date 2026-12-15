@@ -79,9 +79,10 @@ The menu SHALL work without JavaScript: the menu button opens the drawer, the cl
 - **WHEN** JavaScript is disabled in DevTools, a page is reloaded, ☰ is clicked, then ✕, then ☰ and "Ricette"
 - **THEN** the drawer opens and closes, and "Ricette" opens `/schedario`; manual step in `README.md`
 
-### Requirement: Menu look
-The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the custom properties of `src/app.css`, system fonts only, no image file and nothing loaded from another origin. On a desktop the drawer is a narrow column at the left edge; at 360 pixels wide it leaves part of the page visible, its entries are readable without zooming and nothing scrolls horizontally, open or closed.
+### Requirement: Menu appearance
+The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the custom properties of `src/app.css`, no image file. On a desktop the drawer is a narrow column at the left edge.
 
-#### Scenario: Look and phone (manual)
-- **WHEN** the menu is opened at 1280 and at 360 pixels wide
-- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; at 360 px it leaves part of the page visible, its entries are readable without zooming and there is no horizontal scrolling; manual step in `README.md`
+#### Scenario: Look (manual)
+- **WHEN** the menu is opened at 1280 pixels wide
+- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; manual step in `README.md`
+
