@@ -16,7 +16,7 @@ The page SHALL show the box of index cards seen from above, the dividers and the
 ## MODIFIED Requirements
 
 ### Requirement: Card look
-The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute. The photo is medium-small (well under the card's width on a desktop) and looks taped onto the card with sticky tape. The texture, the tape and every other decoration are drawn with CSS or inline SVG: no image file and no `data:` URL. The card fits the viewport: when its content is taller than the viewport, the card scrolls inside.
+The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute. The photo is medium-small (well under the card's width on a desktop) and looks taped onto the card with sticky tape. The texture, the tape and every other decoration are drawn with CSS or inline SVG: no image file, no `data:` URL. The card fits the viewport: when its content is taller than the viewport, the card scrolls inside.
 
 #### Scenario: Diet of the card
 - **WHEN** the cards of a vegan, a vegetarian and an other recipe are rendered

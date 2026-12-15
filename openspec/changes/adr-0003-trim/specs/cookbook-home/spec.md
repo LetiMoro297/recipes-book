@@ -47,5 +47,5 @@ Below the title the home SHALL show a vintage recipe box, drawn with inline SVG 
 - **THEN** `/schedario` opens; manual step in `README.md`
 
 #### Scenario: Size and look (manual)
-- **WHEN** the home is opened at 1280 and at 360 pixels wide
+- **WHEN** the home is opened at 1280 pixels wide
 - **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and reads as a closed vintage recipe box in the cookbook palette; nothing moves while the page is idle or the pointer hovers it; manual step in `README.md`
