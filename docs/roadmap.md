@@ -20,9 +20,9 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| One command updates the local site (migrations, content import) and starts it; `npm run dev` does the same. Today `npm run dev` does neither: after a pull `/schedario` fails with error 500 (missing `index_title` column) and ingredient photos show the placeholder (not imported). | high | high |
-| `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies. | mid | mid |
 | Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
+| Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
+| Update `@fission-ai/openspec` to 2.x, in a process session (it regenerates the skills in `.claude/`): fixes `cross-spawn` flagged by `npm audit` (2 critical; Windows only). | low | low |
 
 ### Frontend
 
@@ -54,7 +54,6 @@ urgency, then impact.
 |---|---|---|
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
-| An easy task command that starts the site and opens the server. | mid | low |
 | Content check (`content:check`) run as a periodic test. | low | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: add images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |

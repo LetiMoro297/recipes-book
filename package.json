@@ -7,9 +7,11 @@
 		"node": ">=26 <27"
 	},
 	"scripts": {
-		"dev": "vite dev",
+		"dev": "npm run data:update && vite dev",
 		"build": "vite build",
-		"start": "npm run db:migrate && (node scripts/import-content.ts || echo 'Content import failed: starting with the previous data.') && HOST=${HOST:-127.0.0.1} node build",
+		"data:update": "npm run db:migrate && (node scripts/import-content.ts || echo 'Content import failed: continuing with the previous data.')",
+		"start": "npm run data:update && HOST=${HOST:-127.0.0.1} node build",
+		"site": "npm run data:update && npm run build && node scripts/site.ts",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
 		"format": "prettier --write .",

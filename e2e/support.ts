@@ -16,11 +16,11 @@ export const tempDir = () => {
 	return mkdtempSync('.cache/test/e2e-');
 };
 
-/** Starts `npm start` (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
-export function start(env: Record<string, string>) {
+/** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
+export function start(env: Record<string, string>, args = ['start']) {
 	const base = { ...process.env };
 	delete base.HOST;
-	const child = spawn('npm', ['start'], {
+	const child = spawn('npm', args, {
 		env: { ...base, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		detached: true
