@@ -24,8 +24,7 @@ recipe page. The card slides out of its tab and back into it (0.45 s, with the d
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
 tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
-diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The site loads nothing from outside, so it
-works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
@@ -128,8 +127,6 @@ Browser behaviour has no automated test until a future CI change adds browser te
 Run `npm run build && npm start` with some content imported and open `http://localhost:3000`.
 
 - **Look**: cream background, warm brown text, serif headings, the site name in the header.
-- **Phone and desktop**: in DevTools, set the viewport to 360 px wide: the text is readable without zooming
-  and there is no horizontal scrolling. At 1280 px the content stays in a centred column of limited width.
 - **Colours**: in DevTools, `:root` computed styles, the six `--diet-*` colours: vegan reads as green,
   vegetarian as lighter green with warm yellow, none as red/orange, all told apart at a glance.
 - **Header and 404**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
@@ -140,8 +137,6 @@ Run `npm run build && npm start` with some content imported and open `http://loc
   1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
   opens `/ingredienti`; the second opens the card index with that recipe's card open. The home, the card
   index, the ingredient list and the 404 do not show it.
-- **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
-  the Network tab shows no request to another origin.
 
 ### Menu
 
@@ -164,15 +159,15 @@ Run `npm run build && npm start` with some content imported.
   the drawer opens and closes, and "Ricette" opens `/schedario`.
 - **Card index**: on `/schedario` open and close the menu as on the other pages; open a card: the menu cannot
   be reached, and Escape closes the card as before.
-- **Look and phone**: open the menu at 1280 and at 360 px: the button and the drawer read as part of the
-  paper cookbook; at 1280 px the drawer is a narrow column at the left; at 360 px it leaves part of the page
-  visible, its entries are readable without zooming and there is no horizontal scrolling.
+- **Look**: at 1280 px the button and the drawer read as part of the paper cookbook, and the drawer is a
+  narrow column at the left.
+- **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
+  is centred, on a page with the name and on the home.
 
 ### Ingredient list
 
-- **Phone and desktop**: with many ingredients imported, open `/ingredienti` at 360 and 1280 px: at 360 px the
-  names are readable without zooming and there is no horizontal scrolling; at 1280 px the list stays in the
-  centred column.
+- **Look**: with many ingredients imported, open `/ingredienti` at 1280 px: the names are listed in the
+  cookbook palette, as links in the content column.
 
 ### Ingredient page
 
@@ -188,9 +183,8 @@ different diets, costs, months, origins and recipes) and open `/ingredienti/<id>
   with months 6 to 8 shows only three.
 - **Collapsed by default**: with recipes, only the summary is visible; a click opens the list, a second
   click closes it.
-- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, the
-  season strip fits with no horizontal scrolling, and the text is readable without zooming. At 1280 px the
-  content stays in the centred column. Without photo the placeholder shows in the same square.
+- **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading.
+  Without photo the placeholder shows in the same square.
 
 ### Recipe page
 
@@ -209,19 +203,19 @@ diets, difficulties and units) and open `/ricette/<id>`.
   at 1 and "+" at 99. Letters typed or pasted are dropped.
 - **Without JavaScript**: disable JavaScript in DevTools and reload: the page shows the recipe's own servings
   and quantities, complete and readable.
-- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, no
-  horizontal scrolling, and the ingredients and the servings control are readable and usable. At 1280 px the
-  content stays in the centred column. Without photo the placeholder shows in the same frame.
+- **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading, and
+  the ingredients and the servings control are readable and usable. Without photo the placeholder shows in
+  the same frame.
 
 ### Home
 
 Run `npm run build && npm start` and open `http://localhost:3000`.
 
-- **Embroidered look**: at 1280 and at 360 px the title reads "Ricettario collaborativo" embroidered in pastel
-  thread with visible stitches, vintage, readable at a glance; at 360 px it fits with no horizontal scrolling.
+- **Embroidered look**: at 1280 px the title reads "Ricettario collaborativo" embroidered in pastel thread
+  with visible stitches, vintage, readable at a glance.
 - **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and shows the closed
-  box drawing (box and closed lid; the open lid is not visible); at 360 px it fits the width with no
-  horizontal scrolling; nothing moves while the page is idle or the pointer hovers it.
+  box drawing (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the
+  pointer hovers it.
 - **Hover**: move the pointer onto the box and away: the whole image, lid and box, gets slightly darker while
   the pointer is on it and returns to its look at rest afterwards.
 - **Keyboard**: press Tab until the box has a visible focus indicator, then Enter: it opens as a click does.
@@ -268,9 +262,8 @@ with the three diets, one with a photo and one with many ingredients, and open `
 - **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, the dividers `A` to
   `Z` from top to bottom, each recipe's tab after its letter with the index part in bold, coloured by diet
   like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
-- **Phone**: at 360 px the tabs and an open card are readable without zooming; click a tab, then outside the
-  card, for a short recipe and for the recipe with many ingredients: the card slides out of its tab and back
-  in with no horizontal scrolling during or after, and the tall card scrolls inside once at rest.
+- **Phone**: at 360 px click a tab, then outside the card, for a short recipe and for the recipe with many
+  ingredients: the card slides out of its tab and back in, and the tall card scrolls inside once at rest.
 
 ### Photos
 

@@ -7,15 +7,12 @@ const headerLink =
 const headerOf = (html: string) => html.match(/<header[^>]*>[\s\S]*?<\/header>/)![0];
 const mainOf = (html: string) => html.match(/<main[^>]*>([\s\S]*)<\/main>/)![1];
 
-test('home page: 200, title, one h1 then the box link, language, viewport', async ({ request }) => {
+test('home page: 200, title, one h1 then the box link, language', async ({ request }) => {
 	const response = await request.get('/', { maxRedirects: 0 });
 	expect(response.status()).toBe(200);
 	const html = await response.text();
 	expect(html.match(title)?.[1]).toBe('Ricettario collaborativo');
 	expect(html).toContain('<html lang="it">');
-	expect(html).toMatch(
-		/<meta name="viewport" content="width=device-width, initial-scale=1"\s*\/?>/
-	);
 	const main = mainOf(html);
 	expect(main.match(/<h1/g)).toHaveLength(1);
 	expect(main.indexOf('<h1')).toBeLessThan(main.indexOf('<a '));
@@ -75,20 +72,15 @@ test('an unknown recipe is the 404 page', async ({ request }) => {
 	expect(await response.text()).toContain('Pagina non trovata');
 });
 
-test('the home loads nothing from another origin', async ({ request, baseURL }) => {
+test('the home has no data URL and no font file', async ({ request, baseURL }) => {
 	const html = await (await request.get('/')).text();
 	expect(html).not.toMatch(/["(]data:/);
-	const files = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
-	const sheets = files.filter((f) => /\.css(\?|$)/.test(f));
+	const sheets = [...html.matchAll(/(?:href|src)="([^"]+)"/g)]
+		.map((m) => m[1])
+		.filter((f) => /\.css(\?|$)/.test(f));
 	expect(sheets.length).toBeGreaterThan(0);
-	const references = [...files];
 	for (const sheet of sheets) {
 		const css = await (await request.get(new URL(sheet, baseURL).href)).text();
 		expect(css).not.toContain('@font-face');
-		references.push(...[...css.matchAll(/url\(\s*['"]?([^'")]+)/g)].map((m) => m[1]));
-		references.push(...[...css.matchAll(/@import\s+['"]?([^'";\s]+)/g)].map((m) => m[1]));
-	}
-	for (const reference of references) {
-		expect(new URL(reference, baseURL).origin, reference).toBe(new URL(baseURL!).origin);
 	}
 });

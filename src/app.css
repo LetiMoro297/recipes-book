@@ -5,7 +5,6 @@
 	--color-accent: #9c4a2a;
 	--color-line: #dccbab;
 
-	/* System fonts only: the app must work offline and load nothing from outside. */
 	--font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 

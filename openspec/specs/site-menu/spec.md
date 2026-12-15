@@ -4,7 +4,7 @@
 Defines the site menu: the ☰ button in the header of every page and the side drawer it opens, with the entries "Ricette" and "Ingredienti", how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
 ## Requirements
 ### Requirement: Menu button and drawer on every page
-Every page, including the not-found and error pages, SHALL show in its header, at the top left, a button showing "☰" (hidden from assistive technology) whose accessible name is "Menu". On every page except the home (an error page shown at `/` included) the site name link stays centred in the header and the menu comes before it; on the home the header has no site name link (capability `site-layout`, "Site header and identity") and shows only the menu. The button SHALL open a side drawer that comes from the left edge of the viewport, as tall as the viewport, over the page. The drawer SHALL be a navigation landmark with the accessible name "Menu" and SHALL hold, from top to bottom:
+Every page, including the not-found and error pages, SHALL show in its header, at the top left, a button showing "☰" (hidden from assistive technology) whose accessible name is "Menu". The button SHALL sit at the left edge of the screen, not of the content column: on a wide screen it is not inside the column of limited width the page content sits in, and the header bar spans the full width of the screen. On every page except the home (an error page shown at `/` included) the site name link stays centred in the header, on the screen, and the menu comes before it; on the home the header has no site name link (capability `site-layout`, "Site header and identity") and shows only the menu. The button SHALL open a side drawer that comes from the left edge of the viewport, as tall as the viewport, over the page. The drawer SHALL be a navigation landmark with the accessible name "Menu" and SHALL hold, from top to bottom:
 - a close button showing "✕" (hidden from assistive technology) whose accessible name is "Chiudi il menu";
 - the entry "Ricette", a link to `/schedario` (`cardIndexPath`, capability `site-urls`);
 - the entry "Ingredienti", a link to `/ingredienti` (`ingredientsPath`, capability `site-urls`).
@@ -22,6 +22,10 @@ The not-found and error pages get it from the shared layout, like the header (th
 #### Scenario: One definition
 - **WHEN** `src/lib/labels.ts`, the shared layout and the pages are read
 - **THEN** the four texts are defined in `src/lib/labels.ts`, the layout renders the menu through one component, and no page under `src/routes/` other than the layout renders it
+
+#### Scenario: Button at the screen edge (manual)
+- **WHEN** a page with the site name (for example `/schedario`) and the home are opened at 360 and at 1280 pixels wide, then at 1920 pixels wide, and the menu is opened
+- **THEN** at every width ☰ is at the left edge of the screen, not above the left edge of the content column; the header bar spans the full width; the site name is centred on the screen (and so on the content column) and does not overlap ☰; the drawer comes from the left edge of the screen, as before; manual step in `README.md`
 
 ### Requirement: Current page in the menu
 The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entry (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page no entry is current.
@@ -75,9 +79,10 @@ The menu SHALL work without JavaScript: the menu button opens the drawer, the cl
 - **WHEN** JavaScript is disabled in DevTools, a page is reloaded, ☰ is clicked, then ✕, then ☰ and "Ricette"
 - **THEN** the drawer opens and closes, and "Ricette" opens `/schedario`; manual step in `README.md`
 
-### Requirement: Menu look
-The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the custom properties of `src/app.css`, system fonts only, no image file and nothing loaded from another origin. On a desktop the drawer is a narrow column at the left edge; at 360 pixels wide it leaves part of the page visible, its entries are readable without zooming and nothing scrolls horizontally, open or closed.
+### Requirement: Menu appearance
+The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the custom properties of `src/app.css`, no image file. On a desktop the drawer is a narrow column at the left edge.
 
-#### Scenario: Look and phone (manual)
-- **WHEN** the menu is opened at 1280 and at 360 pixels wide
-- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; at 360 px it leaves part of the page visible, its entries are readable without zooming and there is no horizontal scrolling; manual step in `README.md`
+#### Scenario: Look (manual)
+- **WHEN** the menu is opened at 1280 pixels wide
+- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; manual step in `README.md`
+

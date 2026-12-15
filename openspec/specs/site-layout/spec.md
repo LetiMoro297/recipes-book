@@ -1,7 +1,7 @@
 # site-layout Specification
 
 ## Purpose
-Defines the shared look of the site (a paper cookbook, diet colours, mobile first, no outside resources), its Italian header and identity, page titles and the not-found and error page.
+Defines the shared look of the site (a paper cookbook, diet colours), its Italian header and identity, page titles and the not-found and error page.
 ## Requirements
 ### Requirement: Paper cookbook look
 Every page SHALL have the look of a paper cookbook: a cream/ivory background, warm brown text, warm pastel colours, serif headings and a light vintage touch. The colours SHALL be defined once, as CSS custom properties in one global stylesheet (`src/app.css`), and the pages SHALL use them instead of repeating values. The body text and its background SHALL have a contrast ratio of at least 4.5:1.
@@ -24,21 +24,6 @@ The global stylesheet SHALL define the diet colours once, for reuse by every pag
 #### Scenario: Colours distinguishable (manual)
 - **WHEN** the six values are looked at in DevTools (`:root` computed styles) or applied to swatches
 - **THEN** vegan reads as green, vegetarian as lighter green with warm yellow, none as red/orange, and the three diets are told apart at a glance; manual step in `README.md`
-
-### Requirement: Mobile first, no outside resources
-The pages SHALL be readable on a phone in portrait and scale up to a desktop: the layout is written for a narrow screen first and the content column has a maximum width on wide screens. The pages SHALL use system font stacks only and SHALL NOT load any resource from another origin (font, stylesheet, script, image, frame), so the app works offline as a PWA.
-
-#### Scenario: Viewport declared
-- **WHEN** `GET /` is requested over HTTP
-- **THEN** the HTML has `<meta name="viewport" content="width=device-width, initial-scale=1">`
-
-#### Scenario: Nothing from outside
-- **WHEN** `GET /` is requested over HTTP and every stylesheet and script it links is requested
-- **THEN** every `href`, `src` and CSS `url(...)` or `@import` reference found in the HTML and in the stylesheets is relative or on the same origin, and no `@font-face` is declared
-
-#### Scenario: Phone and desktop (manual)
-- **WHEN** `/` is opened with a viewport 360 pixels wide, then 1280 pixels wide
-- **THEN** at 360 pixels the text is readable without zooming and there is no horizontal scrolling; at 1280 pixels the content stays in a centred column of limited width; manual step in `README.md`
 
 ### Requirement: Site header and identity
 Every page, including the not-found and error pages, SHALL show a header. On every page except the home, the header SHALL show the site name "Ricettario collaborativo" as a link to `/`. On the home (`/`) the header bar SHALL be shown without the site-name link: there the site name is the embroidered title, the page's only `h1` (capability `cookbook-home`). The interface text SHALL be Italian and the HTML `lang` attribute SHALL be `it`. The site name SHALL be defined in one place for the code (`src/lib/site.ts`). The PWA manifest `name` SHALL be "Ricettario collaborativo", its `short_name` "Ricettario", and its `theme_color` and `background_color` and the `theme-color` meta tag SHALL match the palette (the same `theme_color` in both). The icons do not change.
@@ -97,7 +82,7 @@ The shared layout SHALL NOT leave an empty area under the content of a page. The
 - **THEN** the short page fills the viewport with no scrolling, and the long page ends right after its content, with no large empty area below it; manual step in `README.md`
 
 ### Requirement: Back link
-The recipe page and the ingredient page SHALL show, as the first element of their content (above the photo), a back link: the arrow "←" (hidden from assistive technology) followed by a text. On the ingredient page the text is "Ingredienti" and the link goes to the ingredient list, `ingredientsPath` (`/ingredienti`, capability `site-urls`). On the recipe page the text is "Scheda ricetta" and the link goes to the recipe's card in the card index, `cardPath(id)` (`/schedario#<id>`, capability `site-urls`). The texts SHALL be defined once, in `src/lib/labels.ts`. The link SHALL be a plain link (no JavaScript, no browser history), rendered by one shared component, `src/lib/BackLink.svelte`, used by both pages with the target and the text as its inputs, in the paper cookbook look (palette colours of `src/app.css` only, system fonts). The home, the card index and the ingredient list do not show it, and the not-found and error pages keep their own link to the home, unchanged.
+The recipe page and the ingredient page SHALL show, as the first element of their content (above the photo), a back link: the arrow "←" (hidden from assistive technology) followed by a text. On the ingredient page the text is "Ingredienti" and the link goes to the ingredient list, `ingredientsPath` (`/ingredienti`, capability `site-urls`). On the recipe page the text is "Scheda ricetta" and the link goes to the recipe's card in the card index, `cardPath(id)` (`/schedario#<id>`, capability `site-urls`). The texts SHALL be defined once, in `src/lib/labels.ts`. The link SHALL be a plain link (no JavaScript, no browser history), rendered by one shared component, `src/lib/BackLink.svelte`, used by both pages with the target and the text as its inputs, in the paper cookbook look (palette colours of `src/app.css` only). The home, the card index and the ingredient list do not show it, and the not-found and error pages keep their own link to the home, unchanged.
 
 #### Scenario: On the two pages
 - **WHEN** `GET /ingredienti/aglio` and `GET /ricette/pasta-aglio-olio` are requested over HTTP for an existing ingredient and recipe
@@ -114,3 +99,4 @@ The recipe page and the ingredient page SHALL show, as the first element of thei
 #### Scenario: Look (manual)
 - **WHEN** a recipe page and an ingredient page are opened at 360 and at 1280 pixels wide
 - **THEN** the link reads as a link in the cookbook palette and sits at the top of the content column; on the ingredient page clicking it opens the ingredient list, on the recipe page it opens the card index with that recipe's card open; manual step in `README.md`
+

@@ -9,8 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `menu-button-screen-edge` | fix | ☰ button at the left edge of the screen, outside the content column; the drawer keeps opening from the screen edge; the site name stays centred. | — | yes |
-| `adr-0003-trim` | docs | ADR 0003: remove "No outside resources" and "Phone first, scaling up to desktop". | — | yes |
 | `home-box-drawing` | feat | Home recipe box as three PNG layers (box, closed lid, open lid) at fixed geometry, with placeholders the human replaces with the final drawings; the lid opens in 2D on the hinge, then the zoom into the opening; hover darkens the whole image. | — | no |
 
 ## Ideas
@@ -25,6 +23,7 @@ urgency, then impact.
 |---|---|---|
 | One command updates the local site (migrations, content import) and starts it; `npm run dev` does the same. Today `npm run dev` does neither: after a pull `/schedario` fails with error 500 (missing `index_title` column) and ingredient photos show the placeholder (not imported). | high | high |
 | `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies. | mid | mid |
+| Flaky unit test: `src/lib/server/db/migrate.test.ts` ("creates a table added to a schema…") sometimes hits the 5 s timeout when the full suite runs (seen twice on 2026-12-15); alone it passes. | low | mid |
 | Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
 
 ### Frontend

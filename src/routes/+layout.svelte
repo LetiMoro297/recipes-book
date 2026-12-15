@@ -8,31 +8,27 @@
 </script>
 
 <header>
-	<div class="page">
-		<SiteMenu />
-		{#if page.route.id !== '/' || page.error}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
-			<a href="/">{siteName}</a>
-		{/if}
-		<span class="spacer"></span>
-	</div>
+	<SiteMenu />
+	{#if page.route.id !== '/' || page.error}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
+		<a href="/">{siteName}</a>
+	{/if}
+	<span class="spacer"></span>
 </header>
 <main class="page">
 	{@render children()}
 </main>
 
 <style>
+	/* The header spans the screen, so the menu button sits at its left edge. The spacer is as wide as the menu button, so the site name stays centred. */
 	header {
-		border-bottom: 3px double var(--color-line);
-		padding: 0.75rem 0;
-		text-align: center;
-	}
-	/* The spacer is as wide as the menu button, so the site name stays centred. */
-	header .page {
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		align-items: center;
 		gap: 0.5rem;
+		border-bottom: 3px double var(--color-line);
+		padding: 0.75rem 0;
+		text-align: center;
 	}
 	.spacer {
 		width: 2.75rem;

@@ -23,14 +23,14 @@ The site SHALL serve, at `/ricette/<id>` (the path of `recipePath(id)`), a page 
 - **THEN** the page shows them literally and the HTML contains them escaped (`&amp;`, `&lt;`), not as markup
 
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`); the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
+The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`); the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
 #### Scenario: Full recipe
 - **WHEN** a recipe with a photo, a description, a cooking time, a source, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
 - **THEN** in the HTML the back link, the photo, the course, the `h1`, the description, the difficulty, the times, the source, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
 
 ### Requirement: Photo
-The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element and no request to another origin.
+The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
 
 #### Scenario: With a photo
 - **WHEN** the recipe `pasta` has a photo and its page is requested
@@ -38,7 +38,7 @@ The page SHALL show the recipe's photo at the top, as an image whose source is `
 
 #### Scenario: Without a photo
 - **WHEN** the recipe `torta` has no photo and its page is requested
-- **THEN** the HTML has no `img` element, has the placeholder (hidden from assistive technology) and nothing in it points to another origin
+- **THEN** the HTML has no `img` element and has the placeholder (hidden from assistive technology)
 
 #### Scenario: Landscape crop (manual)
 - **WHEN** a landscape and a portrait photo are put on two recipes and their pages are opened at 360 and 1280 pixels wide
@@ -218,18 +218,14 @@ The page SHALL show the heading "Procedimento" followed by the steps of the reci
 - **WHEN** a recipe has the steps "Bollire l'acqua." then "Scolare la pasta."
 - **THEN** the page shows "Procedimento" and an ordered list with "Bollire l'acqua." as first item and "Scolare la pasta." as second
 
-### Requirement: Look
-The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the custom properties of `src/app.css` (palette, fonts, diet colours) instead of repeating colour values, system fonts only, and no resource from another origin. The visually hidden text utility `.sr-only` SHALL be defined once, in `src/app.css`, and used by both the ingredient and the recipe page. At 360 pixels wide there is no horizontal scrolling and the text is readable without zooming.
-
-#### Scenario: Nothing from outside
-- **WHEN** the page of a recipe with a photo, ingredients and tools is requested over HTTP
-- **THEN** every `href`, `src` and CSS `url(...)` found in its HTML is relative or on the same origin
+### Requirement: Page look
+The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the custom properties of `src/app.css` (palette, fonts, diet colours) instead of repeating colour values. The visually hidden text utility `.sr-only` SHALL be defined once, in `src/app.css`, and used by both the ingredient and the recipe page.
 
 #### Scenario: One definition of the hidden text style
 - **WHEN** `src/app.css` and the pages are read
 - **THEN** `.sr-only` is defined in `src/app.css` and in no page component
 
 #### Scenario: Look and layout (manual)
-- **WHEN** the page is opened at 360 and at 1280 pixels wide
-- **THEN** it has the cream background, warm brown text and serif heading of the site, no horizontal scrolling at 360 pixels, the ingredients and the servings control are readable and usable, and the content stays in the centred column at 1280 pixels; manual step in `README.md`
+- **WHEN** the page is opened at 1280 pixels wide
+- **THEN** it has the cream background, warm brown text and serif heading of the site, and the ingredients and the servings control are readable and usable; manual step in `README.md`
 
