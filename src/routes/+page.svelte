@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { boxClick, lidMs, zoomMs } from '../lib/home-box.ts';
+	import boxImage from '../lib/assets/home/box.png?no-inline';
+	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
+	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
+	import { boxClick, lidMs, zoomMs, zoomTarget } from '../lib/home-box.ts';
 	import { openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
 	import { cardIndexPath } from '../lib/urls.ts';
 
 	let box: HTMLAnchorElement;
-	let lid: SVGGElement;
+	let lid: HTMLImageElement;
+	let openLid: HTMLImageElement;
 	let topView: HTMLDivElement;
 	let opening = false;
 
@@ -25,20 +29,21 @@
 	const open = async () => {
 		opening = true;
 		document.documentElement.style.overflow = 'hidden';
-		await lid.animate([{ transform: 'none' }, { transform: 'scaleY(-0.7)' }], {
-			duration: lidMs,
-			easing: 'ease-in-out',
+		// The lid lifts on its hinge: the closed lid shrinks to the hinge line, the open lid grows from it.
+		await lid.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], {
+			duration: lidMs / 2,
+			easing: 'ease-in',
+			fill: 'forwards'
+		}).finished;
+		await openLid.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], {
+			duration: lidMs / 2,
+			easing: 'ease-out',
 			fill: 'forwards'
 		}).finished;
 
-		// Lift the box into a fixed layer where it stands, then zoom on its opening (the drawing's
-		// 200×20 units around (120, 56) of its 240×180 viewBox) until the opening fills the viewport.
+		// Lift the box into a fixed layer where it stands, then zoom on its opening until it fills the viewport.
 		const rect = box.getBoundingClientRect();
-		const [x, y] = [rect.width / 2, (rect.height * 56) / 180];
-		const scale = Math.max(
-			innerWidth / ((rect.width * 200) / 240),
-			innerHeight / ((rect.height * 20) / 180)
-		);
+		const { x, y, scale } = zoomTarget(rect, { width: innerWidth, height: innerHeight });
 		Object.assign(box.style, {
 			position: 'fixed',
 			left: `${rect.left}px`,
@@ -94,25 +99,27 @@
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
 <a class="box" href={cardIndexPath} aria-label={openBoxLabel} {onclick} bind:this={box}>
-	<svg viewBox="0 0 240 180" aria-hidden="true">
-		<rect class="metal" x="62" y="26" width="18" height="6" />
-		<rect class="metal" x="160" y="26" width="18" height="6" />
-		<polygon class="inside" points="40,46 200,46 220,66 20,66" />
-		<rect class="card" x="44" y="44" width="152" height="8" />
-		<rect class="tab butter" x="60" y="39" width="30" height="12" rx="2" />
-		<rect class="tab sky" x="132" y="41" width="30" height="10" rx="2" />
-		<rect class="tin" x="20" y="66" width="200" height="100" rx="3" />
-		<rect class="band" x="20" y="140" width="200" height="10" />
-		<rect class="label" x="88" y="88" width="64" height="38" rx="2" />
-		<rect class="stitches" x="93" y="93" width="54" height="28" />
-		<polygon class="metal" points="20,166 20,148 38,166" />
-		<polygon class="metal" points="220,166 220,148 202,166" />
-		<g class="lid" bind:this={lid}>
-			<polygon class="lid-top" points="40,30 200,30 220,50 20,50" />
-			<rect class="tin" x="18" y="50" width="204" height="16" rx="2" />
-			<rect class="metal" x="110" y="58" width="20" height="14" rx="3" />
-		</g>
-	</svg>
+	<div class="stack">
+		<img
+			class="open-lid"
+			src={lidOpenImage}
+			alt=""
+			width="1200"
+			height="900"
+			draggable="false"
+			bind:this={openLid}
+		/>
+		<img src={boxImage} alt="" width="1200" height="900" draggable="false" />
+		<img
+			class="lid"
+			src={lidImage}
+			alt=""
+			width="1200"
+			height="900"
+			draggable="false"
+			bind:this={lid}
+		/>
+	</div>
 </a>
 <div class="top-view" aria-hidden="true" bind:this={topView}></div>
 
@@ -162,48 +169,26 @@
 		outline: 3px solid var(--color-accent);
 		outline-offset: 6px;
 	}
-	.box svg {
-		display: block;
+	.stack {
+		position: relative;
+		aspect-ratio: 4 / 3;
+	}
+	.stack img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
-		overflow: visible;
-		stroke: var(--color-ink);
-		stroke-width: 1.5;
-		stroke-linejoin: round;
+		height: 100%; /* the height="900" attribute would otherwise win over the aspect ratio */
 	}
-	.box:hover .tin {
-		fill: color-mix(in srgb, var(--color-accent) 88%, var(--color-ink));
+	/* The hinge of the lids: y 300 of the 900 px canvas (hingeY in src/lib/home-box.ts). */
+	.lid,
+	.open-lid {
+		transform-origin: 50% calc(300 / 900 * 100%);
 	}
-	.tin {
-		fill: var(--color-accent);
+	.open-lid {
+		transform: scaleY(0);
 	}
-	.lid-top {
-		fill: color-mix(in srgb, var(--color-accent) 75%, var(--color-paper));
-	}
-	.lid {
-		transform-box: fill-box;
-		transform-origin: 50% 0;
-	}
-	.metal,
-	.band {
-		fill: var(--color-line);
-	}
-	.inside {
-		fill: color-mix(in srgb, var(--color-ink) 80%, var(--color-accent));
-	}
-	.card,
-	.label {
-		fill: var(--color-paper);
-	}
-	.butter {
-		fill: var(--thread-butter);
-	}
-	.sky {
-		fill: var(--thread-sky);
-	}
-	.stitches {
-		fill: none;
-		stroke: var(--thread-rose);
-		stroke-dasharray: 3 2;
+	.box:hover .stack {
+		filter: brightness(0.9);
 	}
 
 	/* The open box seen from above, in the colours of the card index box; shown only by the zoom. */

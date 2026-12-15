@@ -4,7 +4,6 @@ import { content, serve, tempDir } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
-const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
 /** The `[href, text]` of the links of the page content to an ingredient. */
 const links = (html: string) =>
 	[
@@ -52,22 +51,6 @@ test.describe('ingredient list', () => {
 			expect(response.status, href).toBe(200);
 			expect(await response.text(), href).toMatch(new RegExp(`<h1[^>]*>${name}</h1>`));
 		}
-	});
-
-	test('nothing comes from another origin', async () => {
-		const base = `${site.url}/ingredienti`;
-		const html = await (await fetch(base)).text();
-		const references = [
-			...all(html, /(?:href|src)="([^"]+)"/g),
-			...all(html, /url\(\s*['"]?([^'")]+)/g)
-		];
-		for (const sheet of references.filter((r) => /\.css(\?|$)/.test(r))) {
-			const css = await (await fetch(new URL(sheet, base))).text();
-			references.push(...all(css, /url\(\s*['"]?([^'")]+)/g));
-		}
-		expect(references.length).toBeGreaterThan(0);
-		for (const reference of references)
-			expect(new URL(reference, base).origin, reference).toBe(site.url);
 	});
 
 	test('reflects a re-import without a restart, names as text, in Italian order', async () => {

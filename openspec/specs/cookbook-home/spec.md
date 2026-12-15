@@ -18,31 +18,12 @@ The site SHALL serve the home at `/`: at the top the embroidered title, below it
 - **WHEN** the database holds no recipe and no ingredient, and `GET /` is requested
 - **THEN** the answer is HTTP 200 with the same title and box
 
-### Requirement: Embroidered title
-The top of the home SHALL show the site name "Ricettario collaborativo" (`siteName`, `src/lib/site.ts`) as the page's only `h1`, read by assistive technology as that exact text. It SHALL look vintage and embroidered in pastel thread: a system font (the serif stack of `src/app.css`) with a stitch effect drawn with inline SVG and/or CSS. The thread colours SHALL be CSS custom properties named `--thread-<name>` in `src/app.css`, used by the title instead of repeated values. No font file, `@font-face`, image file, `data:` URL or resource from another origin is used. The title stays on one screen width: at 360 pixels wide it fits with no horizontal scrolling and is readable without zooming.
-
-#### Scenario: Title markup
-- **WHEN** the home is rendered
-- **THEN** it has exactly one `h1`, whose text read by assistive technology is "Ricettario collaborativo"; any decorative drawing inside it is hidden from assistive technology (`aria-hidden="true"`)
-
-#### Scenario: Thread colours defined once
-- **WHEN** `src/app.css` and the home are read
-- **THEN** `src/app.css` defines at least two `--thread-<name>` custom properties, and the home's title uses them through `var(--thread-…)`, with no colour value written in the home's markup or style
-
-#### Scenario: Nothing from outside
-- **WHEN** `GET /` is requested over HTTP and every stylesheet it links is requested
-- **THEN** the HTML has no `img` element and no `data:` URL, every `href`, `src` and CSS `url(...)` is relative or on the same origin, and no `@font-face` is declared
-
-#### Scenario: Embroidered look (manual)
-- **WHEN** the home is opened at 1280 and at 360 pixels wide
-- **THEN** the title reads as "Ricettario collaborativo" embroidered on the page in pastel thread, with visible stitches, vintage, readable at a glance, and at 360 pixels it fits with no horizontal scrolling; manual step in `README.md`
-
 ### Requirement: Recipe box link
-Below the title the home SHALL show a vintage recipe box, drawn with inline SVG and/or CSS in the paper cookbook palette (custom properties of `src/app.css`), with no image file and no `data:` URL. The box SHALL be one plain link to `/schedario` (`cardIndexPath`) with the accessible name "Apri lo schedario" (defined once in `src/lib/labels.ts`) and no visible text; its drawing is hidden from assistive technology. It is reachable with the Tab key and shows a visible focus indicator. Without JavaScript, activating it opens `/schedario`. At 1280 pixels wide the box is about 24rem wide and centred; at 360 pixels it shrinks to the content width with no horizontal scrolling. Apart from the opening animation, nothing on the home moves.
+Below the title the home SHALL show the recipe box, the drawing of "Box drawing" (three stacked images, decorative: `alt=""`), with no inline SVG and no `data:` URL. The box SHALL be one plain link to `/schedario` (`cardIndexPath`) with the accessible name "Apri lo schedario" (defined once in `src/lib/labels.ts`) and no visible text; its drawing is hidden from assistive technology. It is reachable with the Tab key and shows a visible focus indicator. Without JavaScript, activating it opens `/schedario`. At 1280 pixels wide the box is about 24rem wide and centred. While the pointer hovers the box, the whole image SHALL be slightly darker than at rest (all three layers together, not one part of the drawing). Apart from the opening animation, nothing on the home moves.
 
 #### Scenario: Link markup
 - **WHEN** `GET /` is requested over HTTP
-- **THEN** the page content has exactly one link, with `href="/schedario"` and `aria-label="Apri lo schedario"`, whose content is only drawing hidden from assistive technology (no visible text)
+- **THEN** the page content has exactly one link, with `href="/schedario"` and `aria-label="Apri lo schedario"`, whose content is only the three images of "Box drawing", hidden from assistive technology (no visible text)
 
 #### Scenario: Label defined once
 - **WHEN** `src/lib/labels.ts` and the home are read
@@ -57,21 +38,29 @@ Below the title the home SHALL show a vintage recipe box, drawn with inline SVG 
 - **THEN** `/schedario` opens; manual step in `README.md`
 
 #### Scenario: Size and look (manual)
-- **WHEN** the home is opened at 1280 and at 360 pixels wide
-- **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and reads as a closed vintage recipe box in the cookbook palette; at 360 pixels it fits the width with no horizontal scrolling; nothing moves while the page is idle or the pointer hovers it; manual step in `README.md`
+- **WHEN** the home is opened at 1280 pixels wide
+- **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and shows the closed box drawing (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the pointer hovers it; manual step in `README.md`
+
+#### Scenario: Hover (manual)
+- **WHEN** the pointer moves onto the box and then away
+- **THEN** the whole image, lid and box, gets slightly darker while the pointer is on it and returns to its look at rest afterwards; manual step in `README.md`
 
 ### Requirement: Opening the box
-A primary-button click on the box with no modifier key (or Enter on it) SHALL, when JavaScript runs and reduced motion is not asked: open the lid (about 0.5 s), then zoom into a top view of the open box (about 0.7 s) filling the viewport and ending in the colours of the `/schedario` box, then navigate to `/schedario` as the link would (one history entry). `/schedario` then appears with no animation of its own. While the animation runs, any further click on the box does nothing and the page shows no scrollbar caused by the zoom. A click with a modifier key (Ctrl, Cmd, Shift, Alt) or with another button is left to the browser (e.g. a new tab), with no animation. Going Back from `/schedario` SHALL show the home with the box closed and at rest, also when the browser restores the page from its cache.
+A primary-button click on the box with no modifier key (or Enter on it) SHALL, when JavaScript runs and reduced motion is not asked: open the lid (about 0.5 s in total) in two steps in 2D on the hinge line, with no flipped image: the closed lid shrinks up to the hinge line, then the open lid grows up from it; then zoom into the opening rectangle of the drawing (about 0.7 s) until it fills the viewport, while a top view of the open box fades in and ends in the colours of the `/schedario` box; then navigate to `/schedario` as the link would (one history entry). `/schedario` then appears with no animation of its own. The image may blur during the zoom, before the top view covers it. While the animation runs, any further click on the box does nothing and the page shows no scrollbar caused by the zoom. A click with a modifier key (Ctrl, Cmd, Shift, Alt) or with another button is left to the browser (e.g. a new tab), with no animation. Going Back from `/schedario` SHALL show the home with the box closed and at rest (closed lid shown, open lid hidden), also when the browser restores the page from its cache.
 
-The decision for a click SHALL be a pure function in `src/lib/home-box.ts` that, from the click's button and modifier keys, whether reduced motion is asked and whether the box is already opening, returns one of: animate, follow the link (no animation), or ignore.
+The decision for a click SHALL be a pure function in `src/lib/home-box.ts` that, from the click's button and modifier keys, whether reduced motion is asked and whether the box is already opening, returns one of: animate, follow the link (no animation), or ignore. The zoom SHALL be computed by a pure function of `src/lib/home-box.ts` too: from the size of the box on screen and the size of the viewport it returns the point of the box to zoom on (the centre of the opening rectangle) and the scale at which the opening fills the viewport, in width and in height.
 
 #### Scenario: Click decision (checked on the pure function)
 - **WHEN** the decision is computed for: a primary click with no modifier, reduced motion not asked, not opening; the same click while opening; a primary click with Ctrl, with Cmd (meta), with Shift and with Alt; a middle-button click; a primary click with reduced motion asked
 - **THEN** the results are, in order: animate; ignore; follow, follow, follow and follow; follow; follow
 
+#### Scenario: Zoom target (checked on the pure function)
+- **WHEN** the zoom is computed for a box shown at 384 × 288 px in a viewport of 1280 × 800 px, and for the same box in a viewport of 3000 × 200 px
+- **THEN** the point to zoom on is (192, 110.4) in both cases (the centre of the opening, x 600 and y 345 of the 1200 × 900 canvas, scaled to the box), and the scales are about 27.78 (the height of the opening fills the viewport height) and about 10.42 (the width of the opening fills the viewport width)
+
 #### Scenario: Open and land (manual)
 - **WHEN** the home is opened at 1280 pixels wide and the box is clicked
-- **THEN** the lid opens, then the view zooms into the open box seen from above, in about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `README.md`
+- **THEN** the closed lid shrinks up to the hinge line, the open lid grows up from it, then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, in about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `README.md`
 
 #### Scenario: Second click (manual)
 - **WHEN** the box is clicked again while it is opening
@@ -91,3 +80,53 @@ When the device asks for reduced motion (`prefers-reduced-motion: reduce`, ADR 0
 #### Scenario: Reduced motion (manual)
 - **WHEN** reduced motion is emulated in DevTools (Rendering, `prefers-reduced-motion: reduce`) and the box is clicked
 - **THEN** `/schedario` opens at once, with no movement on the home; manual step in `README.md`
+
+### Requirement: Embroidered home title
+The top of the home SHALL show the site name "Ricettario collaborativo" (`siteName`, `src/lib/site.ts`) as the page's only `h1`, read by assistive technology as that exact text. It SHALL look vintage and embroidered in pastel thread: a system font (the serif stack of `src/app.css`) with a stitch effect drawn with inline SVG and/or CSS. The thread colours SHALL be CSS custom properties named `--thread-<name>` in `src/app.css`, used by the title instead of repeated values. No font file, `@font-face`, image file or `data:` URL is used by the title; the only images of the home are the three layers of the box drawing.
+
+#### Scenario: Title markup
+- **WHEN** the home is rendered
+- **THEN** it has exactly one `h1`, whose text read by assistive technology is "Ricettario collaborativo"; any decorative drawing inside it is hidden from assistive technology (`aria-hidden="true"`)
+
+#### Scenario: Thread colours defined once
+- **WHEN** `src/app.css` and the home are read
+- **THEN** `src/app.css` defines at least two `--thread-<name>` custom properties, and the home's title uses them through `var(--thread-…)`, with no colour value written in the home's markup or style
+
+#### Scenario: No image and no font file
+- **WHEN** `GET /` is requested over HTTP and every stylesheet it links is requested
+- **THEN** the HTML has no `img` element outside the box link and no `data:` URL, and no `@font-face` is declared
+
+#### Scenario: Embroidered look (manual)
+- **WHEN** the home is opened at 1280 pixels wide
+- **THEN** the title reads as "Ricettario collaborativo" embroidered on the page in pastel thread, with visible stitches, vintage, readable at a glance; manual step in `README.md`
+
+### Requirement: Box drawing
+The recipe box SHALL be a drawing in three PNG layers on one canvas, in `src/lib/assets/home/`: `box.png` (the box without its lid, its inside visible), `box-lid.png` (only the lid, closed) and `box-lid-open.png` (only the lid, open, standing up behind the box). Each file SHALL be a PNG, RGBA, 8 bits per channel, 1200 × 900 px, with a transparent background. The final drawings are made by the human outside the project: the repository SHALL ship placeholders with the same names and sizes, and replacing a file with a drawing that follows the geometry below SHALL need no change to the code. The geometry (tolerance ±10 px) is written once, in `src/lib/home-box.ts`, and the animation relies on it:
+
+| Element | Position on the canvas (px) |
+|---|---|
+| Hinge line | horizontal, y 300, x 200–1000: the back edge of the closed lid and the bottom edge of the open lid |
+| Opening | x 150–1050, y 300–390, covered by the closed lid |
+| Open lid | between y 45 and the hinge |
+| Body of the box | below the opening, down to y 855 at most |
+
+Nothing in `box.png` SHALL stick out of the closed lid's outline (cards and tabs stay below the hinge line), and the drawings keep about 45 px of transparent margin at the canvas edges. The three images SHALL be stacked on the same rectangle, in this order from back to front: the open lid, the box, the closed lid. They are served by the app itself as build assets, never as `data:` URLs.
+
+The placeholders SHALL mark this geometry: the hinge line, the opening rectangle and the body, each in a different site colour (the values of the custom properties of `src/app.css`), with a transparent background and margin.
+
+#### Scenario: Files
+- **WHEN** `src/lib/assets/home/` is read
+- **THEN** it holds `box.png`, `box-lid.png` and `box-lid-open.png`, each a PNG with an 8-bit RGBA colour type and a size of 1200 × 900 px
+
+#### Scenario: Geometry written once
+- **WHEN** `src/lib/home-box.ts` is read
+- **THEN** it exports the canvas size (1200 × 900), the hinge line (y 300) and the opening rectangle (x 150, y 300, 900 × 90), and the home reads the zoom target from them
+
+#### Scenario: Layers in the markup
+- **WHEN** `GET /` is requested over HTTP
+- **THEN** the box link holds exactly three `img` elements with `alt=""`, in the order open lid, box, closed lid, each with a `src` that is not a `data:` URL and `width="1200"` and `height="900"`; each `src` answers HTTP 200 with `Content-Type: image/png`
+
+#### Scenario: Placeholders mark the geometry (manual)
+- **WHEN** the three placeholder files are opened on a coloured background
+- **THEN** `box.png` shows the body and the opening rectangle, `box-lid.png` a lid covering the opening whose back edge is on the hinge line, and `box-lid-open.png` a lid between y 45 and the hinge line whose bottom edge is on the hinge line, all inside the 45 px margin and on a transparent background
+

@@ -38,12 +38,6 @@ it('defines a strong and a soft colour for exactly the diets', () => {
 	}
 });
 
-it('loads nothing from outside', () => {
-	expect(css).not.toContain('@font-face');
-	expect(css).not.toContain('@import');
-	expect(css).not.toContain('url(');
-});
-
 it('defines the hidden text style once, in the stylesheet', () => {
 	expect(css).toMatch(/\.sr-only\s*\{/);
 	const components = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) =>

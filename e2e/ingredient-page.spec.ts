@@ -220,22 +220,6 @@ test.describe('ingredient page', () => {
 		expect(html).not.toMatch(/<details|\/ricette\//);
 	});
 
-	test('nothing comes from another origin', async () => {
-		const base = `${site.url}/ingredienti/aglio`;
-		const html = await (await fetch(base)).text();
-		const references = [
-			...all(html, /(?:href|src)="([^"]+)"/g),
-			...all(html, /url\(\s*['"]?([^'")]+)/g)
-		];
-		for (const sheet of references.filter((r) => /\.css(\?|$)/.test(r))) {
-			const css = await (await fetch(new URL(sheet, base))).text();
-			references.push(...all(css, /url\(\s*['"]?([^'")]+)/g));
-		}
-		expect(references.length).toBeGreaterThan(0);
-		for (const reference of references)
-			expect(new URL(reference, base).origin, reference).toBe(site.url);
-	});
-
 	test('the recipe links are served', async () => {
 		const html = await page(site, '/ingredienti/aglio');
 		expect(html).toContain('<a href="/ricette/aglio-olio">');

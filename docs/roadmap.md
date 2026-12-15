@@ -20,6 +20,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Flaky unit test: `src/lib/server/db/migrate.test.ts` ("creates a table added to a schema…") sometimes hits the 5 s timeout when the full suite runs (seen twice on 2026-12-15); alone it passes. | low | mid |
 | Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
 | Update `@fission-ai/openspec` to 2.x, in a process session (it regenerates the skills in `.claude/`): fixes `cross-spawn` flagged by `npm audit` (2 critical; Windows only). | low | low |
@@ -28,12 +29,8 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| ☰ button at the left edge of the screen, not of the content column; the drawer keeps opening from the screen edge. | low | mid |
-| Home recipe box: a much more realistic drawing than today's stylised one. | high | low |
-| Explore libraries or approaches that make the frontend (drawings, decorations, animations) easier than hand-written SVG/CSS. To settle before redoing the home title and the recipe box. | mid | low |
-| ADR 0003: revisit "No outside resources" (fonts, scripts, images, stylesheets from other sites), which can be useful and in some cases safe. | mid | low |
-| Rethink the home title: one colour for both words, no dashed border, no dashed rectangular frame; more elaborate shapes. | low | low |
-| ADR 0003: make "Phone first, scaling up to desktop" neutral (pleasant on both phone and desktop), without recording the desktop focus. | low | low |
+| Specify again, with a test, what `adr-0003-trim` left without one: the centred content column on desktop (other requirements name it) and the viewport meta tag in `src/app.html` / `src/error.html`; no 360 px guarantees. | low | low |
+| Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 
 ### Features
 

@@ -37,13 +37,10 @@ The list SHALL be sorted by name in Italian alphabetical order, ignoring case; a
 - **WHEN** the ingredients are named "Zucca", "banana", "Aglio" and "àcini"
 - **THEN** the list shows "àcini", "Aglio", "banana", "Zucca"
 
-### Requirement: Ingredient list look
-The page SHALL follow the paper cookbook look of ADR 0003 (the custom properties of `src/app.css`, system fonts only, nothing from another origin) in the content column. At 360 pixels wide the list is readable without zooming with no horizontal scrolling; at 1280 pixels it stays in the centred column.
+### Requirement: Ingredient list appearance
+The page SHALL follow the paper cookbook look of ADR 0003 (the custom properties of `src/app.css`) in the content column.
 
-#### Scenario: Nothing from outside
-- **WHEN** `GET /ingredienti` is requested over HTTP
-- **THEN** every `href`, `src` and CSS `url(...)` found in its HTML is relative or on the same origin
+#### Scenario: Look (manual)
+- **WHEN** `/ingredienti` is opened at 1280 pixels wide with many ingredients
+- **THEN** the names are listed in the cookbook palette, as links in the content column; manual step in `README.md`
 
-#### Scenario: Phone and desktop (manual)
-- **WHEN** `/ingredienti` is opened at 360 and at 1280 pixels wide with many ingredients
-- **THEN** at 360 px the names are readable without zooming and there is no horizontal scrolling; at 1280 px the list stays in the centred column; manual step in `README.md`
