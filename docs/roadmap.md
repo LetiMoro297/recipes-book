@@ -9,6 +9,10 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
+| `home-box-artwork` | feat | Replace the placeholders in `src/lib/assets/home/` with the human's final drawings (wooden chest; copied by the human from the project checkout into the change worktree), check them against the geometry of `src/lib/home-box.ts`, compress them with palette reduction (about 256 colours, dithering; still PNG 1200 × 900 with transparency, the spec updated to allow indexed colour) using `sharp` as a new dev dependency; a before/after comparison for the human before the merge (fallback: lossless compression). | — | no |
+| `home-lid-hinge` | fix | Lid animation on the back hinge: the front edge of the lid rises and goes back, the top of the dome never moves down; while the closed lid withdraws, the open lid already rises from the back edge of the box (overlapping phases, the lid never disappears); one continuous motion of about 0.5 s; still 2D; the zoom is unchanged. Adds the top edge of the closed lid to the geometry. | `home-box-artwork` | no |
+| `card-index-wood` | feat | The top view of the home zoom and the `/schedario` box in the colours of the wooden chest: plain wood-coloured frame, plain cream inside. | `home-box-artwork` | no |
+| `app-icon-box` | feat | App icons (192, 512, maskable 512) as a very stylised closed chest, drawn by the agent as a simple SVG in the repository (chest outline, domed lid, at most one rose) and rendered to small, light PNGs with `sharp`. | `home-box-artwork` | no |
 
 ## Ideas
 
@@ -30,6 +34,7 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Specify again, with a test, what `adr-0003-trim` left without one: the centred content column on desktop (other requirements name it) and the viewport meta tag in `src/app.html` / `src/error.html`; no 360 px guarantees. | low | low |
+| Inside of the `/schedario` box (and of the home zoom's top view) in the floral paper of the open lid, as a small repeating image, instead of plain cream. | low | low |
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 
 ### Features
