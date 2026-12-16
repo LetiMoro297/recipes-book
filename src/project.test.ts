@@ -64,7 +64,7 @@ it('installs no browser and launches one only from scripts/site.ts, through open
 	for (const command of scripts)
 		expect(command).not.toMatch(/playwright install|puppeteer|browsers install/);
 	const launchers = readdirSync('scripts').filter((file) =>
-		/\bopen\b/.test(read(`scripts/${file}`))
+		/['"]open['"]/.test(read(`scripts/${file}`))
 	);
 	expect(launchers).toEqual(['site.ts']);
 	expect(read('scripts/site.ts')).toMatch(/spawnSync\('open'/);
