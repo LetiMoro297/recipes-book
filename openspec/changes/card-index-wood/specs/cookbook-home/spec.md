@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Top view colours
-The top view of the open box that fades in at the end of the zoom (requirement "Opening the box") SHALL have the same colours as the `/schedario` box (capability `card-index`, "Card index appearance"): a plain wood-coloured frame (`--box-wood`) around a plain cream inside (`--box-cream`), with no pattern, texture or lines. It uses the two custom properties of `src/app.css` through `var(--box-…)` and writes no colour value. It keeps its present frame width and covers the viewport as now; since the colours are the `/schedario` box's, the landing shows no flash of another colour.
+The top view of the open box that fades in at the end of the zoom (requirement "Opening the box") SHALL have the same colours as the `/schedario` box (capability `card-index`, "Card index appearance"): a plain wood-coloured frame (`--box-wood`) around a plain cream inside (`--box-cream`), with no pattern, texture or lines. It uses the two custom properties of `src/app.css` through `var(--box-…)` and its rules write no colour value. It keeps its present frame width and covers the viewport as now; since the colours are the `/schedario` box's, the landing shows no flash of another colour.
 
 #### Scenario: Top view uses the box colours
 - **WHEN** `src/app.css` and `src/routes/+page.svelte` are read
