@@ -16,7 +16,11 @@
 
 ### A link to `/`, with a click handler
 
-The button is `<a href="/" aria-label="Indietro"><span aria-hidden="true">←</span></a>`. Without JavaScript it is a plain link to the home, which is the specified fallback ("no previous page"); with JavaScript the click handler calls `preventDefault()` and runs the behaviour. A modified click (Ctrl, Cmd, Shift, Alt, or a button other than the primary) is left to the browser, as for the box on the home (`src/lib/home-box.ts` does the same): the pure function `plainClick` in `src/lib/back.ts` tells them apart. Why not a `<button>`: it would do nothing without JavaScript. Why `aria-label`: the visible text is only an arrow.
+The button is `<a href="/" aria-label="Indietro">` holding one inline SVG (see "The arrow is an inline SVG"). Without JavaScript it is a plain link to the home, which is the specified fallback ("no previous page"); with JavaScript the click handler calls `preventDefault()` and runs the behaviour. A modified click (Ctrl, Cmd, Shift, Alt, or a button other than the primary) is left to the browser, as for the box on the home (`src/lib/home-box.ts` does the same): the pure function `plainClick` in `src/lib/back.ts` tells them apart. Why not a `<button>`: it would do nothing without JavaScript. Why `aria-label`: the visible text is only an arrow.
+
+### The arrow is an inline SVG
+
+The human's reference is a line-drawn "return" arrow, which no text character gives, and the glyph "←" is too small and font-dependent. The arrow is an inline `<svg>` in the component: `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="2"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, `aria-hidden="true"`, with one `<path d="M9 3L4 8L9 13M4 8H15A5 5 0 0 1 20 13V20">`: the chevron (tip at 4,8, arms to 9,3 and 9,13, a right angle), the shaft from the tip to the right (to x 15), then a quarter circle of radius 5 turning down, then a straight stroke down to y 20. The drawing spans x 4–20, y 3–20: about as tall as wide. `currentColor` makes it follow the ink colour of the button. No image file (ADR 0003) and no dependency. The drawing is scaled by the CSS size of the `svg` (2.25rem).
 
 ### "Is there a previous page of the site?" asks the Navigation API
 
@@ -36,7 +40,7 @@ The layout renders `<BackButton />` after `</main>`, with the same condition as 
 
 ### Look
 
-Styles in the component, palette custom properties only (ADR 0003): `--color-paper` background, `--color-ink` arrow and 1px border, a border radius of about 0.5rem, a small fixed size (at least 2.75rem square, a comfortable touch target), `position: fixed; right: 1rem; bottom: 1rem`, a `z-index` above the page content, the accent focus outline of the menu button, no transition. A subtle shadow is allowed. No image file.
+Styles in the component, palette custom properties only (ADR 0003): `--color-paper` background, `--color-ink` arrow and 1px border, a border radius of about 0.5rem, a fixed size of 3.5rem square (the arrow is 2.25rem; the button grew with it, and it is a comfortable touch target), `position: fixed; right: 1rem; bottom: 1rem`, a `z-index` above the page content, the accent focus outline of the menu button, no transition. A subtle shadow is allowed. No image file.
 
 ## Risks / Trade-offs
 

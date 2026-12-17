@@ -4,7 +4,7 @@ Pages deeper in the site (a recipe, an ingredient, the card index) have no quick
 
 ## What Changes
 
-- A back button on every page except the home: a rounded rectangle showing "←", in the site's paper and ink colours, fixed at the bottom right of the viewport. It is a link to `/` (so it works without JavaScript) whose click is taken over by a script, accessible name "Indietro".
+- A back button on every page except the home: a rounded rectangle showing a large line-drawn return arrow (an inline SVG, not the character "←"), in the site's paper and ink colours, fixed at the bottom right of the viewport. It is a link to `/` (so it works without JavaScript) whose click is taken over by a script, accessible name "Indietro".
 - With JavaScript it behaves like the browser's Back when the site has a previous page in this tab, and goes to the home otherwise (page opened directly from a link, a bookmark or the installed app).
 - On `/schedario` with a card open the button closes the card first, exactly as Escape and a click outside do (the card is a modal dialog, so the button is repeated inside it, above the dimming).
 - `src/lib/back.ts` holds the behaviour (testable without a browser); `src/lib/BackButton.svelte` is the one component, rendered by the shared layout and by the card dialog. The label is defined once in `src/lib/labels.ts`.

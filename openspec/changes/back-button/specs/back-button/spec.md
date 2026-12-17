@@ -1,30 +1,30 @@
 ## ADDED Requirements
 
 ### Requirement: Back button on every page but the home
-Every page except the home SHALL show a back button: a link to `/` with the accessible name "Indietro" (`aria-label`) that shows the arrow "←" in an element with `aria-hidden="true"`. Its HTML is exactly `<a href="/" aria-label="Indietro"><span aria-hidden="true">←</span></a>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`. The not-found and error pages show it too. The home (`/`) does not show it. The text "Indietro" SHALL be defined once, in `src/lib/labels.ts` (`backLabel`), and the button SHALL be rendered by one shared component, `src/lib/BackButton.svelte`, used by the shared layout (`src/routes/+layout.svelte`) under the same condition as the site-name link of the header (capability `site-layout`), not by each page.
+Every page except the home SHALL show a back button: a link to `/` with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="/" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`. The not-found and error pages show it too. The home (`/`) does not show it. The text "Indietro" SHALL be defined once, in `src/lib/labels.ts` (`backLabel`), and the button SHALL be rendered by one shared component, `src/lib/BackButton.svelte`, used by the shared layout (`src/routes/+layout.svelte`) under the same condition as the site-name link of the header (capability `site-layout`), not by each page.
 
 #### Scenario: Present on every page but the home
 - **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` are requested over HTTP for an existing ingredient and recipe
-- **THEN** each HTML contains the markup `<a href="/" aria-label="Indietro"><span aria-hidden="true">←</span></a>` exactly once, after the end of the `<main>` element, and not inside the `<header>`
+- **THEN** each HTML contains `<a href="/" aria-label="Indietro">` exactly once, followed directly by one `<svg` with `aria-hidden="true"`, `fill="none"` and `stroke="currentColor"` and by no "←", after the end of the `<main>` element and not inside the `<header>`
 
 #### Scenario: Absent on the home
 - **WHEN** `GET /` is requested over HTTP
-- **THEN** the HTML contains neither `aria-label="Indietro"` nor the arrow "←"
+- **THEN** the HTML does not contain `aria-label="Indietro"`
 
 #### Scenario: One definition
 - **WHEN** `src/lib/labels.ts`, the shared layout and the pages are read
 - **THEN** "Indietro" is defined in `src/lib/labels.ts` and written nowhere else in `src/` outside the tests, the layout renders `BackButton.svelte`, and no page under `src/routes/` other than the layout and the card index (see "Closes the open card") renders it
 
 ### Requirement: Back button look
-The button SHALL be a rounded rectangle with the arrow "←", in the site's paper and ink colours: the custom properties `--color-paper` (background) and `--color-ink` (arrow and border) of `src/app.css`, no image file (ADR 0003). It SHALL be fixed at the bottom right of the viewport, at about 1 rem from the right and bottom edges, so it stays in place while the page scrolls, and above the page content. It SHALL be at least 2.75 rem wide and tall. When it has keyboard focus it SHALL show a visible outline in `--color-accent`.
+The button SHALL be a rounded rectangle holding a line-drawn arrow, in the site's paper and ink colours: the custom properties `--color-paper` (background) and `--color-ink` (arrow and border) of `src/app.css`, no image file (ADR 0003). The arrow is an inline SVG drawn with a uniform stroke (`stroke="currentColor"`, no fill, round caps and joins): an open chevron pointing left at the top left (two strokes at about 90°), from its tip a straight shaft going right, which then curves smoothly downward at its right end and ends pointing down (a "return" arrow); the whole drawing is about as tall as wide. It SHALL be clearly larger than a text arrow: drawn at least 2 rem wide and tall inside the button. The button SHALL be fixed at the bottom right of the viewport, at about 1 rem from the right and bottom edges, so it stays in place while the page scrolls, and above the page content. It SHALL be at least 3.5 rem wide and tall. When it has keyboard focus it SHALL show a visible outline in `--color-accent`.
 
 #### Scenario: Rule in the component
 - **WHEN** the style of `src/lib/BackButton.svelte` is read
-- **THEN** it has `position: fixed` with `right` and `bottom` set, a border radius, a width and height of at least 2.75rem, `var(--color-paper)` as background and `var(--color-ink)` as colour, a `:focus-visible` outline using `var(--color-accent)`, and no colour literal
+- **THEN** it has `position: fixed` with `right` and `bottom` set, a border radius, a width and height of at least 3.5rem, an `svg` width and height of at least 2rem, `var(--color-paper)` as background and `var(--color-ink)` as colour, a `:focus-visible` outline using `var(--color-accent)`, and no colour literal
 
 #### Scenario: Look (manual)
 - **WHEN** a long page (a recipe with many steps) is opened at 360 and at 1280 pixels wide and scrolled
-- **THEN** a small rounded rectangle with "←" in cream and brown stays at the bottom right of the viewport, above the content, and it hides no control of the page at 360 px; manual step in `README.md`
+- **THEN** a rounded rectangle with a large line-drawn return arrow (chevron pointing left at the top left, shaft curving down at the right) in cream and brown stays at the bottom right of the viewport, above the content, and it hides no control of the page at 360 px; manual step in `README.md`
 
 ### Requirement: Back button behaviour
 Activating the button (click, Enter) with JavaScript SHALL behave like the browser's Back button when the site has a previous page in the tab, and SHALL go to the home (`/`) when it has none (for example a page opened directly from a link or a bookmark). "The site has a previous page" is `navigation.canGoBack` of the Navigation API, which counts only same-origin entries of the tab; a browser without the Navigation API counts as having none. The decision SHALL be written in one function, `goBack()` in `src/lib/back.ts`: it calls `history.back()` when there is a previous page and `goto('/')` (SvelteKit navigation) otherwise. A click with a modifier key (Ctrl, Cmd, Shift, Alt) or with a button other than the primary SHALL be left to the browser (it follows the link to `/`, for example in a new tab); the decision SHALL be a pure function `plainClick` in `src/lib/back.ts`. Without JavaScript the button is the plain link to `/`.
