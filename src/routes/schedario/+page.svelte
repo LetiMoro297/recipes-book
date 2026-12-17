@@ -133,9 +133,9 @@
 	.box {
 		margin: 1.5rem 0 0;
 		padding: 0.5rem 0.75rem 1rem;
-		border: 0.5rem solid var(--color-line);
+		border: 0.5rem solid var(--box-wood);
 		border-radius: 0.5rem;
-		background: color-mix(in srgb, var(--color-line) 35%, var(--color-paper));
+		background: var(--box-cream);
 		list-style: none;
 	}
 	.box ol {

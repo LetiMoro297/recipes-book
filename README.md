@@ -241,8 +241,8 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
   of the dome never moves down, the open lid already rises from the back edge of the box while the closed lid
   withdraws, and there is never a moment without a lid (one motion of about 0.5 s);
   then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view
-  fades in (about 1.2 s in all), then `/schedario` shows with no animation of its own and no flash of another
-  colour. Repeat in a phone-sized viewport: the zoom stays smooth.
+  fades in (about 1.2 s in all) as a plain wood-coloured frame with a plain cream inside, then `/schedario`
+  shows with no animation of its own and no change of colour. Repeat in a phone-sized viewport: the zoom stays smooth.
 - **Second click**: click the box again while it opens: the animation goes on unchanged, and a single Back
   returns to the home.
 - **Back to the home**: after landing on `/schedario`, press Back: the home shows with the title and the box
@@ -278,7 +278,8 @@ with the three diets, one with a photo and one with many ingredients, and open `
 - **Paper, colours and tape**: at 1280 px open a card of each diet: each reads as a paper index card with a
   border and faint ruled lines, its background green for vegan, warm yellow for vegetarian, terracotta for the
   others, told apart at a glance. The photo is medium-small and looks taped on with sticky tape.
-- **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, the dividers `A` to
+- **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, in a plain
+  wood-coloured frame with a plain cream inside (no lines or pattern), the dividers `A` to
   `Z` from top to bottom, each recipe's tab after its letter with the index part in bold, coloured by diet
   like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
 - **Phone**: at 360 px click a tab, then outside the card, for a short recipe and for the recipe with many
