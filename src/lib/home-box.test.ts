@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { boxClick, canvas, hingeY, opening, zoomTarget } from './home-box.ts';
+import { boxClick, canvas, hingeY, lidPhases, lidTopY, opening, zoomTarget } from './home-box.ts';
 
 const primary = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 const idle = { reducedMotion: false, opening: false };
@@ -34,7 +34,17 @@ it('zooms on the centre of the opening until it fills the viewport', () => {
 it('writes the geometry once', () => {
 	expect(canvas).toEqual({ width: 1200, height: 900 });
 	expect(hingeY).toBe(300);
+	expect(lidTopY).toBe(140);
 	expect(opening).toEqual({ x: 150, y: 300, width: 900, height: 90 });
+});
+
+it('overlaps the two lid phases, so the lid is never missing', () => {
+	const { closed, open } = lidPhases;
+	expect(closed.from).toBe(0);
+	expect(open.to).toBe(1);
+	expect(open.from).toBeLessThan(closed.to);
+	expect(closed.from).toBeLessThan(closed.to);
+	expect(open.from).toBeLessThan(open.to);
 });
 
 /** The chunk types of a PNG file, in order. */
