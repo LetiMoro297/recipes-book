@@ -4,9 +4,9 @@
 	--color-ink: #4a3426;
 	--color-accent: #9c4a2a;
 	--color-line: #dccbab;
-	/* Colours of the chest drawing (home/box.png): the card index box and its top view. */
+	/* Card index box and its top view: the wood of the chest drawing (home/box.png), a light cream chosen by the human. */
 	--box-wood: #775438;
-	--box-cream: #d3c6ae;
+	--box-cream: #efe4cf;
 
 	--font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
