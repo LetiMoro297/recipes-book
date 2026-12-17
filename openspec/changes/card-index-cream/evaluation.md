@@ -57,3 +57,52 @@ Task 2.3 is not done: it is unticked and no evidence of it exists. It is the man
 - The delta's "Box and scroll (manual)" text is consistent with the planned README steps. `README.md` has no change, as the proposal states ("plain cream inside", no value).
 - The delta says the cream is "chosen by the human". The comment in `src/app.css` says so too, so they are consistent.
 - The risk the design names, that the lighter inside reads less like an object, can only be judged by eye. The built CSS shows the frame `#775438` unchanged, so the edge is kept.
+
+## Iteration 2 — 2026-12-17 — PASS
+
+### Alignment
+- `proposal.md`, `design.md`, delta spec and `tasks.md` agree on `--box-cream: #efe4cf` and on `--box-wood` staying `#775438`.
+- The delta spec `MODIFIED` "Card index appearance" repeats the whole requirement and all 3 scenarios, as the format needs.
+  - It does not contradict `cookbook-home` (line 137). That spec names the property and says "plain cream", with no value.
+- No accepted ADR is touched.
+- `#d3c6ae` survives only in the main spec `openspec/specs/card-index/spec.md:206,210`. This is expected until the change is archived.
+- `docs/roadmap.md:14` matches the change.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate card-index-cream --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 40 files, 406 tests passed |
+| `grep -rIn -i d3c6ae src README.md docs` | no output |
+| `git status --short` | clean |
+
+I ran no e2e tests: none reads colours.
+
+### Completeness
+Tasks: 5/5. Requirements: 1/1.
+
+The diff outside `openspec/changes/` is two lines of `src/app.css` and one line of `src/app.css.test.ts`.
+- `src/app.css:7-9` has the new comment and the new value, and `--box-wood` is untouched.
+- `src/app.css.test.ts:119` expects `#efe4cf`, and the contrast line at `:120` is unchanged.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| Card index appearance | Box colours defined once | Yes | `src/app.css:8-9`; `src/routes/schedario/+page.svelte:138` and `src/routes/+page.svelte:212` use `var(--box-cream)`; `src/app.css.test.ts:117-` checks the values, the `var()` use and that the rules write no colour value. |
+| Card index appearance | Text readable on the inside | Yes | `src/app.css.test.ts:120` requires at least 4.5:1, and the unit tests pass. |
+| Card index appearance | Box and scroll (manual) | Not run | Manual, for the human (note in `tasks.md`). No browser here. |
+
+### Quality
+- Minimal change with no dead code, no new dependency and no change to markup, geometry or animation.
+- The new comment says the cream was chosen by the human, and `--box-wood` is still described as coming from the drawing.
+- Both pages read the one definition, so the box and the top view change together, with no flash at the landing.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. The visual check at 1280 px and 360 px (inside distinct from the paper `#fbf3e2`, no flash, text readable) is left to the human, as `tasks.md` says. The automated checks cannot cover it.
+2. After archiving, the main spec `card-index` takes the new value from the delta. Until then the old `#d3c6ae` still appears there.
