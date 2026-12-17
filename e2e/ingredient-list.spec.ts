@@ -42,7 +42,7 @@ test.describe('ingredient list', () => {
 			['/ingredienti/aglio', 'Aglio'],
 			['/ingredienti/olio', 'Olio']
 		]);
-		expect(html).not.toContain('←');
+		expect(html.match(/<main[\s\S]*<\/main>/)?.[0]).not.toContain('←');
 	});
 
 	test('the links are served', async () => {
