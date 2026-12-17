@@ -191,16 +191,14 @@
 		filter: brightness(0.9);
 	}
 
-	/* The open box seen from above, in the colours of the card index box; shown only by the zoom. */
+	/* The open box seen from above: the same plain wood frame and cream inside as the card index box; shown only by the zoom. */
 	.top-view {
 		position: fixed;
 		inset: 0;
 		z-index: 2;
 		opacity: 0;
 		pointer-events: none;
-		border: 0.5rem solid var(--color-line);
-		background:
-			repeating-linear-gradient(transparent 0 6rem, var(--color-line) 6rem 6.25rem),
-			color-mix(in srgb, var(--color-line) 35%, var(--color-paper));
+		border: 0.5rem solid var(--box-wood);
+		background: var(--box-cream);
 	}
 </style>
