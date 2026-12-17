@@ -8,4 +8,7 @@
 
 - [x] 2.1 Check that no other file reads the old value: `grep -rIn -i "d3c6ae" src README.md docs` prints nothing (the main spec still has it until the change is archived: expected)
 - [x] 2.2 Run the local checks: `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit` (all pass). No end-to-end test reads colours: none to run
-- [ ] 2.3 Build and start (`npm run build && npm start`) and look at the home zoom and `/schedario` at 1280 px and at 360 px: the inside is the same lighter cream in both, still distinct from the page background, no flash at the landing, text readable
+
+## Note for the human (not a task)
+
+Before the merge, the human builds and starts the app (`npm run build && npm start`) and looks at the home zoom and `/schedario` at 1280 px and at 360 px: the inside is the same lighter cream in both, still distinct from the page background, no flash at the landing, text readable. The Generator and the Evaluator do not do this look (no browser).

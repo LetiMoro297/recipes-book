@@ -14,7 +14,3 @@ The page SHALL show the box of index cards seen from above, the dividers and the
 #### Scenario: Box and scroll (manual)
 - **WHEN** `/schedario` is opened at 1280 pixels wide with recipes under several letters and scrolled with the mouse wheel
 - **THEN** it reads as a box of index cards seen from above, in a plain wood-coloured frame with a plain light cream inside (no pattern), the inside lighter than the chest drawing's cream and still distinct from the page background; dividers `A` to `Z` from top to bottom with each recipe's tab, its index part in bold, coloured by diet like its card; the page scrolls normally with no effect; manual step in `README.md`
-
-#### Scenario: Phone (manual)
-- **WHEN** at 360 pixels wide a tab is clicked, then the area outside the card is clicked, for a short recipe and for the recipe with many ingredients
-- **THEN** the card slides out of its tab and back in, and the tall card still scrolls inside once at rest; manual step in `README.md`

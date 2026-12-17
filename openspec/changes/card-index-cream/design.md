@@ -12,4 +12,4 @@
 
 ## Risks
 
-- The lighter inside is closer to the paper: the box could read less as an object. The wood frame (unchanged) keeps the edge; the manual check at 1280 px and 360 px covers it, and the human has already chosen the value.
+- The lighter inside is closer to the paper: the box could read less as an object. The wood frame (unchanged) keeps the edge; the human's look at 1280 px and 360 px before the merge (note in `tasks.md`) covers it, and the human has already chosen the value.
