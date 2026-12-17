@@ -19,7 +19,7 @@
 
 ### Geometry check comes first
 
-The Generator measures each drawing (bounding box of the non-transparent pixels, size, alpha) against "Box drawing": canvas 1200 × 900, hinge line y 300 at x 200–1000 (±10 px), opening x 150–1050, y 300–390 covered by the closed lid, open lid between y 45 and the hinge, body down to y 855, about 45 px of transparent margin, nothing of `box.png` above the hinge line. If something does not fit, the Generator stops and asks the Orchestrator, who asks the human: adapt the geometry (the Planner revises the spec and `home-box.ts`'s numbers) or retouch the drawings. The plan does not choose.
+The Generator measures each drawing (bounding box of the non-transparent pixels, size, alpha) against "Box drawing": canvas 1200 × 900, hinge line y 300 at x 200–1000 (±10 px; the closed lid is hinged there, but its domed silhouette may rise above it, inside the margin), opening x 150–1050, y 300–390 covered by the closed lid, open lid between y 45 and the hinge, body down to y 855, about 45 px of transparent margin, nothing of `box.png` above the hinge line. If something does not fit, the Generator stops and asks the Orchestrator, who asks the human: adapt the geometry (the Planner revises the spec and `home-box.ts`'s numbers) or retouch the drawings. The plan does not choose.
 
 Why first: compressing a drawing that then has to be retouched is wasted work, and the geometry decision may change the spec text the later tasks update.
 

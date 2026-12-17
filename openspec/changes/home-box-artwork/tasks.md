@@ -5,7 +5,7 @@
 
 ## 2. Geometry check
 
-- [x] 2.1 Measure the three originals with `sharp` (a throwaway script in `$TMPDIR`, deleted when done) against the requirement "Box drawing" and `src/lib/home-box.ts` (design.md, "Geometry check comes first"): size, transparency, 45 px margin, hinge line (y 300, x 200–1000), opening (x 150–1050, y 300–390) covered by the closed lid, open lid between y 45 and the hinge, body down to y 855, nothing of `box.png` above the hinge line. Look at the files on a coloured background too. If something does not fit by more than the tolerance, stop and ask the Orchestrator with the measured numbers: the human chooses between adapting the geometry and retouching the drawings. Do not decide it
+- [x] 2.1 Measure the three originals with `sharp` (a throwaway script in `$TMPDIR`, deleted when done) against the requirement "Box drawing" and `src/lib/home-box.ts` (design.md, "Geometry check comes first"): size, transparency, 45 px margin, hinge line (y 300, x 200–1000; the closed lid's dome may rise above it, inside the margin), opening (x 150–1050, y 300–390) covered by the closed lid, open lid between y 45 and the hinge, body down to y 855, nothing of `box.png` above the hinge line. Look at the files on a coloured background too. If something does not fit by more than the tolerance, stop and ask the Orchestrator with the measured numbers: the human chooses between adapting the geometry and retouching the drawings. Do not decide it
 
 ## 3. Compression
 
