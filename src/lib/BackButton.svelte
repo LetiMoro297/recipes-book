@@ -12,7 +12,19 @@
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
-<a href="/" aria-label={backLabel} {onclick}><span aria-hidden="true">←</span></a>
+<a href="/" aria-label={backLabel} {onclick}>
+	<svg
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path d="M9 3L4 8L9 13M4 8H15A5 5 0 0 1 20 13V20" />
+	</svg>
+</a>
 
 <style>
 	a {
@@ -23,17 +35,18 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 2.75rem;
-		height: 2.75rem;
+		width: 3.5rem;
+		height: 3.5rem;
 		border: 1px solid var(--color-ink);
 		border-radius: 0.5rem;
 		background: var(--color-paper);
 		color: var(--color-ink);
-		font-family: var(--font-serif);
-		font-size: 1.5rem;
-		line-height: 1;
 		text-decoration: none;
 		box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+	}
+	svg {
+		width: 2.25rem;
+		height: 2.25rem;
 	}
 	a:focus-visible {
 		outline: 2px solid var(--color-accent);

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { content, serve } from './support.ts';
 
-const back = '<a href="/" aria-label="Indietro"><span aria-hidden="true">←</span></a>';
+const back = '<a href="/" aria-label="Indietro"><svg ';
 const pages = [
 	'/schedario',
 	'/ingredienti',
@@ -13,6 +13,9 @@ const pages = [
 /** The HTML without comments and without the scoping classes of Svelte. */
 const clean = (html: string) =>
 	html.replace(/<!--.*?-->/g, '').replace(/ ?class="svelte-\w+"/g, '');
+/** The back button element, from its link to its closing tag. */
+const backLink = (html: string) =>
+	html.match(/<a href="\/" aria-label="Indietro">[\s\S]*?<\/a>/)?.[0] ?? '';
 
 test.describe('back button', () => {
 	let site: Awaited<ReturnType<typeof serve>>;
@@ -33,8 +36,17 @@ test.describe('back button', () => {
 		}
 	});
 
+	test('the button is a drawn arrow, not a character', () => {
+		for (const path of pages) {
+			const link = backLink(htmls[path]);
+			expect(link, path).toContain('aria-hidden="true"');
+			expect(link, path).toContain('fill="none"');
+			expect(link, path).toContain('stroke="currentColor"');
+			expect(link, path).not.toContain('←');
+		}
+	});
+
 	test('not on the home', () => {
 		expect(htmls['/']).not.toContain('aria-label="Indietro"');
-		expect(htmls['/']).not.toContain('←');
 	});
 });
