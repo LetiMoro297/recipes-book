@@ -11,6 +11,7 @@ export const recipeLinkLabel = 'Vai alla ricetta';
 export const cardIndexTitle = 'Schedario';
 export const openBoxLabel = 'Apri lo schedario';
 export const menuLabel = 'Menu';
+export const backLabel = 'Indietro';
 export const closeMenuLabel = 'Chiudi il menu';
 export const recipesLabel = 'Ricette';
 export const ingredientsLabel = 'Ingredienti';

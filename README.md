@@ -12,7 +12,7 @@ PNG files in `static/icons/` from it. The maskable chest must stay inside the ce
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
-home also has the site name in the header, linking to the home. The home shows the
+home also has the site name in the header, linking to the home. Every page except the home also has a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
@@ -152,7 +152,7 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Back link**: on an ingredient page "← Ingredienti", on a recipe page "← Scheda ricetta", at 360 and
   1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
   opens `/ingredienti`; the second opens the card index with that recipe's card open. The home, the card
-  index, the ingredient list and the 404 do not show it.
+  index, the ingredient list and the 404 do not show it. The back button below is a different element.
 
 ### Menu
 
@@ -179,6 +179,17 @@ Run `npm run build && npm start` with some content imported.
   narrow column at the left.
 - **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
   is centred, on a page with the name and on the home.
+
+### Back button
+
+Run `npm run build && npm start` with some content imported.
+
+- **Look**: at 360 and 1280 px scroll a recipe with many steps: a rounded rectangle with a large drawn return
+  arrow, in cream and brown, stays at the bottom right and hides no control.
+- **Ways back**: through the site it goes back page by page, like the browser's Back; on a page opened
+  directly in a new tab, and with JavaScript disabled, it goes to the home.
+- **Card**: on `/schedario` it closes an open card first, whether opened from a tab or from the address; the
+  next press goes back. It shows above the dimming, and Tab reaches it.
 
 ### Ingredient list
 
