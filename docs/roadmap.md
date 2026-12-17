@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `app-icon-box` | feat | App icons (192, 512, maskable 512) as a very stylised closed chest, drawn by the agent as a simple SVG in the repository (chest outline, domed lid, at most one rose) and rendered to small, light PNGs with `sharp`. | `home-box-artwork` | no |
 
 ## Ideas
 
