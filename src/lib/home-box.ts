@@ -27,7 +27,7 @@ export const boxClick = (
  * replacing them with drawings that do needs no change here. The hinge also appears in the page's CSS.
  */
 export const canvas = { width: 1200, height: 900 };
-/** The back edge of the closed lid and the bottom edge of the open lid. */
+/** Where the closed lid is hinged (its dome may rise above it) and the bottom edge of the open lid. */
 export const hingeY = 300;
 /** The opening of the box, covered by the closed lid: the zoom aims at it. */
 export const opening = { x: 150, y: 300, width: 900, height: 90 };
