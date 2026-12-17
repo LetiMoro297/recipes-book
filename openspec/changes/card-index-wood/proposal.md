@@ -4,7 +4,7 @@ The home now shows the human's drawing of a wooden chest, but its top view (the 
 
 ## What Changes
 
-- Two custom properties in `src/app.css`, taken from the approved drawing `src/lib/assets/home/box.png`: `--box-wood` (the wood of the chest, `#775438`) and `--box-cream` (the cream of the cards seen inside it, `#e2d3ba`). They were measured as the mean colour of the opaque pixels of the chest's front and of the card edges visible in its opening.
+- Two custom properties in `src/app.css`, taken from the approved drawing `src/lib/assets/home/box.png`: `--box-wood` (the wood of the chest, `#775438`) and `--box-cream` (the cream of the cards seen inside it, `#d3c6ae`). They were measured as the mean colour of the opaque pixels of the chest's front and of the card edges visible in its opening.
 - The frame (border) of the `/schedario` box and of the top view of the home zoom uses `--box-wood`; their inside uses `--box-cream`, plain: no pattern, no lines, no gradient. The top view loses its horizontal lines.
 - The two surfaces keep their geometry as now (frame width, radius, position); only the colours change, and since they are the same on both, the landing on `/schedario` shows no flash of another colour.
 - Colours are written once, in `src/app.css`; the pages use `var(--box-…)` and no colour value.

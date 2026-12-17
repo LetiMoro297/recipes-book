@@ -1,7 +1,7 @@
 ## 1. Colours
 
-- [ ] 1.1 Measure the two colours again on `src/lib/assets/home/box.png` with a throwaway `sharp` script in `$TMPDIR` (deleted when done): mean of the opaque pixels of the front body (x 160–1040, y 400–780) and of the card edges seen in the opening (y 325–380). Expect `#775438` and about `#e2d3ba`; if one is off by more than a few units per channel, stop and report to the Orchestrator (design.md, "Colours measured on the drawing")
-- [ ] 1.2 `src/app.css`: in the palette, add `--box-wood: #775438` and `--box-cream: #e2d3ba` with a one-line comment (colours of the chest drawing)
+- [ ] 1.1 Measure the two colours again on `src/lib/assets/home/box.png` with a throwaway `sharp` script in `$TMPDIR` (deleted when done): mean of the opaque pixels of the front body (x 160–1040, y 400–780) and of the card edges seen in the opening (x 160–1040, y 325–380, opaque pixels). Expect `#775438` and about `#d3c6ae`; if one is off by more than a few units per channel, stop and report to the Orchestrator (design.md, "Colours measured on the drawing")
+- [ ] 1.2 `src/app.css`: in the palette, add `--box-wood: #775438` and `--box-cream: #d3c6ae` with a one-line comment (colours of the chest drawing)
 - [ ] 1.3 `src/app.css.test.ts`: a test that `--box-wood` and `--box-cream` are defined with these values, that the contrast of `--color-ink` on `--box-cream` is at least 4.5:1 (existing `color` and `contrast` helpers), and that `src/routes/schedario/+page.svelte` and `src/routes/+page.svelte` use `var(--box-wood)` and `var(--box-cream)`, contain no `repeating-linear-gradient`, and that the rules of the box (`.box`) and of the top view (`.top-view`) hold no `#…` or `rgb(…)` value (check these rules only: `/schedario` defines `--dim: rgb(…)` for the dimming, out of scope; the existing home test stays). Check it fails before 2.x and passes after
 
 ## 2. The surfaces
