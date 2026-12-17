@@ -29,6 +29,10 @@ export const boxClick = (
 export const canvas = { width: 1200, height: 900 };
 /** Where the closed lid is hinged (its dome may rise above it) and the bottom edge of the open lid. */
 export const hingeY = 300;
+/** The top edge of the closed lid's dome: it stays still while the lid collapses onto it (tolerance ±10). */
+export const lidTopY = 140;
+/** When each lid moves, as fractions of `lidMs`: they overlap, so the lid is never missing. */
+export const lidPhases = { closed: { from: 0, to: 0.6 }, open: { from: 0.3, to: 1 } };
 /** The opening of the box, covered by the closed lid: the zoom aims at it. */
 export const opening = { x: 150, y: 300, width: 900, height: 90 };
 
