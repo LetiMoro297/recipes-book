@@ -230,8 +230,8 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
   wooden chest (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the
   pointer hovers it.
 - **Final drawings fit the geometry**: open the three files in `src/lib/assets/home/` on a coloured
-  background: the box shows the body with its opening, the closed lid covers the opening with its back edge on
-  the hinge line, the open lid sits between y 45 and the hinge line; all inside the 45 px margin, on a
+  background: the box shows the body with its opening, the closed lid covers the opening and is hinged on the
+  hinge line (its dome may rise above it, inside the margin), the open lid sits between y 45 and the hinge line; all inside the 45 px margin, on a
   transparent background, with no visible banding or noise.
 - **Hover**: move the pointer onto the box and away: the whole image, lid and box, gets slightly darker while
   the pointer is on it and returns to its look at rest afterwards.
