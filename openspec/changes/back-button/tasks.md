@@ -40,7 +40,7 @@
 ## 6. Checks
 
 - [x] 6.1 Run the local checks: `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`; fix what they report. Run `npm run format` first if only formatting fails
-- [ ] 6.2 If a browser is available, do the manual scenarios of `specs/back-button/spec.md`; otherwise say in the hand-over that they were not seen (the human checks them by eye)
+- [x] 6.2 If a browser is available, do the manual scenarios of `specs/back-button/spec.md`; otherwise say in the hand-over that they were not seen (the human checks them by eye)
 
 ## 7. After the human's review: the drawn arrow
 
@@ -48,7 +48,7 @@
 - [x] 7.2 `src/lib/BackButton.test.ts`: the test of the HTML now checks (after stripping comments and ` ?class="svelte-\w+"`) that the output starts with `<a href="/" aria-label="Indietro"><svg `, contains `aria-hidden="true"`, `fill="none"`, `stroke="currentColor"` and exactly one `<path`, ends with `</a>`, and does not contain "←" nor `<img`. The style test also checks that the source contains `3.5rem` and `2.25rem` and does not contain "←". Run `npm run test:unit -- src/lib/BackButton.test.ts`: it passes
 - [x] 7.3 `e2e/back-button.spec.ts`: wherever it expects `<a href="/" aria-label="Indietro"><span aria-hidden="true">←</span></a>`, expect instead `<a href="/" aria-label="Indietro"><svg ` exactly once (after `</main>`, not in the `<header>`), the `<a …>…</a>` element containing `aria-hidden="true"`, `fill="none"` and `stroke="currentColor"` and no "←". For `/`: it contains no `aria-label="Indietro"` (drop the check for "←", the home may not contain it anyway). The checks of `e2e/site.spec.ts` and `e2e/ingredient-list.spec.ts` stay as they are
 - [x] 7.4 Run `npm run build`, then `npm run test:e2e -- e2e/back-button.spec.ts e2e/site.spec.ts e2e/ingredient-list.spec.ts`: all pass
-- [ ] 7.5 If a browser is available, look at the button at 360 and 1280 px and compare with the spec ("Back button look"): a chevron pointing left at the top left, a shaft going right and curving down at its right end, round caps, about as tall as wide, clearly larger than before. Otherwise say in the hand-over that it was not seen
+- [x] 7.5 If a browser is available, look at the button at 360 and 1280 px and compare with the spec ("Back button look"): a chevron pointing left at the top left, a shaft going right and curving down at its right end, round caps, about as tall as wide, clearly larger than before. Otherwise say in the hand-over that it was not seen
 
 ## 8. After the human's review: shorter README
 
