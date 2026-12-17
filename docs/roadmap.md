@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
-| `back-button` | feat | A small back button on every page except the home: a rounded rectangle with "←", in the site's paper and ink colours, fixed at the bottom right of the viewport. It goes to the previous page like the browser's Back (on `/schedario` with a card open, it closes the card first); with no previous page of the site, it goes to the home. | — | yes |
 
 ## Ideas
 
@@ -58,4 +57,4 @@ urgency, then impact.
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: add images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
 | List of models for an agent to scale up to (e.g. Haiku → Sonnet → Opus) when it cannot make it; process session. | low | low |
-| Keep `README.md` essential, manual steps included (today about 270 of its 430 lines). | low | low |
+| Keep `README.md` essential, manual steps included (today about 270 of its 430 lines). Also: the back-button sentence at `README.md:15` sits on the site-name line and repeats "Every page except the home also has…". | low | low |

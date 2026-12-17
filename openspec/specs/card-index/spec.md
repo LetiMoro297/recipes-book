@@ -76,7 +76,8 @@ Every recipe in the box SHALL have a tab showing its full title, with its index 
 Clicking a tab SHALL show the index card of that recipe over the box and change the address to `/schedario#<id>`, adding one entry to the browser history; the box stays under it and is not scrolled. While a card is open:
 - the browser's Back button closes it (the address returns to `/schedario`);
 - a click outside the card closes it: when the card was opened from a tab, as Back does (the history entry of the card is removed, so Forward reopens it and Back from the box does not); when the page was opened at `/schedario#<id>`, the address becomes `/schedario` with no new history entry;
-- the Escape key closes it as a click outside does.
+- the Escape key closes it as a click outside does;
+- the back button (capability `back-button`), shown inside the dialog above the dimming, closes it as a click outside does.
 
 Opening `/schedario#<id>` directly SHALL show the box with that recipe's card open. An address whose hash is not the id of a recipe in the box (`/schedario#nope`, `/schedario#`) SHALL show the box with no card open. The card SHALL be a modal dialog labelled by the recipe title. Opening and closing move as defined in "Card animation"; the page and the box appear with no animation.
 

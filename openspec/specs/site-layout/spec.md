@@ -82,7 +82,7 @@ The shared layout SHALL NOT leave an empty area under the content of a page. The
 - **THEN** the short page fills the viewport with no scrolling, and the long page ends right after its content, with no large empty area below it; manual step in `README.md`
 
 ### Requirement: Back link
-The recipe page and the ingredient page SHALL show, as the first element of their content (above the photo), a back link: the arrow "←" (hidden from assistive technology) followed by a text. On the ingredient page the text is "Ingredienti" and the link goes to the ingredient list, `ingredientsPath` (`/ingredienti`, capability `site-urls`). On the recipe page the text is "Scheda ricetta" and the link goes to the recipe's card in the card index, `cardPath(id)` (`/schedario#<id>`, capability `site-urls`). The texts SHALL be defined once, in `src/lib/labels.ts`. The link SHALL be a plain link (no JavaScript, no browser history), rendered by one shared component, `src/lib/BackLink.svelte`, used by both pages with the target and the text as its inputs, in the paper cookbook look (palette colours of `src/app.css` only). The home, the card index and the ingredient list do not show it, and the not-found and error pages keep their own link to the home, unchanged.
+The recipe page and the ingredient page SHALL show, as the first element of their content (above the photo), a back link: the arrow "←" (hidden from assistive technology) followed by a text. On the ingredient page the text is "Ingredienti" and the link goes to the ingredient list, `ingredientsPath` (`/ingredienti`, capability `site-urls`). On the recipe page the text is "Scheda ricetta" and the link goes to the recipe's card in the card index, `cardPath(id)` (`/schedario#<id>`, capability `site-urls`). The texts SHALL be defined once, in `src/lib/labels.ts`. The link SHALL be a plain link (no JavaScript, no browser history), rendered by one shared component, `src/lib/BackLink.svelte`, used by both pages with the target and the text as its inputs, in the paper cookbook look (palette colours of `src/app.css` only). The home, the card index and the ingredient list do not show it in their content, and the not-found and error pages keep their own link to the home, unchanged. The back button fixed at the bottom right of every page but the home (capability `back-button`) is a different element, outside the page content, and is not this link.
 
 #### Scenario: On the two pages
 - **WHEN** `GET /ingredienti/aglio` and `GET /ricette/pasta-aglio-olio` are requested over HTTP for an existing ingredient and recipe
@@ -90,7 +90,7 @@ The recipe page and the ingredient page SHALL show, as the first element of thei
 
 #### Scenario: Not elsewhere
 - **WHEN** `GET /`, `GET /schedario` and `GET /ingredienti` are requested over HTTP
-- **THEN** none of the three HTML contains the back link arrow "←" nor the text "Scheda ricetta"
+- **THEN** the `<main>` element of none of the three HTML contains the back link arrow "←" nor the text "Scheda ricetta"
 
 #### Scenario: One definition
 - **WHEN** the two pages and `src/lib/labels.ts` are read
