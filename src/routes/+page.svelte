@@ -3,7 +3,7 @@
 	import boxImage from '../lib/assets/home/box.png?no-inline';
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
-	import { boxClick, lidMs, zoomMs, zoomTarget } from '../lib/home-box.ts';
+	import { boxClick, lidMs, lidPhases, zoomMs, zoomTarget } from '../lib/home-box.ts';
 	import { openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
 	import { cardIndexPath } from '../lib/urls.ts';
@@ -29,17 +29,24 @@
 	const open = async () => {
 		opening = true;
 		document.documentElement.style.overflow = 'hidden';
-		// The lid lifts on its hinge: the closed lid shrinks to the hinge line, the open lid grows from it.
-		await lid.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], {
-			duration: lidMs / 2,
-			easing: 'ease-in',
-			fill: 'forwards'
-		}).finished;
-		await openLid.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], {
-			duration: lidMs / 2,
-			easing: 'ease-out',
-			fill: 'forwards'
-		}).finished;
+		// The lid turns on its back hinge: the closed lid collapses onto its top edge while the open lid
+		// already rises from the hinge line (the phases overlap).
+		const phase = (from: number, to: number, easing: string) => ({
+			delay: from * lidMs,
+			duration: (to - from) * lidMs,
+			easing,
+			fill: 'forwards' as const
+		});
+		await Promise.all([
+			lid.animate(
+				[{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
+				phase(lidPhases.closed.from, lidPhases.closed.to, 'ease-in')
+			).finished,
+			openLid.animate(
+				[{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+				phase(lidPhases.open.from, lidPhases.open.to, 'ease-out')
+			).finished
+		]);
 
 		// Lift the box into a fixed layer where it stands, then zoom on its opening until it fills the viewport.
 		const rect = box.getBoundingClientRect();
@@ -179,8 +186,11 @@
 		width: 100%;
 		height: 100%; /* the height="900" attribute would otherwise win over the aspect ratio */
 	}
-	/* The hinge of the lids: y 300 of the 900 px canvas (hingeY in src/lib/home-box.ts). */
-	.lid,
+	/* The closed lid collapses onto its top edge: y 140 of the 900 px canvas (lidTopY in src/lib/home-box.ts). */
+	.lid {
+		transform-origin: 50% calc(140 / 900 * 100%);
+	}
+	/* The open lid rises from the hinge line: y 300 (hingeY in src/lib/home-box.ts). */
 	.open-lid {
 		transform-origin: 50% calc(300 / 900 * 100%);
 	}
@@ -191,16 +201,14 @@
 		filter: brightness(0.9);
 	}
 
-	/* The open box seen from above, in the colours of the card index box; shown only by the zoom. */
+	/* The open box seen from above: the same plain wood frame and cream inside as the card index box; shown only by the zoom. */
 	.top-view {
 		position: fixed;
 		inset: 0;
 		z-index: 2;
 		opacity: 0;
 		pointer-events: none;
-		border: 0.5rem solid var(--color-line);
-		background:
-			repeating-linear-gradient(transparent 0 6rem, var(--color-line) 6rem 6.25rem),
-			color-mix(in srgb, var(--color-line) 35%, var(--color-paper));
+		border: 0.5rem solid var(--box-wood);
+		background: var(--box-cream);
 	}
 </style>
