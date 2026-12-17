@@ -12,7 +12,7 @@ PNG files in `static/icons/` from it. The maskable chest must stay inside the ce
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
-home also has the site name in the header, linking to the home. The home shows the
+home also has the site name in the header, linking to the home. Every page except the home also has a back button fixed at the bottom right ("←", `src/lib/BackButton.svelte`): it goes back like the browser's Back, to the home when the site has no previous page, and on `/schedario` it first closes an open card (a second button is rendered inside the card's dialog). The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
@@ -152,7 +152,8 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Back link**: on an ingredient page "← Ingredienti", on a recipe page "← Scheda ricetta", at 360 and
   1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
   opens `/ingredienti`; the second opens the card index with that recipe's card open. The home, the card
-  index, the ingredient list and the 404 do not show it.
+  index, the ingredient list and the 404 do not show it. The fixed back button of the "Back button" section
+  is a different element.
 
 ### Menu
 
@@ -179,6 +180,28 @@ Run `npm run build && npm start` with some content imported.
   narrow column at the left.
 - **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
   is centred, on a page with the name and on the home.
+
+### Back button
+
+Run `npm run build && npm start` with some content imported.
+
+- **Look**: at 360 and 1280 px open a recipe with many steps and scroll: a small rounded rectangle with "←" in
+  cream and brown stays at the bottom right, above the content, and at 360 px it hides no control of the page.
+- **Back through the site**: open the home, click the box (it lands on `/schedario`), click a tab and then
+  "Vai alla ricetta", and press the back button three times: the first press shows `/schedario#<id>` with the
+  card open, the second closes the card (the address is `/schedario`), the third shows the home, as the
+  browser's Back does.
+- **Opened directly**: open `/ricette/<id>` in a new tab and press the back button: the home shows; the
+  browser's Back then leaves the site as usual.
+- **Without JavaScript**: disable JavaScript in DevTools, reload a page other than the home and click the
+  button: the home shows.
+- **Card opened from a tab**: on `/schedario` click a tab, then the back button: the card closes with its
+  animation, the address is `/schedario` and the box stays. Press the button again: the home shows (or the
+  previous page, when the box was opened from elsewhere).
+- **Card opened from the address**: open `/schedario#<id>` of a recipe in a new tab and press the button: the
+  card closes, the address is `/schedario` and the box shows. Press the button again: the home shows.
+- **Above the dimming**: at 360 and 1280 px open a card on `/schedario`: the button is at the bottom right,
+  above the dimming, in full colour, and Tab reaches it.
 
 ### Ingredient list
 
