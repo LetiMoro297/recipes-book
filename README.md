@@ -15,7 +15,7 @@ lid, open lid): a click opens the lid, zooms into the box and lands on the card 
 reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
 (1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
 `src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
-(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry, then run
+(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry (`lidTopY`, the dome's top, and `hingeY` also appear in the CSS of `src/routes/+page.svelte`), then run
 `npm run home-box:compress -- <folder>` (add `--lossless` to keep every colour). It writes the three files
 into `src/lib/assets/home/`; always compress from the originals, never twice.
 The card index `/schedario` is a box of
@@ -231,13 +231,15 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
   pointer hovers it.
 - **Final drawings fit the geometry**: open the three files in `src/lib/assets/home/` on a coloured
   background: the box shows the body with its opening, the closed lid covers the opening and is hinged on the
-  hinge line (its dome may rise above it, inside the margin), the open lid sits between y 45 and the hinge line; all inside the 45 px margin, on a
+  hinge line (its dome may rise above it, its top edge at y 140, inside the margin), the open lid sits between y 45 and the hinge line; all inside the 45 px margin, on a
   transparent background, with no visible banding or noise.
 - **Hover**: move the pointer onto the box and away: the whole image, lid and box, gets slightly darker while
   the pointer is on it and returns to its look at rest afterwards.
 - **Keyboard**: press Tab until the box has a visible focus indicator, then Enter: it opens as a click does.
 - **Without JavaScript**: disable JavaScript in DevTools, reload the home and click the box: `/schedario` opens.
-- **Open and land**: click the box: the closed lid shrinks up to the hinge line, the open lid grows up from it,
+- **Open and land**: click the box: the lid turns on its back hinge: the front edge rises and goes back, the top
+  of the dome never moves down, the open lid already rises from the back edge of the box while the closed lid
+  withdraws, and there is never a moment without a lid (one motion of about 0.5 s);
   then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view
   fades in (about 1.2 s in all), then `/schedario` shows with no animation of its own and no flash of another
   colour. Repeat in a phone-sized viewport: the zoom stays smooth.
