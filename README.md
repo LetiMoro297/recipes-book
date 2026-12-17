@@ -6,6 +6,9 @@ A personal recipes book: a single-user web app (PWA) that runs on the owner's ow
 machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
+The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run icons:render` rewrites the three
+PNG files in `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
+
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
@@ -306,7 +309,8 @@ must control the page and the page content must be unchanged.
 ### Install as a PWA
 
 On the same page, the install icon appears in the address bar of Chromium (Chrome, Edge, ...).
-Installing opens the app in its own window. Installing from the iPhone home screen needs HTTPS and is
+Installing opens the app in its own window. The install prompt and the installed app show the chest icon
+(not a white disc on green). Installing from the iPhone home screen needs HTTPS and is
 not supported yet.
 
 ### Caches stay in the repository
