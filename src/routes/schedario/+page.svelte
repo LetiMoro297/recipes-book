@@ -5,6 +5,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { TransitionConfig } from 'svelte/transition';
+	import BackButton from '../../lib/BackButton.svelte';
 	import IndexCard from '../../lib/IndexCard.svelte';
 	import { cardMotionDuration, extractFrame } from '../../lib/card-motion.ts';
 	import { fileCards, openCardId, titleParts } from '../../lib/card-index.ts';
@@ -126,6 +127,7 @@
 		<div class="card-slot" transition:extract={shown.id}>
 			<IndexCard card={shown} />
 		</div>
+		<BackButton onback={close} />
 	</dialog>
 {/if}
 
