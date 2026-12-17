@@ -1,3 +1,5 @@
+# Evaluation: home-box-artwork
+
 ## Iteration 1 — 2026-12-17 — FAIL
 
 ### Alignment
