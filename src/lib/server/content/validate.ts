@@ -1,6 +1,7 @@
 import { extname, join, parse as parsePath } from 'node:path';
 import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
+import { indexKey, indexLetter } from '../../index-key.ts';
 import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
@@ -103,6 +104,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	const { ctx, root } = p;
 	const m = fields(ctx, root, {
 		title: true,
+		index_title: false,
 		description: true,
 		servings: true,
 		prep_minutes: true,
@@ -127,9 +129,28 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 			note: text(ctx, l?.note)
 		};
 	});
+	const title = text(ctx, m.title);
+	const indexTitle = text(ctx, m.index_title);
+	// Checked once the texts are valid; a wrong index title gives one error only.
+	if (m.title && title !== undefined && (!m.index_title || indexTitle !== undefined)) {
+		if (m.index_title && indexTitle !== undefined && !title.includes(indexTitle)) {
+			bad(
+				ctx,
+				m.index_title,
+				`'${indexTitle}' is not a part of the title '${title}': copy it from the title (same case and accents)`
+			);
+		} else if (indexLetter(indexKey(title, indexTitle)) === undefined) {
+			bad(
+				ctx,
+				m.index_title ?? m.title,
+				"must start with a letter A-Z (accented letters count): write numbers in words, e.g. 'Quattro formaggi'"
+			);
+		}
+	}
 	const value = {
 		id: src.id,
-		title: text(ctx, m.title),
+		title,
+		indexTitle,
 		description: text(ctx, m.description),
 		servings: int(ctx, m.servings, 1),
 		prepMinutes: int(ctx, m.prep_minutes, 0),

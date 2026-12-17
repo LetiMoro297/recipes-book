@@ -6,14 +6,31 @@ A personal recipes book: a single-user web app (PWA) that runs on the owner's ow
 machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
+The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run icons:render` rewrites the three
+PNG files in `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
+
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
-Every page has a header with the site name linking to the home. The home (provisional) lists the
-recipes and the ingredients of the database in Italian alphabetical order, as links to `/ricette/<id>`
-and `/ingredienti/<id>`. The recipe page shows photo, course, diet (derived from the ingredients),
+Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
+and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
+home also has the site name in the header, linking to the home. Every page except the home also has a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
+embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
+lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
+reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
+(1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
+`src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
+(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry (`lidTopY`, the dome's top, and `hingeY` also appear in the CSS of `src/routes/+page.svelte`), then run
+`npm run home-box:compress -- <folder>` (add `--lossless` to keep every colour). It writes the three files
+into `src/lib/assets/home/`; always compress from the originals, never twice.
+The card index `/schedario` is a box of
+index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
+title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
+`/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
+recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
+`prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
-tools, steps and notes. The ingredient page shows photo, category,
-diet, cost, season, origin, allergens and the recipes using it. The site loads nothing from outside, so it
-works offline as a PWA. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
+ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
+diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
@@ -71,8 +88,17 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](#content))                |
 | `PHOTOS_PATH`   | `data/photos`     | Folder of the photos (see [Content](#content))                       |
 
-`npm run dev` starts the Vite dev server. `npm run db:generate` generates a migration after a
-schema change in `src/lib/server/db/schema.ts`.
+`npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
+content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
+once the server answers, opens the site in a browser. The browser is the optional argument, written
+without `--`: `chrome` (default), `firefox`, `safari`, `edge` or `brave`. An unknown name or a browser
+that is not installed gives a warning and the site opens in the system default browser. It needs macOS
+(`open`); elsewhere it prints the address. Ctrl+C stops the server.
+
+`npm run dev` applies the migrations and imports the content, then starts the Vite dev server. In both
+(and in `npm start`) an import error is printed and the previous data is kept.
+
+`npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 
 ## Content
 
@@ -93,6 +119,9 @@ are the source of truth: the database is rebuilt from them by the import and is 
   `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
   the recipes that use them. To extend a list, add an entry to its file. A unit may have a `plural`
   (`spicchio` → `spicchi`), shown for quantities above 1; without it the `name` is always used.
+- **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
+  title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
+  `À` → `A`), numbers in words; otherwise the import reports an error.
 - **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
   `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
   `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
@@ -100,8 +129,9 @@ are the source of truth: the database is rebuilt from them by the import and is 
 - **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
   replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
   every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
-  `npm start` runs it after the migrations: if it fails, the errors are printed and the app starts
-  anyway with the previous data. `npm run dev` does not import: run the command after editing files.
+  `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
+  before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with
+  the previous data. After editing files while the server runs, run `npm run content:import`.
   The site shows what the last import wrote, with no restart needed.
 
 ## Manual steps
@@ -113,18 +143,58 @@ Browser behaviour has no automated test until a future CI change adds browser te
 Run `npm run build && npm start` with some content imported and open `http://localhost:3000`.
 
 - **Look**: cream background, warm brown text, serif headings, the site name in the header.
-- **Phone and desktop**: in DevTools, set the viewport to 360 px wide: the text is readable without zooming
-  and there is no horizontal scrolling. At 1280 px the content stays in a centred column of limited width.
 - **Colours**: in DevTools, `:root` computed styles, the six `--diet-*` colours: vegan reads as green,
   vegetarian as lighter green with warm yellow, none as red/orange, all told apart at a glance.
-- **Header and 404**: the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
+- **Header and 404**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
 - **Short and long pages**: open `/no-such-page` and an ingredient with few parts, then a recipe with many
   steps, at 360 and 1280 px: the short pages fill the viewport with no scrolling; the long one ends right
   after its content, with no large empty area below.
-- **Back link**: on a recipe and an ingredient page, "← Torna alla home" sits at the top of the content
-  column, reads as a link in the cookbook palette, and opens the home; the home and the 404 do not show it.
-- **Offline**: with the network disconnected in DevTools, reload the home: it loads from the server only, and
-  the Network tab shows no request to another origin.
+- **Back link**: on an ingredient page "← Ingredienti", on a recipe page "← Scheda ricetta", at 360 and
+  1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
+  opens `/ingredienti`; the second opens the card index with that recipe's card open. The home, the card
+  index, the ingredient list and the 404 do not show it. The back button below is a different element.
+
+### Menu
+
+Run `npm run build && npm start` with some content imported.
+
+- **Open and close with the mouse**: at 1280 px click ☰, then ✕; then ☰ and the dimmed page outside the
+  drawer; then ☰ and "Ingredienti". Each ☰ click opens the drawer from the left with the page dimmed behind
+  it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed. Open it
+  there and click "Ingredienti" again: the drawer closes.
+- **Keyboard and focus**: reach ☰ with Tab and press Enter: the drawer opens with the focus on ✕; Tab reaches
+  "Ricette" then "Ingredienti"; one more Tab closes the drawer. Activate ☰ with Space and press Escape: the
+  drawer closes and the focus is on ☰. The accessibility pane of DevTools shows ☰ as expanded only while the
+  drawer is open.
+- **Current entry looks different**: open the menu on `/schedario`, then on `/ingredienti`: the entry of the
+  current page is bold with an accent bar, clearly told apart from the other one.
+- **Slide and reduced motion**: at 1280 px open and close the menu: the drawer slides in and out from the left
+  in about 200 ms and the dimming fades. Emulate "prefers-reduced-motion: reduce" in DevTools (Rendering) and
+  repeat: it appears and disappears at once, with no movement.
+- **JavaScript disabled**: disable JavaScript in DevTools and reload; click ☰, then ✕, then ☰ and "Ricette":
+  the drawer opens and closes, and "Ricette" opens `/schedario`.
+- **Card index**: on `/schedario` open and close the menu as on the other pages; open a card: the menu cannot
+  be reached, and Escape closes the card as before.
+- **Look**: at 1280 px the button and the drawer read as part of the paper cookbook, and the drawer is a
+  narrow column at the left.
+- **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
+  is centred, on a page with the name and on the home.
+
+### Back button
+
+Run `npm run build && npm start` with some content imported.
+
+- **Look**: at 360 and 1280 px scroll a recipe with many steps: a rounded rectangle with a large drawn return
+  arrow, in cream and brown, stays at the bottom right and hides no control.
+- **Ways back**: through the site it goes back page by page, like the browser's Back; on a page opened
+  directly in a new tab, and with JavaScript disabled, it goes to the home.
+- **Card**: on `/schedario` it closes an open card first, whether opened from a tab or from the address; the
+  next press goes back. It shows above the dimming, and Tab reaches it.
+
+### Ingredient list
+
+- **Look**: with many ingredients imported, open `/ingredienti` at 1280 px: the names are listed in the
+  cookbook palette, as links in the content column.
 
 ### Ingredient page
 
@@ -140,9 +210,8 @@ different diets, costs, months, origins and recipes) and open `/ingredienti/<id>
   with months 6 to 8 shows only three.
 - **Collapsed by default**: with recipes, only the summary is visible; a click opens the list, a second
   click closes it.
-- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, the
-  season strip fits with no horizontal scrolling, and the text is readable without zooming. At 1280 px the
-  content stays in the centred column. Without photo the placeholder shows in the same square.
+- **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading.
+  Without photo the placeholder shows in the same square.
 
 ### Recipe page
 
@@ -161,14 +230,89 @@ diets, difficulties and units) and open `/ricette/<id>`.
   at 1 and "+" at 99. Letters typed or pasted are dropped.
 - **Without JavaScript**: disable JavaScript in DevTools and reload: the page shows the recipe's own servings
   and quantities, complete and readable.
-- **Look and layout**: at 360 px the page has the cream background, warm brown text and serif heading, no
-  horizontal scrolling, and the ingredients and the servings control are readable and usable. At 1280 px the
-  content stays in the centred column. Without photo the placeholder shows in the same frame.
+- **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading, and
+  the ingredients and the servings control are readable and usable. Without photo the placeholder shows in
+  the same frame.
+
+### Home
+
+Run `npm run build && npm start` and open `http://localhost:3000`.
+
+- **Embroidered look**: at 1280 px the title reads "Ricettario collaborativo" embroidered in pastel thread
+  with visible stitches, vintage, readable at a glance.
+- **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and shows a painted
+  wooden chest (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the
+  pointer hovers it.
+- **Final drawings fit the geometry**: open the three files in `src/lib/assets/home/` on a coloured
+  background: the box shows the body with its opening, the closed lid covers the opening and is hinged on the
+  hinge line (its dome may rise above it, its top edge at y 140, inside the margin), the open lid sits between y 45 and the hinge line; all inside the 45 px margin, on a
+  transparent background, with no visible banding or noise.
+- **Hover**: move the pointer onto the box and away: the whole image, lid and box, gets slightly darker while
+  the pointer is on it and returns to its look at rest afterwards.
+- **Keyboard**: press Tab until the box has a visible focus indicator, then Enter: it opens as a click does.
+- **Without JavaScript**: disable JavaScript in DevTools, reload the home and click the box: `/schedario` opens.
+- **Open and land**: click the box: the lid turns on its back hinge: the front edge rises and goes back, the top
+  of the dome never moves down, the open lid already rises from the back edge of the box while the closed lid
+  withdraws, and there is never a moment without a lid (one motion of about 0.5 s);
+  then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view
+  fades in (about 1.2 s in all) as a plain wood-coloured frame with a plain cream inside, then `/schedario`
+  shows with no animation of its own and no change of colour. Repeat in a phone-sized viewport: the zoom stays smooth.
+- **Second click**: click the box again while it opens: the animation goes on unchanged, and a single Back
+  returns to the home.
+- **Back to the home**: after landing on `/schedario`, press Back: the home shows with the title and the box
+  closed and at rest.
+- **Modified click**: click the box with Cmd (macOS) or Ctrl (other systems), or with the middle button:
+  `/schedario` opens in a new tab and the box on the home does not move.
+- **Reduced motion**: in DevTools > Rendering, emulate `prefers-reduced-motion: reduce` and click the box:
+  `/schedario` opens at once, with no movement on the home.
+
+### Card index
+
+Run `npm run build && npm start` with recipes imported under several letters (some with an `index_title`),
+with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
+
+- **Open, Back, Forward**: at 1280 px click a tab in the middle of the viewport: the card rises from its tab
+  and grows to its place over the box while the dimming fades in; the address is `/schedario#<id>`. Press
+  Back: the card shrinks back into its tab while the dimming fades out, the address is `/schedario` and the
+  box has not moved. Press Forward: the card slides out of its tab again.
+- **Click outside and Escape**: open a card from a tab; click inside it: it stays open. Click outside it: it
+  slides back into its tab and the address is `/schedario`. Open another card from a tab and press Escape:
+  it closes the same way. Press Back: the browser leaves the card index, no card reopens.
+- **Turned round**: click a tab and press Escape while the card is still sliding out: it goes back into its
+  tab from where it was, with no jump.
+- **Direct address**: open `/schedario#<id>` of a recipe filed under `Z` in a new tab, and also click "←
+  Scheda ricetta" on a recipe page: the card shows at rest at once, with no movement. Click outside it: it
+  slides back towards its tab (leaving the viewport), the address is `/schedario`, and Back leaves the card
+  index.
+- **Leaving the page**: open a card from a tab and click its "Vai alla ricetta": the recipe page shows at
+  once, with no movement of the card.
+- **Reduced motion**: emulate `prefers-reduced-motion: reduce` (DevTools, Rendering), click a tab, then press
+  Escape: the card and the dimming appear at once at rest and disappear at once, with no movement or fade.
+- **Unknown id**: open `/schedario#nope`: the box shows with no card open.
+- **Paper, colours and tape**: at 1280 px open a card of each diet: each reads as a paper index card with a
+  border and faint ruled lines, its background green for vegan, warm yellow for vegetarian, terracotta for the
+  others, told apart at a glance. The photo is medium-small and looks taped on with sticky tape.
+- **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, in a plain
+  wood-coloured frame with a plain cream inside (no lines or pattern), the dividers `A` to
+  `Z` from top to bottom, each recipe's tab after its letter with the index part in bold, coloured by diet
+  like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
+- **Phone**: at 360 px click a tab, then outside the card, for a short recipe and for the recipe with many
+  ingredients: the card slides out of its tab and back in, and the tall card scrolls inside once at rest.
 
 ### Photos
 
 Put `data/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` and open
 `/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
+
+### Site command
+
+Run `npm run site`: the content is imported, the site is built, and Chrome opens `http://localhost:3000`
+only after the server answers. Stop it with Ctrl+C: the server stops too. Run `npm run site firefox`:
+Firefox opens it. Run `npm run site nonsense`: a warning lists the known browsers and the system default
+browser opens the site.
+
+Check out a branch that adds a migration and run `npm run dev` (no `npm run db:migrate` before):
+`/schedario` answers 200, not 500.
 
 ### Service worker (production build)
 
@@ -179,7 +323,8 @@ must control the page and the page content must be unchanged.
 ### Install as a PWA
 
 On the same page, the install icon appears in the address bar of Chromium (Chrome, Edge, ...).
-Installing opens the app in its own window. Installing from the iPhone home screen needs HTTPS and is
+Installing opens the app in its own window. The install prompt and the installed app show the chest icon
+(not a white disc on green). Installing from the iPhone home screen needs HTTPS and is
 not supported yet.
 
 ### Caches stay in the repository

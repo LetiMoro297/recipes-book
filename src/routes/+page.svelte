@@ -1,34 +1,214 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import boxImage from '../lib/assets/home/box.png?no-inline';
+	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
+	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
+	import { boxClick, lidMs, lidPhases, zoomMs, zoomTarget } from '../lib/home-box.ts';
+	import { openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
-	import { ingredientPath, recipePath } from '../lib/urls.ts';
+	import { cardIndexPath } from '../lib/urls.ts';
 
-	let { data } = $props();
+	let box: HTMLAnchorElement;
+	let lid: HTMLImageElement;
+	let openLid: HTMLImageElement;
+	let topView: HTMLDivElement;
+	let opening = false;
+
+	/** The box closed and at rest, as on a fresh load. */
+	const reset = () => {
+		opening = false;
+		for (const animation of document.getAnimations()) animation.cancel();
+		box.removeAttribute('style');
+		document.documentElement.style.overflow = '';
+	};
+
+	$effect(() => () => {
+		document.documentElement.style.overflow = '';
+	});
+
+	const open = async () => {
+		opening = true;
+		document.documentElement.style.overflow = 'hidden';
+		// The lid turns on its back hinge: the closed lid collapses onto its top edge while the open lid
+		// already rises from the hinge line (the phases overlap).
+		const phase = (from: number, to: number, easing: string) => ({
+			delay: from * lidMs,
+			duration: (to - from) * lidMs,
+			easing,
+			fill: 'forwards' as const
+		});
+		await Promise.all([
+			lid.animate(
+				[{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
+				phase(lidPhases.closed.from, lidPhases.closed.to, 'ease-in')
+			).finished,
+			openLid.animate(
+				[{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+				phase(lidPhases.open.from, lidPhases.open.to, 'ease-out')
+			).finished
+		]);
+
+		// Lift the box into a fixed layer where it stands, then zoom on its opening until it fills the viewport.
+		const rect = box.getBoundingClientRect();
+		const { x, y, scale } = zoomTarget(rect, { width: innerWidth, height: innerHeight });
+		Object.assign(box.style, {
+			position: 'fixed',
+			left: `${rect.left}px`,
+			top: `${rect.top}px`,
+			width: `${rect.width}px`,
+			margin: '0',
+			transformOrigin: `${x}px ${y}px`
+		});
+		const move = `translate(${innerWidth / 2 - rect.left - x}px, ${innerHeight / 2 - rect.top - y}px)`;
+		await Promise.all([
+			box.animate([{ transform: 'none' }, { transform: `${move} scale(${scale})` }], {
+				duration: zoomMs,
+				easing: 'ease-in',
+				fill: 'forwards'
+			}).finished,
+			topView.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], {
+				duration: zoomMs,
+				fill: 'forwards'
+			}).finished
+		]);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative
+		await goto(cardIndexPath);
+	};
+
+	const onclick = (event: MouseEvent) => {
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const decision = boxClick(event, { reducedMotion, opening });
+		if (decision === 'follow') return;
+		event.preventDefault();
+		// A reset cancels the animations, which rejects their `finished`: nothing more to do then.
+		if (decision === 'animate') open().catch(() => {});
+	};
 </script>
 
 <svelte:head>
 	<title>{siteName}</title>
 </svelte:head>
 
-<h2>Ricette</h2>
-{#if data.recipes.length}
-	<ul>
-		{#each data.recipes as recipe (recipe.id)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() rejects these routes until their pages exist -->
-			<li><a href={recipePath(recipe.id)}>{recipe.title}</a></li>
-		{/each}
-	</ul>
-{:else}
-	<p>Nessuna ricetta.</p>
-{/if}
+<svelte:window onpageshow={(event) => event.persisted && reset()} />
 
-<h2>Ingredienti</h2>
-{#if data.ingredients.length}
-	<ul>
-		{#each data.ingredients as ingredient (ingredient.id)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() rejects these routes until their pages exist -->
-			<li><a href={ingredientPath(ingredient.id)}>{ingredient.name}</a></li>
-		{/each}
-	</ul>
-{:else}
-	<p>Nessun ingrediente.</p>
-{/if}
+<h1 class="title">
+	<span class="sr-only">{siteName}</span>
+	<svg viewBox="0 0 440 200" aria-hidden="true">
+		<rect class="fabric" x="6" y="6" width="428" height="188" rx="14" />
+		<text class="thread rose" x="220" y="90" textLength="300" lengthAdjust="spacingAndGlyphs">
+			Ricettario
+		</text>
+		<text class="thread sage" x="220" y="166" textLength="390" lengthAdjust="spacingAndGlyphs">
+			collaborativo
+		</text>
+	</svg>
+</h1>
+
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+<a class="box" href={cardIndexPath} aria-label={openBoxLabel} {onclick} bind:this={box}>
+	<div class="stack">
+		<img
+			class="open-lid"
+			src={lidOpenImage}
+			alt=""
+			width="1200"
+			height="900"
+			draggable="false"
+			bind:this={openLid}
+		/>
+		<img src={boxImage} alt="" width="1200" height="900" draggable="false" />
+		<img
+			class="lid"
+			src={lidImage}
+			alt=""
+			width="1200"
+			height="900"
+			draggable="false"
+			bind:this={lid}
+		/>
+	</div>
+</a>
+<div class="top-view" aria-hidden="true" bind:this={topView}></div>
+
+<style>
+	.title {
+		margin: 1.5rem 0;
+	}
+	.title svg {
+		display: block;
+		width: 100%;
+		max-width: 28rem;
+		margin-inline: auto;
+	}
+	.fabric {
+		fill: color-mix(in srgb, var(--thread-butter) 25%, transparent);
+		stroke: var(--thread-sky);
+		stroke-width: 2.5;
+		stroke-dasharray: 7 5;
+		stroke-linecap: round;
+	}
+	/* Running stitch: a pastel fill with a dashed darker thread on top, which carries the contrast. */
+	.thread {
+		font-family: var(--font-serif);
+		font-size: 68px;
+		font-style: italic;
+		font-weight: 700;
+		text-anchor: middle;
+		stroke: var(--thread-stitch);
+		stroke-width: 1.6;
+		stroke-dasharray: 5 3;
+		stroke-linecap: round;
+	}
+	.rose {
+		fill: var(--thread-rose);
+	}
+	.sage {
+		fill: var(--thread-sage);
+	}
+
+	.box {
+		display: block;
+		width: min(24rem, 100%);
+		margin-inline: auto;
+		z-index: 1;
+	}
+	.box:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 6px;
+	}
+	.stack {
+		position: relative;
+		aspect-ratio: 4 / 3;
+	}
+	.stack img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%; /* the height="900" attribute would otherwise win over the aspect ratio */
+	}
+	/* The closed lid collapses onto its top edge: y 140 of the 900 px canvas (lidTopY in src/lib/home-box.ts). */
+	.lid {
+		transform-origin: 50% calc(140 / 900 * 100%);
+	}
+	/* The open lid rises from the hinge line: y 300 (hingeY in src/lib/home-box.ts). */
+	.open-lid {
+		transform-origin: 50% calc(300 / 900 * 100%);
+	}
+	.open-lid {
+		transform: scaleY(0);
+	}
+	.box:hover .stack {
+		filter: brightness(0.9);
+	}
+
+	/* The open box seen from above: the same plain wood frame and cream inside as the card index box; shown only by the zoom. */
+	.top-view {
+		position: fixed;
+		inset: 0;
+		z-index: 2;
+		opacity: 0;
+		pointer-events: none;
+		border: 0.5rem solid var(--box-wood);
+		background: var(--box-cream);
+	}
+</style>

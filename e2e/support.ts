@@ -16,11 +16,11 @@ export const tempDir = () => {
 	return mkdtempSync('.cache/test/e2e-');
 };
 
-/** Starts `npm start` (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
-export function start(env: Record<string, string>) {
+/** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
+export function start(env: Record<string, string>, args = ['start']) {
 	const base = { ...process.env };
 	delete base.HOST;
-	const child = spawn('npm', ['start'], {
+	const child = spawn('npm', args, {
 		env: { ...base, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		detached: true
@@ -66,6 +66,7 @@ export type IngredientFields = {
 export type Line = string | { id: string; quantity?: number; unit?: string; note?: string };
 export type RecipeFields = {
 	title: string;
+	indexTitle?: string;
 	course?: string;
 	description?: string;
 	servings?: number;
@@ -111,6 +112,7 @@ const line = (l: Line) => {
 
 const recipe = ({
 	title,
+	indexTitle,
 	course = 'primo',
 	description = 'Semplice',
 	servings = 2,
@@ -125,6 +127,7 @@ const recipe = ({
 }: RecipeFields) =>
 	[
 		`title: ${JSON.stringify(title)}`,
+		...(indexTitle ? [`index_title: ${JSON.stringify(indexTitle)}`] : []),
 		`description: ${JSON.stringify(description)}`,
 		`servings: ${servings}`,
 		`prep_minutes: ${prepMinutes}`,

@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Db } from './db/index.ts';
 import { migratedDb, recipeWith, ingredientWith, validContent, y } from './content/test-support.ts';
 import { replaceContent } from './content/write.ts';
-import { getIngredient, getRecipe, listIngredients, listRecipes } from './catalog.ts';
+import { getIngredient, getRecipe, listCards, listIngredients } from './catalog.ts';
 
 let db: Db;
 afterEach(() => db.$client.close());
 
-it('lists recipes and ingredients sorted', () => {
+it('lists ingredients sorted', () => {
 	db = migratedDb();
 	replaceContent(
 		db,
@@ -24,11 +24,6 @@ it('lists recipes and ingredients sorted', () => {
 			}
 		})
 	);
-	expect(listRecipes(db)).toEqual([
-		{ id: 'torta', title: 'Àcini di torta' },
-		{ id: 'pasta-aglio-olio', title: 'Pasta aglio e olio' },
-		{ id: 'zuppa', title: 'zuppa' }
-	]);
 	expect(listIngredients(db)).toEqual([
 		{ id: 'aglio', name: 'aglio' },
 		{ id: 'pomodoro', name: 'Pomodoro' },
@@ -38,7 +33,6 @@ it('lists recipes and ingredients sorted', () => {
 
 it('lists nothing from empty tables', () => {
 	db = migratedDb();
-	expect(listRecipes(db)).toEqual([]);
 	expect(listIngredients(db)).toEqual([]);
 });
 
@@ -203,5 +197,60 @@ describe('getRecipe', () => {
 	it('is undefined for an unknown id', () => {
 		db = migratedDb();
 		expect(getRecipe(db, 'nope')).toBeUndefined();
+	});
+
+	describe('listCards', () => {
+		it('gives only the card fields, with each ingredient once in first-appearance order', () => {
+			db = migratedDb();
+			replaceContent(
+				db,
+				validContent({
+					lists: { units },
+					ingredients,
+					recipes: { pasta: full },
+					photos: { recipes: ['pasta.jpg'] }
+				})
+			);
+			const [card] = listCards(db);
+			expect({ ...card, allergens: [...card.allergens].sort() }).toEqual({
+				id: 'pasta',
+				title: 'Pasta',
+				indexTitle: null,
+				diet: 'none',
+				photo: 'pasta.jpg',
+				courseName: 'Dolce',
+				prepMinutes: 5,
+				cookMinutes: 20,
+				difficulty: 1,
+				tools: ['Padella', 'Forno'],
+				allergens: ['gluten', 'milk'],
+				ingredients: [
+					{ id: 'aglio', name: 'Aglio' },
+					{ id: 'sale', name: 'Sale' },
+					{ id: 'farina', name: 'Farina' }
+				]
+			});
+		});
+
+		it('sorts the cards by index key', () => {
+			db = migratedDb();
+			replaceContent(
+				db,
+				validContent({
+					ingredients,
+					recipes: {
+						zuppa: recipeWith('title: Zuppa di aglio', 'index_title: aglio'),
+						pane: recipeWith('title: Pane'),
+						bigne: recipeWith('title: Bignè')
+					}
+				})
+			);
+			expect(listCards(db).map((c) => c.id)).toEqual(['zuppa', 'bigne', 'pane']);
+		});
+
+		it('is empty without recipes', () => {
+			db = migratedDb();
+			expect(listCards(db)).toEqual([]);
+		});
 	});
 });

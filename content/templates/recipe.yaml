@@ -13,8 +13,14 @@
 #
 # After editing run `npm run content:import`: it checks everything and reports all the errors.
 
-# Required.
+# Required. It must start with a letter (accents allowed): write numbers in words,
+# e.g. Quattro formaggi, not 4 formaggi.
 title: Ricetta di esempio
+
+# Optional: the part of the title the recipe is filed under in the card index A-Z, copied exactly
+# from the title (same case and accents), e.g. aglio e olio for Pasta aglio e olio. Without it, the
+# recipe is filed under its title. It must start with a letter.
+# index_title: esempio
 
 # Required. A short presentation of the dish.
 description: Una breve descrizione del piatto.

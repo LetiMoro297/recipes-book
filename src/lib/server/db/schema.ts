@@ -128,6 +128,7 @@ export const recipe = sqliteTable(
 	{
 		id: text().primaryKey(),
 		title: text().notNull(),
+		indexTitle: text('index_title'),
 		description: text().notNull(),
 		servings: integer().notNull(),
 		prepMinutes: integer('prep_minutes').notNull(),

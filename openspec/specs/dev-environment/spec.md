@@ -15,7 +15,7 @@ The project SHALL require Node 26 through `engines.node` in `package.json` and `
 - **THEN** `engines.node` accepts only 26.x versions and `.npmrc` sets `engine-strict=true`, so npm refuses to install on any other Node version
 
 ### Requirement: Nothing written outside the repository
-The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output, `node_modules`, test reports, the default database directory and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored. No browser is downloaded or launched by any project command.
+The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output, `node_modules`, test reports, the default database directory and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored. No browser is downloaded by any project command, and the only command that launches one is `npm run site` (capability `app-runtime`), which opens a browser already installed on the machine.
 
 #### Scenario: Caches inside the repository
 - **WHEN** `npm ci` has been run on a fresh clone, and `npm config get cache` and `npm config get devdir` are run from the project root
@@ -29,8 +29,12 @@ The npm cache and the node-gyp headers (used if a native module must be compiled
 - **WHEN** `.worktrees/other/` contains a copy of the project with a lint error, an unformatted file, a type error and a failing unit test, and all checks are run in the main checkout
 - **THEN** all checks still pass and `git status --porcelain` is empty
 
+#### Scenario: Browsers only from the site command
+- **WHEN** the scripts of `package.json` and the files of `scripts/` are read
+- **THEN** no script installs or downloads a browser, and only `scripts/site.ts` (run by `npm run site`) launches one, through the system `open` command
+
 ### Requirement: README documents the project
-`README.md` SHALL contain: the project description, the tech stack, the coding conventions, how to set up and run the app, the git hooks (installed by `npm ci`, not by `npm ci --ignore-scripts`; what each checks; that they are never bypassed), the manual steps (service worker active and controlling the page, installing the app as a PWA from a desktop browser, the hook checks, the first CI run), and the project checks with their exact commands, followed by what CI runs and the Dependabot manual step.
+`README.md` SHALL contain: the project description, the tech stack, the coding conventions, how to set up and run the app (`npm start`, `npm run site [browser]` and `npm run dev`, with what each does before serving), the git hooks (installed by `npm ci`, not by `npm ci --ignore-scripts`; what each checks; that they are never bypassed), the manual steps (service worker active and controlling the page, installing the app as a PWA from a desktop browser, the site command, the hook checks, the first CI run), and the project checks with their exact commands, followed by what CI runs and the Dependabot manual step.
 
 #### Scenario: README sections
 - **WHEN** `README.md` is read
@@ -47,3 +51,7 @@ The npm cache and the node-gyp headers (used if a native module must be compiled
 #### Scenario: CI documented
 - **WHEN** the README's project-checks section and manual steps are read
 - **THEN** they describe CI as the `ci-checks` capability requires: the workflow, what fails the PR and what only warns, the Dependabot alerts manual step and the manual step for the first PR
+
+#### Scenario: Run commands documented
+- **WHEN** the README's setup and run section and manual steps are read
+- **THEN** they describe `npm run site [browser]` (the known browsers, Chrome as the default, the warning and the system default browser as fallback, macOS), say that `npm run dev` applies the migrations and imports the content before starting, and the manual steps include running the site command and `npm run dev` after a pull that adds a migration

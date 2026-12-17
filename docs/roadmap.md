@@ -13,24 +13,48 @@ Agreed with the human and not yet integrated into the session branch.
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or
-discard them.
+discard them. Impact and urgency: low, mid, high. Each section is sorted by
+urgency, then impact.
 
-- Share the app with friends through Tailscale (private network, HTTPS).
-- Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`.
-- Cookbook page: recipe cards seen from above with index tabs, sorted A–Z, to flip through; replaces the provisional home.
-- Separate pages: home, recipes list, ingredients list.
-- Animations, e.g. a card that flips when a recipe or an ingredient is opened.
-- Nutritional values of ingredients (e.g. kcal per 100 g).
-- Automatic resizing of photos (needed: the photos are much heavier than the pages need).
-- Ingredient groups in a recipe ("For the dough:", "For the cream:").
-- Backup of the photos in `data/photos/` and of the database.
-- Site in Italian or English, with automatic translation of the content.
-- Add recipes from the site, guided by questions.
-- Content check (`content:check`) run as a periodic test.
-- Import: report a duplicate ingredient name even when one of the files has other errors.
-- Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check.
-- Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian).
-- `pr-description` skill: add images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload.
-- Host the site on Cloudflare (Pages).
-- `npm audit` findings (4 moderate, 2 critical on 2026-12-09: `cross-spawn`, `esbuild`, `drizzle-kit` dependencies): analyse them and update the dependencies.
-- An easy task command that starts the site and opens the server on Chronos.
+### Bugs
+
+| Idea | Impact | Urgency |
+|---|---|---|
+| Flaky unit test: `src/lib/server/db/migrate.test.ts` ("creates a table added to a schema…") sometimes hits the 5 s timeout when the full suite runs (seen twice on 2026-12-15); alone it passes. | low | mid |
+| Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
+| Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
+| Update `@fission-ai/openspec` to 2.x, in a process session (it regenerates the skills in `.claude/`): fixes `cross-spawn` flagged by `npm audit` (2 critical; Windows only). | low | low |
+
+### Frontend
+
+| Idea | Impact | Urgency |
+|---|---|---|
+| Home chest opening in real 3D: the lid turns on the back hinge (y 300) with perspective, its front edge rising well above the dome, then stands open (up to y 45); about 0.5 s, zoom unchanged. Replaces the 2D squash, rejected twice. Needs a way to preview the motion (no browser in the agents' environment). | mid | low |
+| Specify again, with a test, what `adr-0003-trim` left without one: the centred content column on desktop (other requirements name it) and the viewport meta tag in `src/app.html` / `src/error.html`; no 360 px guarantees. | low | low |
+| Inside of the `/schedario` box (and of the home zoom's top view) in the floral paper of the open lid, as a small repeating image, instead of plain cream. | low | low |
+| Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
+
+### Features
+
+| Idea | Impact | Urgency |
+|---|---|---|
+| Backup of the photos in `data/photos/` and of the database. | high | mid |
+| Automatic resizing of photos (needed: the photos are much heavier than the pages need). | mid | mid |
+| Add recipes from the site, guided by questions. | high | low |
+| Share the app with friends through Tailscale (private network, HTTPS). | mid | low |
+| Host the site on Cloudflare (Pages). | mid | low |
+| Ingredient groups in a recipe ("For the dough:", "For the cream:"). | mid | low |
+| Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
+| Site in Italian or English, with automatic translation of the content. | low | low |
+
+### Tooling
+
+| Idea | Impact | Urgency |
+|---|---|---|
+| Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
+| Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
+| Content check (`content:check`) run as a periodic test. | low | low |
+| Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
+| `pr-description` skill: add images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
+| List of models for an agent to scale up to (e.g. Haiku → Sonnet → Opus) when it cannot make it; process session. | low | low |
+| Keep `README.md` essential, manual steps included (today about 270 of its 430 lines). Also: the back-button sentence at `README.md:15` sits on the site-name line and repeats "Every page except the home also has…". | low | low |

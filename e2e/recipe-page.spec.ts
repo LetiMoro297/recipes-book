@@ -23,7 +23,9 @@ const lines = (html: string) =>
 			.replace(/\s+/g, ' ')
 			.trim()
 	);
-const inOrder = (html: string, parts: string[]) => {
+const inOrder = (page: string, parts: string[]) => {
+	// The menu in the header has its own "Ricette" and "Ingredienti".
+	const html = page.slice(page.indexOf('</header>'));
 	const at = parts.map((p) => html.indexOf(p));
 	expect(at, parts.join(' < ')).not.toContain(-1);
 	expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -122,7 +124,7 @@ test.describe('recipe page', () => {
 
 	test('the parts come in order', async () => {
 		inOrder(await page(site, '/ricette/pasta-aglio-olio'), [
-			'Torna alla home',
+			'Scheda ricetta',
 			'<img',
 			'Primo',
 			'<h1',
@@ -140,10 +142,12 @@ test.describe('recipe page', () => {
 		]);
 	});
 
-	test('the back link is the first element of the page', async () => {
-		expect(await page(site, '/ricette/pasta-aglio-olio')).toMatch(
-			/<main[^>]*>\s*<a href="\/"><span aria-hidden="true">←<\/span> Torna alla home<\/a>\s*<article/
+	test('the back link to the card is the first element of the page', async () => {
+		const html = await page(site, '/ricette/pasta-aglio-olio');
+		expect(html).toMatch(
+			/<main[^>]*>\s*<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>\s*<article/
 		);
+		expect(html).not.toContain('Torna alla home');
 	});
 
 	test('times, source, notes, tools and steps', async () => {
@@ -223,34 +227,11 @@ test.describe('recipe page', () => {
 		expect(all(list ?? '', /<li>([^<]*)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
 	});
 
-	test('nothing comes from another origin', async () => {
-		const base = `${site.url}/ricette/pasta-aglio-olio`;
-		const html = await (await fetch(base)).text();
-		const references = [
-			...all(html, /(?:href|src)="([^"]+)"/g),
-			...all(html, /url\(\s*['"]?([^'")]+)/g)
-		];
-		for (const sheet of references.filter((r) => /\.css(\?|$)/.test(r))) {
-			const css = await (await fetch(new URL(sheet, base))).text();
-			references.push(...all(css, /url\(\s*['"]?([^'")]+)/g));
-		}
-		expect(references.length).toBeGreaterThan(0);
-		for (const reference of references)
-			expect(new URL(reference, base).origin, reference).toBe(site.url);
-	});
-
 	test('the ingredient links are served', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		const links = [...new Set(all(html, /<a href="(\/ingredienti\/[^"]*)"/g))];
 		expect(links).toContain('/ingredienti/aglio');
 		for (const link of links) expect((await site.get(link)).status, link).toBe(200);
-	});
-
-	test('the link of the home is served', async () => {
-		const home = await (await site.get('/')).text();
-		const link = home.match(/<a href="(\/ricette\/pasta-aglio-olio)">/)?.[1];
-		expect(link).toBe('/ricette/pasta-aglio-olio');
-		expect((await site.get(link!)).status).toBe(200);
 	});
 });
 

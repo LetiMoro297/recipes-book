@@ -38,12 +38,6 @@ it('defines a strong and a soft colour for exactly the diets', () => {
 	}
 });
 
-it('loads nothing from outside', () => {
-	expect(css).not.toContain('@font-face');
-	expect(css).not.toContain('@import');
-	expect(css).not.toContain('url(');
-});
-
 it('defines the hidden text style once, in the stylesheet', () => {
 	expect(css).toMatch(/\.sr-only\s*\{/);
 	const components = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) =>
@@ -65,12 +59,74 @@ it('fills the viewport from the shared layout, with a small bottom padding', () 
 	}
 });
 
-it('defines the back link text once, in the labels, and uses one component', () => {
+it('defines the back link texts once, in the labels, and uses one component', () => {
 	const read = (f: string) => readFileSync(`src/${f}`, 'utf8');
-	expect(read('lib/labels.ts')).toContain("homeLinkLabel = 'Torna alla home'");
+	expect(read('lib/labels.ts')).toContain("ingredientsLabel = 'Ingredienti'");
+	expect(read('lib/labels.ts')).toContain("cardLinkLabel = 'Scheda ricetta'");
 	for (const page of ['ricette', 'ingredienti']) {
 		const source = read(`routes/${page}/[id]/+page.svelte`);
-		expect(source).not.toContain('Torna alla home');
-		expect(source).toContain('<BackLink />');
+		expect(source).not.toMatch(/Torna alla home|Scheda ricetta|<a href="\/">/);
+		expect(source).toContain('<BackLink ');
+	}
+	// The recipe page has its own "Ingredienti" heading: only the ingredient page is checked for it.
+	expect(read('routes/ingredienti/[id]/+page.svelte')).not.toContain('Ingredienti');
+});
+
+it('defines the menu texts in the labels, renders the menu from the layout only', () => {
+	const labels = readFileSync('src/lib/labels.ts', 'utf8');
+	const menu = readFileSync('src/lib/SiteMenu.svelte', 'utf8');
+	for (const text of ['Menu', 'Chiudi il menu', 'Ricette', 'Ingredienti']) {
+		expect(labels).toContain(`'${text}'`);
+		expect(menu.replace(/<style>[\s\S]*<\/style>/, ''), text).not.toMatch(
+			new RegExp(`['">]${text}['"<]`)
+		);
+	}
+	const users = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(
+		(f) => /\.(svelte|ts)$/.test(f) && readFileSync(`src/${f}`, 'utf8').includes('SiteMenu.svelte')
+	);
+	expect(users.filter((f) => !f.endsWith('.test.ts'))).toEqual(['routes/+layout.svelte']);
+});
+
+it('declares the menu transitions only without a reduced motion preference', () => {
+	const style = readFileSync('src/lib/SiteMenu.svelte', 'utf8').match(
+		/<style>([\s\S]*)<\/style>/
+	)![1];
+	const start = style.indexOf('@media (prefers-reduced-motion: no-preference)');
+	expect(start).toBeGreaterThan(-1);
+	// The end of the block: the brace that brings the depth back to zero.
+	let depth = 0;
+	let end = style.indexOf('{', start);
+	do depth += style[end] === '{' ? 1 : style[end] === '}' ? -1 : 0;
+	while (depth > 0 && ++end < style.length);
+	expect(style.slice(start, end)).toContain('transition');
+	expect(style.slice(0, start) + style.slice(end)).not.toContain('transition');
+});
+
+it('defines the thread colours once, and the home uses them and no colour value', () => {
+	expect(css.match(/--thread-[a-z]+:/g)!.length).toBeGreaterThanOrEqual(2);
+	const home = readFileSync('src/routes/+page.svelte', 'utf8');
+	expect(home).toContain('var(--thread-');
+	expect(home).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+});
+
+it('defines the open box label once, in the labels', () => {
+	expect(readFileSync('src/lib/labels.ts', 'utf8')).toContain("openBoxLabel = 'Apri lo schedario'");
+	expect(readFileSync('src/routes/+page.svelte', 'utf8')).not.toContain('Apri lo schedario');
+});
+
+it('draws the card index box and its top view in the colours of the chest, plain', () => {
+	expect(color('--box-wood')).toBe('#775438');
+	expect(color('--box-cream')).toBe('#efe4cf');
+	expect(contrast(color('--color-ink')!, color('--box-cream')!)).toBeGreaterThanOrEqual(4.5);
+	for (const [file, selector] of [
+		['src/routes/schedario/+page.svelte', '.box'],
+		['src/routes/+page.svelte', '.top-view']
+	]) {
+		const source = readFileSync(file, 'utf8');
+		const rule = source.match(new RegExp(`\\n\\t\\${selector}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+		expect(rule).toContain('var(--box-wood)');
+		expect(rule).toContain('var(--box-cream)');
+		expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+		expect(source).not.toContain('repeating-linear-gradient');
 	}
 });

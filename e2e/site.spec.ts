@@ -1,61 +1,41 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { content, serve, tempDir } from './support.ts';
-
-const links = (html: string, prefix: string) =>
-	[...html.matchAll(new RegExp(`<a href="(${prefix}[^"]*)">([^<]*)</a>`, 'g'))].map((m) => [
-		m[1],
-		m[2]
-	]);
-const section = (html: string, name: string) =>
-	html.match(new RegExp(`<h2>${name}</h2>([\\s\\S]*?)(?=<h2>|</main>)`))?.[1] ?? '';
+import { content, serve } from './support.ts';
 
 test.describe('home with content', () => {
 	let site: Awaited<ReturnType<typeof serve>>;
-	const photoFiles = {
-		'recipes/pasta-aglio-olio.jpg': 'recipe photo',
-		'ingredients/aglio.png': 'ingredient photo',
-		'recipes/torta.webp': 'webp photo',
-		'ingredients/olio.JPG': 'upper-case photo'
-	};
 
 	test.beforeAll(async () => {
-		site = await serve(
-			content(
-				{ torta: 'Torta', 'pasta-aglio-olio': 'Pasta aglio e olio' },
-				{ olio: 'Olio', aglio: 'Aglio' }
-			),
-			photoFiles
-		);
+		site = await serve(content({ torta: 'Torta' }, { aglio: 'Aglio' }));
 	});
 	test.afterAll(() => site.stop());
 
-	test('both lists, in order, with the paths of the URL scheme', async () => {
+	test('lists nothing from the database', async () => {
 		const html = await (await site.get('/')).text();
-		expect(html).not.toContain('Torna alla home');
-		expect(html.indexOf('<h2>Ricette</h2>')).toBeLessThan(html.indexOf('<h2>Ingredienti</h2>'));
-		expect(links(section(html, 'Ricette'), '/ricette/')).toEqual([
-			['/ricette/pasta-aglio-olio', 'Pasta aglio e olio'],
-			['/ricette/torta', 'Torta']
-		]);
-		expect(links(section(html, 'Ingredienti'), '/ingredienti/')).toEqual([
-			['/ingredienti/aglio', 'Aglio'],
-			['/ingredienti/olio', 'Olio']
-		]);
+		expect(html).not.toMatch(/Torta|Aglio|Nessuna ricetta\.|Nessun ingrediente\./);
+		expect(html).not.toMatch(/href="\/(ricette|ingredienti)\//);
 	});
 
-	test('the home reflects a re-import without a restart, and names are text', async () => {
-		const next = content({ pane: 'Pane & <burro>' }, { aglio: 'Aglio' });
-		execFileSync('node', ['scripts/import-content.ts'], {
-			env: { ...process.env, ...site.env, PHOTOS_PATH: tempDir(), CONTENT_PATH: next }
-		});
-		const html = await (await site.get('/')).text();
-		expect(links(section(html, 'Ricette'), '/ricette/')).toEqual([
-			['/ricette/pane', 'Pane &amp; &lt;burro>']
-		]);
-		expect(html).not.toContain('<burro>');
-		expect(section(html, 'Ingredienti')).not.toContain('olio');
+	test('neither the home, the card index nor the ingredient list has a back link in its content', async () => {
+		for (const path of ['/', '/schedario', '/ingredienti']) {
+			const html = await (await site.get(path)).text();
+			const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? '';
+			expect(main, path).not.toBe('');
+			expect(main, path).not.toMatch(/←|Scheda ricetta/);
+		}
 	});
+});
+
+test('the home is served with an empty database', async () => {
+	const site = await serve(content({}, {}));
+	try {
+		const response = await site.get('/');
+		expect(response.status).toBe(200);
+		const html = await response.text();
+		expect(html).toContain('<title>Ricettario collaborativo</title>');
+		expect(html).toContain('aria-label="Apri lo schedario"');
+	} finally {
+		site.stop();
+	}
 });
 
 test.describe('photos', () => {
@@ -125,34 +105,5 @@ test.describe('photos', () => {
 		const { rmSync } = await import('node:fs');
 		rmSync(`${site.env.PHOTOS_PATH}/recipes/pasta.jpg`);
 		expect((await site.get('/foto/ricette/pasta')).status).toBe(404);
-	});
-});
-
-test.describe('home without content', () => {
-	test('shows the empty messages and no link', async () => {
-		const site = await serve(content({}, {}));
-		try {
-			const response = await site.get('/');
-			expect(response.status).toBe(200);
-			const html = await response.text();
-			expect(section(html, 'Ricette')).toContain('Nessuna ricetta.');
-			expect(section(html, 'Ingredienti')).toContain('Nessun ingrediente.');
-			expect(html).not.toMatch(/href="\/(ricette|ingredienti)\//);
-		} finally {
-			site.stop();
-		}
-	});
-
-	test('shows the ingredients when there is no recipe', async () => {
-		const site = await serve(content({}, { aglio: 'Aglio' }));
-		try {
-			const html = await (await site.get('/')).text();
-			expect(section(html, 'Ricette')).toContain('Nessuna ricetta.');
-			expect(links(section(html, 'Ingredienti'), '/ingredienti/')).toEqual([
-				['/ingredienti/aglio', 'Aglio']
-			]);
-		} finally {
-			site.stop();
-		}
 	});
 });

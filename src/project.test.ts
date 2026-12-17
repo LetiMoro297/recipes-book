@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -57,4 +57,15 @@ it('documents the CI workflow in the README', () => {
 
 it('makes Prettier ignore the hand-written content', () => {
 	expect(read('.prettierignore').split('\n')).toContain('content/');
+});
+
+it('installs no browser and launches one only from scripts/site.ts, through open', () => {
+	const scripts = Object.values(JSON.parse(read('package.json')).scripts as Record<string, string>);
+	for (const command of scripts)
+		expect(command).not.toMatch(/playwright install|puppeteer|browsers install/);
+	const launchers = readdirSync('scripts').filter((file) =>
+		/['"]open['"]/.test(read(`scripts/${file}`))
+	);
+	expect(launchers).toEqual(['site.ts']);
+	expect(read('scripts/site.ts')).toMatch(/spawnSync\('open'/);
 });

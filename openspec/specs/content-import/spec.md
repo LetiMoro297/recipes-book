@@ -92,6 +92,53 @@ The import SHALL report as errors: an ingredient `category`, a recipe `course`, 
 - **WHEN** two recipe files have the same `title`
 - **THEN** no error is reported
 
+### Requirement: Index title checks
+The import SHALL report as errors, on the line of the offending field:
+- an `index_title` that is not a part of the `title` (compared after trimming both, exactly: same letters, case, accents and spaces); the message names both texts and says to copy the part from the title;
+- an index key (see "Recipe index key" in `content-files`) whose first character, with its accent removed, is not a letter `A`–`Z` in either case (a digit, a punctuation mark, a quote, a symbol, a letter with no base letter in `A`–`Z` such as `Œ`); the error is on the `index_title` line when that field is written, otherwise on the `title` line, and the message says the key must start with a letter and that numbers are written in words (`Quattro formaggi`, not `4 formaggi`).
+
+The letter is checked only when the index key is valid text and, when `index_title` is written, it is a part of the title, so one wrong `index_title` gives one error. An empty `index_title`, or one that is not a text, is reported as for any optional text field (see "YAML and field checks").
+
+#### Scenario: Index title not in the title
+- **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: aglio olio`
+- **THEN** the import reports one error on the `index_title` line naming `aglio olio` and `Pasta aglio e olio`, and the database is untouched
+
+#### Scenario: Different case or accents
+- **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: Aglio e olio`, and another has `title: Torta al caffè` and `index_title: caffe`
+- **THEN** the import reports an error on the `index_title` line of each
+
+#### Scenario: Title starting with a digit
+- **WHEN** a recipe has `title: 4 formaggi` and no `index_title`
+- **THEN** the import reports an error on the `title` line saying the index key must start with a letter and to write numbers in words
+
+#### Scenario: Index title starting with a digit
+- **WHEN** a recipe has `title: Pizza 4 formaggi` and `index_title: 4 formaggi`
+- **THEN** the import reports an error on the `index_title` line (and none on the `title` line, though the title would be valid)
+
+#### Scenario: Title fixed by an index title
+- **WHEN** a recipe has `title: "«Carbonara» della nonna"` and `index_title: Carbonara`
+- **THEN** no error is reported and the index letter is `C`
+
+#### Scenario: Other first characters
+- **WHEN** recipes have, with no `index_title`, the titles `"«Carbonara» della nonna"`, `(Quasi) carbonara`, `"'Nduja e patate"`, `Œufs en meurette`
+- **THEN** the import reports an error on the `title` line of each
+
+#### Scenario: Numbers in words
+- **WHEN** a recipe has `title: Quattro formaggi` and no `index_title`
+- **THEN** no error is reported and the index letter is `Q`
+
+#### Scenario: Wrong index title gives one error
+- **WHEN** a recipe has `title: Pasta` and `index_title: 4 stagioni`
+- **THEN** the import reports exactly one error, on the `index_title` line, saying it is not a part of the title
+
+#### Scenario: Empty index title
+- **WHEN** a recipe has `index_title:` with no value, or `index_title: "  "`
+- **THEN** the import reports an error on its line saying to remove the field or give it a value
+
+#### Scenario: Existing content imports
+- **WHEN** `npm run content:import` runs on the repository's `content/`
+- **THEN** it succeeds
+
 ### Requirement: Country codes
 An `origin` code SHALL be one of the officially assigned ISO 3166-1 alpha-2 codes, in capital letters, from a fixed list in `src/lib/content-codes.ts` (the database only checks the shape).
 
@@ -209,3 +256,26 @@ The import SHALL accept in the entries of `units.yaml` an optional field `plural
 #### Scenario: Plural is replaced on re-import
 - **WHEN** a successful import is followed by a change of the plural of a unit (or its removal) and a new import
 - **THEN** the database holds the new plural (or null)
+
+### Requirement: Data update before start and dev
+`npm run data:update` SHALL apply the pending migrations and then run the content import, and SHALL exit with code 0 even if the import fails (the errors are printed on the standard error, with a line saying the previous data is kept); a failing migration SHALL make it exit non-zero. `npm start`, `npm run dev` and `npm run site` SHALL run it before starting the server (for `npm run dev`, the Vite dev server), so the database schema and content are up to date when the first request arrives. If it fails, they do not start the server.
+
+#### Scenario: Valid content
+- **WHEN** `npm run data:update` is run on a new `DATABASE_PATH` with valid fixtures
+- **THEN** it exits with code 0 and the database holds the content of the fixtures
+
+#### Scenario: Invalid content
+- **WHEN** a database holds the content of valid fixtures and `npm run data:update` is run with `CONTENT_PATH` pointing to fixtures with errors
+- **THEN** it exits with code 0, the errors are printed, and the database still holds the previous content
+
+#### Scenario: Failing migration
+- **WHEN** applying a migration fails
+- **THEN** `npm run data:update` exits non-zero and does not run the import
+
+#### Scenario: Dev server on an out-of-date database
+- **WHEN** `npm run dev` is run (on a free port) with `DATABASE_PATH` pointing to a database file in which no migration has been applied, and valid fixtures in `CONTENT_PATH`
+- **THEN** once the dev server answers, `GET /schedario` answers HTTP 200 and the database holds the content of the fixtures
+
+#### Scenario: Invalid content at dev start
+- **WHEN** `npm run dev` is run with `CONTENT_PATH` pointing to fixtures with errors
+- **THEN** the errors are printed, and the dev server starts and answers requests

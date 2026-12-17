@@ -23,14 +23,14 @@ The site SHALL serve, at `/ingredienti/<id>` (the path of `ingredientPath(id)`),
 - **THEN** the page shows them literally and the HTML contains them escaped (`&amp;`, `&lt;`), not as markup
 
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`), the photo, the category with the diet badge, the name and the description, the cost, the season, the origin, the allergens, the recipes using the ingredient. A part that the requirements below say is not shown leaves no heading, label or empty space behind. The layout is mobile first and stays within the site's content column.
+The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`), the photo, the category with the diet badge, the name and the description, the cost, the season, the origin, the allergens, the recipes using the ingredient. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
 #### Scenario: Full ingredient
 - **WHEN** an ingredient with a photo, a description, months, origin, allergens and one recipe is requested over HTTP
 - **THEN** in the HTML the back link, the photo, the category, the `h1`, the description, the cost, the season, the origin, the allergens and the recipes section appear in this order
 
 ### Requirement: Photo
-The page SHALL show the ingredient's photo at the top, as an image whose source is `photoPath('ingredients', …)`, cropped to a square (`object-fit: cover`), with the ingredient name as its alternative text. An ingredient without photo SHALL show a decorative placeholder in the same square, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element and no request to another origin.
+The page SHALL show the ingredient's photo at the top, as an image whose source is `photoPath('ingredients', …)`, cropped to a square (`object-fit: cover`), with the ingredient name as its alternative text. An ingredient without photo SHALL show a decorative placeholder in the same square, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
 
 #### Scenario: With a photo
 - **WHEN** the ingredient `aglio` has a photo and its page is requested
@@ -38,7 +38,7 @@ The page SHALL show the ingredient's photo at the top, as an image whose source 
 
 #### Scenario: Without a photo
 - **WHEN** the ingredient `olio` has no photo and its page is requested
-- **THEN** the HTML has no `img` element, has the placeholder (hidden from assistive technology) and nothing in it points to another origin
+- **THEN** the HTML has no `img` element and has the placeholder (hidden from assistive technology)
 
 #### Scenario: Square crop (manual)
 - **WHEN** a landscape and a portrait photo are put on two ingredients and their pages are opened at 360 and 1280 pixels wide
@@ -143,7 +143,7 @@ When the ingredient has allergens, the page SHALL show, under the label "Allerge
 - **THEN** the HTML does not contain the label "Allergeni"
 
 ### Requirement: Recipes using the ingredient
-At the bottom the page SHALL list the recipes that use the ingredient. When there is at least one, it SHALL be a native collapsible section (`<details>`), closed by default, whose summary is "Ricette con questo ingrediente (N)" with N the number of recipes, containing a link to `recipePath(id)` for each recipe, showing its title. A recipe appears once even when the ingredient is on several of its lines. The links are in Italian alphabetical order of the titles (the order of the `home-page` capability: case and accents ignored, ties by id). When no recipe uses the ingredient, the page SHALL show the text "Nessuna ricetta usa ancora questo ingrediente." instead of the section.
+At the bottom the page SHALL list the recipes that use the ingredient. When there is at least one, it SHALL be a native collapsible section (`<details>`), closed by default, whose summary is "Ricette con questo ingrediente (N)" with N the number of recipes, containing a link to `recipePath(id)` for each recipe, showing its title. A recipe appears once even when the ingredient is on several of its lines. The links are in Italian alphabetical order of the titles, ignoring case; accents sort with their base letter; recipes whose titles compare equal are ordered by id. When no recipe uses the ingredient, the page SHALL show the text "Nessuna ricetta usa ancora questo ingrediente." instead of the section.
 
 #### Scenario: Recipes listed
 - **WHEN** the recipes `zuppa` ("Zuppa") and `aglio-olio` ("Pasta aglio e olio") use the ingredient `aglio`, and its page is requested
@@ -165,14 +165,10 @@ At the bottom the page SHALL list the recipes that use the ingredient. When ther
 - **WHEN** the page of an ingredient with recipes is opened in a browser
 - **THEN** only the summary is visible; a click opens the list and a second click closes it; manual step in `README.md`
 
-### Requirement: Look
-The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the custom properties of `src/app.css` (palette, fonts, diet colours) instead of repeating colour values, system fonts only, and no resource from another origin. At 360 pixels wide there is no horizontal scrolling and the text is readable without zooming.
-
-#### Scenario: Nothing from outside
-- **WHEN** the page of an ingredient with a photo, origin and recipes is requested over HTTP
-- **THEN** every `href`, `src` and CSS `url(...)` found in its HTML is relative or on the same origin
+### Requirement: Page look
+The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the custom properties of `src/app.css` (palette, fonts, diet colours) instead of repeating colour values.
 
 #### Scenario: Look and layout (manual)
-- **WHEN** the page is opened at 360 and at 1280 pixels wide
-- **THEN** it has the cream background, warm brown text and serif heading of the site, no horizontal scrolling at 360 pixels, and the content stays in the centred column at 1280 pixels; manual step in `README.md`
+- **WHEN** the page is opened at 1280 pixels wide
+- **THEN** it has the cream background, warm brown text and serif heading of the site; manual step in `README.md`
 
