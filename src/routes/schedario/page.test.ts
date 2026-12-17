@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Card } from '../../lib/server/catalog.ts';
@@ -130,5 +131,11 @@ describe('card index page', () => {
 		} finally {
 			state.url = new URL('http://localhost/schedario');
 		}
+	});
+
+	it('the card dialog repeats the back button, wired to close', () => {
+		const source = readFileSync('src/routes/schedario/+page.svelte', 'utf8');
+		const dialog = source.match(/<dialog[\s\S]*?<\/dialog>/)?.[0] ?? '';
+		expect(dialog).toContain('<BackButton onback={close} />');
 	});
 });

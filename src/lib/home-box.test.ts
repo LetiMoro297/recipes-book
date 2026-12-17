@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { boxClick, canvas, hingeY, opening, zoomTarget } from './home-box.ts';
+import { boxClick, canvas, hingeY, lidPhases, lidTopY, opening, zoomTarget } from './home-box.ts';
 
 const primary = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 const idle = { reducedMotion: false, opening: false };
@@ -34,14 +34,41 @@ it('zooms on the centre of the opening until it fills the viewport', () => {
 it('writes the geometry once', () => {
 	expect(canvas).toEqual({ width: 1200, height: 900 });
 	expect(hingeY).toBe(300);
+	expect(lidTopY).toBe(140);
 	expect(opening).toEqual({ x: 150, y: 300, width: 900, height: 90 });
 });
 
-it.each(['box.png', 'box-lid.png', 'box-lid-open.png'])('%s is a 1200 × 900 RGBA PNG', (name) => {
-	const file = readFileSync(`src/lib/assets/home/${name}`);
-	expect(file.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-	expect(file.subarray(12, 16).toString()).toBe('IHDR');
-	expect([file.readUInt32BE(16), file.readUInt32BE(20), file[24], file[25]]).toEqual([
-		1200, 900, 8, 6
-	]);
+it('overlaps the two lid phases, so the lid is never missing', () => {
+	const { closed, open } = lidPhases;
+	expect(closed.from).toBe(0);
+	expect(open.to).toBe(1);
+	expect(open.from).toBeLessThan(closed.to);
+	expect(closed.from).toBeLessThan(closed.to);
+	expect(open.from).toBeLessThan(open.to);
 });
+
+/** The chunk types of a PNG file, in order. */
+const chunkTypes = (file: Buffer) => {
+	const types: string[] = [];
+	for (let at = 8; at < file.length; at += 12 + file.readUInt32BE(at))
+		types.push(file.subarray(at + 4, at + 8).toString());
+	return types;
+};
+
+it.each(['box.png', 'box-lid.png', 'box-lid-open.png'])(
+	'%s is a 1200 × 900 PNG, RGBA or indexed with transparency',
+	(name) => {
+		const file = readFileSync(`src/lib/assets/home/${name}`);
+		expect(file.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+		expect(file.subarray(12, 16).toString()).toBe('IHDR');
+		const [width, height, depth, colourType] = [
+			file.readUInt32BE(16),
+			file.readUInt32BE(20),
+			file[24],
+			file[25]
+		];
+		expect([width, height, depth]).toEqual([1200, 900, 8]);
+		expect([6, 3]).toContain(colourType);
+		if (colourType === 3) expect(chunkTypes(file)).toContain('tRNS');
+	}
+);

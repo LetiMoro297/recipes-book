@@ -6,15 +6,21 @@ A personal recipes book: a single-user web app (PWA) that runs on the owner's ow
 machine. No login: the server listens on loopback only unless told otherwise.
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
+The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run icons:render` rewrites the three
+PNG files in `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
+
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
-home also has the site name in the header, linking to the home. The home shows the
+home also has the site name in the header, linking to the home. Every page except the home also has a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
-(1200 × 900, transparent; placeholders until the final drawings replace them) and the geometry they follow
-is in `src/lib/home-box.ts`.
+(1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
+`src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
+(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry (`lidTopY`, the dome's top, and `hingeY` also appear in the CSS of `src/routes/+page.svelte`), then run
+`npm run home-box:compress -- <folder>` (add `--lossless` to keep every colour). It writes the three files
+into `src/lib/assets/home/`; always compress from the originals, never twice.
 The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
 title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
@@ -146,7 +152,7 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Back link**: on an ingredient page "← Ingredienti", on a recipe page "← Scheda ricetta", at 360 and
   1280 px: it sits at the top of the content column and reads as a link in the cookbook palette. The first
   opens `/ingredienti`; the second opens the card index with that recipe's card open. The home, the card
-  index, the ingredient list and the 404 do not show it.
+  index, the ingredient list and the 404 do not show it. The back button below is a different element.
 
 ### Menu
 
@@ -173,6 +179,17 @@ Run `npm run build && npm start` with some content imported.
   narrow column at the left.
 - **Button at the screen edge**: at 360, 1280 and 1920 px ☰ is at the left edge of the screen and the site name
   is centred, on a page with the name and on the home.
+
+### Back button
+
+Run `npm run build && npm start` with some content imported.
+
+- **Look**: at 360 and 1280 px scroll a recipe with many steps: a rounded rectangle with a large drawn return
+  arrow, in cream and brown, stays at the bottom right and hides no control.
+- **Ways back**: through the site it goes back page by page, like the browser's Back; on a page opened
+  directly in a new tab, and with JavaScript disabled, it goes to the home.
+- **Card**: on `/schedario` it closes an open card first, whether opened from a tab or from the address; the
+  next press goes back. It shows above the dimming, and Tab reaches it.
 
 ### Ingredient list
 
@@ -223,17 +240,23 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 
 - **Embroidered look**: at 1280 px the title reads "Ricettario collaborativo" embroidered in pastel thread
   with visible stitches, vintage, readable at a glance.
-- **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and shows the closed
-  box drawing (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the
+- **Size and look**: at 1280 px the box is about 24rem wide, centred under the title, and shows a painted
+  wooden chest (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the
   pointer hovers it.
+- **Final drawings fit the geometry**: open the three files in `src/lib/assets/home/` on a coloured
+  background: the box shows the body with its opening, the closed lid covers the opening and is hinged on the
+  hinge line (its dome may rise above it, its top edge at y 140, inside the margin), the open lid sits between y 45 and the hinge line; all inside the 45 px margin, on a
+  transparent background, with no visible banding or noise.
 - **Hover**: move the pointer onto the box and away: the whole image, lid and box, gets slightly darker while
   the pointer is on it and returns to its look at rest afterwards.
 - **Keyboard**: press Tab until the box has a visible focus indicator, then Enter: it opens as a click does.
 - **Without JavaScript**: disable JavaScript in DevTools, reload the home and click the box: `/schedario` opens.
-- **Open and land**: click the box: the closed lid shrinks up to the hinge line, the open lid grows up from it,
+- **Open and land**: click the box: the lid turns on its back hinge: the front edge rises and goes back, the top
+  of the dome never moves down, the open lid already rises from the back edge of the box while the closed lid
+  withdraws, and there is never a moment without a lid (one motion of about 0.5 s);
   then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view
-  fades in (about 1.2 s in all), then `/schedario` shows with no animation of its own and no flash of another
-  colour. Repeat in a phone-sized viewport: the zoom stays smooth.
+  fades in (about 1.2 s in all) as a plain wood-coloured frame with a plain cream inside, then `/schedario`
+  shows with no animation of its own and no change of colour. Repeat in a phone-sized viewport: the zoom stays smooth.
 - **Second click**: click the box again while it opens: the animation goes on unchanged, and a single Back
   returns to the home.
 - **Back to the home**: after landing on `/schedario`, press Back: the home shows with the title and the box
@@ -269,7 +292,8 @@ with the three diets, one with a photo and one with many ingredients, and open `
 - **Paper, colours and tape**: at 1280 px open a card of each diet: each reads as a paper index card with a
   border and faint ruled lines, its background green for vegan, warm yellow for vegetarian, terracotta for the
   others, told apart at a glance. The photo is medium-small and looks taped on with sticky tape.
-- **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, the dividers `A` to
+- **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, in a plain
+  wood-coloured frame with a plain cream inside (no lines or pattern), the dividers `A` to
   `Z` from top to bottom, each recipe's tab after its letter with the index part in bold, coloured by diet
   like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
 - **Phone**: at 360 px click a tab, then outside the card, for a short recipe and for the recipe with many
@@ -299,7 +323,8 @@ must control the page and the page content must be unchanged.
 ### Install as a PWA
 
 On the same page, the install icon appears in the address bar of Chromium (Chrome, Edge, ...).
-Installing opens the app in its own window. Installing from the iPhone home screen needs HTTPS and is
+Installing opens the app in its own window. The install prompt and the installed app show the chest icon
+(not a white disc on green). Installing from the iPhone home screen needs HTTPS and is
 not supported yet.
 
 ### Caches stay in the repository

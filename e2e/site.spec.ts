@@ -15,10 +15,12 @@ test.describe('home with content', () => {
 		expect(html).not.toMatch(/href="\/(ricette|ingredienti)\//);
 	});
 
-	test('neither the home, the card index nor the ingredient list has a back link', async () => {
+	test('neither the home, the card index nor the ingredient list has a back link in its content', async () => {
 		for (const path of ['/', '/schedario', '/ingredienti']) {
 			const html = await (await site.get(path)).text();
-			expect(html, path).not.toMatch(/←|Scheda ricetta/);
+			const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? '';
+			expect(main, path).not.toBe('');
+			expect(main, path).not.toMatch(/←|Scheda ricetta/);
 		}
 	});
 });

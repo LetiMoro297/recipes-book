@@ -113,3 +113,20 @@ it('defines the open box label once, in the labels', () => {
 	expect(readFileSync('src/lib/labels.ts', 'utf8')).toContain("openBoxLabel = 'Apri lo schedario'");
 	expect(readFileSync('src/routes/+page.svelte', 'utf8')).not.toContain('Apri lo schedario');
 });
+
+it('draws the card index box and its top view in the colours of the chest, plain', () => {
+	expect(color('--box-wood')).toBe('#775438');
+	expect(color('--box-cream')).toBe('#efe4cf');
+	expect(contrast(color('--color-ink')!, color('--box-cream')!)).toBeGreaterThanOrEqual(4.5);
+	for (const [file, selector] of [
+		['src/routes/schedario/+page.svelte', '.box'],
+		['src/routes/+page.svelte', '.top-view']
+	]) {
+		const source = readFileSync(file, 'utf8');
+		const rule = source.match(new RegExp(`\\n\\t\\${selector}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+		expect(rule).toContain('var(--box-wood)');
+		expect(rule).toContain('var(--box-cream)');
+		expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+		expect(source).not.toContain('repeating-linear-gradient');
+	}
+});
