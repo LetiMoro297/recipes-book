@@ -116,7 +116,7 @@ it('defines the open box label once, in the labels', () => {
 
 it('draws the card index box and its top view in the colours of the chest, plain', () => {
 	expect(color('--box-wood')).toBe('#775438');
-	expect(color('--box-cream')).toBe('#d3c6ae');
+	expect(color('--box-cream')).toBe('#efe4cf');
 	expect(contrast(color('--color-ink')!, color('--box-cream')!)).toBeGreaterThanOrEqual(4.5);
 	for (const [file, selector] of [
 		['src/routes/schedario/+page.svelte', '.box'],
