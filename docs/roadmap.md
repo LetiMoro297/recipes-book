@@ -10,7 +10,6 @@ Agreed with the human and not yet integrated into the session branch.
 | Change | Type | Scope | Depends on | Easy |
 |---|---|---|---|---|
 | `back-button` | feat | A small back button on every page except the home: a rounded rectangle with "←", in the site's paper and ink colours, fixed at the bottom right of the viewport. It goes to the previous page like the browser's Back (on `/schedario` with a card open, it closes the card first); with no previous page of the site, it goes to the home. | — | yes |
-| `card-index-cream` | fix | The inside of the `/schedario` box and of the home zoom's top view is lighter: `--box-cream` becomes `#efe4cf` (the human's choice, between the chest drawing's cream and the site's paper); the frame stays `#775438`. | — | yes |
 
 ## Ideas
 
