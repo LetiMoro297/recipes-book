@@ -27,7 +27,8 @@ included, that the session follows until it closes.
   ```
   Then move this thread there with bb's `update_environment_directory` tool and
   end the turn. From the next turn on, follow the documents of the session
-  worktree.
+  worktree. Check your own model: if it is not `claude-opus-5-5`, tell the
+  human (do not stop).
 - **One topic**: a session changes either the process (`AGENTS.md`,
   `docs/agents/`, `.claude/`), the product, or the content (`content/`), never
   more than one. When another topic comes up, tell the human it needs its own
@@ -52,14 +53,20 @@ Agents run as **bb child threads** of the Orchestrator thread.
 
 | Role | Provider | Model | Reasoning |
 |---|---|---|---|
-| Orchestrator | claude-code | `claude-opus-5-5` | high in Explore (set in the bb UI), medium after the hand-over (§8) |
-| Planner | claude-code | `claude-sonnet-5-5` | high |
-| Generator | claude-code | `claude-sonnet-5-5` | medium |
-| Generator, easy change (§4.2) | claude-code | `claude-haiku-5-5` | high |
-| Evaluator | claude-code | `claude-sonnet-5-5` | high |
-| Resolver | claude-code | `claude-sonnet-5-5` | medium |
-| Chef | claude-code | `claude-sonnet-5-5` | medium |
+| Orchestrator | claude-code | chosen by the human (expected `claude-opus-5-5`) | chosen by the human |
+| Planner, easy or medium change | claude-code | `claude-sonnet-5-5` | high |
+| Planner, hard change | claude-code | `claude-opus-5-5` | high |
+| Generator, easy change | claude-code | `claude-haiku-5-5` | high |
+| Generator, medium change | claude-code | `claude-haiku-5-5` | xhigh |
+| Generator, hard change | claude-code | `claude-opus-5-5` | medium |
+| Evaluator | claude-code | `claude-opus-5-5` | low |
+| Resolver | claude-code | `claude-sonnet-5-5` | high |
+| Chef | claude-code | `claude-haiku-5-5` | medium |
 
+- Difficulty (easy, medium, hard) is agreed per change in §4.2.
+- Opus `xhigh` for a Generator only after discussing it with the human: avoid it.
+- No automatic switch to a stronger model or level. When a thread struggles
+  (§5), tell the human and propose a replacement; the human decides.
 - All agents run with `--permission-mode auto`.
 - Never change the model or the reasoning level of an existing thread: it
   rewrites the whole context. Change them only in a new thread.
@@ -141,15 +148,15 @@ Each change must be implementable and verifiable on its own.
 Agree the dependencies between changes with the human; each change's brief
 lists them, and the Planner records them in `proposal.md`.
 
-For each change, propose whether it is **easy**: small, mechanical and fully
-specified by its scope. The human confirms.
+For each change, propose its **difficulty** (§2): **easy** (small, mechanical,
+fully specified by its scope), **medium** or **hard**. The human confirms.
 
 Record the agreed changes in `docs/roadmap.md` on the session branch (one row
-per change: id, type, scope, dependencies, easy) and commit. Then hand over to
+per change: id, type, scope, dependencies, difficulty) and commit. Then hand over to
 the execution thread (§8).
 
 ### 4.3 Plan
-1. Create the change worktree and spawn the Planner (§2).
+1. Create the change worktree and spawn the Planner (§2, by difficulty).
 2. The Planner writes the OpenSpec artifacts in `openspec/changes/<change-id>/`,
    runs `openspec validate <change-id> --strict` until it passes, and commits.
 3. Review the plan from the session worktree
@@ -160,7 +167,7 @@ the execution thread (§8).
    human.
 
 ### 4.4 Implement
-Spawn the Generator in the same environment (easy change: on Haiku, §2).
+Spawn the Generator in the same environment (model by difficulty, §2).
 Answer its questions if the answer is already known, otherwise ask the human.
 The Generator finishes with a clean worktree (everything committed).
 
@@ -182,8 +189,6 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 - **PASS**: go to §4.7.
 - **`[quality]` / `[behaviour]`**: the Generator (same thread, to keep its
   context) fixes the findings, which you put in its brief; then back to §4.5.
-  Easy change: on the first FAIL, a **new** Sonnet Generator (§2) fixes the
-  findings and keeps the change from then on.
 - **`[spec]`**: the spec itself is wrong, ambiguous or incomplete. If the
   correction follows from what the human already agreed (scope, ADRs, earlier
   answers), adds no behaviour, changes no scope and touches no ADR, decide it
@@ -253,7 +258,9 @@ Go back to the human when:
 - the same finding appears in two consecutive reports (stagnation);
 - a `[spec]` finding you cannot decide yourself (§4.6);
 - something would affect other changes, other sessions, `develop` or `master`
-  outside the planned scope.
+  outside the planned scope;
+- a thread struggles: two FAILs in a row, questions showing it misread the
+  plan, or a stuck thread. Propose a replacement model or level (§2).
 
 When escalating, state the situation, the options and a recommendation.
 
@@ -295,8 +302,7 @@ Close the session as in §4.8.
 
 Every call rereads the whole thread context, so a long Orchestrator thread
 costs more at every step. Hand over to a new Orchestrator thread:
-- after §4.2, always: Explore runs at reasoning `high`, the execution thread at
-  `medium` (§2);
+- after §4.2, always: the execution does not need the Explore discussion;
 - at a natural pause (a change integrated, §4.7; before stopping to wait for
   the human or an agent) when your context is over **100k tokens**, or over
   60k with a Claude Code usage window (five-hour or weekly) at **90%** or more:
@@ -323,10 +329,12 @@ Never hand over in the middle of a discussion with the human.
 
    Link to the repository (`docs/roadmap.md`, artifacts, reports) instead of
    repeating it.
-2. Spawn the new thread in the session worktree, without `--parent-self`:
+2. Spawn the new thread in the session worktree, without `--parent-self`,
+   with your own model and reasoning level unless the human says otherwise
+   (ask the human for the level if they have not told you):
    ```sh
    bb thread spawn --project "$BB_PROJECT_ID" \
-     --provider claude-code --model claude-opus-5-5 --reasoning-level medium \
+     --provider claude-code --model <your model> --reasoning-level <your level> \
      --environment <session worktree> \
      --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
      --title "orchestrator: session <ts> (<n>)" \

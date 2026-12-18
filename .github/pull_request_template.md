@@ -1,26 +1,10 @@
 <!-- Draft with `/pr-description`. -->
 
-## Features
+## What changes for users
 
--
+<!-- Summary, then one subsection per visible change with before/after screenshots. -->
 
-## Fixes
-
--
-
-## Content
-
--
-
-## Tooling & CI
-
--
-
-## Documentation
-
--
-
-## Process
+## Other changes
 
 -
 
