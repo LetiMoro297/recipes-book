@@ -8,6 +8,7 @@ test-results/
 .worktrees/
 package-lock.json
 .claude/
+.agents/
 AGENTS.md
 docs/
 openspec/

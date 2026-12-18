@@ -100,9 +100,10 @@ bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
 ## 3. OpenSpec mapping
 
 OpenSpec is initialized with `openspec init --tools claude --profile core`.
-- The global `delivery: both` setting also generates `.claude/commands/opsx/`,
-  a duplicate of the skills: delete it after every `openspec init` or
-  `openspec update`.
+- `openspec update` writes the skills to `.agents/skills/` and links them from
+  `.claude/skills/`. Keep them in the project (`skillsScope: project` in
+  `openspec/config.yaml`): never choose global skills, they live outside the
+  repository.
 - `verify` is not part of the `core` profile, so the verification procedure lives
   in the project skill `evaluator-verify`. Do not name it
   `openspec-verify-change`: `openspec update` deletes skills of workflows
