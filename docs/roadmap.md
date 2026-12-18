@@ -7,7 +7,7 @@ Maintained by the Orchestrator on the session branch (see
 
 Agreed with the human and not yet integrated into the session branch.
 
-| Change | Type | Scope | Depends on | Easy |
+| Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
 
 ## Ideas
