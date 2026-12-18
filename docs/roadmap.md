@@ -23,7 +23,7 @@ urgency, then impact.
 | Flaky unit test: `src/lib/server/db/migrate.test.ts` ("creates a table added to a schema…") sometimes hits the 5 s timeout when the full suite runs (seen twice on 2026-12-15); alone it passes. | low | mid |
 | Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
-| Update `@fission-ai/openspec` to 2.x, in a process session (it regenerates the skills in `.claude/`): fixes `cross-spawn` flagged by `npm audit` (2 critical; Windows only). | low | low |
+| `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
 
 ### Frontend
 
@@ -51,6 +51,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Requirements over 500 characters in 19 specs (57): shorten them, moving examples and edge cases into scenarios, until `openspec validate --all --strict` passes. A `docs` change. | low | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
 | Content check (`content:check`) run as a periodic test. | low | low |

@@ -33,6 +33,8 @@ your prompt, stop and ask the Orchestrator.
   "none".
 - **Scenarios**: concrete and verifiable: given inputs, expected observable
   outcome. They are the contract the Evaluator judges against.
+- **Requirements**: one behaviour each, text under 500 characters (`--strict`
+  fails above it); examples and edge cases go in scenarios.
 - **Design**: technical decisions with their reasons. Every new runtime
   dependency is listed with its purpose and why existing code or the standard
   library is not enough.
