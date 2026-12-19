@@ -12,9 +12,10 @@ export const overLimit = (size: number) => size > maxBytes;
 
 export type ShrunkPhoto = { path: string; target: string; bytes: Buffer };
 
-/** Already in its final form: a `.webp` with no metadata, at most 1200 px a side and 400 000 bytes. */
+/** Already in its final form: a WebP named `.webp`, with no metadata, at most 1200 px a side and 400 000 bytes. */
 const isFinal = (name: string, m: Metadata, size: number) =>
 	extname(name) === '.webp' &&
+	m.format === 'webp' &&
 	Math.max(m.width ?? 0, m.height ?? 0) <= maxSide &&
 	!(m.exif || m.xmp || m.iptc || m.icc || m.orientation) &&
 	!overLimit(size);

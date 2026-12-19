@@ -93,6 +93,11 @@ describe('shrinkPhoto', () => {
 		expect(await metadataOf(bytes!)).toMatchObject({ exif: undefined });
 	});
 
+	it('re-encodes a JPEG that is named .webp: the stored format must be WebP', async () => {
+		const misnamed = await jpeg(800, 600);
+		expect((await shrinkPhoto('lasagne.webp', misnamed)).bytes).toBeDefined();
+	});
+
 	it('re-encodes an upper-case WEBP, so that it becomes lower case', async () => {
 		const webp = await solid(800, 600).webp().toBuffer();
 		expect((await shrinkPhoto('c.WEBP', webp)).bytes).toBeDefined();
