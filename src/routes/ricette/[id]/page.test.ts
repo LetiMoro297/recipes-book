@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Page from './+page.svelte';
@@ -218,12 +219,13 @@ describe('recipe page', () => {
 					line({ id: 'burro', name: 'Burro', group: 'Impasto' })
 				]
 			});
+			// The shopping list sheet also names the ingredients: look for the links of the lines.
 			inOrder(text, [
 				'<h3 class="group">Impasto</h3>',
-				'Farina',
-				'Uova',
+				'<a href="/ingredienti/farina">Farina</a>',
+				'<a href="/ingredienti/uova">Uova</a>',
 				'<h3 class="group">Crema</h3>',
-				'Zucchero',
+				'<a href="/ingredienti/zucchero">Zucchero</a>',
 				'<h3 class="group">Impasto</h3> <ul class="ingredients"><li><a href="/ingredienti/burro"'
 			]);
 			expect(all(text, /<h3[^>]*>([^<]*)<\/h3>/g)).toEqual(['Impasto', 'Crema', 'Impasto']);
@@ -245,6 +247,108 @@ describe('recipe page', () => {
 				ingredients: [line({ id: 'aglio', name: 'Aglio' }), line({ id: 'aglio', name: 'Aglio' })]
 			});
 			expect(text.match(/href="\/ingredienti\/aglio"/g)).toHaveLength(2);
+		});
+	});
+
+	describe('shopping list', () => {
+		const sheet = (text: string) =>
+			text.match(/<section id="shopping-list".*?<\/section>/s)?.[0] ?? '';
+		/** The rows of the sheet as text: name and amount, with the space that separates them. */
+		const rows = (text: string) =>
+			all(sheet(text), /<li>([\s\S]*?)<\/li>/g).map((l) =>
+				l
+					.replace(/<[^>]+>/g, '')
+					.replace(/\s+/g, ' ')
+					.trim()
+			);
+		const grams = { unit: { name: 'g', plural: null } };
+
+		it('has the button under the heading, before the first group, and the sheet', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'farina', name: 'Farina', group: 'Impasto' }),
+					line({ id: 'zucchero', name: 'Zucchero', group: 'Crema' })
+				]
+			});
+			expect(text).toMatch(
+				/<button type="button" popovertarget="shopping-list">\s*<span aria-hidden="true">🛒<\/span> Lista della spesa\s*<\/button>/
+			);
+			inOrder(text, [
+				'Ingredienti',
+				'Lista della spesa</button>',
+				'<section id="shopping-list"',
+				'<h3 class="group">Impasto</h3>'
+			]);
+		});
+
+		it('has neither the button nor the sheet without groups, or with step groups only', () => {
+			for (const changes of [
+				{ ingredients: [line(), line({ id: 'uova', name: 'Uova' })] },
+				{ steps: grouped(['Impasto', 'Uno'], ['Cottura', 'Due']) }
+			]) {
+				const text = body(changes);
+				expect(text).not.toContain('Lista della spesa');
+				expect(text).not.toContain('popover');
+			}
+		});
+
+		it('has one plain row per ingredient, in order, without groups, notes or links', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'farina', name: 'Farina', group: 'Impasto', note: 'setacciata' }),
+					line({ id: 'uova', name: 'Uova', group: 'Impasto' }),
+					line({ id: 'zucchero', name: 'Zucchero', group: 'Crema' }),
+					line({ id: 'uova', name: 'Uova', group: 'Crema' })
+				]
+			});
+			expect(rows(text)).toEqual(['Farina', 'Uova', 'Zucchero']);
+			expect(sheet(text)).not.toMatch(/<a |Impasto|Crema|setacciata/);
+		});
+
+		it('shows the amounts at the servings of the recipe on the server', () => {
+			const text = body({
+				servings: 4,
+				ingredients: [
+					line({ id: 'farina', name: 'Farina', quantity: 200, group: 'Impasto', ...grams }),
+					line({ id: 'farina', name: 'Farina', quantity: 200, group: 'Crema', ...grams })
+				]
+			});
+			expect(rows(text)).toEqual(['Farina 400 g']);
+		});
+
+		it('closes with ✕ and light dismiss: a popover with a close button that hides it', () => {
+			const text = body({ ingredients: [line({ group: 'Impasto' })] });
+			expect(text).toContain(
+				'<section id="shopping-list" popover="" aria-labelledby="shopping-list-title">'
+			);
+			expect(text).toContain('<h2 id="shopping-list-title">Lista della spesa</h2>');
+			const close = text.match(/<button[^>]*aria-label="Chiudi la lista della spesa"[^>]*>/)?.[0];
+			expect(close).toContain('popovertarget="shopping-list"');
+			expect(close).toContain('popovertargetaction="hide"');
+			expect(text).toContain('<span aria-hidden="true">✕</span>');
+		});
+
+		it('draws the sheet in CSS: ruled lines, holes by mask, torn edge by clip-path', () => {
+			const style = readFileSync('src/routes/ricette/[id]/+page.svelte', 'utf8').match(
+				/<style>([\s\S]*)<\/style>/
+			)?.[1];
+			expect(style).toMatch(/repeating-linear-gradient/);
+			expect(style).toMatch(/mask-image/);
+			expect(style).toMatch(/clip-path: polygon/);
+			expect(style).toMatch(/max-height: 80dvh/);
+			expect(style).toMatch(/overflow-y: auto/);
+			expect(style).not.toMatch(/url\(|#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+			expect(style).not.toMatch(/transition|animation/);
+		});
+
+		it('defines the texts once, in labels.ts, and the quantity formatting once', () => {
+			const holders = readdirSync('src', { recursive: true })
+				.map(String)
+				.filter((f) => /\.(ts|svelte)$/.test(f) && !/\.test\.ts$/.test(f))
+				.filter((f) => /Lista della spesa/.test(readFileSync(`src/${f}`, 'utf8')));
+			expect(holders).toEqual(['lib/labels.ts']);
+			const page = readFileSync('src/routes/ricette/[id]/+page.svelte', 'utf8');
+			expect(page).not.toMatch(/formatQuantity|unitText|roundQuantity/);
 		});
 	});
 

@@ -16,6 +16,8 @@ export const closeMenuLabel = 'Chiudi il menu';
 export const recipesLabel = 'Ricette';
 export const ingredientsLabel = 'Ingredienti';
 export const noIngredientsLabel = 'Nessun ingrediente.';
+export const shoppingListLabel = 'Lista della spesa';
+export const closeShoppingListLabel = 'Chiudi la lista della spesa';
 
 export const costLabels: Record<Cost, string> = {
 	low: 'Costo basso',
