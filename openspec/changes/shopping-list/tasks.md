@@ -1,6 +1,6 @@
 ## 1. Pure functions
 
-- [ ] 1.1 In `src/lib/recipe-view.ts` add `formatAmount(quantity, unit)` as in design.md ("Shared amount formatting"); unit tests in `recipe-view.test.ts`: `6 spicchio` → "6 spicchi", `1,04 spicchio` → "1 spicchio", `500 g` → "500 g", a quantity with no unit → "2"
+- [x] 1.1 In `src/lib/recipe-view.ts` add `formatAmount(quantity, unit)` as in design.md ("Shared amount formatting"); unit tests in `recipe-view.test.ts`: `6 spicchio` → "6 spicchi", `1,04 spicchio` → "1 spicchio", `500 g` → "500 g", a quantity with no unit → "2"
 - [ ] 1.2 Create `src/lib/shopping-list.ts` with `shoppingList` as in design.md ("A pure function computes the rows"). In `shopping-list.test.ts` cover the scenarios of "Shopping list rows" (order, one row per ingredient), "Amounts of one unit are summed" (all three), "Different units are joined" (both), "Ingredients without quantity" (both) and the pure-function scenario "Rescaled" of "Shopping list follows the servings". Run `npm run test:unit -- src/lib`: all pass
 
 ## 2. Recipe page

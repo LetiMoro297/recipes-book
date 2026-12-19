@@ -7,14 +7,12 @@
 	import {
 		commitServings,
 		digitsOnly,
+		formatAmount,
 		formatMinutes,
-		formatQuantity,
 		groupRuns,
 		maxServings,
 		minServings,
-		roundQuantity,
-		scaleQuantity,
-		unitText
+		scaleQuantity
 	} from '../../../lib/recipe-view.ts';
 	import { pageTitle } from '../../../lib/site.ts';
 	import { cardPath, ingredientPath, photoPath } from '../../../lib/urls.ts';
@@ -29,10 +27,7 @@
 	/** The quantity and unit of a line at the chosen servings. */
 	const amount = (line: (typeof recipe.ingredients)[number]) => {
 		if (line.quantity === null) return '';
-		const rounded = roundQuantity(scaleQuantity(line.quantity, servings, recipe.servings));
-		return [formatQuantity(rounded), line.unit && unitText(line.unit, rounded)]
-			.filter(Boolean)
-			.join(' ');
+		return formatAmount(scaleQuantity(line.quantity, servings, recipe.servings), line.unit);
 	};
 	const change = (by: number) => {
 		servings += by;
