@@ -122,6 +122,11 @@ are the source of truth: the database is rebuilt from them by the import and is 
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
+- **Groups**: an ingredient line may have an optional `group` (free text, e.g. `Impasto`), and a step may
+  be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
+  has a group, every one needs it. Line and step groups are independent (a recipe may group only its
+  steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
+  the group name where it changes; step numbering continues across groups.
 - **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
   `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
   `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
@@ -237,6 +242,9 @@ diets, difficulties and units) and open `/ricette/<id>`.
 - **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading, and
   the ingredients and the servings control are readable and usable. Without photo the placeholder shows in
   the same frame.
+- **Groups**: give a recipe ingredient groups and the step groups A, A, B, A, and open it at 360 and 1280
+  px: the ingredient subheadings and the bold step group names stand out from the lines and steps, the
+  steps read 1–4 with "A" shown twice, and each number stays aligned with its text.
 
 ### Home
 

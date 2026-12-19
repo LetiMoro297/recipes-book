@@ -43,3 +43,14 @@ export const commitServings = (text: string, lastValid: number) => {
 	const n = Number(text);
 	return text !== '' && n >= minServings && n <= maxServings ? n : lastValid;
 };
+
+/** Maximal runs of consecutive items with the same `group` (case-sensitive); `start` is the index of the run's first item. */
+export const groupRuns = <T extends { group: string | null }>(items: T[]) => {
+	const runs: { group: string | null; start: number; items: T[] }[] = [];
+	for (const [i, item] of items.entries()) {
+		const last = runs.at(-1);
+		if (last && last.group === item.group) last.items.push(item);
+		else runs.push({ group: item.group, start: i, items: [item] });
+	}
+	return runs;
+};

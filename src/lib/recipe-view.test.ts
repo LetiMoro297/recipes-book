@@ -4,6 +4,7 @@ import {
 	digitsOnly,
 	formatMinutes,
 	formatQuantity,
+	groupRuns,
 	recipeDiet,
 	roundQuantity,
 	scaleQuantity,
@@ -95,4 +96,25 @@ it('commits valid servings and reverts the others', () => {
 
 it('keeps digits only', () => {
 	expect(digitsOnly('1a2-3')).toBe('123');
+});
+
+describe('groupRuns', () => {
+	const of = (...groups: (string | null)[]) => groups.map((group, i) => ({ group, i }));
+
+	it('gives one run without groups', () => {
+		expect(groupRuns(of(null, null))).toEqual([{ group: null, start: 0, items: of(null, null) }]);
+	});
+
+	it('splits A A B A into three runs with their start', () => {
+		const items = of('A', 'A', 'B', 'A');
+		expect(groupRuns(items)).toEqual([
+			{ group: 'A', start: 0, items: items.slice(0, 2) },
+			{ group: 'B', start: 2, items: items.slice(2, 3) },
+			{ group: 'A', start: 3, items: items.slice(3) }
+		]);
+	});
+
+	it('is case-sensitive', () => {
+		expect(groupRuns(of('Impasto', 'impasto')).map((r) => r.group)).toEqual(['Impasto', 'impasto']);
+	});
 });
