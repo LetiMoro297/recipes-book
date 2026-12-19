@@ -190,7 +190,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	return errors.length === before ? (value as Recipe) : undefined;
 }
 
-/** Matches the photos of one kind with the ids; returns id → photo file name. */
+/** Matches the photos of one kind with the ids; returns id → path of the photo file. */
 function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], ids: Set<string>) {
 	const errors: ContentError[] = [];
 	const found = new Map<string, string[]>();
@@ -219,10 +219,14 @@ function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], i
 			});
 		}
 	}
-	return { errors, found: new Map([...found].map(([id, names]) => [id, names[0]])) };
+	return { errors, found: new Map([...found].map(([id, names]) => [id, join(dir, kind, names[0])])) };
 }
 
-/** Checks every file, photo and cross-file rule. `content` is present only without errors. */
+/**
+ * Checks every file, photo and cross-file rule. `content` is present only without errors; `photoFiles` are the
+ * photos that passed the photo checks, to be shrunk by the import. A photo's name in `content` is `<id>.webp`,
+ * the name the import gives it.
+ */
 export function validate(s: Snapshot) {
 	const errors: ContentError[] = [];
 	const lists: Partial<Record<ListName, Entry[]>> = {};
@@ -258,13 +262,15 @@ export function validate(s: Snapshot) {
 	const ofRecipes = photos(dir, 'recipes', s.photos.recipes, new Set(s.recipes.map((r) => r.id)));
 	const ofIngredients = photos(dir, 'ingredients', s.photos.ingredients, refs.ingredients);
 	errors.push(...ofRecipes.errors, ...ofIngredients.errors);
-	for (const r of recipes) r.photo = ofRecipes.found.get(r.id);
-	for (const i of ingredients) i.photo = ofIngredients.found.get(i.id);
+	for (const r of recipes) r.photo = ofRecipes.found.has(r.id) ? `${r.id}.webp` : undefined;
+	for (const i of ingredients) i.photo = ofIngredients.found.has(i.id) ? `${i.id}.webp` : undefined;
+	const photoFiles = [...ofRecipes.found.values(), ...ofIngredients.found.values()];
 
 	const { categories, courses, tools, units } = lists;
-	if (errors.length || !categories || !courses || !tools || !units) return { errors };
+	if (errors.length || !categories || !courses || !tools || !units) return { errors, photoFiles };
 	return {
 		errors,
+		photoFiles,
 		content: { categories, courses, tools, units, ingredients, recipes } as Content
 	};
 }
