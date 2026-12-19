@@ -11,7 +11,7 @@ Recipes and ingredients are files in git, so they have history and a backup; the
 ## Decision
 
 - **Photos are committed in git**, in `content/photos/`, next to the files they illustrate: git is their backup and history. The database stays out of git: it is rebuilt from the files.
-- **The import shrinks every photo and replaces the original** (no copy is kept): longest side at most 1200 px, WebP quality 80, no metadata (so no GPS), at most 400 KB. A photo that is still too heavy is refused. This keeps the repository small and no private data in it.
+- **The import shrinks every photo and replaces the original** (no copy is kept): longest side at most 1200 px, WebP quality 80, no metadata (so no GPS), at most 400 KB (400 000 bytes). A photo that is still too heavy is refused. This keeps the repository small and no private data in it.
 
 ## Consequences
 

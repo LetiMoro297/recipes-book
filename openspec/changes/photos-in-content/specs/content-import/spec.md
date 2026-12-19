@@ -28,7 +28,7 @@ The import SHALL replace every photo with a WebP file named `<id>.webp` in the s
 - **THEN** after the import the files are `a.webp`, `b.webp` and `c.webp` and no file with the old name remains
 
 ### Requirement: Photo already shrunk
-A photo that is a `.webp` file (extension in lowercase) whose longest side is at most 1200 px, with no metadata and at most 409 600 bytes SHALL be left untouched by the import: not re-encoded, bytes and modification time unchanged. So a second import changes no file.
+A photo that is a `.webp` file (extension in lowercase) whose longest side is at most 1200 px, with no metadata and at most 400 000 bytes SHALL be left untouched by the import: not re-encoded, bytes and modification time unchanged. So a second import changes no file.
 
 #### Scenario: Second import
 - **WHEN** the import runs twice on the same photos
@@ -43,14 +43,14 @@ A photo that is a `.webp` file (extension in lowercase) whose longest side is at
 - **THEN** after the import it has no metadata, and is at most 1200 px on the longest side
 
 ### Requirement: Photo size limit
-A photo still larger than 400 KB, that is 409 600 bytes, after shrinking SHALL be an import error naming the file, its size and the limit. A photo of exactly 409 600 bytes is accepted.
+A photo still larger than 400 KB, that is 400 000 bytes, after shrinking SHALL be an import error naming the file, its size and the limit. A photo of exactly 400 000 bytes is accepted.
 
 #### Scenario: Photo too heavy
-- **WHEN** a photo is a 1200×900 image of random noise that is over 409 600 bytes as WebP quality 80
-- **THEN** the import fails with an error naming the file, its size in bytes and the limit of 409 600 bytes
+- **WHEN** a photo is a 1200×900 image of random noise that is over 400 000 bytes as WebP quality 80
+- **THEN** the import fails with an error naming the file, its size in bytes and the limit of 400 000 bytes
 
 #### Scenario: Boundary
-- **WHEN** the size check receives 409 600 bytes, and then 409 601 bytes
+- **WHEN** the size check receives 400 000 bytes, and then 400 001 bytes
 - **THEN** the first is accepted and the second is an error
 
 ### Requirement: Unreadable photo

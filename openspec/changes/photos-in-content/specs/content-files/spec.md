@@ -21,7 +21,7 @@ Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfold
 
 #### Scenario: Existing photos moved
 - **WHEN** the repository is checked out
-- **THEN** the 3 photos that were in `data/photos/` are tracked under `content/photos/recipes/` or `content/photos/ingredients/`, each a `.webp` of at most 1200 px on the longest side and at most 409 600 bytes, and a first import leaves them unchanged
+- **THEN** the 3 photos that were in `data/photos/` are tracked under `content/photos/recipes/` or `content/photos/ingredients/`, each a `.webp` of at most 1200 px on the longest side and at most 400 000 bytes, and a first import leaves them unchanged
 
 #### Scenario: Templates name the new place
 - **WHEN** the text of the templates and of the ingredient files is read

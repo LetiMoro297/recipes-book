@@ -4,7 +4,7 @@ The import (`src/lib/server/content/`) reads the content and photo folders (`rea
 
 ## Decisions
 
-**Numbers (final, decided by the human).** Longest side at most 1200 px, WebP quality 80, size limit 400 KB. We read "KB" as 1024 bytes: the limit is **409 600 bytes**, a file of exactly 409 600 bytes passes. 1200 px keeps the photo sharp at 2× on a 600 px-wide display (roadmap `photo-layout`).
+**Numbers (final, decided by the human).** Longest side at most 1200 px, WebP quality 80, size limit 400 KB. The limit is **400 000 bytes** (the human decided: 400 KB = 400 000, not 409 600): a file of exactly 400 000 bytes passes, 400 001 fails. 1200 px keeps the photo sharp at 2× on a 600 px-wide display (roadmap `photo-layout`).
 
 **One new module, `shrink-photos.ts`, next to `read.ts`.** It takes the photo files found by the reader and returns, for each, the planned result (new bytes and name, or "unchanged") and its errors; it does not touch the disk. A thin step writes the files. Keeping decode/encode apart from disk makes the unit tests use buffers and lets the import decide whether to write.
 
@@ -12,7 +12,7 @@ The import (`src/lib/server/content/`) reads the content and photo folders (`rea
 
 **Pipeline for one photo.** Decode with `sharp`; apply the orientation (`rotate()` with no argument); fit inside a 1200×1200 box without enlargement; encode `webp({ quality: 80 })`. `sharp` drops all metadata unless asked to keep it, which gives the "all metadata removed" rule, including the ICC profile (pixels are converted to sRGB, not just stripped). Transparency of PNGs is kept by WebP. Animated images are out of scope (first frame).
 
-**Already shrunk.** A photo is left untouched only when all hold: extension exactly `.webp`, longest side at most 1200, no EXIF/XMP/IPTC/ICC data and no orientation, size at most 409 600 bytes. Everything else is re-encoded, so a WebP re-encoded once never degrades again, and a heavy conforming WebP is re-encoded once at quality 80 before failing the size check. The check on metadata uses `sharp(...).metadata()` (the `exif`, `xmp`, `iptc`, `icc` buffers and `orientation`).
+**Already shrunk.** A photo is left untouched only when all hold: extension exactly `.webp`, longest side at most 1200, no EXIF/XMP/IPTC/ICC data and no orientation, size at most 400 000 bytes. Everything else is re-encoded, so a WebP re-encoded once never degrades again, and a heavy conforming WebP is re-encoded once at quality 80 before failing the size check. The check on metadata uses `sharp(...).metadata()` (the `exif`, `xmp`, `iptc`, `icc` buffers and `orientation`).
 
 **Case-insensitive file systems.** `a.JPG` → `a.webp` and `c.WEBP` → `c.webp` are different names only in the letters' case on macOS: write the new file to a temporary name in the same folder, delete the original, then rename (never rename over the original first).
 
@@ -20,7 +20,7 @@ The import (`src/lib/server/content/`) reads the content and photo folders (`rea
 
 **`PHOTOS_PATH` stays**, with default `content/photos` (`paths.ts`). The photo route and `defaultPhotosPath()` need only the new default; the route code does not change. Removing the variable would also mean rewriting every e2e fixture and is out of scope.
 
-**Git.** `data/` stays ignored (database), `content/photos/` is not ignored. No `.gitattributes` is needed (git detects binary files). Expected size: 3 photos at 400 KB at most each. The 3 existing photos are in the human's project checkout (`data/photos/`, git-ignored), outside the worktrees: the Orchestrator or the human provides them (see tasks 4.1); the import converts them.
+**Git.** `data/` stays ignored (database), `content/photos/` is not ignored. No `.gitattributes` is needed (git detects binary files). Expected size: 3 photos at 400 KB at most each. The 3 existing photos are copied by the Orchestrator into this worktree's `content/photos/` (untracked) before the Generator starts (task 4.1); the import converts them.
 
 **Test images.** Unit and e2e tests generate their images with `sharp` (`create`, `.jpeg()`, `.withExif()`, `.withMetadata()`, noise for the heavy photo), never empty files: existing fixtures that write `''` as a photo must switch to a real image, or be an intended "unreadable" case.
 

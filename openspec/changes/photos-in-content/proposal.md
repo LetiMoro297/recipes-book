@@ -7,7 +7,7 @@ Photos are the only data of the book without a backup: recipes and ingredients a
 - Photos live in `content/photos/recipes/` and `content/photos/ingredients/`, tracked by git, instead of the git-ignored `data/photos/`. The default of `PHOTOS_PATH` becomes `content/photos`. The 3 existing photos are moved there.
 - `npm run content:import` shrinks every photo, replacing the original file (no copy is kept). For each photo: the EXIF orientation is applied, all metadata (EXIF with GPS, XMP, IPTC, ICC) is removed, the picture is scaled down, keeping its proportions, so that its **longest side is at most 1200 px** (never enlarged), and it is saved as **WebP at quality 80**, named `<id>.webp`.
 - A photo already in that form (`.webp`, longest side at most 1200 px, no metadata, at most 400 KB) is left untouched, so importing again changes nothing.
-- A photo still **over 400 KB** (409 600 bytes) after shrinking is an import error, as is a file that is not a readable image.
+- A photo still **over 400 KB** (400 000 bytes) after shrinking is an import error, as is a file that is not a readable image.
 - The photo files are written only when the import finds no error at all: on any error nothing is created, replaced or deleted.
 - The site serves the files of `content/photos/` directly: no second copy.
 - New ADR 0004 records why photos move into git; ADR 0002 is marked superseded.
