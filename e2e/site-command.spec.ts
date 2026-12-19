@@ -25,7 +25,7 @@ const recipes = (databasePath: string) => {
 
 const dataUpdate = (env: Record<string, string>) => {
 	const run = spawnSync('npm', ['run', 'data:update'], {
-		env: { ...process.env, ...env },
+		env: { ...process.env, PHOTOS_PATH: tempDir(), ...env },
 		encoding: 'utf8'
 	});
 	return { status: run.status, output: run.stdout + run.stderr };
@@ -64,14 +64,10 @@ test.describe('data update', () => {
 test.describe('npm run dev', () => {
 	const dev = async (contentPath: string, databasePath: string) => {
 		const port = await freePort();
-		const run = start({ DATABASE_PATH: databasePath, CONTENT_PATH: contentPath }, [
-			'run',
-			'dev',
-			'--',
-			'--port',
-			String(port),
-			'--strictPort'
-		]);
+		const run = start(
+			{ DATABASE_PATH: databasePath, CONTENT_PATH: contentPath, PHOTOS_PATH: tempDir() },
+			['run', 'dev', '--', '--port', String(port), '--strictPort']
+		);
 		await waitUntilReachable('localhost', port);
 		return { ...run, get: (path: string) => fetch(`http://localhost:${port}${path}`) };
 	};

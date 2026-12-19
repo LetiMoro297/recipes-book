@@ -34,7 +34,8 @@ describe('templates', () => {
 			...['name', 'category', 'cost', 'diet', 'description', 'months', 'origin', 'allergens'],
 			...['title', 'index_title', 'servings', 'prep_minutes', 'cook_minutes', 'difficulty'],
 			...['course', 'source'],
-			...['notes', 'tools', 'ingredients', 'steps', 'ingredient', 'quantity', 'unit', 'note']
+			...['notes', 'tools', 'ingredients', 'steps', 'ingredient', 'quantity', 'unit', 'note'],
+			...['group', 'text']
 		];
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
 	});
@@ -61,6 +62,21 @@ describe('templates', () => {
 			recipes: 1,
 			ingredients: 1
 		});
+	});
+
+	it('import with the group examples uncommented', async () => {
+		const [head, grouped] = templates.recipe.split('\n# steps:\n');
+		const recipe =
+			head.replace(/^steps:\n( {2}- .*\n)+/m, '').replace('# group: Impasto', 'group: Impasto') +
+			'\nsteps:\n' +
+			grouped.replace(/^# /gm, '');
+		const db = migratedDb();
+		const dirs = copied({ 'content/recipes/ricetta-esempio.yaml': recipe });
+		expect(await importContent(db, dirs)).toEqual({ ok: true, recipes: 1, ingredients: 1 });
+		const groups = (table: string) =>
+			db.$client.prepare(`select group_name from ${table} order by position`).pluck().all();
+		expect(groups('recipe_ingredient')).toEqual(['Impasto']);
+		expect(groups('recipe_step')).toEqual(['Preparazione', 'Cottura']);
 	});
 
 	it('are not read by the import', async () => {

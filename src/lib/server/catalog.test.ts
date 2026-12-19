@@ -164,18 +164,47 @@ describe('getRecipe', () => {
 				name: 'Aglio',
 				quantity: 6,
 				unit: { name: 'spicchio', plural: 'spicchi' },
-				note: 'tritato'
+				note: 'tritato',
+				group: null
 			},
-			{ id: 'sale', name: 'Sale', quantity: null, unit: null, note: null },
-			{ id: 'farina', name: 'Farina', quantity: 2, unit: null, note: null },
-			{ id: 'aglio', name: 'Aglio', quantity: 100, unit: { name: 'g', plural: null }, note: null }
+			{ id: 'sale', name: 'Sale', quantity: null, unit: null, note: null, group: null },
+			{ id: 'farina', name: 'Farina', quantity: 2, unit: null, note: null, group: null },
+			{
+				id: 'aglio',
+				name: 'Aglio',
+				quantity: 100,
+				unit: { name: 'g', plural: null },
+				note: null,
+				group: null
+			}
 		]);
 	});
 
 	it('reads tools and steps in written order', () => {
 		const found = read();
 		expect(found.tools).toEqual(['Padella', 'Forno']);
-		expect(found.steps).toEqual(['Secondo', 'Primo']);
+		expect(found.steps).toEqual([
+			{ text: 'Secondo', group: null },
+			{ text: 'Primo', group: null }
+		]);
+	});
+
+	it('reads the groups of lines and steps in written order', () => {
+		const found = read(
+			recipeWith(
+				'ingredients:\n  - {ingredient: farina, group: Impasto}\n  - {ingredient: sale, group: Crema}\n  - {ingredient: aglio, group: Impasto}',
+				'steps:\n  - {group: Impasto, text: Uno}\n  - {group: Cottura, text: Due}'
+			)
+		);
+		expect(found.ingredients.map((i) => [i.id, i.group])).toEqual([
+			['farina', 'Impasto'],
+			['sale', 'Crema'],
+			['aglio', 'Impasto']
+		]);
+		expect(found.steps).toEqual([
+			{ text: 'Uno', group: 'Impasto' },
+			{ text: 'Due', group: 'Cottura' }
+		]);
 	});
 
 	it('gives each allergen of the ingredients once', () => {

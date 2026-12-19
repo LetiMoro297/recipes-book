@@ -69,8 +69,9 @@ export type IngredientFields = {
 	origin?: string[];
 	allergens?: string[];
 };
-/** An ingredient line of a recipe: an ingredient id, or the id with quantity, unit and note. */
-export type Line = string | { id: string; quantity?: number; unit?: string; note?: string };
+/** An ingredient line of a recipe: an ingredient id, or the id with quantity, unit, note and group. */
+export type Line =
+	string | { id: string; quantity?: number; unit?: string; note?: string; group?: string };
 export type RecipeFields = {
 	title: string;
 	indexTitle?: string;
@@ -84,7 +85,7 @@ export type RecipeFields = {
 	notes?: string;
 	tools?: string[];
 	ingredients?: Line[];
-	steps?: string[];
+	steps?: (string | { group: string; text: string })[];
 };
 
 const ingredient = ({
@@ -108,12 +109,13 @@ const ingredient = ({
 	].join('\n') + '\n';
 
 const line = (l: Line) => {
-	const { id, quantity, unit, note } = typeof l === 'string' ? { id: l } : l;
+	const { id, quantity, unit, note, group } = typeof l === 'string' ? { id: l } : l;
 	return [
 		`  - ingredient: ${id}`,
 		...(quantity === undefined ? [] : [`    quantity: ${quantity}`]),
 		...(unit ? [`    unit: ${unit}`] : []),
-		...(note ? [`    note: ${JSON.stringify(note)}`] : [])
+		...(note ? [`    note: ${JSON.stringify(note)}`] : []),
+		...(group ? [`    group: ${JSON.stringify(group)}`] : [])
 	].join('\n');
 };
 
@@ -147,7 +149,7 @@ const recipe = ({
 		'ingredients:',
 		...ingredients.map(line),
 		'steps:',
-		...steps.map((text) => `  - ${JSON.stringify(text)}`)
+		...steps.map((s) => `  - ${JSON.stringify(s)}`)
 	].join('\n') + '\n';
 
 /** A content folder: `recipes` and `ingredients` map ids to a name or to fields (a recipe uses `aglio` unless told otherwise). */

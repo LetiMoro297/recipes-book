@@ -16,6 +16,7 @@ const intIn = (col: AnySQLiteColumn, range: string) =>
 	sql`typeof(${col}) = 'integer' and ${col} ${sql.raw(range)}`;
 const oneOf = (col: AnySQLiteColumn, values: readonly string[]) =>
 	sql`${col} in (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`;
+const groupCheck = (col: AnySQLiteColumn) => sql`${col} is null or length(trim(${col})) > 0`;
 const uniqueName = (table: string, name: AnySQLiteColumn) =>
 	uniqueIndex(`${table}_name_unique`).on(sql`lower(${name})`);
 
@@ -183,7 +184,8 @@ export const recipeIngredient = sqliteTable(
 			.references(() => ingredient.id, { onDelete: 'restrict' }),
 		quantity: real(),
 		unitId: text('unit_id').references(() => unit.id, { onDelete: 'restrict' }),
-		note: text()
+		note: text(),
+		group: text('group_name')
 	},
 	(t) => [
 		primaryKey({ columns: [t.recipeId, t.position] }),
@@ -192,7 +194,8 @@ export const recipeIngredient = sqliteTable(
 			'recipe_ingredient_quantity_check',
 			sql`${t.quantity} is null or (typeof(${t.quantity}) in ('integer', 'real') and ${t.quantity} > 0)`
 		),
-		check('recipe_ingredient_unit_check', sql`${t.unitId} is null or ${t.quantity} is not null`)
+		check('recipe_ingredient_unit_check', sql`${t.unitId} is null or ${t.quantity} is not null`),
+		check('recipe_ingredient_group_name_check', groupCheck(t.group))
 	]
 );
 
@@ -203,11 +206,13 @@ export const recipeStep = sqliteTable(
 			.notNull()
 			.references(() => recipe.id, { onDelete: 'cascade' }),
 		position: integer().notNull(),
-		text: text().notNull()
+		text: text().notNull(),
+		group: text('group_name')
 	},
 	(t) => [
 		primaryKey({ columns: [t.recipeId, t.position] }),
 		check('recipe_step_position_check', intIn(t.position, '>= 0')),
-		check('recipe_step_text_check', sql`length(trim(${t.text})) > 0`)
+		check('recipe_step_text_check', sql`length(trim(${t.text})) > 0`),
+		check('recipe_step_group_name_check', groupCheck(t.group))
 	]
 );

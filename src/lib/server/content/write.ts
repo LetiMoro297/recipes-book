@@ -54,11 +54,13 @@ export function replaceContent(db: Db, c: Content) {
 			}
 			for (const [position, line] of lines.entries()) {
 				tx.insert(t.recipeIngredient)
-					.values({ recipeId: row.id, position, ...line })
+					.values({ recipeId: row.id, position, ...line, group: line.group ?? null })
 					.run();
 			}
-			for (const [position, text] of steps.entries()) {
-				tx.insert(t.recipeStep).values({ recipeId: row.id, position, text }).run();
+			for (const [position, step] of steps.entries()) {
+				tx.insert(t.recipeStep)
+					.values({ recipeId: row.id, position, text: step.text, group: step.group ?? null })
+					.run();
 			}
 		}
 	});
