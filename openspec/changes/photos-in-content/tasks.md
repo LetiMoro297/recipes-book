@@ -10,8 +10,8 @@
 
 ## 3. End to end
 
-- [ ] 3.1 `e2e/support.ts`: fixtures create real images under the photos folder; fix the e2e files that write photo text (`site.spec.ts`, `recipe-page.spec.ts`, `ingredient-page.spec.ts`, `ingredient-list.spec.ts`, `card-index.spec.ts`)
-- [ ] 3.2 E2E for site-photos "Served from the tracked folder": with `PHOTOS_PATH` unset, run `npm run content:import` then request `/foto/ricette/<id>` (200, `image/webp`, the bytes of the file in `content/photos/`); and for content-import: a large JPEG fixture becomes a WebP of at most 1200 px and the site serves it. Run the files with `npm run test:e2e -- <file>`
+- [x] 3.1 `e2e/support.ts`: fixtures create real images under the photos folder; fix the e2e files that write photo text (`site.spec.ts`, `recipe-page.spec.ts`, `ingredient-page.spec.ts`, `ingredient-list.spec.ts`, `card-index.spec.ts`)
+- [x] 3.2 E2E for site-photos "Served from the tracked folder": with `PHOTOS_PATH` unset, run `npm run content:import` then request `/foto/ricette/<id>` (200, `image/webp`, the bytes of the file in `content/photos/`); and for content-import: a large JPEG fixture becomes a WebP of at most 1200 px and the site serves it. Run the files with `npm run test:e2e -- <file>`
 
 ## 4. Content and docs
 

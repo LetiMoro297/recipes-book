@@ -2,6 +2,13 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
+import sharp from 'sharp';
+
+/** A real picture file, as the import needs (it decodes the photos): `width` × `height` pixels in `format`. */
+export const picture = (format: 'jpeg' | 'png' | 'webp' = 'png', width = 800, height = 600) =>
+	sharp({ create: { width, height, channels: 3, background: '#c33' } })
+		[format]()
+		.toBuffer();
 
 export const freePort = () =>
 	new Promise<number>((resolve) => {
@@ -165,13 +172,13 @@ export function content(
 	return dir;
 }
 
-/** Starts a server on a fresh database; `photos` maps `<section>/<file>` to its text. */
-export async function serve(contentPath: string, photos: Record<string, string> = {}) {
+/** Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`). */
+export async function serve(contentPath: string, photos: Record<string, Buffer> = {}) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
 	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
-	for (const [file, text] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, text);
+	for (const [file, bytes] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, bytes);
 	writeFileSync(`${root}/secret.txt`, 'secret');
 	const port = await freePort();
 	const env = { DATABASE_PATH: `${root}/app.db`, PHOTOS_PATH: photosPath };
