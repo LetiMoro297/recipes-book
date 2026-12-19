@@ -67,6 +67,20 @@ test.describe('recipe page', () => {
 					vegana: { title: 'Vegana', ingredients: ['aglio', 'pasta'] },
 					vegetariana: { title: 'Vegetariana', ingredients: ['aglio', 'uova'] },
 					altra: { title: 'Altra', ingredients: ['aglio', 'speck'] },
+					gruppi: {
+						title: 'Gruppi',
+						ingredients: [
+							{ id: 'pasta', group: 'Impasto' },
+							{ id: 'uova', group: 'Impasto' },
+							{ id: 'sale', group: 'Crema' }
+						],
+						steps: [
+							{ group: 'Impasto', text: 'Uno.' },
+							{ group: 'Impasto', text: 'Due.' },
+							{ group: 'Cottura', text: 'Tre.' },
+							{ group: 'Impasto', text: 'Quattro.' }
+						]
+					},
 					livello1: { title: 'Uno', difficulty: 1 },
 					livello5: { title: 'Cinque', difficulty: 5 },
 					unita: {
@@ -160,6 +174,21 @@ test.describe('recipe page', () => {
 		expect(html).toMatch(/<ol[^>]*>\s*<li>Bollire l'acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/);
 		const bare = await page(site, '/ricette/torta');
 		expect(bare).not.toMatch(/Cottura|Fonte|Note|Strumenti|Allergeni/);
+	});
+
+	test('groups: subheadings for lines, bold names where the step group changes, continuous numbering', async () => {
+		const html = await page(site, '/ricette/gruppi');
+		inOrder(html, [
+			'<h3 class="group">Impasto</h3>',
+			'>Pasta</a>',
+			'>Uova</a>',
+			'<h3 class="group">Crema</h3>',
+			'>Sale</a>'
+		]);
+		expect(all(html, /<strong>([^<]*)<\/strong>/g)).toEqual(['Impasto', 'Cottura', 'Impasto']);
+		expect(html).toMatch(
+			/<strong>Impasto<\/strong><\/p>\s*<ol class="steps" start="1"><li>Uno\.<\/li>\s*<li>Due\.<\/li><\/ol>\s*<p class="group"><strong>Cottura<\/strong><\/p>\s*<ol class="steps" start="3"><li>Tre\.<\/li><\/ol>\s*<p class="group"><strong>Impasto<\/strong><\/p>\s*<ol class="steps" start="4"><li>Quattro\.<\/li>/
+		);
 	});
 
 	test('a photo is an image that is served; without it there is a hidden placeholder', async () => {
