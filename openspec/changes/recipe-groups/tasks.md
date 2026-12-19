@@ -6,11 +6,11 @@
 
 ## 2. Import
 
-- [ ] 2.1 In `src/lib/server/content/types.ts` add `group?: string` to `RecipeLine` and change `Recipe.steps` to `{ text: string; group?: string }[]`
-- [ ] 2.2 In `recipe()` of `src/lib/server/content/validate.ts` read the line `group` and the two step forms, then apply the all-or-none checks, as in design.md ("YAML shape")
-- [ ] 2.3 In `src/lib/server/content/write.ts` store `group_name` for lines and steps (null without a group)
-- [ ] 2.4 In `src/lib/server/content/validate.test.ts` add one test per scenario of content-import "Group checks" (path, line and a distinctive word of each error) and of content-files "Recipe ingredient lines", "Recipe steps" and "Recipe groups" (and "Optional fields kept" of "Recipe optional fields" if no existing test covers it); keep the existing "Unquoted colon in a step" test passing. In `write.test.ts` check stored groups (`Impasto`, `Crema`, null). Run `npm run test:unit`: all pass
-- [ ] 2.5 Run `npm run content:import` on the repository content: it succeeds (scenario "Existing content imports")
+- [x] 2.1 In `src/lib/server/content/types.ts` add `group?: string` to `RecipeLine` and change `Recipe.steps` to `{ text: string; group?: string }[]`
+- [x] 2.2 In `recipe()` of `src/lib/server/content/validate.ts` read the line `group` and the two step forms, then apply the all-or-none checks, as in design.md ("YAML shape")
+- [x] 2.3 In `src/lib/server/content/write.ts` store `group_name` for lines and steps (null without a group)
+- [x] 2.4 In `src/lib/server/content/validate.test.ts` add one test per scenario of content-import "Group checks" (path, line and a distinctive word of each error) and of content-files "Recipe ingredient lines", "Recipe steps" and "Recipe groups" (and "Optional fields kept" of "Recipe optional fields" if no existing test covers it); keep the existing "Unquoted colon in a step" test passing. In `write.test.ts` check stored groups (`Impasto`, `Crema`, null). Run `npm run test:unit`: all pass
+- [x] 2.5 Run `npm run content:import` on the repository content: it succeeds (scenario "Existing content imports")
 
 ## 3. Template and content docs
 
