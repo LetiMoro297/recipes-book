@@ -35,7 +35,6 @@ Each scenario of this change's specs that can be automated SHALL be covered by a
 - **WHEN** the tests and the README are compared with the scenarios of the capabilities `app-runtime`, `database`, `pwa-shell`, `dev-environment` and `project-checks`
 - **THEN** every scenario maps to an automated test, a project check command, or an explicit manual step in the README
 
-
 ### Requirement: E2E server on a free port
 The e2e run SHALL pick a free TCP port at the start of every run, start the production app on it and point the tests' `baseURL` to it. It SHALL NOT depend on a fixed port, so a busy port or a second e2e run at the same time (for example in another worktree) does not make the run fail. The port SHALL be chosen once per run: the server and all test workers use the same one.
 
@@ -52,3 +51,19 @@ The e2e run SHALL pick a free TCP port at the start of every run, start the prod
 #### Scenario: Server and tests agree on the port
 - **WHEN** a test reads `baseURL` and requests `/`
 - **THEN** the request reaches the server started by the run and answers HTTP 200, in every test worker
+
+### Requirement: Unit suite reliable under load
+A unit test that spawns a child process SHALL run a locally installed binary directly, not through `npx`, and SHALL set a timeout that covers the process running under full-suite CPU contention, so the result does not depend on the machine load.
+
+#### Scenario: Migration generation test under load
+- **WHEN** `npm run test:unit` is run repeatedly on a loaded machine, so that the test "creates a table added to a schema through a generated migration" takes longer than 5 s
+- **THEN** the test passes in every run
+
+#### Scenario: Schema agreement test under load
+- **WHEN** `npm run test:unit` is run repeatedly on a loaded machine, so that the test "agrees with the schema: generate creates no file" takes longer than 5 s
+- **THEN** the test passes in every run
+
+#### Scenario: Local binary
+- **WHEN** the tests "creates a table added to a schema through a generated migration" and "agrees with the schema: generate creates no file" run `drizzle-kit generate`
+- **THEN** they run `node_modules/.bin/drizzle-kit` and `npx` is not spawned
+
