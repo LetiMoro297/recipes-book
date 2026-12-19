@@ -10,7 +10,7 @@ Photos are the only data of the book without a backup: recipes and ingredients a
 - A photo still **over 400 KB** (400 000 bytes) after shrinking is an import error, as is a file that is not a readable image.
 - The photo files are written only when the import finds no error at all: on any error nothing is created, replaced or deleted.
 - The site serves the files of `content/photos/` directly: no second copy.
-- New ADR 0004 records why photos move into git; ADR 0002 is marked superseded.
+- New ADR 0004 records why photos move into git; it replaces only the photos point of ADR 0002, which stays Accepted.
 - `README.md`, the three templates and their comments say the new place and the shrinking.
 
 Out of scope:
@@ -42,4 +42,4 @@ None.
 - Code: the content reader and the import (`src/lib/server/content/`), a new photo-shrinking module there, `src/lib/server/content/paths.ts`, the photo route keeps its code (new default only). `sharp` is already a dependency.
 - Content: `content/photos/` (3 photos moved in), `content/templates/*.yaml` and the comments of `content/ingredients/*.yaml` that name `data/photos/`.
 - Tests: fixtures that use empty files as photos need real images; new unit and e2e tests.
-- Docs: `README.md`; ADR 0004 (new), ADR 0002 (status).
+- Docs: `README.md`; ADR 0004 (new).
