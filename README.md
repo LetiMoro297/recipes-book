@@ -28,7 +28,8 @@ title (index part in bold) coloured by diet. A tab opens the recipe's index card
 recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
-tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
+a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
+once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
 diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
@@ -241,6 +242,11 @@ diets, difficulties and units) and open `/ricette/<id>`.
 - **Groups**: give a recipe ingredient groups and the step groups A, A, B, A, and open it at 360 and 1280
   px: the ingredient subheadings and the bold step group names stand out from the lines and steps, the
   steps read 1–4 with "A" shown twice, and each number stays aligned with its text.
+- **Shopping list**: with a recipe that has ingredient groups, open the sheet, close it with ✕, open it again and
+  close it with Esc, open it again and close it with a click outside it, and open it once more after changing the
+  servings: it closes each time and the last time shows the amounts at the new servings. At 360 and 1280 px, with
+  a short and a long list: ruled lines with the text sitting on them, a column of round holes at the left edge
+  through which the page behind shows, a ragged right edge, and a long list scrolls inside the sheet.
 
 ### Home
 

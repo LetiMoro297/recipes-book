@@ -13,7 +13,7 @@
 
 ## 3. Docs
 
-- [ ] 3.1 In `README.md`, Description: add to the recipe page sentence that a recipe with ingredient groups has a "🛒 Lista della spesa" button opening a ruled-paper sheet with the ingredients summed at the chosen servings (same unit summed, different units joined); in "Manual steps" → "Recipe page" add a bullet "**Shopping list**" for the manual scenarios "Closing and opening" and "Look"
+- [x] 3.1 In `README.md`, Description: add to the recipe page sentence that a recipe with ingredient groups has a "🛒 Lista della spesa" button opening a ruled-paper sheet with the ingredients summed at the chosen servings (same unit summed, different units joined); in "Manual steps" → "Recipe page" add a bullet "**Shopping list**" for the manual scenarios "Closing and opening" and "Look"
 
 ## 4. Checks
 
