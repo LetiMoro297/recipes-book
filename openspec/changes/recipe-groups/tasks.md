@@ -1,8 +1,8 @@
 ## 1. Database
 
-- [ ] 1.1 Two generated migrations, as in design.md ("A group is a nullable text on each row"), both left unedited. First, in `src/lib/server/db/schema.ts` add `group: text('group_name')` to `recipeIngredient` (after `note`) and `recipeStep` (after `text`), without checks, and run `npm run db:generate -- --name add_recipe_groups`: `drizzle/0004_add_recipe_groups.sql` holds only the two `ALTER TABLE … ADD`. Then add the two checks and run `npm run db:generate -- --name add_recipe_group_checks` → `drizzle/0005_add_recipe_group_checks.sql`. `npm run db:migrate` on a new database succeeds; `npm run db:generate` again reports no change. Commit both SQL files, their snapshots and `_journal.json` as generated
-- [ ] 1.2 In `src/lib/server/db/schema.test.ts` add one test per scenario of recipe-schema "Group column" except the last two; run them: they pass
-- [ ] 1.3 In `src/lib/server/db/migrate.test.ts` add the test of design.md ("Tests", migration on existing rows) for scenario "Migrated database"; it passes
+- [x] 1.1 Two generated migrations, as in design.md ("A group is a nullable text on each row"), both left unedited. First, in `src/lib/server/db/schema.ts` add `group: text('group_name')` to `recipeIngredient` (after `note`) and `recipeStep` (after `text`), without checks, and run `npm run db:generate -- --name add_recipe_groups`: `drizzle/0004_add_recipe_groups.sql` holds only the two `ALTER TABLE … ADD`. Then add the two checks and run `npm run db:generate -- --name add_recipe_group_checks` → `drizzle/0005_add_recipe_group_checks.sql`. `npm run db:migrate` on a new database succeeds; `npm run db:generate` again reports no change. Commit both SQL files, their snapshots and `_journal.json` as generated
+- [x] 1.2 In `src/lib/server/db/schema.test.ts` add one test per scenario of recipe-schema "Group column" except the last two; run them: they pass
+- [x] 1.3 In `src/lib/server/db/migrate.test.ts` add the test of design.md ("Tests", migration on existing rows) for scenario "Migrated database"; it passes
 
 ## 2. Import
 

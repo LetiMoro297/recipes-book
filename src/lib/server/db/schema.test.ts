@@ -325,6 +325,33 @@ describe('recipe tools, ingredient lines and steps', () => {
 		step.rejected({ recipe_id: 'nope' });
 	});
 
+	it('stores a group on a line and a step', () => {
+		line.ok({ group_name: 'Impasto' });
+		step.ok({ group_name: 'Impasto' });
+		expect(
+			all('SELECT group_name FROM recipe_ingredient UNION ALL SELECT group_name FROM recipe_step')
+		).toEqual([{ group_name: 'Impasto' }, { group_name: 'Impasto' }]);
+	});
+
+	it('leaves the group null when not given', () => {
+		line.ok();
+		step.ok();
+		expect(count('recipe_ingredient', 'group_name IS NULL')).toBe(1);
+		expect(count('recipe_step', 'group_name IS NULL')).toBe(1);
+	});
+
+	it('rejects an empty or blank group', () => {
+		for (const group_name of ['', '   ']) {
+			line.rejected({ group_name });
+			step.rejected({ group_name });
+		}
+	});
+
+	it('allows grouped and ungrouped steps in one recipe', () => {
+		step.ok({ position: 0, group_name: 'Cottura' });
+		step.ok({ position: 1 });
+	});
+
 	it('allows a recipe without tools, lines or steps', () => {
 		recipe.ok();
 		expect(count('recipe_step', "recipe_id = 'r2'")).toBe(0);
@@ -344,7 +371,7 @@ describe('deletion', () => {
 	it('deletes a recipe with its rows and keeps what it used', () => {
 		fill();
 		recipe.ok();
-		run("INSERT INTO recipe_step VALUES ('r2', 0, 'altro')");
+		run("INSERT INTO recipe_step (recipe_id, position, text) VALUES ('r2', 0, 'altro')");
 		run("DELETE FROM recipe WHERE id = 'r1'");
 		for (const t of ['recipe_tool', 'recipe_ingredient']) expect(count(t)).toBe(0);
 		expect(count('recipe_step')).toBe(1);
