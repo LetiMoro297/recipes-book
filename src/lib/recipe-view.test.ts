@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	commitServings,
 	digitsOnly,
+	formatAmount,
 	formatMinutes,
 	formatQuantity,
 	groupRuns,
@@ -70,6 +71,15 @@ describe('unit text', () => {
 
 	it('follows the displayed quantity', () => {
 		expect(shown(1.04, spicchio)).toBe('1 spicchio');
+	});
+
+	it('formats an amount with its unit, or alone without one', () => {
+		expect([
+			formatAmount(6, spicchio),
+			formatAmount(1.04, spicchio),
+			formatAmount(500, grammi),
+			formatAmount(2, null)
+		]).toEqual(['6 spicchi', '1 spicchio', '500 g', '2']);
 	});
 });
 

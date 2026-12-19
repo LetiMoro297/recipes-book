@@ -36,6 +36,15 @@ export const scaleQuantity = (quantity: number, servings: number, recipeServings
 export const unitText = (unit: { name: string; plural: string | null }, rounded: number) =>
 	rounded > 1 && unit.plural ? unit.plural : unit.name;
 
+/** A scaled quantity rounded and written with its unit: the quantity alone without unit. */
+export const formatAmount = (
+	quantity: number,
+	unit: { name: string; plural: string | null } | null
+) => {
+	const rounded = roundQuantity(quantity);
+	return [formatQuantity(rounded), unit && unitText(unit, rounded)].filter(Boolean).join(' ');
+};
+
 export const digitsOnly = (text: string) => text.replace(/\D/g, '');
 
 /** The servings of a field text when valid (1 to 99, leading zeros allowed), else `lastValid`. */
