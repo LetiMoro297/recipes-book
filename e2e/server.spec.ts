@@ -94,7 +94,8 @@ test.describe('content import at start', () => {
 		const { stop } = start({
 			PORT: String(port),
 			DATABASE_PATH: databasePath,
-			CONTENT_PATH: content()
+			CONTENT_PATH: content(),
+			PHOTOS_PATH: tempDir()
 		});
 		try {
 			await waitUntilReachable('127.0.0.1', port);
@@ -110,7 +111,8 @@ test.describe('content import at start', () => {
 		const run = start({
 			PORT: String(first),
 			DATABASE_PATH: databasePath,
-			CONTENT_PATH: content()
+			CONTENT_PATH: content(),
+			PHOTOS_PATH: tempDir()
 		});
 		try {
 			await waitUntilReachable('127.0.0.1', first);
@@ -123,7 +125,8 @@ test.describe('content import at start', () => {
 		const { stop, output } = start({
 			PORT: String(port),
 			DATABASE_PATH: databasePath,
-			CONTENT_PATH: content('primi')
+			CONTENT_PATH: content('primi'),
+			PHOTOS_PATH: tempDir()
 		});
 		try {
 			await waitUntilReachable('127.0.0.1', port);

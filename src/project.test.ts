@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -19,6 +20,11 @@ it('git-ignores generated paths, caches, the database and worktrees', () => {
 	for (const path of ['node_modules/', 'build/', '.cache/', 'data/', '.worktrees/']) {
 		expect(ignored).toContain(path);
 	}
+});
+
+it('keeps the photos in git: no ignore rule matches content/photos', () => {
+	const { status } = spawnSync('git', ['check-ignore', '-q', 'content/photos/recipes/pasta.webp']);
+	expect(status).toBe(1);
 });
 
 it('documents every section in the README', () => {

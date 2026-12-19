@@ -1,28 +1,34 @@
 import type { Db } from '../db/index.ts';
 import type { ContentError } from './errors.ts';
 import { readContent } from './read.ts';
+import { shrinkPhotos, writePhotos } from './shrink-photos.ts';
 import { validate } from './validate.ts';
 import { replaceContent } from './write.ts';
 
 export type ImportResult =
 	{ ok: true; recipes: number; ingredients: number } | { ok: false; errors: ContentError[] };
 
-/** Reads and checks the content and photos, then replaces the database content; or changes nothing. */
-export function importContent(
+/**
+ * Reads and checks the content and photos. When there is no error at all, shrinks the photos, writes them and
+ * replaces the database content; otherwise changes nothing.
+ */
+export async function importContent(
 	db: Db,
 	{ contentPath, photosPath }: { contentPath: string; photosPath: string }
-): ImportResult {
+): Promise<ImportResult> {
 	const { snapshot, errors } = readContent(contentPath, photosPath);
 	const checked = validate(snapshot);
-	const all = [...errors, ...checked.errors];
+	const shrunk = await shrinkPhotos(checked.photoFiles);
+	const all = [...errors, ...checked.errors, ...shrunk.errors];
 	if (all.length || !checked.content) return { ok: false, errors: all };
 	try {
+		await writePhotos(shrunk.photos);
 		replaceContent(db, checked.content);
 	} catch (e) {
 		const message = e instanceof Error ? e.message : String(e);
 		return {
 			ok: false,
-			errors: [{ path: 'database', message: `write failed, nothing changed: ${message}` }]
+			errors: [{ path: 'database', message: `write failed, the database was not changed: ${message}` }]
 		};
 	}
 	const { recipes, ingredients } = checked.content;

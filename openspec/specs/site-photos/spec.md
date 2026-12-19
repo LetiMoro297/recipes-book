@@ -3,9 +3,8 @@
 ## Purpose
 Defines how the app serves the photos of recipes and ingredients from the photos folder, safely, and how pages get the URL of a photo.
 ## Requirements
-
 ### Requirement: Photo route
-The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the photo of an ingredient at `GET /foto/ingredienti/<id>`. The file is the one named by the `photo` column of the recipe or ingredient with that id, taken from `<PHOTOS_PATH>/recipes/` respectively `<PHOTOS_PATH>/ingredients/` (`PHOTOS_PATH` default `data/photos`, read on every request). The answer is HTTP 200 with the bytes of the file, a `Content-Type` from the file extension compared ignoring case (`.jpg` and `.jpeg`: `image/jpeg`; `.png`: `image/png`; `.webp`: `image/webp`), a `Content-Length` and `X-Content-Type-Options: nosniff`; it SHALL NOT be cached without revalidation (`Cache-Control: no-cache`), because a photo can be replaced under the same name.
+The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the photo of an ingredient at `GET /foto/ingredienti/<id>`. The file is the one named by the `photo` column of the recipe or ingredient with that id, taken from `<PHOTOS_PATH>/recipes/` respectively `<PHOTOS_PATH>/ingredients/` (`PHOTOS_PATH` default `content/photos`, read on every request), with no other copy of it. The answer is HTTP 200 with the bytes of the file, a `Content-Type` from the file extension compared ignoring case (`.jpg` and `.jpeg`: `image/jpeg`; `.png`: `image/png`; `.webp`: `image/webp`), a `Content-Length` and `X-Content-Type-Options: nosniff`; it SHALL NOT be cached without revalidation (`Cache-Control: no-cache`), because a photo can be replaced under the same name.
 
 #### Scenario: Recipe photo
 - **WHEN** the recipe `pasta` has `photo` = `pasta.jpg` and the file `<PHOTOS_PATH>/recipes/pasta.jpg` exists, and `GET /foto/ricette/pasta` is requested over HTTP
@@ -18,6 +17,10 @@ The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the ph
 #### Scenario: Content types
 - **WHEN** photos are named `a.png`, `b.webp`, `c.jpeg` and `d.JPG`
 - **THEN** they are served as `image/png`, `image/webp`, `image/jpeg` and `image/jpeg`
+
+#### Scenario: Served from the tracked folder
+- **WHEN** the import has run on a project whose `PHOTOS_PATH` is unset and `content/photos/recipes/pasta.webp` exists, and `GET /foto/ricette/pasta` is requested over HTTP
+- **THEN** the answer is HTTP 200 with `Content-Type: image/webp` and exactly the bytes of `content/photos/recipes/pasta.webp`
 
 ### Requirement: Photo not available
 The photo route SHALL answer HTTP 404 when the id is unknown, when the item has no photo (`photo` is null), when the file named by the database is missing on disk, and for any section other than `ricette` and `ingredienti`. It SHALL never answer with a file outside the folder of its kind: the id SHALL match the id format (lowercase letters, digits, hyphens) and the stored file name SHALL be a plain file name (no directory part), and the resolved path SHALL be inside the folder; otherwise it answers 404.
@@ -56,3 +59,4 @@ The code SHALL get the URL of a photo only through a shared function of `src/lib
 #### Scenario: Without a photo
 - **WHEN** `photoPath('recipes', { id: 'torta', photo: null })` or with `photo` undefined is called
 - **THEN** it returns `undefined`
+

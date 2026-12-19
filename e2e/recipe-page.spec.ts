@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { content, serve, tempDir } from './support.ts';
+import { content, picture, serve, tempDir } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -109,7 +109,7 @@ test.describe('recipe page', () => {
 					sale: 'Sale'
 				}
 			),
-			{ 'recipes/pasta-aglio-olio.png': 'recipe photo' }
+			{ 'recipes/pasta-aglio-olio.png': await picture('png') }
 		);
 	});
 	test.afterAll(() => site.stop());
