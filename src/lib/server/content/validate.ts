@@ -1,3 +1,4 @@
+import { isMap } from 'yaml';
 import { extname, join, parse as parsePath } from 'node:path';
 import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
@@ -118,17 +119,40 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		steps: true
 	});
 	if (!m) return;
-	const lines = (items(ctx, m.ingredients) ?? []).map((entry) => {
-		const l = fields(ctx, entry, { ingredient: true, quantity: false, unit: false, note: false });
+	const lineEntries = items(ctx, m.ingredients) ?? [];
+	const lineFields = lineEntries.map((entry) =>
+		fields(ctx, entry, { ingredient: true, quantity: false, unit: false, note: false, group: false })
+	);
+	const lines = lineFields.map((l) => {
 		if (l?.unit && !l.quantity)
 			bad(ctx, l.unit, 'needs a quantity: add `quantity` or remove the unit');
 		return {
 			ingredientId: ref(ctx, l?.ingredient, refs.ingredients, 'a file in content/ingredients/'),
 			quantity: positive(ctx, l?.quantity),
 			unitId: ref(ctx, l?.unit, refs.units, 'units.yaml'),
-			note: text(ctx, l?.note)
+			note: text(ctx, l?.note),
+			group: text(ctx, l?.group)
 		};
 	});
+	if (lineFields.some((l) => l?.group)) {
+		for (const [i, l] of lineFields.entries()) {
+			if (l && !l.group)
+				bad(ctx, lineEntries[i], 'needs a group: when one ingredient line has a group, every line needs one');
+		}
+	}
+	// A mapping with `group` or `text` is a grouped step; any other entry must be a plain text.
+	const stepEntries = items(ctx, m.steps) ?? [];
+	const grouped = (f: Field) => isMap(f.node) && (f.node.has('group') || f.node.has('text'));
+	const steps = stepEntries.map((f) => {
+		if (!grouped(f)) return { text: text(ctx, f) };
+		const s = fields(ctx, f, { group: true, text: true });
+		return { text: text(ctx, s?.text), group: text(ctx, s?.group) };
+	});
+	if (stepEntries.some(grouped)) {
+		for (const f of stepEntries.filter((f) => !grouped(f))) {
+			bad(ctx, f, 'needs a group: when one step has a group, every step is written with group and text');
+		}
+	}
 	const title = text(ctx, m.title);
 	const indexTitle = text(ctx, m.index_title);
 	// Checked once the texts are valid; a wrong index title gives one error only.
@@ -161,7 +185,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		notes: text(ctx, m.notes),
 		tools: unique(ctx, items(ctx, m.tools), (c, f) => ref(c, f, refs.tools, 'tools.yaml')),
 		lines,
-		steps: (items(ctx, m.steps) ?? []).map((f) => text(ctx, f))
+		steps
 	};
 	return errors.length === before ? (value as Recipe) : undefined;
 }

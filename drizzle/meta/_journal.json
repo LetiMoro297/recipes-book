@@ -29,6 +29,20 @@
       "when": 1796914681573,
       "tag": "0003_add_recipe_index_title",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797720872162,
+      "tag": "0004_add_recipe_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797720872795,
+      "tag": "0005_add_recipe_group_checks",
+      "breakpoints": true
     }
   ]
 }
