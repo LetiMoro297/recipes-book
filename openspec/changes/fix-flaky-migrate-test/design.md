@@ -11,7 +11,7 @@
 
 ## Verification
 
-Run `npm run test:unit` several times in a row; to reproduce the contention, run it while the machine is busy (for example the e2e suite in another terminal). The two scenarios are timing and process-level properties: checked by running the suite and by reading the test, no extra automated test.
+Run `npm run test:unit` three times in a row; all runs must pass. The two scenarios are timing and process-level properties: checked by running the suite and by reading the test, no extra automated test.
 
 ## Risks
 
