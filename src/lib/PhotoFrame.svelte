@@ -2,9 +2,10 @@
 	/** The photo cropped to a frame of the given aspect ratio, or a decorative placeholder. */
 	let { src, alt, ratio }: { src: string | undefined; alt: string; ratio: '1 / 1' | '4 / 3' } =
 		$props();
+	const RATIOS = { '1 / 1': 1, '4 / 3': 4 / 3 };
 </script>
 
-<div class="photo" style:aspect-ratio={ratio}>
+<div class="photo" style:aspect-ratio={ratio} style:--ratio={RATIOS[ratio]}>
 	{#if src}
 		<img {src} {alt} />
 	{:else}
@@ -20,6 +21,15 @@
 	.photo {
 		background: var(--accent-soft);
 		border: 1px solid var(--color-line);
+		width: 100%;
+		margin-inline: auto;
+	}
+	/* Tablet and up: capped height, width from the ratio. */
+	@media (min-width: 48rem) {
+		.photo {
+			height: min(25vh, 450px);
+			width: calc(min(25vh, 450px) * var(--ratio));
+		}
 	}
 	img,
 	svg {
