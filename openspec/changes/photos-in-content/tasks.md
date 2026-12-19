@@ -6,7 +6,7 @@
 
 - [ ] 2.1 In `import.ts` (and `read.ts` for the final names) run the shrink step after validation, merge its errors, and only without any error write the new files (temporary name, delete the original, rename), then the database with the final `<id>.webp` names (design.md, "Order inside the import"). Update the existing tests whose fixtures use empty photos (`read.test.ts`, `import.test.ts`, `validate.test.ts`, `test-support.ts`, `catalog.test.ts`, `photos.test.ts`, `content/*.test.ts` as needed) to real generated images
 - [ ] 2.2 Unit tests in `import.test.ts` for content-import "Photo files change only without errors" (error elsewhere, one bad photo: no file created, replaced or deleted), "Photo already shrunk" (second import: same bytes and modification time) and "All or nothing" "Photos set the column" (`lasagne.png` → `lasagne.webp`)
-- [ ] 2.3 `paths.ts`: default `PHOTOS_PATH` `content/photos`; update `paths.test.ts`
+- [x] 2.3 `paths.ts`: default `PHOTOS_PATH` `content/photos`; update `paths.test.ts`
 
 ## 3. End to end
 
