@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ingredientWith, migratedDb, recipeWith, validContent } from './content/test-support.ts';
 import { replaceContent } from './content/write.ts';
@@ -21,7 +21,11 @@ beforeEach(() => {
 	photos = join(tempDir(), 'photos');
 });
 
-const load = (recipes: string[], ingredients: string[] = []) =>
+/**
+ * Loads the content, then stores each photo name as given: the import would store `<id>.webp`, but the route
+ * serves every type it knows, so these tests store the names they need.
+ */
+const load = (recipes: string[], ingredients: string[] = []) => {
 	replaceContent(
 		db,
 		validContent({
@@ -30,10 +34,18 @@ const load = (recipes: string[], ingredients: string[] = []) =>
 				torta: recipeWith('title: Torta'),
 				aglio: recipeWith('title: Aglio')
 			},
-			ingredients: { pomodoro: ingredientWith(), aglio: ingredientWith('name: Aglio') },
-			photos: { recipes, ingredients }
+			ingredients: { pomodoro: ingredientWith(), aglio: ingredientWith('name: Aglio') }
 		})
 	);
+	for (const [table, names] of [
+		['recipe', recipes],
+		['ingredient', ingredients]
+	] as const) {
+		for (const name of names) {
+			db.$client.prepare(`update ${table} set photo = ? where id = ?`).run(name, parse(name).name);
+		}
+	}
+};
 
 describe('readPhoto', () => {
 	it('reads the photo of a recipe', async () => {

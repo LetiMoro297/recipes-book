@@ -217,7 +217,7 @@ describe('getRecipe', () => {
 				title: 'Pasta',
 				indexTitle: null,
 				diet: 'none',
-				photo: 'pasta.jpg',
+				photo: 'pasta.webp',
 				courseName: 'Dolce',
 				prepMinutes: 5,
 				cookMinutes: 20,

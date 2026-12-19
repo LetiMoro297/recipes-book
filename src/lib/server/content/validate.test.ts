@@ -507,14 +507,20 @@ describe('photos', () => {
 	const withPhotos = (photos: { recipes?: string[]; ingredients?: string[] }) =>
 		validate(snap({ photos }));
 
-	it('sets the photo of the matching id, keeping the real file name', () => {
+	it('sets the photo of the matching id to <id>.webp, whatever the extension', () => {
 		for (const name of ['pasta.jpg', 'pasta.jpeg', 'pasta.png', 'pasta.webp', 'pasta.JPG']) {
-			expect(withPhotos({ recipes: [name] }).content!.recipes[0].photo).toBe(name);
+			expect(withPhotos({ recipes: [name] }).content!.recipes[0].photo).toBe('pasta.webp');
 		}
-		expect(withPhotos({ ingredients: ['pomodoro.webp'] }).content!.ingredients[0].photo).toBe(
+		expect(withPhotos({ ingredients: ['pomodoro.jpg'] }).content!.ingredients[0].photo).toBe(
 			'pomodoro.webp'
 		);
 		expect(withPhotos({}).content!.recipes[0].photo).toBeUndefined();
+	});
+
+	it('lists the photo files that passed the checks, and only those', () => {
+		const { photoFiles } = withPhotos({ recipes: ['pasta.jpg'], ingredients: ['pomodoro.png'] });
+		expect(photoFiles).toEqual([`${P}/recipes/pasta.jpg`, `${P}/ingredients/pomodoro.png`]);
+		expect(withPhotos({ recipes: ['carbonara.jpg'] }).photoFiles).toEqual([]);
 	});
 
 	it('reports a photo with no matching id', () => {

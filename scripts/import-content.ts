@@ -6,7 +6,7 @@ import { defaultContentPath, defaultPhotosPath } from '../src/lib/server/content
 
 const db = createDb(defaultDatabasePath());
 runMigrations(db);
-const result = importContent(db, {
+const result = await importContent(db, {
 	contentPath: defaultContentPath(),
 	photosPath: defaultPhotosPath()
 });

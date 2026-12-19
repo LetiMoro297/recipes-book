@@ -152,7 +152,7 @@ describe('replaceContent', () => {
 		});
 		replaceContent(db, content);
 		expect(rows('select id, photo from recipe order by id')).toEqual([
-			{ id: 'pasta', photo: 'pasta.png' },
+			{ id: 'pasta', photo: 'pasta.webp' },
 			{ id: 'pizza', photo: null }
 		]);
 		expect(rows('select id, photo from ingredient order by id')).toEqual([
