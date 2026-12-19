@@ -81,6 +81,13 @@ test.describe('recipe page', () => {
 							{ group: 'Impasto', text: 'Quattro.' }
 						]
 					},
+					lista: {
+						title: 'Lista',
+						ingredients: [
+							{ id: 'uova', quantity: 2, group: 'Impasto' },
+							{ id: 'uova', quantity: 1, group: 'Crema' }
+						]
+					},
 					livello1: { title: 'Uno', difficulty: 1 },
 					livello5: { title: 'Cinque', difficulty: 5 },
 					unita: {
@@ -254,6 +261,18 @@ test.describe('recipe page', () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		const list = html.match(/Allergeni<\/span>\s*<ul>([\s\S]*?)<\/ul>/)?.[1];
 		expect(all(list ?? '', /<li>([^<]*)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
+	});
+
+	test('the shopping list: a button for a recipe with groups, its ingredients summed, none without groups', async () => {
+		const html = await page(site, '/ricette/lista');
+		expect(html).toMatch(
+			/<button type="button" popovertarget="shopping-list">\s*<span aria-hidden="true">🛒<\/span>\s*Lista della spesa\s*<\/button>/
+		);
+		const sheet = html.match(/<section id="shopping-list".*?<\/section>/s)?.[0] ?? '';
+		expect(all(sheet, /<li>([\s\S]*?)<\/li>/g).map((row) => row.replace(/<[^>]+>/g, ''))).toEqual([
+			'Uova 3'
+		]);
+		expect(await page(site, '/ricette/torta')).not.toContain('Lista della spesa');
 	});
 
 	test('the ingredient links are served', async () => {

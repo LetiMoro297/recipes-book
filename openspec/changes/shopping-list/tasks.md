@@ -9,7 +9,7 @@
 - [x] 2.2 In `src/routes/ricette/[id]/+page.svelte` make `amount()` use `formatAmount`; add the button, the popover sheet and its rows as in design.md ("Button and sheet markup"), with the `ontoggle` focus of the close button
 - [x] 2.3 Style the button and the sheet as in design.md ("The sheet is CSS only"): ruled lines, holes by mask, torn edge by `clip-path`, scroll, no motion, custom properties only
 - [x] 2.4 In the route's `page.test.ts` cover the scenarios of "Shopping list button" (all three), "Shopping list rows", "Shopping list follows the servings" (server-rendered default), "Closing the sheet" (markup), "Sheet look" (rules in the component) and "Shopping list code" (one definition); the existing tests keep passing. Run `npm run test:unit -- src/routes/ricette`: all pass
-- [ ] 2.5 In `e2e/recipe-page.spec.ts` add one grouped recipe with `uova` in two groups, and check over HTTP the button, the row "Uova 3" and the absence of the button in an ungrouped recipe. Run `npm run test:e2e -- e2e/recipe-page.spec.ts`: it passes
+- [x] 2.5 In `e2e/recipe-page.spec.ts` add one grouped recipe with `uova` in two groups, and check over HTTP the button, the row "Uova 3" and the absence of the button in an ungrouped recipe. Run `npm run test:e2e -- e2e/recipe-page.spec.ts`: it passes
 
 ## 3. Docs
 
