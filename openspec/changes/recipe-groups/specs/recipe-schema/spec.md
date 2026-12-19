@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Group column
-The tables `recipe_ingredient` and `recipe_step` SHALL have an optional text column `group_name`: null means no group; when set it is not empty (not only spaces). The database SHALL NOT require all the rows of a recipe to have a group or none (the import checks it). The column is added by a generated, committed migration; existing rows get null.
+The tables `recipe_ingredient` and `recipe_step` SHALL have an optional text column `group_name`: null means no group; when set it is not empty (not only spaces). The database SHALL NOT require all the rows of a recipe to have a group or none (the import checks it). The column is added by generated, committed migrations; existing rows get null.
 
 #### Scenario: Line and step with a group
 - **WHEN** an ingredient line and a step are inserted with `group_name` `Impasto`
