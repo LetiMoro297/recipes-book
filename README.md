@@ -86,7 +86,7 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `HOST`          | `127.0.0.1`       | Interface to listen on. The app has no login: change it deliberately |
 | `PORT`          | `3000`            | Port to listen on                                                    |
 | `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](#content))                |
-| `PHOTOS_PATH`   | `data/photos`     | Folder of the photos (see [Content](#content))                       |
+| `PHOTOS_PATH`   | `content/photos`  | Folder of the photos (see [Content](#content))                       |
 
 `npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
 content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
@@ -106,12 +106,12 @@ Recipes and ingredients are written by hand as YAML files in `content/`, committ
 are the source of truth: the database is rebuilt from them by the import and is never edited by hand
 (see [ADR 0002](docs/adr/0002-content-as-yaml-files-in-git.md)). Texts are Italian, keys are English.
 
-| Path                                                                                       | Content                               |
-| ------------------------------------------------------------------------------------------ | ------------------------------------- |
-| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                               | one recipe or ingredient per file     |
-| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`           | the lists; add entries to extend them |
-| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                       | commented templates, never imported   |
-| `data/photos/recipes/<id>.jpg`, `data/photos/ingredients/<id>.jpg` (git-ignored, optional) | photo named after the id (see below)  |
+| Path                                                                                    | Content                               |
+| --------------------------------------------------------------------------------------- | ------------------------------------- |
+| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                            | one recipe or ingredient per file     |
+| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`        | the lists; add entries to extend them |
+| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                    | commented templates, never imported   |
+| `content/photos/recipes/<id>.<ext>`, `content/photos/ingredients/<id>.<ext>` (optional) | photo named after the id (see below)  |
 
 - **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
   a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
@@ -127,13 +127,15 @@ are the source of truth: the database is rebuilt from them by the import and is 
   has a group, every one needs it. Line and step groups are independent (a recipe may group only its
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
   the group name where it changes; step numbering continues across groups.
-- **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
-  `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
+- **Photos**: in git, in `content/photos/recipes/` and `content/photos/ingredients/` ([ADR 0004](docs/adr/0004-photos-in-git.md)).
+  The photo of a recipe or ingredient is `<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. The
+  import shrinks it and replaces the file with `<id>.webp`: longest side at most 1200 px, WebP quality 80, all
+  metadata (GPS included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. There is no
   `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
   `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none).
-- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
-  replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
-  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
+- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo, shrinks the
+  photos and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
+  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes no file or database.
   `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
   before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with
   the previous data. After editing files while the server runs, run `npm run content:import`.
@@ -313,8 +315,8 @@ with the three diets, one with a photo and one with many ingredients, and open `
 
 ### Photos
 
-Put `data/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` and open
-`/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
+Put `content/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` (the file becomes
+`<id>.webp`) and open `/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
 
 ### Site command
 
@@ -376,9 +378,9 @@ The ignore lists are also asserted by `src/project.test.ts`.
 Copy `content/templates/ingredient.yaml` to `content/ingredients/pomodoro.yaml` and
 `content/templates/recipe.yaml` to `content/recipes/pasta.yaml`, change `ingrediente-esempio` to
 `pomodoro` in the recipe and fill them following only the comments. Add `pomodoro.jpg` and `pasta.jpg`
-to `data/photos/ingredients/` and `data/photos/recipes/`. `npm run content:import` must succeed, the
-database must hold both with their photos, and `git status` must list only the two YAML files (not the
-photos). Delete the test files afterwards.
+to `content/photos/ingredients/` and `content/photos/recipes/`. `npm run content:import` must succeed, the
+database must hold both with their photos (`pomodoro.webp` and `pasta.webp`), and `git status` must list
+only the two YAML files and the two WebP photos. Delete the test files afterwards.
 
 ### Default database location
 

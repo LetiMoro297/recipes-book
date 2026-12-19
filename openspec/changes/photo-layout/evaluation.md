@@ -41,3 +41,47 @@ None.
 ### Non-blocking notes
 1. **Weak test:** in `PhotoFrame.test.ts:8`, the `'width: 100%'` check also matches the `img, svg` rule. The test would still pass if `.photo` lost its `width: 100%`. The `var(--ratio)` check also doesn't confirm that the width is calculated from the capped height. Checking the `.photo` rule blocks themselves would make it stronger.
 2. **Proposal mismatch:** the proposal says the scenario "Landscape crop (manual)" checks the layout too, but the delta scenarios keep their old wording. The layout is covered by the `photo-frame` manual scenarios and the README, so this is only a small difference between documents.
+
+## Iteration 2 — 2026-12-20 — PASS
+
+### Alignment
+The proposal, design, tasks and delta specs agree with each other. The new `photo-frame` capability doesn't duplicate any main-spec requirement. The `recipe-page` and `ingredient-page` "Photo" requirements now only add a pointer to `photo-frame`, and the crop, placeholder and alt text are unchanged. No ADR is involved.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate photo-layout --strict` | valid |
+| `npm run lint` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run format:check` | pass |
+| `npm run test:unit` | 43 files, 434 tests passed |
+| `npm run test:e2e -- ingredient-page.spec.ts recipe-page.spec.ts` | 31 passed |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 4/4. Requirements: 3/3 (photo-frame "Photo layout"; recipe-page "Photo"; ingredient-page "Photo").
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Photo layout | Rules in the component | yes | `src/lib/PhotoFrame.svelte:21-33`; `src/lib/PhotoFrame.test.ts:5-18` |
+| Photo layout | One component for both pages | yes | `src/routes/ricette/[id]/+page.svelte:55`, `src/routes/ingredienti/[id]/+page.svelte:35`; `PhotoFrame.test.ts:20-30` |
+| Photo layout | Phone (manual) | yes | README manual steps "Square crop" / "Landscape crop" |
+| Photo layout | Tablet and desktop (manual) | yes | Same README steps. The numbers are right: 25vh of 800 = 200 px, × 4/3 ≈ 267 px; 25vh of 1400 = 350 px |
+| recipe-page Photo | With a photo / Without a photo / Landscape crop | yes | e2e `recipe-page.spec.ts` passes; README |
+| ingredient-page Photo | With a photo / Without a photo / Square crop | yes | e2e `ingredient-page.spec.ts` passes; README |
+
+### Quality
+- The code follows `design.md`:
+  - The ratio reaches the CSS as the custom property `--ratio`, set from a typed map.
+  - The width comes from the capped height, not from the image file.
+  - The pages are not touched.
+- `box-sizing: border-box` is set globally (`src/app.css:31`), so the 1px border doesn't make the frame bigger.
+- No dead code, no new dependency, nothing outside the scope.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. [spec] The proposal says the "Landscape crop (manual)" scenario "checks the layout too". The delta specs don't change that scenario, and the layout checks live in the `photo-frame` manual scenarios. The README steps cover both, so behaviour is unaffected; only the proposal's wording is inaccurate.
+2. The test "Rules in the component" checks `margin-inline: auto` only in the base rule. It still applies inside the media query because that block doesn't override it, so the rule is correct.

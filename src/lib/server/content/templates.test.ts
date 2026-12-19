@@ -20,8 +20,12 @@ const copied = (extra: Record<string, string | null> = {}) =>
 	});
 
 describe('templates', () => {
-	it('import when copied under the ids the recipe template uses', () => {
-		expect(importContent(migratedDb(), copied())).toEqual({ ok: true, recipes: 1, ingredients: 1 });
+	it('import when copied under the ids the recipe template uses', async () => {
+		expect(await importContent(migratedDb(), copied())).toEqual({
+			ok: true,
+			recipes: 1,
+			ingredients: 1
+		});
 	});
 
 	it('explain every field', () => {
@@ -36,14 +40,31 @@ describe('templates', () => {
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
 	});
 
-	it('import with the index title example uncommented', () => {
+	it('name the photo place in content/photos, never data/photos', () => {
+		const texts = [
+			[templates.recipe, 'recipes'],
+			[templates.ingredient, 'ingredients'],
+			[read('content/ingredients/pasta.yaml'), 'ingredients'],
+			[read('content/ingredients/olio.yaml'), 'ingredients']
+		] as const;
+		for (const [text, kind] of texts) {
+			expect(text).toContain(`content/photos/${kind}/<id>.`);
+			expect(text).not.toContain('data/photos');
+		}
+	});
+
+	it('import with the index title example uncommented', async () => {
 		const recipe = templates.recipe.replace('# index_title: esempio', 'index_title: esempio');
 		expect(recipe).not.toBe(templates.recipe);
 		const dirs = copied({ 'content/recipes/ricetta-esempio.yaml': recipe });
-		expect(importContent(migratedDb(), dirs)).toEqual({ ok: true, recipes: 1, ingredients: 1 });
+		expect(await importContent(migratedDb(), dirs)).toEqual({
+			ok: true,
+			recipes: 1,
+			ingredients: 1
+		});
 	});
 
-	it('import with the group examples uncommented', () => {
+	it('import with the group examples uncommented', async () => {
 		const [head, grouped] = templates.recipe.split('\n# steps:\n');
 		const recipe =
 			head.replace(/^steps:\n( {2}- .*\n)+/m, '').replace('# group: Impasto', 'group: Impasto') +
@@ -51,21 +72,25 @@ describe('templates', () => {
 			grouped.replace(/^# /gm, '');
 		const db = migratedDb();
 		const dirs = copied({ 'content/recipes/ricetta-esempio.yaml': recipe });
-		expect(importContent(db, dirs)).toEqual({ ok: true, recipes: 1, ingredients: 1 });
+		expect(await importContent(db, dirs)).toEqual({ ok: true, recipes: 1, ingredients: 1 });
 		const groups = (table: string) =>
 			db.$client.prepare(`select group_name from ${table} order by position`).pluck().all();
 		expect(groups('recipe_ingredient')).toEqual(['Impasto']);
 		expect(groups('recipe_step')).toEqual(['Preparazione', 'Cottura']);
 	});
 
-	it('are not read by the import', () => {
+	it('are not read by the import', async () => {
 		const dirs = copied({
 			'content/recipes/ricetta-esempio.yaml': null,
 			'content/ingredients/ingrediente-esempio.yaml': null,
 			'content/templates/recipe.yaml': templates.recipe,
 			'content/templates/ingredient.yaml': templates.ingredient
 		});
-		expect(importContent(migratedDb(), dirs)).toEqual({ ok: true, recipes: 0, ingredients: 0 });
+		expect(await importContent(migratedDb(), dirs)).toEqual({
+			ok: true,
+			recipes: 0,
+			ingredients: 0
+		});
 	});
 });
 
