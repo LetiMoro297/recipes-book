@@ -9,5 +9,5 @@
 
 ## 3. Verify
 
-- [ ] 3.1 Run `npm run test:unit 2>&1 | tail -n 30` three times in a row: every run passes
-- [ ] 3.2 Run the local checks (lint, formatting, types, unit tests)
+- [x] 3.1 Run `npm run test:unit 2>&1 | tail -n 30` three times in a row: every run passes
+- [x] 3.2 Run the local checks (lint, formatting, types, unit tests)
