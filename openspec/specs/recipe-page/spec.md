@@ -30,7 +30,7 @@ The page SHALL present these parts, in this order from top to bottom: the back l
 - **THEN** in the HTML the back link, the photo, the course, the `h1`, the description, the difficulty, the times, the source, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
 
 ### Requirement: Photo
-The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
+The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text; the frame's position and size follow the capability `photo-frame`. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
 
 #### Scenario: With a photo
 - **WHEN** the recipe `pasta` has a photo and its page is requested

@@ -30,7 +30,7 @@ The page SHALL present these parts, in this order from top to bottom: the back l
 - **THEN** in the HTML the back link, the photo, the category, the `h1`, the description, the cost, the season, the origin, the allergens and the recipes section appear in this order
 
 ### Requirement: Photo
-The page SHALL show the ingredient's photo at the top, as an image whose source is `photoPath('ingredients', …)`, cropped to a square (`object-fit: cover`), with the ingredient name as its alternative text. An ingredient without photo SHALL show a decorative placeholder in the same square, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
+The page SHALL show the ingredient's photo at the top, as an image whose source is `photoPath('ingredients', …)`, cropped to a square (`object-fit: cover`), with the ingredient name as its alternative text; the frame's position and size follow the capability `photo-frame`. An ingredient without photo SHALL show a decorative placeholder in the same square, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
 
 #### Scenario: With a photo
 - **WHEN** the ingredient `aglio` has a photo and its page is requested

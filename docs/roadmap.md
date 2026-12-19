@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `photo-layout` | feat | Recipe (4:3) and ingredient (1:1) photo centred at the top of the page. Phone: full column width. From tablet up: height at most 25vh and at most 450 px (1200 px sources stay sharp at 2×). | — | easy |
 | `shopping-list` | feat | Only in recipes with ingredient groups: a "🛒 Lista della spesa" button on the right opens a sheet drawn in the site (not an image): ruled lines, punched holes on the left, torn right edge (human's reference: squared paper, but lines wanted). Closes with ✕, Esc or a click outside. Aggregated list at the selected servings: same ingredient and unit summed (2 uova + 1 uovo = 3 uova; a yolk is written as `uova` with a note); different units joined ("50 g + un cucchiaio"); an ingredient without quantity listed once. | `recipe-groups` | medium |
 | `shorten-spec-requirements` | docs | Every requirement in `openspec/specs/` under 500 characters (57 of 133 over today, up to 2163) until `openspec validate --all --strict` passes. Move examples and edge cases into scenarios or split requirements; lose no information. Runs last, after the other changes have synced their specs. | all the above | medium |
 
