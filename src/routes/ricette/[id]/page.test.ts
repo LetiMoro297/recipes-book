@@ -15,8 +15,11 @@ const line = (changes: Partial<Line> = {}): Line => ({
 	quantity: null,
 	unit: null,
 	note: null,
+	group: null,
 	...changes
 });
+const steps = (...texts: string[]) => texts.map((text) => ({ text, group: null }));
+const grouped = (...pairs: [string, string][]) => pairs.map(([group, text]) => ({ group, text }));
 const base: Recipe = {
 	id: 'pasta-aglio-olio',
 	title: 'Pasta aglio e olio',
@@ -33,7 +36,7 @@ const base: Recipe = {
 	photo: null,
 	tools: [],
 	ingredients: [line()],
-	steps: ['Bollire l’acqua.'],
+	steps: steps('Bollire l’acqua.'),
 	allergens: [],
 	diet: 'vegan'
 };
@@ -78,7 +81,7 @@ describe('recipe page', () => {
 				notes: 'Si conserva.',
 				allergens: ['milk'],
 				tools: ['Pentola', 'Forno'],
-				steps: ['Uno', 'Due']
+				steps: steps('Uno', 'Due')
 			}),
 			[
 				'Scheda ricetta',
@@ -202,6 +205,41 @@ describe('recipe page', () => {
 			expect(text).not.toContain('quantity">0');
 		});
 
+		it('shows no subheading without groups', () => {
+			expect(body({ ingredients: [line(), line()] })).not.toContain('<h3');
+		});
+
+		it('shows a group subheading before each run of lines', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'farina', name: 'Farina', group: 'Impasto' }),
+					line({ id: 'uova', name: 'Uova', group: 'Impasto' }),
+					line({ id: 'zucchero', name: 'Zucchero', group: 'Crema' }),
+					line({ id: 'burro', name: 'Burro', group: 'Impasto' })
+				]
+			});
+			inOrder(text, [
+				'<h3 class="group">Impasto</h3>',
+				'Farina',
+				'Uova',
+				'<h3 class="group">Crema</h3>',
+				'Zucchero',
+				'<h3 class="group">Impasto</h3> <ul class="ingredients"><li><a href="/ingredienti/burro"'
+			]);
+			expect(all(text, /<h3[^>]*>([^<]*)<\/h3>/g)).toEqual(['Impasto', 'Crema', 'Impasto']);
+		});
+
+		it('shows the same ingredient in two groups with its own quantity', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'uova', name: 'Uova', quantity: 2, group: 'Impasto' }),
+					line({ id: 'uova', name: 'Uova', quantity: 1, group: 'Crema' })
+				]
+			});
+			expect(text).toMatch(/Impasto<\/h3>.*Uova.*>2<.*Crema<\/h3>.*Uova.*>1</s);
+			expect(text.match(/href="\/ingredienti\/uova"/g)).toHaveLength(2);
+		});
+
 		it('shows the same ingredient on two lines', () => {
 			const text = body({
 				ingredients: [line({ id: 'aglio', name: 'Aglio' }), line({ id: 'aglio', name: 'Aglio' })]
@@ -240,24 +278,51 @@ describe('recipe page', () => {
 	});
 
 	it('shows the steps as a numbered list in order', () => {
-		const text = body({ steps: ['Bollire l’acqua.', 'Scolare la pasta.'] });
+		const text = body({ steps: steps('Bollire l’acqua.', 'Scolare la pasta.') });
 		expect(text).toMatch(/<ol[^>]*>\s*<li>Bollire l’acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/);
 		expect(text).toContain('Procedimento');
+		expect(text.match(/<ol/g)).toHaveLength(1);
+		expect(text).not.toContain('<strong>');
+	});
+
+	it('shows a step group name in bold only where it changes, numbering continuous', () => {
+		const text = body({
+			steps: grouped(
+				['Impasto', 'Uno'],
+				['Impasto', 'Due'],
+				['Cottura', 'Tre'],
+				['Impasto', 'Quattro']
+			)
+		});
+		inOrder(text, [
+			'<strong>Impasto</strong>',
+			'<li>Uno',
+			'<li>Due',
+			'<strong>Cottura</strong>',
+			'<li>Tre',
+			'<strong>Impasto</strong></p> <ol class="steps" start="4"><li>Quattro'
+		]);
+		expect(all(text, /<strong>([^<]*)<\/strong>/g)).toEqual(['Impasto', 'Cottura', 'Impasto']);
+		expect(all(text, /<ol class="steps" start="(\d+)"/g)).toEqual(['1', '3', '4']);
 	});
 
 	it('shows the texts of the content as text', () => {
 		const text = body({
 			title: 'Pane & <burro>',
 			description: '<b>buono</b>',
-			steps: ['Mescolare <i>piano</i>'],
-			ingredients: [line({ note: 'a <cubetti>' })]
+			steps: grouped(['<b>Cottura</b>', 'Mescolare <i>piano</i>']),
+			ingredients: [line({ note: 'a <cubetti>', group: 'Per la <crema>' })]
 		});
-		for (const raw of ['<burro>', '<b>', '<i>', '<cubetti>']) expect(text).not.toContain(raw);
+		for (const raw of ['<burro>', '<b>', '<i>', '<cubetti>', '<crema>']) {
+			expect(text).not.toContain(raw);
+		}
 		for (const escaped of [
 			'Pane &amp; &lt;burro>',
 			'&lt;b>buono',
 			'&lt;i>piano',
-			'a &lt;cubetti>'
+			'a &lt;cubetti>',
+			'<strong>&lt;b>Cottura&lt;/b></strong>',
+			'Per la &lt;crema></h3>'
 		]) {
 			expect(text).toContain(escaped);
 		}

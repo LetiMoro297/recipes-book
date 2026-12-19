@@ -9,6 +9,7 @@
 		digitsOnly,
 		formatMinutes,
 		formatQuantity,
+		groupRuns,
 		maxServings,
 		minServings,
 		roundQuantity,
@@ -117,16 +118,19 @@
 			</button>
 		</div>
 	</div>
-	<ul class="ingredients">
-		{#each recipe.ingredients as line, i (i)}
-			<li>
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-				<a href={ingredientPath(line.id)}>{line.name}</a>
-				{#if line.quantity !== null}<span class="quantity">{amount(line)}</span>{/if}
-				{#if line.note}<small>{line.note}</small>{/if}
-			</li>
-		{/each}
-	</ul>
+	{#each groupRuns(recipe.ingredients) as run (run.start)}
+		{#if run.group !== null}<h3 class="group">{run.group}</h3>{/if}
+		<ul class="ingredients">
+			{#each run.items as line, i (i)}
+				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+					<a href={ingredientPath(line.id)}>{line.name}</a>
+					{#if line.quantity !== null}<span class="quantity">{amount(line)}</span>{/if}
+					{#if line.note}<small>{line.note}</small>{/if}
+				</li>
+			{/each}
+		</ul>
+	{/each}
 
 	{#if recipe.tools.length}
 		<h2>Strumenti</h2>
@@ -136,9 +140,12 @@
 	{/if}
 
 	<h2>Procedimento</h2>
-	<ol class="steps">
-		{#each recipe.steps as step, i (i)}<li>{step}</li>{/each}
-	</ol>
+	{#each groupRuns(recipe.steps) as run (run.start)}
+		{#if run.group !== null}<p class="group"><strong>{run.group}</strong></p>{/if}
+		<ol class="steps" start={run.start + 1}>
+			{#each run.items as step, i (i)}<li>{step.text}</li>{/each}
+		</ol>
+	{/each}
 
 	{#if recipe.notes}
 		<h2>Note</h2>
@@ -237,6 +244,12 @@
 	small {
 		margin-left: 0.5rem;
 		font-size: 0.875rem;
+	}
+	.group {
+		margin: 1.25rem 0 0;
+		color: var(--color-accent);
+		font-family: var(--font-serif);
+		font-size: 1.05rem;
 	}
 	.steps li {
 		margin: 0.5rem 0;

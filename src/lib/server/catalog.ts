@@ -84,7 +84,8 @@ export const getRecipe = (db: Db, id: string) => {
 			quantity: recipeIngredient.quantity,
 			unitName: unit.name,
 			unitPlural: unit.plural,
-			note: recipeIngredient.note
+			note: recipeIngredient.note,
+			group: recipeIngredient.group
 		})
 		.from(recipeIngredient)
 		.innerJoin(ingredient, eq(recipeIngredient.ingredientId, ingredient.id))
@@ -109,15 +110,15 @@ export const getRecipe = (db: Db, id: string) => {
 			name: i.name,
 			quantity: i.quantity,
 			unit: i.unitName === null ? null : { name: i.unitName, plural: i.unitPlural },
-			note: i.note
+			note: i.note,
+			group: i.group
 		})),
 		steps: db
-			.select({ text: recipeStep.text })
+			.select({ text: recipeStep.text, group: recipeStep.group })
 			.from(recipeStep)
 			.where(eq(recipeStep.recipeId, id))
 			.orderBy(asc(recipeStep.position))
-			.all()
-			.map((r) => r.text),
+			.all(),
 		allergens: db
 			.selectDistinct({ allergen: ingredientAllergen.allergen })
 			.from(ingredientAllergen)
