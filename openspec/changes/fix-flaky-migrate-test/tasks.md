@@ -5,7 +5,7 @@
 
 ## 2. Align the PR template test
 
-- [ ] 2.1 In `src/pr-template.test.ts`, align the tests with the current `.github/pull_request_template.md` and the `pr-template` spec delta, without touching the template: header comment; "What changes for users" contains a guidance comment and no list item; "Other changes" has an empty list item to fill; "Checklist" has the unchecked CI task; the level-2 headings are exactly those three, in order, with no title; the README mention test stays (design: "The PR template is the source of truth")
+- [x] 2.1 In `src/pr-template.test.ts`, align the tests with the current `.github/pull_request_template.md` and the `pr-template` spec delta, without touching the template: header comment; "What changes for users" contains a guidance comment and no list item; "Other changes" has an empty list item to fill; "Checklist" has the unchecked CI task; the level-2 headings are exactly those three, in order, with no title; the README mention test stays (design: "The PR template is the source of truth")
 
 ## 3. Verify
 
