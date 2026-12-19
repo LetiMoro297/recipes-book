@@ -53,6 +53,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Process docs still put photos in git-ignored `data/photos/` (`docs/agents/orchestrator.md` §7, `pr-description` skill's `PHOTOS_PATH`): align them with `photos-in-content` (photos in `content/photos/`, in git) in a process session. | mid | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
 | Content check (`content:check`) run as a periodic test. | low | low |
