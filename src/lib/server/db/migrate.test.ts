@@ -37,8 +37,7 @@ describe('runMigrations', () => {
 			`import { sqliteTable, integer } from 'drizzle-orm/sqlite-core';
 export const probe = sqliteTable('probe', { id: integer().primaryKey() });`
 		);
-		execFileSync('npx', [
-			'drizzle-kit',
+		execFileSync('node_modules/.bin/drizzle-kit', [
 			'generate',
 			'--dialect=sqlite',
 			`--schema=${join(dir, 'schema.ts')}`,
@@ -49,5 +48,5 @@ export const probe = sqliteTable('probe', { id: integer().primaryKey() });`
 		db = createDb(join(dir, 'test.db'));
 		runMigrations(db, join(dir, 'migrations'));
 		expect(db.$client.prepare('SELECT count(*) AS n FROM probe').get()).toEqual({ n: 0 });
-	});
+	}, 30_000);
 });

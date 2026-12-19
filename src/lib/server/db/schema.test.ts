@@ -425,13 +425,12 @@ describe('migration', () => {
 		const dir = join(tempDir(), 'drizzle');
 		cpSync('drizzle', dir, { recursive: true });
 		const before = readdirSync(dir).sort();
-		execFileSync('npx', [
-			'drizzle-kit',
+		execFileSync('node_modules/.bin/drizzle-kit', [
 			'generate',
 			'--dialect=sqlite',
 			'--schema=src/lib/server/db/schema.ts',
 			`--out=${dir}`
 		]);
 		expect(readdirSync(dir).sort()).toEqual(before);
-	});
+	}, 30_000);
 });
