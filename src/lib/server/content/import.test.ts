@@ -1,4 +1,5 @@
 import {
+	cpSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
@@ -12,6 +13,7 @@ import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import type { Db } from '../db/index.ts';
+import { tempDir } from '../db/temp-dir.ts';
 import { importContent, type ImportResult } from './import.ts';
 import {
 	dump,
@@ -230,6 +232,32 @@ describe('photo files', () => {
 			'not a readable image'
 		]);
 		expect(readFileSync(join(dirs.photosPath, 'recipes/pasta.jpg'), 'utf8')).toBe('');
+	});
+});
+
+describe('content/photos', () => {
+	it('holds WebP photos within the limits, and a first import changes none', async () => {
+		const folder = 'content/photos';
+		const files = ['recipes', 'ingredients'].flatMap((kind) =>
+			readdirSync(join(folder, kind)).map((name) => join(folder, kind, name))
+		);
+		expect(files.length).toBeGreaterThan(0);
+		for (const file of files) {
+			const meta = await sharp(file).metadata();
+			expect(file.endsWith('.webp'), file).toBe(true);
+			expect(Math.max(meta.width ?? 0, meta.height ?? 0), file).toBeLessThanOrEqual(1200);
+			expect(statSync(file).size, file).toBeLessThanOrEqual(400_000);
+		}
+		// The import runs on a copy, so this test never changes the repository.
+		const copy = join(tempDir(), 'photos');
+		cpSync(folder, copy, { recursive: true });
+		const copied = readdirSync(join(copy, 'recipes')).map((n) => join(copy, 'recipes', n));
+		copied.push(...readdirSync(join(copy, 'ingredients')).map((n) => join(copy, 'ingredients', n)));
+		const before = copied.map((file) => readFileSync(file));
+		db = migratedDb();
+		const result = await importContent(db, { contentPath: 'content', photosPath: copy });
+		expect(result.ok).toBe(true);
+		expect(copied.map((file) => readFileSync(file))).toEqual(before);
 	});
 });
 
