@@ -28,7 +28,7 @@ The import SHALL replace every photo with a WebP file named `<id>.webp` in the s
 - **THEN** after the import the files are `a.webp`, `b.webp` and `c.webp` and no file with the old name remains
 
 ### Requirement: Photo already shrunk
-A photo that is a `.webp` file (extension in lowercase) whose longest side is at most 1200 px, with no metadata and at most 400 000 bytes SHALL be left untouched by the import: not re-encoded, bytes and modification time unchanged. So a second import changes no file.
+A photo that is a `.webp` file (extension in lowercase) and really WebP by its content, whose longest side is at most 1200 px, with no metadata and at most 400 000 bytes SHALL be left untouched by the import: not re-encoded, bytes and modification time unchanged. So a second import changes no file.
 
 #### Scenario: Second import
 - **WHEN** the import runs twice on the same photos
@@ -41,6 +41,10 @@ A photo that is a `.webp` file (extension in lowercase) whose longest side is at
 #### Scenario: WebP with metadata
 - **WHEN** `lasagne.webp` is a WebP with EXIF data
 - **THEN** after the import it has no metadata, and is at most 1200 px on the longest side
+
+#### Scenario: JPEG named .webp
+- **WHEN** `lasagne.webp` is in fact a JPEG
+- **THEN** after the import it is re-encoded as a real WebP, following the rules of "Photo shrinking"
 
 ### Requirement: Photo size limit
 A photo still larger than 400 KB, that is 400 000 bytes, after shrinking SHALL be an import error naming the file, its size and the limit. A photo of exactly 400 000 bytes is accepted.
