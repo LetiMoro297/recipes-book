@@ -16,6 +16,6 @@
 ## 4. Content and docs
 
 - [x] 4.1 The Orchestrator has copied the 3 existing photos into this worktree's `content/photos/recipes/` and `content/photos/ingredients/` (untracked, original formats) before this task. Run `npm run content:import` so they are converted, check that every photo is a `.webp` within the limits, and commit them. If they are not there, stop and ask; never commit empty files
-- [ ] 4.2 Update the photo comments in `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`, `content/ingredients/pasta.yaml` and `content/ingredients/olio.yaml` (new place, extensions, shrunk to WebP by the import)
+- [x] 4.2 Update the photo comments in `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`, `content/ingredients/pasta.yaml` and `content/ingredients/olio.yaml` (new place, extensions, shrunk to WebP by the import)
 - [ ] 4.3 `README.md`: `PHOTOS_PATH` default, the content table and the "Photos" bullet (in git, `content/photos/`, the import shrinks them: 1200 px, WebP quality 80, 400 KB limit, original replaced), the manual steps "Photos" and "Writing content from the templates" (photos now listed by `git status`); no mention left of `data/photos`
 - [ ] 4.4 Run `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`

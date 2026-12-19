@@ -39,6 +39,19 @@ describe('templates', () => {
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
 	});
 
+	it('name the photo place in content/photos, never data/photos', () => {
+		const texts = [
+			[templates.recipe, 'recipes'],
+			[templates.ingredient, 'ingredients'],
+			[read('content/ingredients/pasta.yaml'), 'ingredients'],
+			[read('content/ingredients/olio.yaml'), 'ingredients']
+		] as const;
+		for (const [text, kind] of texts) {
+			expect(text).toContain(`content/photos/${kind}/<id>.`);
+			expect(text).not.toContain('data/photos');
+		}
+	});
+
 	it('import with the index title example uncommented', async () => {
 		const recipe = templates.recipe.replace('# index_title: esempio', 'index_title: esempio');
 		expect(recipe).not.toBe(templates.recipe);
