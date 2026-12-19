@@ -1,7 +1,7 @@
 ## 1. Fix the drizzle-kit tests
 
 - [x] 1.1 In `src/lib/server/db/migrate.test.ts`, test "creates a table added to a schema through a generated migration": run `node_modules/.bin/drizzle-kit` instead of `npx drizzle-kit` (same arguments) and pass a 30 s timeout to that `it` (design: "Call `node_modules/.bin/drizzle-kit` directly", "Timeout on the two spawning tests only")
-- [ ] 1.2 In `src/lib/server/db/schema.test.ts`, test "agrees with the schema: generate creates no file": same change, local `node_modules/.bin/drizzle-kit` and a 30 s timeout
+- [x] 1.2 In `src/lib/server/db/schema.test.ts`, test "agrees with the schema: generate creates no file": same change, local `node_modules/.bin/drizzle-kit` and a 30 s timeout
 
 ## 2. Align the PR template test
 
