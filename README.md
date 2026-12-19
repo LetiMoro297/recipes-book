@@ -202,7 +202,9 @@ Run `npm run build && npm start` with ingredients imported (some with a photo, s
 different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
 
 - **Square crop**: put a landscape and a portrait photo on two ingredients and open both at 360 and 1280 px:
-  each photo fills a square, cropped.
+  each photo fills a square, cropped. At 360 px the square is centred and as wide as the column; at 768 and
+  1280 px in a window 800 px tall it is centred, 200 px high and 200 px wide; in a window 1400 px tall it is
+  350 px high. A placeholder has the same size and place.
 - **Accent colours**: open three ingredients, one per diet: the accent (badge, top rule) is green for vegan,
   lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
 - **Dimming**: with cost `medium`, "€€" is clearly stronger than the third "€", which is dimmed but visible.
@@ -219,7 +221,9 @@ Run `npm run build && npm start` with recipes imported (some with a photo, some 
 diets, difficulties and units) and open `/ricette/<id>`.
 
 - **Landscape crop**: put a landscape and a portrait photo on two recipes and open both at 360 and 1280 px:
-  each photo fills a 4:3 landscape frame, cropped.
+  each photo fills a 4:3 landscape frame, cropped. At 360 px the frame is centred and as wide as the column;
+  at 768 and 1280 px in a window 800 px tall it is centred, 200 px high and about 267 px wide; in a window
+  1400 px tall it is 350 px high. A placeholder has the same size and place.
 - **Accent colours**: open three recipes, one per diet: the accent (badge, top rule) is green for vegan,
   lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
 - **Dimming**: with difficulty 2, the first two hats are clearly stronger than the other three, which are
