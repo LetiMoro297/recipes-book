@@ -51,6 +51,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Agent cost: reduce tool calls per turn (each call re-reads the whole context, so cost grows with calls times context size). Session `20261219-1915`: the photos-in-content Generator (Haiku, xhigh, 2 turns, ~200 tool calls) used 30.6M tokens, about 46% of the session. Ideas: split large changes into shorter turns, fewer repeated reads, less command output in context. Check the model and reasoning policy in `docs/agents/orchestrator.md` too. | mid | mid |
 | Requirements over 500 characters in 19 specs (57): shorten them, moving examples and edge cases into scenarios, until `openspec validate --all --strict` passes. A `docs` change. | low | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
