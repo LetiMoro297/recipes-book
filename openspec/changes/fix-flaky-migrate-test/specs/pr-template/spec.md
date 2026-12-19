@@ -7,13 +7,9 @@ The repository SHALL contain `.github/pull_request_template.md`, the description
 - **WHEN** `.github/pull_request_template.md` is read
 - **THEN** its first line is exactly `<!-- Draft with `/pr-description`. -->`
 
-#### Scenario: User-facing section
+#### Scenario: Topic sections
 - **WHEN** `.github/pull_request_template.md` is read
-- **THEN** the section `## What changes for users` contains an HTML comment of guidance (a summary, then one subsection per visible change with before/after screenshots) and no list item
-
-#### Scenario: Other changes section
-- **WHEN** `.github/pull_request_template.md` is read
-- **THEN** the section `## Other changes` contains at least one empty list item (`-`) to fill
+- **THEN** the section `## What changes for users` contains an HTML comment of guidance (a summary, then one subsection per visible change with before/after screenshots) and no list item, and the section `## Other changes` contains at least one empty list item (`-`) to fill
 
 #### Scenario: CI checklist
 - **WHEN** `.github/pull_request_template.md` is read
