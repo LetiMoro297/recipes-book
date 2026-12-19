@@ -1,6 +1,6 @@
 # 0002. Content as YAML files in git, database rebuilt from them
 
-- **Status**: Accepted
+- **Status**: Superseded by 0004
 - **Date**: 2026-12-07
 - **Change**: add-content-import
 
