@@ -58,8 +58,8 @@ Agents run as **bb child threads** of the Orchestrator thread.
 | Planner, hard change | claude-code | `claude-sonnet-5-5` | high |
 | Generator, easy change | claude-code | `claude-haiku-5-5` | high |
 | Generator, medium change | claude-code | `claude-haiku-5-5` | high |
-| Generator, hard change | claude-code | `claude-opus-5-5` | medium |
-| Evaluator | claude-code | `claude-opus-5-5` | low |
+| Generator, hard change | claude-code | `claude-opus-5-5` | low |
+| Evaluator | claude-code | `claude-sonnet-5-5` | high |
 | Resolver | claude-code | `claude-haiku-5-5` | high |
 | Chef | claude-code | `claude-haiku-5-5` | medium |
 
