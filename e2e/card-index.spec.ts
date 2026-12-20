@@ -14,7 +14,7 @@ const page = async (site: Site, path = '/schedario') =>
 		.replace(/ ?svelte-\w+/g, '')
 		.replace(/class="\s+/g, 'class="')
 		.replace(/ class=""/g, '');
-const letters = (html: string) => all(html, /class="divider"><span>([A-Z])</g);
+const letters = (html: string) => all(html, /class="divider"[^>]*><span>([A-Z])</g);
 /** The ids of the tabs after each divider that has any. */
 const filed = (html: string) =>
 	Object.fromEntries(

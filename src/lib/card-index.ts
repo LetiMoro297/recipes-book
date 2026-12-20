@@ -6,6 +6,12 @@ type Filed = { id: string; title: string; indexTitle?: string | null };
 /** The 26 letters of the dividers, `A` to `Z`. */
 export const indexLetters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
+/** Where the tab of a divider sits along the travel: `A` 0, `Z` 1, equal steps; 0 for any other character. */
+export const dividerPosition = (letter: string) => {
+	const index = indexLetters.indexOf(letter);
+	return index < 0 ? 0 : index / (indexLetters.length - 1);
+};
+
 const key = (r: Filed) => ({ id: r.id, name: indexKey(r.title, r.indexTitle) });
 
 /** Italian order of the index keys, ignoring case and accents; equal keys are ordered by id. */
