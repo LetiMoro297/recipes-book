@@ -7,3 +7,6 @@ Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
 | 20261220-1305 | sort-ingredients-in-groups | Planner | claude-sonnet-5-5 | 8.5 | 66718 |
 | 20261220-1305 | sort-ingredients-in-groups | Generator | claude-haiku-5-5 | 8 | 119670 |
 | 20261220-1305 | sort-ingredients-in-groups | Evaluator | claude-sonnet-5-5 | 8.5 | 54938 |
+| 20261220-1305 | sort-ingredients-without-groups | Planner | claude-sonnet-5-5 | 9 | 64371 |
+| 20261220-1305 | sort-ingredients-without-groups | Generator | claude-haiku-5-5 | 8.5 | 115365 |
+| 20261220-1305 | sort-ingredients-without-groups | Evaluator | claude-sonnet-5-5 | 8.5 | 60538 |
