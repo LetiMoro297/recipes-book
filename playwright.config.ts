@@ -13,7 +13,7 @@ export default defineConfig({
 	// The production build, so the tests see what is shipped.
 	webServer: {
 		command: 'rm -f data/e2e.db* && npm run build && npm start',
-		env: { PORT: port, DATABASE_PATH: 'data/e2e.db' },
+		env: { PORT: port, DATABASE_PATH: 'data/e2e.db', PHOTOS_INBOX_PATH: 'data/e2e-photos' },
 		url: `http://localhost:${port}`,
 		timeout: 120_000
 	}

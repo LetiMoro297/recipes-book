@@ -12,7 +12,7 @@
 
 ## 3. End to end
 
-- [ ] 3.1 E2E (`npm run test:e2e -- <file>`, extending the file of the import command): with a temporary `PHOTOS_INBOX_PATH` and `PHOTOS_PATH`, a large JPEG in the inbox becomes a WebP of at most 1200 px in the photos folder, the site serves it at `/foto/ricette/<id>`, and the original is unchanged; an inbox error prints `<file>: <message>` on the standard error with exit code 1
+- [x] 3.1 E2E (`npm run test:e2e -- <file>`, extending the file of the import command): with a temporary `PHOTOS_INBOX_PATH` and `PHOTOS_PATH`, a large JPEG in the inbox becomes a WebP of at most 1200 px in the photos folder, the site serves it at `/foto/ricette/<id>`, and the original is unchanged; an inbox error prints `<file>: <message>` on the standard error with exit code 1
 
 ## 4. Content and docs
 
