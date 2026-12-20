@@ -10,6 +10,7 @@ Agreed with the human and not yet integrated into the session branch.
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
 | `ci-content-check` | chore | CI step that runs `db:migrate` and `content:import` on a temporary database, so invalid content fails the PR. No unit test. | — | easy |
+| `shorten-ingredient-page-requirement` | fix | Shorten requirement 11 of the `ingredient-page` spec (over 500 characters, `openspec validate --all --strict` fails, so would the CI `openspec` job) with no change of behaviour: split or tighten, move examples to scenarios. | — | easy |
 | `photo-flow` | feat | The human drops photos in git-ignored `data/photos/`; the import shrinks and compresses them and writes them to `content/photos/`. Process docs (`chef.md`, `orchestrator.md` §7, `pr-description` skill) are updated by the human afterwards. | — | medium |
 | `remove-adr-0004` | docs | Remove [ADR 0004](adr/0004-photos-in-git.md) (its content is in the specs) and fix the links to it in product docs. | `photo-flow` | easy |
 | `review-adrs` | docs | Review the remaining ADRs in `docs/adr/`: only correct, needed text stays (no outdated points, no references to text another ADR replaced). | `remove-adr-0004` | medium |
