@@ -38,7 +38,7 @@ const view = (cards: Card[]) => {
 	};
 };
 const letters = (body: string) =>
-	[...body.matchAll(/class="divider"><span>([A-Z])</g)].map((m) => m[1]);
+	[...body.matchAll(/class="divider"[^>]*><span>([A-Z])</g)].map((m) => m[1]);
 /** The ids of the tabs after each divider that has any. */
 const filed = (body: string) =>
 	Object.fromEntries(
@@ -75,6 +75,18 @@ describe('card index page', () => {
 		expect(filed(body)).toEqual({ A: ['arancini'], P: ['pane'] });
 	});
 
+	it('gives each divider its position: A 0, N 13/25, Z 1, equal steps', () => {
+		const { body } = view([]);
+		const positions = [...body.matchAll(/class="divider"[^>]*style="--p: ([^"]+)"/g)].map((m) =>
+			Number(m[1])
+		);
+		expect(positions).toHaveLength(26);
+		expect(positions[0]).toBe(0);
+		expect(positions[13]).toBeCloseTo(13 / 25);
+		expect(positions[25]).toBe(1);
+		positions.slice(1).forEach((p, i) => expect(p - positions[i]).toBeCloseTo(1 / 25));
+	});
+
 	it('files the tabs under their letter, in index-key order', () => {
 		const { body } = view([
 			card('pane', 'Pane'),
@@ -105,6 +117,7 @@ describe('card index page', () => {
 		expect(body).toContain(
 			'<a href="/schedario#torta" data-diet="none">Torta di <strong>mele</strong> della nonna</a>'
 		);
+		expect(body).not.toMatch(/<a [^>]*style=/);
 	});
 
 	it('shows the titles as text', () => {
