@@ -25,6 +25,12 @@ included, that the session follows until it closes.
   ```sh
   git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/develop
   ```
+  Agents keep the prompt cache 5 minutes (`.claude/settings.json`); you keep
+  it 1 hour, since you wait for them. The file is protected: ask the human to
+  run, before the move:
+  ```sh
+  printf '{ "promptCacheTtl": "1h" }\n' > .worktrees/session-<ts>/.claude/settings.local.json
+  ```
   Then move this thread there with bb's `update_environment_directory` tool and
   end the turn. From the next turn on, follow the documents of the session
   worktree. Check your own model: if it is not `claude-opus-5-5`, tell the
