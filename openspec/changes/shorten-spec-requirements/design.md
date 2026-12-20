@@ -62,9 +62,11 @@ Planning: for each of the 57 requirements, every sentence was moved into a piece
 
 After the sync (simulated in a copy of `openspec/`): `openspec validate --all --strict` gives 24 passed and no issue; every old scenario title is in the new specs; no quoted string or number of the old specs is missing apart from the references above; no requirement quotes a name that no longer exists. Tasks 2.2 and 2.3 repeat this for the Generator.
 
-### ADR 0002
+### ADR 0002 and ADR 0004
 
-The human asked to remove every mention of photos from the accepted ADR 0002; ADR 0004 decides them ("Replaces the photos point of ADR 0002; the rest of ADR 0002 … stays in force"). After the edit the context still gives the owner's needs, the decision keeps its two bullets (YAML files in git, written by hand and checked by the import) and the consequences keep three bullets. ADR 0004 is not changed (out of scope): its sentence "Photos … sat in a git-ignored folder … ([ADR 0002])" still links to a file that no longer says it; the Orchestrator may decide to touch it separately.
+The human asked to remove every mention of photos from the accepted ADR 0002; ADR 0004 decides them. After the edit the context of 0002 still gives the owner's needs, the decision keeps its two bullets (YAML files in git, written by hand and checked by the import) and the consequences keep three bullets.
+
+ADR 0004 pointed to 0002 for the old state, and 0002 no longer says it. The human asked for two edits to 0004, nothing else: its context keeps the sentence "Photos were the only data without a backup: they sat in a git-ignored folder, and losing it meant losing them for good" without the link to ADR 0002, and the consequence "Replaces the photos point of ADR 0002; the rest of ADR 0002 … stays in force." is removed. The remaining consequences stay and 0004 no longer mentions 0002.
 
 ## Mapping old → new
 
