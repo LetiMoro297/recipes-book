@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `trim-manual-steps` | docs | Trim `docs/manual-steps.md` to about half (~280 → ~140 lines): drop steps fully covered by automated tests, text repeating the specs and filler; keep what only a person can judge (animations, look, touch feel) and infrastructure steps that cannot be automated (first CI PR, PWA install). Also fix the back-button sentence on the site-name line (today `README.md:15`) that repeats "Every page except the home also has…". | `split-readme` | medium |
 
 ## Ideas
 

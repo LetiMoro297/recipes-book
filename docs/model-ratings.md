@@ -21,3 +21,6 @@ Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
 | 20261220-1833 | split-readme | Evaluator #1 | claude-sonnet-5-5 | 8 | 71900 |
 | 20261220-1833 | split-readme | Evaluator #2 | claude-sonnet-5-5 | 9 | 67390 |
 | 20261220-1833 | split-readme | Evaluator #3 | claude-sonnet-5-5 | 9 | 72267 |
+| 20261220-1833 | trim-manual-steps | Planner | claude-sonnet-5-5 | 9 | 76159 |
+| 20261220-1833 | trim-manual-steps | Generator | claude-haiku-5-5 | 9 | 112995 |
+| 20261220-1833 | trim-manual-steps | Evaluator | claude-sonnet-5-5 | 9 | 69564 |
