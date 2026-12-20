@@ -18,7 +18,8 @@
 		groupRuns,
 		maxServings,
 		minServings,
-		scaleQuantity
+		scaleQuantity,
+		sortedByName
 	} from '../../../lib/recipe-view.ts';
 	import { shoppingList } from '../../../lib/shopping-list.ts';
 	import { pageTitle } from '../../../lib/site.ts';
@@ -31,6 +32,8 @@
 	let servings = $derived(recipe.servings);
 	let text = $derived(String(recipe.servings));
 	const rows = $derived(shoppingList(recipe.ingredients, servings, recipe.servings));
+	// Groups are all or none per recipe (content validation): inside groups the lines are sorted by name.
+	const grouped = $derived(recipe.ingredients.some((line) => line.group !== null));
 	let closeButton: HTMLButtonElement | undefined = $state();
 
 	/** The quantity and unit of a line at the chosen servings. */
@@ -126,7 +129,7 @@
 			</button>
 		</div>
 	</div>
-	{#if recipe.ingredients.some((line) => line.group !== null)}
+	{#if grouped}
 		<div class="shopping">
 			<button type="button" popovertarget="shopping-list">
 				<span aria-hidden="true">🛒</span>
@@ -159,7 +162,7 @@
 	{#each groupRuns(recipe.ingredients) as run (run.start)}
 		{#if run.group !== null}<h3 class="group">{run.group}</h3>{/if}
 		<ul class="ingredients">
-			{#each run.items as line, i (i)}
+			{#each grouped ? sortedByName(run.items) : run.items as line, i (i)}
 				<li>
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
 					<a href={ingredientPath(line.id)}>{line.name}</a>
