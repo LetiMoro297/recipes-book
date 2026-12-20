@@ -66,13 +66,14 @@ The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged)
 checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
 The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)). Their manual test steps are in [`docs/manual-steps.md`](docs/manual-steps.md#git-hooks).
 
-| Variable        | Default           | Meaning                                                              |
-| --------------- | ----------------- | -------------------------------------------------------------------- |
-| `DATABASE_PATH` | `data/recipes.db` | SQLite file (its directory is created if missing)                    |
-| `HOST`          | `127.0.0.1`       | Interface to listen on. The app has no login: change it deliberately |
-| `PORT`          | `3000`            | Port to listen on                                                    |
-| `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](docs/content.md))         |
-| `PHOTOS_PATH`   | `content/photos`  | Folder of the photos (see [Content](docs/content.md))                |
+| Variable            | Default           | Meaning                                                                                    |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| `DATABASE_PATH`     | `data/recipes.db` | SQLite file (its directory is created if missing)                                          |
+| `HOST`              | `127.0.0.1`       | Interface to listen on. The app has no login: change it deliberately                       |
+| `PORT`              | `3000`            | Port to listen on                                                                          |
+| `CONTENT_PATH`      | `content`         | Folder of the content files (see [Content](docs/content.md))                               |
+| `PHOTOS_PATH`       | `content/photos`  | Folder of the shrunk photos (see [Content](docs/content.md))                               |
+| `PHOTOS_INBOX_PATH` | `data/photos`     | Folder where the photos are dropped, shrunk by the import (see [Content](docs/content.md)) |
 
 `npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
 content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
