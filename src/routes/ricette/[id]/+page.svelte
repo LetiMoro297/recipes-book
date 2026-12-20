@@ -3,18 +3,24 @@
 	import Difficulty from '../../../lib/Difficulty.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
-	import { allergenLabels, cardLinkLabel, dietLabel } from '../../../lib/labels.ts';
+	import {
+		allergenLabels,
+		cardLinkLabel,
+		closeShoppingListLabel,
+		dietLabel,
+		shoppingListLabel
+	} from '../../../lib/labels.ts';
 	import {
 		commitServings,
 		digitsOnly,
+		formatAmount,
 		formatMinutes,
-		formatQuantity,
+		groupRuns,
 		maxServings,
 		minServings,
-		roundQuantity,
-		scaleQuantity,
-		unitText
+		scaleQuantity
 	} from '../../../lib/recipe-view.ts';
+	import { shoppingList } from '../../../lib/shopping-list.ts';
 	import { pageTitle } from '../../../lib/site.ts';
 	import { cardPath, ingredientPath, photoPath } from '../../../lib/urls.ts';
 
@@ -24,14 +30,17 @@
 	// Writable deriveds: they start again at the servings of the recipe when another one is shown.
 	let servings = $derived(recipe.servings);
 	let text = $derived(String(recipe.servings));
+	const rows = $derived(shoppingList(recipe.ingredients, servings, recipe.servings));
+	let closeButton: HTMLButtonElement | undefined = $state();
 
 	/** The quantity and unit of a line at the chosen servings. */
 	const amount = (line: (typeof recipe.ingredients)[number]) => {
 		if (line.quantity === null) return '';
-		const rounded = roundQuantity(scaleQuantity(line.quantity, servings, recipe.servings));
-		return [formatQuantity(rounded), line.unit && unitText(line.unit, rounded)]
-			.filter(Boolean)
-			.join(' ');
+		return formatAmount(scaleQuantity(line.quantity, servings, recipe.servings), line.unit);
+	};
+	// The sheet opens with its close button focused, as the side menu does.
+	const ontoggle = (event: ToggleEvent) => {
+		if (event.newState === 'open') closeButton?.focus();
 	};
 	const change = (by: number) => {
 		servings += by;
@@ -117,16 +126,49 @@
 			</button>
 		</div>
 	</div>
-	<ul class="ingredients">
-		{#each recipe.ingredients as line, i (i)}
-			<li>
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-				<a href={ingredientPath(line.id)}>{line.name}</a>
-				{#if line.quantity !== null}<span class="quantity">{amount(line)}</span>{/if}
-				{#if line.note}<small>{line.note}</small>{/if}
-			</li>
-		{/each}
-	</ul>
+	{#if recipe.ingredients.some((line) => line.group !== null)}
+		<div class="shopping">
+			<button type="button" popovertarget="shopping-list">
+				<span aria-hidden="true">🛒</span>
+				{shoppingListLabel}
+			</button>
+		</div>
+		<section id="shopping-list" popover aria-labelledby="shopping-list-title" {ontoggle}>
+			<div class="sheet-head">
+				<h2 id="shopping-list-title">{shoppingListLabel}</h2>
+				<button
+					bind:this={closeButton}
+					type="button"
+					aria-label={closeShoppingListLabel}
+					popovertarget="shopping-list"
+					popovertargetaction="hide"
+				>
+					<span aria-hidden="true">✕</span>
+				</button>
+			</div>
+			<ul>
+				{#each rows as row (row.id)}
+					<li>
+						{row.name}
+						{#if row.amount}<span class="amount">{row.amount}</span>{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+	{#each groupRuns(recipe.ingredients) as run (run.start)}
+		{#if run.group !== null}<h3 class="group">{run.group}</h3>{/if}
+		<ul class="ingredients">
+			{#each run.items as line, i (i)}
+				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+					<a href={ingredientPath(line.id)}>{line.name}</a>
+					{#if line.quantity !== null}<span class="quantity">{amount(line)}</span>{/if}
+					{#if line.note}<small>{line.note}</small>{/if}
+				</li>
+			{/each}
+		</ul>
+	{/each}
 
 	{#if recipe.tools.length}
 		<h2>Strumenti</h2>
@@ -136,9 +178,12 @@
 	{/if}
 
 	<h2>Procedimento</h2>
-	<ol class="steps">
-		{#each recipe.steps as step, i (i)}<li>{step}</li>{/each}
-	</ol>
+	{#each groupRuns(recipe.steps) as run (run.start)}
+		{#if run.group !== null}<p class="group"><strong>{run.group}</strong></p>{/if}
+		<ol class="steps" start={run.start + 1}>
+			{#each run.items as step, i (i)}<li>{step.text}</li>{/each}
+		</ol>
+	{/each}
 
 	{#if recipe.notes}
 		<h2>Note</h2>
@@ -238,11 +283,124 @@
 		margin-left: 0.5rem;
 		font-size: 0.875rem;
 	}
+	.group {
+		margin: 1.25rem 0 0;
+		color: var(--color-accent);
+		font-family: var(--font-serif);
+		font-size: 1.05rem;
+	}
 	.steps li {
 		margin: 0.5rem 0;
 		white-space: pre-line;
 	}
 	.notes {
 		white-space: pre-line;
+	}
+	.shopping {
+		display: flex;
+		justify-content: flex-end;
+		margin: 0.5rem 0 0;
+	}
+	.shopping button {
+		padding: 0.25rem 0.75rem;
+		border: 1px solid var(--accent);
+		border-radius: 0.25rem;
+		background: var(--accent-soft);
+		color: var(--color-ink);
+		font: inherit;
+		cursor: pointer;
+	}
+	/* A sheet torn from a notebook, drawn in CSS: ruled lines, a column of holes, a ragged right edge. */
+	#shopping-list {
+		--row: 2rem;
+		width: min(26rem, 90vw);
+		max-height: 80dvh;
+		margin: auto;
+		padding: 0 1rem 0 3.25rem;
+		border: none;
+		color: var(--color-ink);
+		background-color: var(--color-paper);
+		/* One rule per row; `local` makes the rules scroll with the text. */
+		background-image: repeating-linear-gradient(
+			transparent 0 calc(var(--row) - 1px),
+			var(--color-line) calc(var(--row) - 1px) var(--row)
+		);
+		background-attachment: local;
+		/* One hole per row in the left column; the rest of the sheet is opaque. */
+		mask-image:
+			radial-gradient(
+				circle at 1rem calc(var(--row) / 2),
+				transparent 0.35rem,
+				var(--color-ink) 0.4rem
+			),
+			linear-gradient(to right, transparent 2rem, var(--color-ink) 2rem);
+		mask-size:
+			2rem var(--row),
+			100% 100%;
+		mask-repeat: repeat-y, no-repeat;
+		clip-path: polygon(
+			0 0,
+			97% 0,
+			100% 4%,
+			96% 9%,
+			99% 15%,
+			97% 22%,
+			100% 30%,
+			96% 37%,
+			99% 44%,
+			97% 52%,
+			100% 59%,
+			96% 66%,
+			99% 74%,
+			97% 81%,
+			100% 88%,
+			96% 94%,
+			98% 100%,
+			0 100%
+		);
+		overflow-y: auto;
+	}
+	#shopping-list::backdrop {
+		background: var(--color-ink);
+		opacity: 0.25;
+	}
+	.sheet-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: var(--row);
+	}
+	#shopping-list h2 {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		font-size: 1.25rem;
+		line-height: var(--row);
+	}
+	#shopping-list ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	#shopping-list li {
+		line-height: var(--row);
+	}
+	.amount {
+		font-weight: 600;
+	}
+	.sheet-head button {
+		width: 2.25rem;
+		height: var(--row);
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--color-ink);
+		font-size: 1.25rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.sheet-head button:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 </style>

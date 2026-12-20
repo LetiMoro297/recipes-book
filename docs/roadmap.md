@@ -20,7 +20,6 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Flaky unit test: `src/lib/server/db/migrate.test.ts` ("creates a table added to a schema…") sometimes hits the 5 s timeout when the full suite runs (seen twice on 2026-12-15); alone it passes. | low | mid |
 | Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
 | `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
@@ -33,17 +32,15 @@ urgency, then impact.
 | Specify again, with a test, what `adr-0003-trim` left without one: the centred content column on desktop (other requirements name it) and the viewport meta tag in `src/app.html` / `src/error.html`; no 360 px guarantees. | low | low |
 | Inside of the `/schedario` box (and of the home zoom's top view) in the floral paper of the open lid, as a small repeating image, instead of plain cream. | low | low |
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
+| Check by hand the shopping list sheet with a long list (it scrolls inside the sheet, rows stay on the rules) once a recipe with groups has many ingredients: today's recipes only give short lists. | low | low |
 
 ### Features
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Backup of the photos in `data/photos/` and of the database. | high | mid |
-| Automatic resizing of photos (needed: the photos are much heavier than the pages need). | mid | mid |
 | Add recipes from the site, guided by questions. | high | low |
 | Share the app with friends through Tailscale (private network, HTTPS). | mid | low |
 | Host the site on Cloudflare (Pages). | mid | low |
-| Ingredient groups in a recipe ("For the dough:", "For the cream:"). | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
 | Site in Italian or English, with automatic translation of the content. | low | low |
 
@@ -51,11 +48,13 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Process docs still put photos in git-ignored `data/photos/` (`docs/agents/orchestrator.md` §7, `pr-description` skill's `PHOTOS_PATH`): align them with `photos-in-content` (photos in `content/photos/`, in git) in a process session. | mid | mid |
+| Agents (process docs): where safe, such as reading and searching, use the agent tools (Read, Grep), not shell commands (`awk`, chained `grep`, variable assignments): those often stop for the human's manual approval. | mid | mid |
 | Agent cost: reduce tool calls per turn (each call re-reads the whole context, so cost grows with calls times context size). Session `20261219-1915`: the photos-in-content Generator (Haiku, xhigh, 2 turns, ~200 tool calls) used 30.6M tokens, about 46% of the session. Ideas: split large changes into shorter turns, fewer repeated reads, less command output in context. Check the model and reasoning policy in `docs/agents/orchestrator.md` too. | mid | mid |
-| Requirements over 500 characters in 19 specs (57): shorten them, moving examples and edge cases into scenarios, until `openspec validate --all --strict` passes. A `docs` change. | low | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
 | Content check (`content:check`) run as a periodic test. | low | low |
+| Review all ADRs in `docs/adr/`: only correct, needed text stays (no outdated points, no references to text another ADR replaced). | low | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
 | Keep `README.md` essential, manual steps included (today about 270 of its 430 lines). Also: the back-button sentence at `README.md:15` sits on the site-name line and repeats "Every page except the home also has…". | low | low |

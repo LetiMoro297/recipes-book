@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { content, serve, tempDir } from './support.ts';
+import { content, picture, serve, tempDir } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -67,6 +67,27 @@ test.describe('recipe page', () => {
 					vegana: { title: 'Vegana', ingredients: ['aglio', 'pasta'] },
 					vegetariana: { title: 'Vegetariana', ingredients: ['aglio', 'uova'] },
 					altra: { title: 'Altra', ingredients: ['aglio', 'speck'] },
+					gruppi: {
+						title: 'Gruppi',
+						ingredients: [
+							{ id: 'pasta', group: 'Impasto' },
+							{ id: 'uova', group: 'Impasto' },
+							{ id: 'sale', group: 'Crema' }
+						],
+						steps: [
+							{ group: 'Impasto', text: 'Uno.' },
+							{ group: 'Impasto', text: 'Due.' },
+							{ group: 'Cottura', text: 'Tre.' },
+							{ group: 'Impasto', text: 'Quattro.' }
+						]
+					},
+					lista: {
+						title: 'Lista',
+						ingredients: [
+							{ id: 'uova', quantity: 2, group: 'Impasto' },
+							{ id: 'uova', quantity: 1, group: 'Crema' }
+						]
+					},
 					livello1: { title: 'Uno', difficulty: 1 },
 					livello5: { title: 'Cinque', difficulty: 5 },
 					unita: {
@@ -88,7 +109,7 @@ test.describe('recipe page', () => {
 					sale: 'Sale'
 				}
 			),
-			{ 'recipes/pasta-aglio-olio.png': 'recipe photo' }
+			{ 'recipes/pasta-aglio-olio.png': await picture('png') }
 		);
 	});
 	test.afterAll(() => site.stop());
@@ -162,6 +183,21 @@ test.describe('recipe page', () => {
 		expect(bare).not.toMatch(/Cottura|Fonte|Note|Strumenti|Allergeni/);
 	});
 
+	test('groups: subheadings for lines, bold names where the step group changes, continuous numbering', async () => {
+		const html = await page(site, '/ricette/gruppi');
+		inOrder(html, [
+			'<h3 class="group">Impasto</h3>',
+			'>Pasta</a>',
+			'>Uova</a>',
+			'<h3 class="group">Crema</h3>',
+			'>Sale</a>'
+		]);
+		expect(all(html, /<strong>([^<]*)<\/strong>/g)).toEqual(['Impasto', 'Cottura', 'Impasto']);
+		expect(html).toMatch(
+			/<strong>Impasto<\/strong><\/p>\s*<ol class="steps" start="1"><li>Uno\.<\/li>\s*<li>Due\.<\/li><\/ol>\s*<p class="group"><strong>Cottura<\/strong><\/p>\s*<ol class="steps" start="3"><li>Tre\.<\/li><\/ol>\s*<p class="group"><strong>Impasto<\/strong><\/p>\s*<ol class="steps" start="4"><li>Quattro\.<\/li>/
+		);
+	});
+
 	test('a photo is an image that is served; without it there is a hidden placeholder', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		expect(html).toMatch(/<img src="\/foto\/ricette\/pasta-aglio-olio" alt="Pasta aglio e olio"/);
@@ -225,6 +261,18 @@ test.describe('recipe page', () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		const list = html.match(/Allergeni<\/span>\s*<ul>([\s\S]*?)<\/ul>/)?.[1];
 		expect(all(list ?? '', /<li>([^<]*)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
+	});
+
+	test('the shopping list: a button for a recipe with groups, its ingredients summed, none without groups', async () => {
+		const html = await page(site, '/ricette/lista');
+		expect(html).toMatch(
+			/<button type="button" popovertarget="shopping-list">\s*<span aria-hidden="true">🛒<\/span>\s*Lista della spesa\s*<\/button>/
+		);
+		const sheet = html.match(/<section id="shopping-list".*?<\/section>/s)?.[0] ?? '';
+		expect(all(sheet, /<li>([\s\S]*?)<\/li>/g).map((row) => row.replace(/<[^>]+>/g, ''))).toEqual([
+			'Uova 3'
+		]);
+		expect(await page(site, '/ricette/torta')).not.toContain('Lista della spesa');
 	});
 
 	test('the ingredient links are served', async () => {

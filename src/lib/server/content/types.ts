@@ -39,6 +39,7 @@ export type RecipeLine = {
 	quantity?: number;
 	unitId?: string;
 	note?: string;
+	group?: string;
 };
 
 export type Recipe = {
@@ -56,7 +57,7 @@ export type Recipe = {
 	photo?: string;
 	tools: string[];
 	lines: RecipeLine[];
-	steps: string[];
+	steps: { text: string; group?: string }[];
 };
 
 /** Validated content, ready to be written to the database. */

@@ -28,7 +28,8 @@ title (index part in bold) coloured by diet. A tab opens the recipe's index card
 recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients with a servings control that rescales the quantities,
-tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
+a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
+once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
 diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
@@ -86,7 +87,7 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `HOST`          | `127.0.0.1`       | Interface to listen on. The app has no login: change it deliberately |
 | `PORT`          | `3000`            | Port to listen on                                                    |
 | `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](#content))                |
-| `PHOTOS_PATH`   | `data/photos`     | Folder of the photos (see [Content](#content))                       |
+| `PHOTOS_PATH`   | `content/photos`  | Folder of the photos (see [Content](#content))                       |
 
 `npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
 content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
@@ -106,12 +107,12 @@ Recipes and ingredients are written by hand as YAML files in `content/`, committ
 are the source of truth: the database is rebuilt from them by the import and is never edited by hand
 (see [ADR 0002](docs/adr/0002-content-as-yaml-files-in-git.md)). Texts are Italian, keys are English.
 
-| Path                                                                                       | Content                               |
-| ------------------------------------------------------------------------------------------ | ------------------------------------- |
-| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                               | one recipe or ingredient per file     |
-| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`           | the lists; add entries to extend them |
-| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                       | commented templates, never imported   |
-| `data/photos/recipes/<id>.jpg`, `data/photos/ingredients/<id>.jpg` (git-ignored, optional) | photo named after the id (see below)  |
+| Path                                                                                    | Content                               |
+| --------------------------------------------------------------------------------------- | ------------------------------------- |
+| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                            | one recipe or ingredient per file     |
+| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`        | the lists; add entries to extend them |
+| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                    | commented templates, never imported   |
+| `content/photos/recipes/<id>.<ext>`, `content/photos/ingredients/<id>.<ext>` (optional) | photo named after the id (see below)  |
 
 - **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
   a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
@@ -122,13 +123,20 @@ are the source of truth: the database is rebuilt from them by the import and is 
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
-- **Photos**: not in git. The photo of a recipe or ingredient is `data/photos/recipes/<id>.<ext>` or
-  `data/photos/ingredients/<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. There is no
+- **Groups**: an ingredient line may have an optional `group` (free text, e.g. `Impasto`), and a step may
+  be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
+  has a group, every one needs it. Line and step groups are independent (a recipe may group only its
+  steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
+  the group name where it changes; step numbering continues across groups.
+- **Photos**: in git, in `content/photos/recipes/` and `content/photos/ingredients/` ([ADR 0004](docs/adr/0004-photos-in-git.md)).
+  The photo of a recipe or ingredient is `<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. The
+  import shrinks it and replaces the file with `<id>.webp`: longest side at most 1200 px, WebP quality 80, all
+  metadata (GPS included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. There is no
   `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
   `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none).
-- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo and
-  replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
-  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes nothing.
+- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo, shrinks the
+  photos and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
+  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes no file or database.
   `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
   before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with
   the previous data. After editing files while the server runs, run `npm run content:import`.
@@ -202,7 +210,9 @@ Run `npm run build && npm start` with ingredients imported (some with a photo, s
 different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
 
 - **Square crop**: put a landscape and a portrait photo on two ingredients and open both at 360 and 1280 px:
-  each photo fills a square, cropped.
+  each photo fills a square, cropped. At 360 px the square is centred and as wide as the column; at 768 and
+  1280 px in a window 800 px tall it is centred, 200 px high and 200 px wide; in a window 1400 px tall it is
+  350 px high. A placeholder has the same size and place.
 - **Accent colours**: open three ingredients, one per diet: the accent (badge, top rule) is green for vegan,
   lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
 - **Dimming**: with cost `medium`, "€€" is clearly stronger than the third "€", which is dimmed but visible.
@@ -219,7 +229,9 @@ Run `npm run build && npm start` with recipes imported (some with a photo, some 
 diets, difficulties and units) and open `/ricette/<id>`.
 
 - **Landscape crop**: put a landscape and a portrait photo on two recipes and open both at 360 and 1280 px:
-  each photo fills a 4:3 landscape frame, cropped.
+  each photo fills a 4:3 landscape frame, cropped. At 360 px the frame is centred and as wide as the column;
+  at 768 and 1280 px in a window 800 px tall it is centred, 200 px high and about 267 px wide; in a window
+  1400 px tall it is 350 px high. A placeholder has the same size and place.
 - **Accent colours**: open three recipes, one per diet: the accent (badge, top rule) is green for vegan,
   lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
 - **Dimming**: with difficulty 2, the first two hats are clearly stronger than the other three, which are
@@ -233,6 +245,14 @@ diets, difficulties and units) and open `/ricette/<id>`.
 - **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading, and
   the ingredients and the servings control are readable and usable. Without photo the placeholder shows in
   the same frame.
+- **Groups**: give a recipe ingredient groups and the step groups A, A, B, A, and open it at 360 and 1280
+  px: the ingredient subheadings and the bold step group names stand out from the lines and steps, the
+  steps read 1–4 with "A" shown twice, and each number stays aligned with its text.
+- **Shopping list**: with a recipe that has ingredient groups, open the sheet, close it with ✕, open it again and
+  close it with Esc, open it again and close it with a click outside it, and open it once more after changing the
+  servings: it closes each time and the last time shows the amounts at the new servings. At 360 and 1280 px, with
+  a short and a long list: ruled lines with the text sitting on them, a column of round holes at the left edge
+  through which the page behind shows, a ragged right edge, and a long list scrolls inside the sheet.
 
 ### Home
 
@@ -301,8 +321,8 @@ with the three diets, one with a photo and one with many ingredients, and open `
 
 ### Photos
 
-Put `data/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` and open
-`/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
+Put `content/photos/recipes/<id>.jpg` for an existing recipe, run `npm run content:import` (the file becomes
+`<id>.webp`) and open `/foto/ricette/<id>`: the picture is shown. A recipe without photo gives 404.
 
 ### Site command
 
@@ -364,9 +384,9 @@ The ignore lists are also asserted by `src/project.test.ts`.
 Copy `content/templates/ingredient.yaml` to `content/ingredients/pomodoro.yaml` and
 `content/templates/recipe.yaml` to `content/recipes/pasta.yaml`, change `ingrediente-esempio` to
 `pomodoro` in the recipe and fill them following only the comments. Add `pomodoro.jpg` and `pasta.jpg`
-to `data/photos/ingredients/` and `data/photos/recipes/`. `npm run content:import` must succeed, the
-database must hold both with their photos, and `git status` must list only the two YAML files (not the
-photos). Delete the test files afterwards.
+to `content/photos/ingredients/` and `content/photos/recipes/`. `npm run content:import` must succeed, the
+database must hold both with their photos (`pomodoro.webp` and `pasta.webp`), and `git status` must list
+only the two YAML files and the two WebP photos. Delete the test files afterwards.
 
 ### Default database location
 

@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the project checks every change must pass. They complete the evaluation criteria used to judge any change.
+
 ## Requirements
+
 ### Requirement: Check commands
 The project SHALL provide these npm scripts, each exiting 0 when the check passes and non-zero otherwise: `lint` (ESLint), `format:check` (Prettier, check only), `check` (`svelte-check` type check), `test:unit` (Vitest, single run), `test:e2e` (Playwright as a test runner, no browser). A `format` script SHALL rewrite files with Prettier.
 
@@ -21,20 +23,12 @@ Unit tests SHALL run with Vitest without a browser and without touching the defa
 - **WHEN** `npm run test:unit` is run
 - **THEN** the suite runs at least one test of the connection (path, directory creation, foreign keys) and one of the migrations (apply, idempotent), and `data/recipes.db` is not created or modified
 
-### Requirement: End-to-end tests
-End-to-end tests SHALL run with Playwright as a test runner, without opening a browser: HTTP requests, starting the server, migrations and the built bundle. They SHALL run against the production build started the same way as `npm start`, on a separate throw-away database. The initial suite SHALL cover the home page, the manifest and icons, the service worker script, the server start-up (binding, database creation, failing migration) and the client bundle. Browser tests (Chromium, WebKit) are out of scope until a future CI change.
-
-#### Scenario: E2E without browsers
-- **WHEN** `npm run test:e2e` is run on a machine where no Playwright browser is installed
-- **THEN** the suite passes without downloading or launching any browser, and `data/recipes.db` is not created or modified
-
 ### Requirement: Spec scenarios covered by tests
 Each scenario of this change's specs that can be automated SHALL be covered by at least one automated unit or e2e test; the others are checked by documented manual steps.
 
 #### Scenario: Coverage
 - **WHEN** the tests and the README are compared with the scenarios of the capabilities `app-runtime`, `database`, `pwa-shell`, `dev-environment` and `project-checks`
 - **THEN** every scenario maps to an automated test, a project check command, or an explicit manual step in the README
-
 
 ### Requirement: E2E server on a free port
 The e2e run SHALL pick a free TCP port at the start of every run, start the production app on it and point the tests' `baseURL` to it. It SHALL NOT depend on a fixed port, so a busy port or a second e2e run at the same time (for example in another worktree) does not make the run fail. The port SHALL be chosen once per run: the server and all test workers use the same one.
@@ -52,3 +46,32 @@ The e2e run SHALL pick a free TCP port at the start of every run, start the prod
 #### Scenario: Server and tests agree on the port
 - **WHEN** a test reads `baseURL` and requests `/`
 - **THEN** the request reaches the server started by the run and answers HTTP 200, in every test worker
+
+### Requirement: Unit suite reliable under load
+A unit test that spawns a child process SHALL run a locally installed binary directly, not through `npx`, and SHALL set a timeout that covers the process running under full-suite CPU contention, so the result does not depend on the machine load.
+
+#### Scenario: Migration generation test under load
+- **WHEN** `npm run test:unit` is run repeatedly on a loaded machine, so that the test "creates a table added to a schema through a generated migration" takes longer than 5 s
+- **THEN** the test passes in every run
+
+#### Scenario: Schema agreement test under load
+- **WHEN** `npm run test:unit` is run repeatedly on a loaded machine, so that the test "agrees with the schema: generate creates no file" takes longer than 5 s
+- **THEN** the test passes in every run
+
+#### Scenario: Local binary
+- **WHEN** the tests "creates a table added to a schema through a generated migration" and "agrees with the schema: generate creates no file" run `drizzle-kit generate`
+- **THEN** they run `node_modules/.bin/drizzle-kit` and `npx` is not spawned
+
+### Requirement: End-to-end test setup
+End-to-end tests SHALL run with Playwright as a test runner, without opening a browser: HTTP requests, starting the server, migrations and the built bundle. They SHALL run against the production build started the same way as `npm start`, on a separate throw-away database.
+
+#### Scenario: E2E without browsers
+- **WHEN** `npm run test:e2e` is run on a machine where no Playwright browser is installed
+- **THEN** the suite passes without downloading or launching any browser, and `data/recipes.db` is not created or modified
+
+### Requirement: End-to-end test coverage
+The initial end-to-end suite SHALL cover the home page, the manifest and icons, the service worker script, the server start-up (binding, database creation, failing migration) and the client bundle. Browser tests (Chromium, WebKit) are out of scope until a future CI change.
+
+#### Scenario: Initial suite
+- **WHEN** the files of the end-to-end suite are read
+- **THEN** they cover the home page, the manifest and icons, the service worker script, the server start-up (binding, database creation, failing migration) and the client bundle, and no test opens a browser

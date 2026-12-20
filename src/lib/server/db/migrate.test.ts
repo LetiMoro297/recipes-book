@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDb, type Db } from './index.ts';
@@ -30,6 +30,39 @@ describe('runMigrations', () => {
 		expect(applied(db).n).toBe(committed);
 	});
 
+	it('adds group_name to a database holding lines and steps, kept with a null group', () => {
+		const dir = tempDir();
+		const old = join(dir, 'migrations');
+		cpSync('drizzle', old, { recursive: true });
+		const journal = join(old, 'meta/_journal.json');
+		const meta = JSON.parse(readFileSync(journal, 'utf8')) as { entries: { tag: string }[] };
+		meta.entries = meta.entries.slice(
+			0,
+			meta.entries.findIndex((e) => e.tag.startsWith('0004'))
+		);
+		writeFileSync(journal, JSON.stringify(meta));
+
+		db = createDb(join(dir, 'test.db'));
+		runMigrations(db, old);
+		db.$client.exec(`
+			INSERT INTO ingredient_category VALUES ('c', 'Cat', 0);
+			INSERT INTO course VALUES ('co', 'Corso', 0);
+			INSERT INTO ingredient (id, name, category_id, cost, diet) VALUES ('i', 'Uova', 'c', 'low', 'vegetarian');
+			INSERT INTO recipe (id, title, description, servings, prep_minutes, difficulty, course_id)
+				VALUES ('r', 'Torta', 'Dolce', 4, 10, 2, 'co');
+			INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id) VALUES ('r', 0, 'i');
+			INSERT INTO recipe_step (recipe_id, position, text) VALUES ('r', 0, 'Mescolare.');
+		`);
+		runMigrations(db);
+
+		expect(applied(db).n).toBe(committed);
+		const rows = (table: string) =>
+			db!.$client.prepare(`SELECT recipe_id, position, group_name FROM ${table}`).all();
+		const row = { recipe_id: 'r', position: 0, group_name: null };
+		expect(rows('recipe_ingredient')).toEqual([row]);
+		expect(rows('recipe_step')).toEqual([row]);
+	});
+
 	it('creates a table added to a schema through a generated migration', () => {
 		const dir = tempDir();
 		writeFileSync(
@@ -37,8 +70,7 @@ describe('runMigrations', () => {
 			`import { sqliteTable, integer } from 'drizzle-orm/sqlite-core';
 export const probe = sqliteTable('probe', { id: integer().primaryKey() });`
 		);
-		execFileSync('npx', [
-			'drizzle-kit',
+		execFileSync('node_modules/.bin/drizzle-kit', [
 			'generate',
 			'--dialect=sqlite',
 			`--schema=${join(dir, 'schema.ts')}`,
@@ -49,5 +81,5 @@ export const probe = sqliteTable('probe', { id: integer().primaryKey() });`
 		db = createDb(join(dir, 'test.db'));
 		runMigrations(db, join(dir, 'migrations'));
 		expect(db.$client.prepare('SELECT count(*) AS n FROM probe').get()).toEqual({ n: 0 });
-	});
+	}, 30_000);
 });
