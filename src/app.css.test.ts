@@ -130,3 +130,11 @@ it('draws the card index box and its top view in the colours of the chest, plain
 		expect(source).not.toContain('repeating-linear-gradient');
 	}
 });
+
+it('declares the viewport meta tag in both HTML shells', () => {
+	for (const file of ['src/app.html', 'src/error.html']) {
+		expect(readFileSync(file, 'utf8'), file).toMatch(
+			/<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1"/
+		);
+	}
+});
