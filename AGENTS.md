@@ -26,7 +26,9 @@ The only exceptions approved by the human:
 - **Agent prompt files** written by the Orchestrator in its bb thread storage
   (see `docs/agents/orchestrator.md`).
 - **Temporary files** in `$TMPDIR` (never `/tmp` directly): only files needed
-  for the task at hand, deleted when done.
+  for the task at hand, deleted when done. Every final message (hand-over,
+  question or report) ends with `Temporary files: none left` or the list of
+  those left and why.
 
 ## Who you are
 
