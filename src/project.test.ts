@@ -64,7 +64,7 @@ it('documents the git hooks, how npm ci installs them and that they are never by
 	);
 	expect(setup).toContain('[`docs/manual-steps.md`](docs/manual-steps.md#git-hooks)');
 	const manual = read('docs/manual-steps.md');
-	expect(manual).toContain('### Git hooks');
+	expect(manual).toMatch(/^## Git hooks$/m);
 	expect(manual).toContain('git clone . "$TMPDIR/hooks-check"');
 	expect(manual).toContain('rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"');
 });
