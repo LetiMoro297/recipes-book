@@ -58,6 +58,11 @@ it('documents the git hooks, how npm ci installs them and that they are never by
 	const readme = read('README.md');
 	expect(readme).toContain('npm ci --ignore-scripts');
 	expect(readme).toContain('git commit --no-verify');
+	const setup = readme.slice(
+		readme.indexOf('## Setup and run'),
+		readme.indexOf('## Documentation')
+	);
+	expect(setup).toContain('[`docs/manual-steps.md`](docs/manual-steps.md#git-hooks)');
 	const manual = read('docs/manual-steps.md');
 	expect(manual).toContain('### Git hooks');
 	expect(manual).toContain('git clone . "$TMPDIR/hooks-check"');

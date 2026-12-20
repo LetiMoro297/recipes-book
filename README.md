@@ -64,7 +64,7 @@ repository's `.git/config`, shared by all its worktrees. `npm ci --ignore-script
 them. A new worktree needs `npm ci` too: until then its commits are refused with a message to run it.
 The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged); the `commit-msg` hook
 checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
-The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)).
+The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)). Their manual test steps are in [`docs/manual-steps.md`](docs/manual-steps.md#git-hooks).
 
 | Variable        | Default           | Meaning                                                              |
 | --------------- | ----------------- | -------------------------------------------------------------------- |
