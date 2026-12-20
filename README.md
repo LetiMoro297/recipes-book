@@ -23,11 +23,11 @@ reduced motion; without JavaScript it is a plain link). The layers are in `src/l
 into `src/lib/assets/home/`; always compress from the originals, never twice.
 The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
-title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
+title (index part in bold) coloured by diet. The divider tabs are spread from left (`A`) to right (`Z`) with equal steps. A tab opens the recipe's index card over the box at
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
 recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
-difficulty, times, source, allergens, ingredients (sorted by name inside each group) with a servings control that rescales the quantities,
+difficulty, times, source, allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
 once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
@@ -127,8 +127,8 @@ are the source of truth: the database is rebuilt from them by the import and is 
   be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
   has a group, every one needs it. Line and step groups are independent (a recipe may group only its
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
-  the group name where it changes; inside each run of an ingredient group the page lists the lines
-  alphabetically (the file keeps the order written); step numbering continues across groups.
+  the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
+  (the file keeps the order written); step numbering continues across groups.
 - **Photos**: in git, in `content/photos/recipes/` and `content/photos/ingredients/` ([ADR 0004](docs/adr/0004-photos-in-git.md)).
   The photo of a recipe or ingredient is `<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. The
   import shrinks it and replaces the file with `<id>.webp`: longest side at most 1200 px, WebP quality 80, all
@@ -320,6 +320,11 @@ with the three diets, one with a photo and one with many ingredients, and open `
   like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
 - **Phone**: at 360 px click a tab, then outside the card, for a short recipe and for the recipe with many
   ingredients: the card slides out of its tab and back in, and the tall card scrolls inside once at rest.
+- **Tabs spread across the divider**: at 360 and 1280 px the tab of `A` touches the left end of its divider's
+  line and the tab of `Z` its right end; the tabs in between step evenly from left to right, and no tab leaves
+  the divider or makes the page scroll sideways.
+- **Follows the width**: at 1280 px open `/schedario`, then narrow the window to 360 px and widen it again: `A`
+  stays at the left end and `Z` at the right end of their dividers, with equal steps between, and no reload is needed.
 
 ### Photos
 

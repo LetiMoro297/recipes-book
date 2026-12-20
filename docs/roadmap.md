@@ -9,8 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| sort-ingredients-without-groups | feat | Recipe page: ingredients of a recipe without groups also in Italian alphabetical order (as inside groups, `sort-ingredients-in-groups`); the shopping list unchanged. | — | easy |
-| schedario-letter-offsets | feat | Schedario dividers: the letter tabs shift horizontally, A fully left, Z fully right, all letters equally spaced between them. | — | easy |
 | season-always-available-colours | feat | Ingredients without months: the 12 month labels in the colour that marks the selected months (`--accent`); other ingredients unchanged. | — | easy |
 
 ## Ideas
