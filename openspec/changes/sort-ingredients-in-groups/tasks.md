@@ -1,6 +1,6 @@
 ## 1. Sorting
 
-- [ ] 1.1 In `src/lib/recipe-view.ts` add a pure helper that returns a copy of a run's lines (`{ id, name }`) ordered with `byName` from `src/lib/sort.ts`, input untouched, stable; unit tests in `recipe-view.test.ts` for "Accents and case", "Same ingredient twice in a group" and "Sorting function". Run `npm run test:unit -- src/lib`: all pass
+- [x] 1.1 In `src/lib/recipe-view.ts` add a pure helper that returns a copy of a run's lines (`{ id, name }`) ordered with `byName` from `src/lib/sort.ts`, input untouched, stable; unit tests in `recipe-view.test.ts` for "Accents and case", "Same ingredient twice in a group" and "Sorting function". Run `npm run test:unit -- src/lib`: all pass
 - [ ] 1.2 In `src/routes/ricette/[id]/+page.svelte` apply it to the lines of each `groupRuns` run when the recipe's lines have groups (the same condition as the shopping list button); a recipe without groups, the steps and `shoppingList(...)` keep the original order
 
 ## 2. Tests

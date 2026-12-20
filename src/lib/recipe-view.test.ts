@@ -9,6 +9,7 @@ import {
 	recipeDiet,
 	roundQuantity,
 	scaleQuantity,
+	sortedByName,
 	unitText
 } from './recipe-view.ts';
 
@@ -126,5 +127,30 @@ describe('groupRuns', () => {
 
 	it('is case-sensitive', () => {
 		expect(groupRuns(of('Impasto', 'impasto')).map((r) => r.group)).toEqual(['Impasto', 'impasto']);
+	});
+});
+
+describe('sortedByName', () => {
+	const named = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase(), name }));
+
+	it('ignores case and accents', () => {
+		const lines = named('Zucca', 'banana', 'Àcini', 'Aglio');
+		expect(sortedByName(lines).map((l) => l.name)).toEqual(['Àcini', 'Aglio', 'banana', 'Zucca']);
+	});
+
+	it('keeps the same ingredient twice in the order written', () => {
+		const lines = [
+			{ id: 'uova', name: 'Uova', quantity: 2 },
+			{ id: 'aglio', name: 'Aglio', quantity: 1 },
+			{ id: 'uova', name: 'Uova', quantity: 3 }
+		];
+		expect(sortedByName(lines).map((l) => l.quantity)).toEqual([1, 2, 3]);
+	});
+
+	it('returns a sorted copy and leaves the input as it was', () => {
+		const lines = named('zucchero', 'Àcini', 'burro');
+		const copy = [...lines];
+		expect(sortedByName(lines).map((l) => l.name)).toEqual(['Àcini', 'burro', 'zucchero']);
+		expect(lines).toEqual(copy);
 	});
 });
