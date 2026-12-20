@@ -40,7 +40,8 @@ Fix every blocking finding of the report in your prompt, run
   An optional one: leave it out.
 - Stop and ask the Orchestrator if a source is unreadable or ambiguous, or the
   recipe needs something the content format cannot express.
-- Photos are not in git: never add them.
+- Photos: add only those the human gave, in `content/photos/` as
+  `docs/content.md` says.
 
 ## Hand-over
 

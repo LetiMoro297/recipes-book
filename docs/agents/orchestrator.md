@@ -293,8 +293,8 @@ never write the same new ingredient.
    §5.
 5. PASS: `git merge --no-ff content/<batch-id>` from the session worktree, then
    tell the human in a few lines: recipes and ingredients added, new list
-   entries, values the Chef estimated. Photos are not in git: the human adds
-   them to `data/photos/` in the project checkout.
+   entries, values the Chef estimated. Photos are in git, in `content/photos/`
+   (`docs/content.md`): list the recipes and ingredients still without one.
 
 Close the session as in §4.8.
 

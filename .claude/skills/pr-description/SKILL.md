@@ -73,7 +73,7 @@ Then give the commands to run both versions side by side:
 npm run dev
 # before
 git worktree add .worktrees/pr-before origin/master
-cd .worktrees/pr-before && npm ci && PHOTOS_PATH=../../data/photos npm run dev -- --port 5174
+cd .worktrees/pr-before && npm ci && PHOTOS_PATH=../../content/photos npm run dev -- --port 5174
 # when done
 git worktree remove .worktrees/pr-before
 ```
