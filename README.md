@@ -217,8 +217,9 @@ different diets, costs, months, origins and recipes) and open `/ingredienti/<id>
 - **Accent colours**: open three ingredients, one per diet: the accent (badge, top rule) is green for vegan,
   lighter green and warm yellow for vegetarian, terracotta for none, told apart at a glance.
 - **Dimming**: with cost `medium`, "€€" is clearly stronger than the third "€", which is dimmed but visible.
-- **Strip highlighted**: an ingredient without months shows all 12 cells in the diet accent colour; one
-  with months 6 to 8 shows only three.
+- **Strip highlighted**: an ingredient without months shows all 12 cells highlighted; one with months 6 to 8
+  shows only three. The selected cells have their initials in the diet accent colour, the others do not; without
+  months all 12 initials are so.
 - **Collapsed by default**: with recipes, only the summary is visible; a click opens the list, a second
   click closes it.
 - **Look and layout**: at 1280 px the page has the cream background, warm brown text and serif heading.
