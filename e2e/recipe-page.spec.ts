@@ -271,14 +271,14 @@ test.describe('recipe page', () => {
 		}
 	});
 
-	test('the ingredient lines, in order, with quantity, unit and note', async () => {
+	test('the ingredient lines, alphabetical, with quantity, unit and note', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		expect(lines(html)).toEqual([
 			'Aglio 6 spicchi',
+			'Aglio 1 spicchio tritato',
 			'Pasta 500 g',
-			'Uova 2 sbattute',
 			'Sale',
-			'Aglio 1 spicchio tritato'
+			'Uova 2 sbattute'
 		]);
 		expect(html).toContain('<a href="/ingredienti/aglio">Aglio</a>');
 		expect(html).toMatch(/<input[^>]*value="4"/);
