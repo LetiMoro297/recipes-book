@@ -9,8 +9,8 @@
 
 ## 3. Docs
 
-- [ ] 3.1 In `README.md` ("Groups" and the recipe page Description sentence, now "ingredients (sorted by name inside each group)"), say that the page lists the ingredient lines alphabetically, inside each group when there are groups (the file keeps the order written); the comment "The order is kept" in the content template (`content/templates`, ingredients field) must still be true for the file: reword it only if it speaks of the page
+- [x] 3.1 In `README.md` ("Groups" and the recipe page Description sentence, now "ingredients (sorted by name inside each group)"), say that the page lists the ingredient lines alphabetically, inside each group when there are groups (the file keeps the order written); the comment "The order is kept" in the content template (`content/templates`, ingredients field) must still be true for the file: reword it only if it speaks of the page
 
 ## 4. Checks
 
-- [ ] 4.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
+- [x] 4.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
