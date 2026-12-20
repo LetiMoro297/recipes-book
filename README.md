@@ -23,7 +23,7 @@ reduced motion; without JavaScript it is a plain link). The layers are in `src/l
 into `src/lib/assets/home/`; always compress from the originals, never twice.
 The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
-title (index part in bold) coloured by diet. A tab opens the recipe's index card over the box at
+title (index part in bold) coloured by diet. The divider tabs are spread from left (`A`) to right (`Z`) with equal steps. A tab opens the recipe's index card over the box at
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
 recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
@@ -319,6 +319,11 @@ with the three diets, one with a photo and one with many ingredients, and open `
   like its card. The mouse wheel scrolls the page normally, with no effect and no animation.
 - **Phone**: at 360 px click a tab, then outside the card, for a short recipe and for the recipe with many
   ingredients: the card slides out of its tab and back in, and the tall card scrolls inside once at rest.
+- **Tabs spread across the divider**: at 360 and 1280 px the tab of `A` touches the left end of its divider's
+  line and the tab of `Z` its right end; the tabs in between step evenly from left to right, and no tab leaves
+  the divider or makes the page scroll sideways.
+- **Follows the width**: at 1280 px open `/schedario`, then narrow the window to 360 px and widen it again: `A`
+  stays at the left end and `Z` at the right end of their dividers, with equal steps between, and no reload is needed.
 
 ### Photos
 

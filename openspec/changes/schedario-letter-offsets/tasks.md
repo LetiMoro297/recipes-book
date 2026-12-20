@@ -9,8 +9,8 @@
 
 ## 3. Docs
 
-- [ ] 3.1 In `README.md` add to the card index description that the divider tabs are spread from left (`A`) to right (`Z`) with equal steps, and add the manual steps "Tabs spread across the divider" (360 and 1280 px) and "Follows the width" next to the other card index manual steps
+- [x] 3.1 In `README.md` add to the card index description that the divider tabs are spread from left (`A`) to right (`Z`) with equal steps, and add the manual steps "Tabs spread across the divider" (360 and 1280 px) and "Follows the width" next to the other card index manual steps
 
 ## 4. Checks
 
-- [ ] 4.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
+- [x] 4.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
