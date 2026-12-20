@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines how the recipes book is built and run: a single-user web app served by a Node server on the owner's own machine, with no login.
-
 ## Requirements
-
 ### Requirement: Production build served by a Node server
 The system SHALL build into a standalone Node server and start it with npm scripts. The server SHALL serve the site home page, titled "Ricettario collaborativo".
 
@@ -43,7 +41,7 @@ The system SHALL NOT require any login, account or session to use any page.
 
 #### Scenario: Whole chain
 - **WHEN** `npm run site firefox` is run in a checkout with valid content
-- **THEN** it imports the content, builds, starts the server and opens `http://localhost:3000` in Firefox only after the server answers (manual step, README)
+- **THEN** it imports the content, builds, starts the server and opens `http://localhost:3000` in Firefox only after the server answers (manual step in `docs/manual-steps.md`)
 
 ### Requirement: Site command data update
 In step (1), `npm run site` SHALL run the migrations, then the content import. A failing migration SHALL stop the command; import errors SHALL be printed and the command SHALL go on with the previous data.
@@ -102,3 +100,4 @@ If the port is already in use, or the server exits or does not answer within 30 
 #### Scenario: Port already in use
 - **WHEN** another process is listening on the `PORT` given
 - **THEN** the command exits non-zero with a message naming the port, and `open` is never called
+

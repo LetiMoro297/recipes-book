@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the photo frame shared by the recipe page and the ingredient page: its place, ratio and size at each viewport width.
-
 ## Requirements
-
 ### Requirement: Photo frame position
 The photo (or its placeholder) of the recipe page and of the ingredient page SHALL be centred horizontally at the top of the page content, in a frame that keeps the ratio of its page (4:3 for the recipe, 1:1 for the ingredient). Both pages SHALL get this layout from the one component `src/lib/PhotoFrame.svelte`.
 
@@ -21,8 +19,9 @@ Below 768 px of viewport width the frame SHALL be as wide as the page column. Fr
 
 #### Scenario: Phone (manual)
 - **WHEN** a recipe with a photo and an ingredient with a photo are opened at 360 px wide
-- **THEN** each photo is centred at the top and as wide as the page column, the recipe photo 4:3 and the ingredient photo square; manual step in `README.md`
+- **THEN** each photo is centred at the top and as wide as the page column, the recipe photo 4:3 and the ingredient photo square; manual step in `docs/manual-steps.md`
 
 #### Scenario: Tablet and desktop (manual)
 - **WHEN** the same two pages are opened at 768 and at 1280 px wide in a window 800 px tall, and the window is made 1400 px tall
-- **THEN** at 800 px tall each photo is centred, 200 px high (25vh), the recipe photo about 267 px wide and the ingredient photo 200 px wide; at 1400 px tall it is 350 px high; a placeholder has the same size and place; manual step in `README.md`
+- **THEN** at 800 px tall each photo is centred, 200 px high (25vh), the recipe photo about 267 px wide and the ingredient photo 200 px wide; at 1400 px tall it is 350 px high; a placeholder has the same size and place; manual step in `docs/manual-steps.md`
+

@@ -83,14 +83,14 @@ Clicking a tab SHALL show the index card of that recipe over the box and change 
 
 #### Scenario: Open, Back, Forward (manual)
 - **WHEN** `/schedario` is opened, a tab is clicked, then Back, then Forward are pressed
-- **THEN** after the click the card is shown over the box and the address is `/schedario#<id>`; after Back the card is gone and the address is `/schedario`, with the box where it was; after Forward the card is shown again; manual step in `README.md`
+- **THEN** after the click the card is shown over the box and the address is `/schedario#<id>`; after Back the card is gone and the address is `/schedario`, with the box where it was; after Forward the card is shown again; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card closing by click outside or Escape
 While a card is open, a click outside the card SHALL close it: when the card was opened from a tab, as Back does (the history entry of the card is removed, so Forward reopens it and Back from the box does not); when the page was opened at `/schedario#<id>`, the address becomes `/schedario` with no new history entry. The Escape key SHALL close it as a click outside does.
 
 #### Scenario: Click outside and Escape (manual)
 - **WHEN** a card is opened from a tab and the area outside the card is clicked, then another card is opened and Escape is pressed, then Back is pressed
-- **THEN** each card closes, the address is `/schedario`, and the last Back leaves the card index (it reopens no card); a click inside the card does not close it; manual step in `README.md`
+- **THEN** each card closes, the address is `/schedario`, and the last Back leaves the card index (it reopens no card); a click inside the card does not close it; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card closing by Back
 While a card is open, the browser's Back button SHALL close it (the address returns to `/schedario`). The back button (capability `back-button`), shown inside the dialog above the dimming, SHALL close it as a click outside does.
@@ -112,11 +112,11 @@ Opening `/schedario#<id>` directly SHALL show the box with that recipe's card op
 
 #### Scenario: Direct address (manual)
 - **WHEN** `/schedario#<id>` of an existing recipe is opened in a new tab and the area outside the card is clicked
-- **THEN** the card of that recipe is shown open over the box; after the click the card is gone, the address is `/schedario` and Back leaves the card index; manual step in `README.md`
+- **THEN** the card of that recipe is shown open over the box; after the click the card is gone, the address is `/schedario` and Back leaves the card index; manual step in `docs/manual-steps.md`
 
 #### Scenario: Unknown id (manual)
 - **WHEN** `/schedario#nope` is opened
-- **THEN** the box is shown with no card open; manual step in `README.md`
+- **THEN** the box is shown with no card open; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card parts
 The index card SHALL show, in this order from top to bottom: the recipe title as its heading; the photo; the ingredients; the times; the tools; the difficulty; the course name; the allergens; the link to the recipe page. Each part is defined in the requirements that follow. It SHALL NOT show the servings, the source, the description, the steps or the notes. A part with no data leaves no label or empty space behind.
@@ -180,7 +180,7 @@ The photo SHALL be medium-small (well under the card's width on a desktop) and l
 
 #### Scenario: Paper, colours and tape (manual)
 - **WHEN** the cards of three recipes with the three diets, one with a photo, are opened at 1280 pixels wide
-- **THEN** each card reads as a paper index card with a border and a texture, its background green for vegan, warm yellow for vegetarian, terracotta for the others, told apart at a glance; the photo is medium-small and looks taped on with sticky tape; manual step in `README.md`
+- **THEN** each card reads as a paper index card with a border and a texture, its background green for vegan, warm yellow for vegetarian, terracotta for the others, told apart at a glance; the photo is medium-small and looks taped on with sticky tape; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card opening animation
 When a card opens while the card index is already shown (a tab clicked, or Forward to `/schedario#<id>`), the card SHALL slide out of the box: it starts at its tab's place in the box, as small as the tab is wide, and moves and grows until it is over the box where it rests (centred, full size). Each movement lasts 0.45 seconds; the box does not move or scroll. The dimming over the box SHALL fade in and out over the same time.
@@ -191,25 +191,25 @@ When a card opens while the card index is already shown (a tab clicked, or Forwa
 
 #### Scenario: Forward (manual)
 - **WHEN** a card is opened from a tab, closed with Back, and Forward is pressed
-- **THEN** the card slides out of its tab again; manual step in `README.md`
+- **THEN** the card slides out of its tab again; manual step in `docs/manual-steps.md`
 
 #### Scenario: Phone (manual)
 - **WHEN** at 360 pixels wide a tab is clicked, then the area outside the card is clicked, for a short recipe and for the recipe with many ingredients
-- **THEN** the card slides out of its tab and back in, and the tall card still scrolls inside once at rest; manual step in `README.md`
+- **THEN** the card slides out of its tab and back in, and the tall card still scrolls inside once at rest; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card closing animation
 When a card closes (Back, a click outside, Escape), it SHALL slide back into the box: the same movement in reverse, ending at its tab's place, wherever the tab is at that moment (also when the tab is outside the viewport).
 
 #### Scenario: Slide out and back (manual)
 - **WHEN** at 1280 pixels wide a tab in the middle of the viewport is clicked, then Back is pressed; then a tab is clicked, the area outside the card is clicked; then a tab is clicked and Escape is pressed
-- **THEN** each time the card rises from its tab and grows to its place over the box while the dimming fades in, and on closing shrinks back into its tab while the dimming fades out; the box does not move; the address, history and focus behave as in "Card opening", "Card closing by click outside or Escape" and "Card closing by Back"; manual step in `README.md`
+- **THEN** each time the card rises from its tab and grows to its place over the box while the dimming fades in, and on closing shrinks back into its tab while the dimming fades out; the box does not move; the address, history and focus behave as in "Card opening", "Card closing by click outside or Escape" and "Card closing by Back"; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card animation turned round
 A movement interrupted by the opposite one (closing while the card is still sliding out, reopening while it slides back) SHALL turn round from where the card is, with no jump. While the card moves it keeps its content (the closing card still shows its recipe).
 
 #### Scenario: Turned round (manual)
 - **WHEN** a tab is clicked and Escape is pressed while the card is still sliding out
-- **THEN** the card goes back into its tab from where it was, with no jump; manual step in `README.md`
+- **THEN** the card goes back into its tab from where it was, with no jump; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card at rest on arrival
 The card SHALL NOT move when the page is arrived at with a card open (`/schedario#<id>` opened directly or reloaded, the "← Scheda ricetta" link of the recipe page, Back or Forward from another page): it is shown at rest at once, like the box. Closing it afterwards slides it back into its tab.
@@ -220,28 +220,28 @@ The card SHALL NOT move when the page is arrived at with a card open (`/schedari
 
 #### Scenario: Arrival with a card open (manual)
 - **WHEN** `/schedario#<id>` of a recipe filed under `Z` is opened in a new tab, or "← Scheda ricetta" is clicked on a recipe page, and then the area outside the card is clicked
-- **THEN** the card is shown at rest at once, with no movement; after the click it slides back towards its tab (leaving the viewport when the tab is below it); manual step in `README.md`
+- **THEN** the card is shown at rest at once, with no movement; after the click it slides back towards its tab (leaving the viewport when the tab is below it); manual step in `docs/manual-steps.md`
 
 ### Requirement: Card page leaving without movement
 Leaving the page while a card is open (a link in the card, Back or Forward to another page) SHALL show the next page at once, with no movement.
 
 #### Scenario: Leaving the page (manual)
 - **WHEN** a card is opened from a tab and its "Vai alla ricetta" link is clicked
-- **THEN** the recipe page shows at once, with no movement of the card; manual step in `README.md`
+- **THEN** the recipe page shows at once, with no movement of the card; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card reduced motion
 When the device asks for reduced motion (`prefers-reduced-motion: reduce`, ADR 0003), nothing SHALL move or fade: the card and the dimming appear and disappear at once, in the same cases.
 
 #### Scenario: Reduced motion (manual)
 - **WHEN** reduced motion is emulated (DevTools, Rendering, `prefers-reduced-motion: reduce`), a tab is clicked, then Escape is pressed
-- **THEN** the card and the dimming appear at once at rest and disappear at once, with no movement or fade; manual step in `README.md`
+- **THEN** the card and the dimming appear at once at rest and disappear at once, with no movement or fade; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card index box and scroll
 The page SHALL show the box of index cards seen from above, the dividers and the recipe tabs standing in it from `A` at the top to `Z` at the bottom, in the paper cookbook look of ADR 0003 (the custom properties of `src/app.css`). The page scrolls vertically in the normal way (mouse wheel, finger), with no scroll effect.
 
 #### Scenario: Box and scroll (manual)
 - **WHEN** `/schedario` is opened at 1280 pixels wide with recipes under several letters and scrolled with the mouse wheel
-- **THEN** it reads as a box of index cards seen from above, in a plain wood-coloured frame with a plain light cream inside (no pattern), the inside lighter than the chest drawing's cream and still distinct from the page background; dividers `A` to `Z` from top to bottom with each recipe's tab, its index part in bold, coloured by diet like its card; the page scrolls normally with no effect; manual step in `README.md`
+- **THEN** it reads as a box of index cards seen from above, in a plain wood-coloured frame with a plain light cream inside (no pattern), the inside lighter than the chest drawing's cream and still distinct from the page background; dividers `A` to `Z` from top to bottom with each recipe's tab, its index part in bold, coloured by diet like its card; the page scrolls normally with no effect; manual step in `docs/manual-steps.md`
 
 ### Requirement: Card index box colours
 The box SHALL be a plain wood-coloured frame (`--box-wood`, `#775438`, the wood of the chest drawing of the home, capability `cookbook-home`, "Box drawing layers") around a plain, light cream inside (`--box-cream`, `#efe4cf`, chosen by the human), with no pattern, texture or lines. The two colours are custom properties defined once in `src/app.css`; the rules of the box use them through `var(--box-…)` and write no colour value.
@@ -267,7 +267,7 @@ The tab of each divider SHALL be shifted horizontally by a fraction of the trave
 
 #### Scenario: Tabs spread across the divider (manual)
 - **WHEN** `/schedario` is opened at 360 and at 1280 pixels wide
-- **THEN** the tab of `A` touches the left end of its divider's line and the tab of `Z` its right end, the tabs in between go from left to right with equal steps, and no tab leaves the divider or makes the page scroll sideways; manual step in `README.md`
+- **THEN** the tab of `A` touches the left end of its divider's line and the tab of `Z` its right end, the tabs in between go from left to right with equal steps, and no tab leaves the divider or makes the page scroll sideways; manual step in `docs/manual-steps.md`
 
 #### Scenario: Follows the width (manual)
 - **WHEN** the window is resized from 1280 to 360 pixels while `/schedario` is open

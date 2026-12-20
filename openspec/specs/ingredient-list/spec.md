@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the ingredient list `/ingredienti`: every imported ingredient in Italian alphabetical order, each a link to its ingredient page.
-
 ## Requirements
-
 ### Requirement: Ingredient list order
 The list SHALL be sorted by name in Italian alphabetical order, ignoring case; accents sort with their base letter. Ingredients whose names compare equal are ordered by id.
 
@@ -17,7 +15,7 @@ The page SHALL follow the paper cookbook look of ADR 0003 (the custom properties
 
 #### Scenario: Look (manual)
 - **WHEN** `/ingredienti` is opened at 1280 pixels wide with many ingredients
-- **THEN** the names are listed in the cookbook palette, as links in the content column; manual step in `README.md`
+- **THEN** the names are listed in the cookbook palette, as links in the content column; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient list content
 The site SHALL serve at `/ingredienti` (`ingredientsPath`, capability `site-urls`) a page listing every ingredient of the database (its name) as a link to its ingredient page, `/ingredienti/<id>` (`ingredientPath(id)`). The data comes from the database filled by the content import, read on every request. When the database holds no ingredient, the page SHALL show "Nessun ingrediente." instead of the list.
@@ -48,3 +46,4 @@ The `<title>` of the ingredient list page SHALL be "Ingredienti – Ricettario c
 #### Scenario: No back link
 - **WHEN** `GET /ingredienti` is requested
 - **THEN** the page content has no back link (no "←")
+

@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `split-readme` | docs | Move "Coding conventions" and "Project checks" to `docs/conventions.md`, "Content" to `docs/content.md`, "Manual steps" to `docs/manual-steps.md`, text unchanged. `README.md` keeps Description, Stack, Setup and run and an index linking each part. Update the specs that cite `README.md` (17; "manual step in `README.md`" becomes "manual step in `docs/manual-steps.md`") and the tests `src/project.test.ts`, `src/ci.test.ts`, `src/pr-template.test.ts`. Process docs are out of scope (a process session follows). | — | medium |
 | `trim-manual-steps` | docs | Trim `docs/manual-steps.md` to about half (~280 → ~140 lines): drop steps fully covered by automated tests, text repeating the specs and filler; keep what only a person can judge (animations, look, touch feel) and infrastructure steps that cannot be automated (first CI PR, PWA install). Also fix the back-button sentence on the site-name line (today `README.md:15`) that repeats "Every page except the home also has…". | `split-readme` | medium |
 
 ## Ideas

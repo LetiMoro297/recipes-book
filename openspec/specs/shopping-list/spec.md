@@ -2,7 +2,6 @@
 
 ## Purpose
 Defines the shopping list of a recipe with ingredient groups: the button that opens it, how its rows add up the ingredient lines at the chosen servings, how the sheet closes and how it looks.
-
 ## Requirements
 ### Requirement: Shopping list button
 The recipe page SHALL show a button with the text "Lista della spesa" preceded by the emoji 🛒 (hidden from assistive technology) only when the ingredient lines of the recipe have groups. It is right-aligned directly under the heading row "Ingredienti" and opens the shopping list sheet, also without JavaScript. Without groups the HTML has neither the button nor the sheet.
@@ -83,7 +82,7 @@ The sheet SHALL be a popover (like the side menu) that opens from the button and
 
 #### Scenario: Closing and opening (manual)
 - **WHEN** the sheet is opened in a browser, closed with ✕, opened again and closed with Esc, opened again and closed with a click outside it, and opened once more after changing the servings
-- **THEN** it closes each time and the last time shows the amounts at the new servings; manual step in `README.md`
+- **THEN** it closes each time and the last time shows the amounts at the new servings; manual step in `docs/manual-steps.md`
 
 ### Requirement: Sheet look
 The sheet SHALL look like a sheet torn from a notebook, drawn with CSS and no image file: ruled lines (not squares) under the text, with each row on its own rule, punched holes in a column on the left through which the page behind shows, and an irregular torn right edge. It SHALL use the custom properties of `src/app.css` and no colour literal, scroll inside the viewport when the list is long, and have no animation or transition (ADR 0003).
@@ -94,7 +93,7 @@ The sheet SHALL look like a sheet torn from a notebook, drawn with CSS and no im
 
 #### Scenario: Look (manual)
 - **WHEN** the sheet is opened at 360 and at 1280 pixels wide, with a short and with a long list
-- **THEN** it shows ruled lines with the text sitting on them, a column of round holes at the left edge through which the page behind shows, a ragged right edge, and a long list scrolls inside the sheet; manual step in `README.md`
+- **THEN** it shows ruled lines with the text sitting on them, a column of round holes at the left edge through which the page behind shows, a ragged right edge, and a long list scrolls inside the sheet; manual step in `docs/manual-steps.md`
 
 ### Requirement: Shopping list code
 The rows SHALL be computed by one pure function in `src/lib/shopping-list.ts` that takes the ingredient lines, the chosen servings and the recipe's servings. The formatting of a quantity with its unit SHALL be one function, `formatAmount` in `src/lib/recipe-view.ts`, used by both the ingredient lines and the sheet. The texts "Lista della spesa" and "Chiudi la lista della spesa" SHALL be defined once in `src/lib/labels.ts`.
@@ -102,3 +101,4 @@ The rows SHALL be computed by one pure function in `src/lib/shopping-list.ts` th
 #### Scenario: One definition
 - **WHEN** `src/lib/labels.ts`, `src/lib/recipe-view.ts` and the page are read
 - **THEN** the two texts are defined in `labels.ts` and written nowhere else in `src/` outside the tests, and the page has no second copy of the quantity formatting
+

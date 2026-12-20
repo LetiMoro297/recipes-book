@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the back button fixed at the bottom right of every page but the home: its look, its behaviour like the browser's Back, and how it closes an open card in the card index.
-
 ## Requirements
-
 ### Requirement: Back button on pages
 Every page except the home SHALL show a back button: a link to `/` with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="/" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`.
 
@@ -38,7 +36,7 @@ The arrow SHALL be an inline SVG drawn with a uniform stroke (`stroke="currentCo
 
 #### Scenario: Look (manual)
 - **WHEN** a long page (a recipe with many steps) is opened at 360 and at 1280 pixels wide and scrolled
-- **THEN** a rounded rectangle with a large line-drawn return arrow (chevron pointing left at the top left, shaft curving down at the right) in cream and brown stays at the bottom right of the viewport, above the content, and it hides no control of the page at 360 px; manual step in `README.md`
+- **THEN** a rounded rectangle with a large line-drawn return arrow (chevron pointing left at the top left, shaft curving down at the right) in cream and brown stays at the bottom right of the viewport, above the content, and it hides no control of the page at 360 px; manual step in `docs/manual-steps.md`
 
 ### Requirement: Back button position and size
 The button SHALL be fixed at the bottom right of the viewport, at about 1 rem from the right and bottom edges, so it stays in place while the page scrolls, and above the page content. It SHALL be at least 3.5 rem wide and tall.
@@ -52,15 +50,15 @@ Activating the button (click, Enter) with JavaScript SHALL behave like the brows
 
 #### Scenario: Back through the site (manual)
 - **WHEN** the home is opened, the box is opened (landing on `/schedario`), a tab and then "Vai alla ricetta" are clicked, and the back button is pressed three times
-- **THEN** each press goes to the previous page (the card is closed first: `/schedario#<id>` → `/schedario`, then the home), exactly as the browser's Back does; manual step in `README.md`
+- **THEN** each press goes to the previous page (the card is closed first: `/schedario#<id>` → `/schedario`, then the home), exactly as the browser's Back does; manual step in `docs/manual-steps.md`
 
 #### Scenario: Opened directly (manual)
 - **WHEN** `/ricette/<id>` is opened in a new tab (no previous page) and the back button is pressed
-- **THEN** the home is shown; pressing Back in the browser then leaves the site as usual; manual step in `README.md`
+- **THEN** the home is shown; pressing Back in the browser then leaves the site as usual; manual step in `docs/manual-steps.md`
 
 #### Scenario: Without JavaScript (manual)
 - **WHEN** JavaScript is disabled in DevTools, a page other than the home is reloaded and the button is clicked
-- **THEN** the home is shown; manual step in `README.md`
+- **THEN** the home is shown; manual step in `docs/manual-steps.md`
 
 ### Requirement: Back button previous page
 "The site has a previous page" SHALL be `navigation.canGoBack` of the Navigation API, which counts only same-origin entries of the tab; a browser without the Navigation API counts as having none. The decision SHALL be written in one function, `goBack()` in `src/lib/back.ts`: it calls `history.back()` when there is a previous page and `goto('/')` (SvelteKit navigation) otherwise.
@@ -85,11 +83,11 @@ On `/schedario` with an index card open, the back button SHALL close the card fi
 
 #### Scenario: Opened from a tab (manual)
 - **WHEN** on `/schedario` a tab is clicked and then the back button is pressed
-- **THEN** the card closes with its animation and the address is `/schedario`; the box is still shown; pressing the button again goes to the previous page (the home when the box was opened from it); manual step in `README.md`
+- **THEN** the card closes with its animation and the address is `/schedario`; the box is still shown; pressing the button again goes to the previous page (the home when the box was opened from it); manual step in `docs/manual-steps.md`
 
 #### Scenario: Opened from the address (manual)
 - **WHEN** `/schedario#<id>` of an existing recipe is opened in a new tab and the back button is pressed
-- **THEN** the card closes, the address is `/schedario` and the box is shown; pressing the button again goes to the home (no previous page); manual step in `README.md`
+- **THEN** the card closes, the address is `/schedario` and the box is shown; pressing the button again goes to the home (no previous page); manual step in `docs/manual-steps.md`
 
 ### Requirement: Back button inside the card dialog
 The card is a modal dialog, which makes the rest of the page unreachable, so the card index SHALL render a second `BackButton.svelte` inside the dialog, above the dimming, at the same place as the layout's button, that runs the page's own function that closes the card. The button of the layout stays in the page; only the one inside the dialog is reachable while the card is open.
@@ -100,4 +98,5 @@ The card is a modal dialog, which makes the rest of the page unreachable, so the
 
 #### Scenario: Above the dimming (manual)
 - **WHEN** a card is open on `/schedario` at 360 and at 1280 pixels wide
-- **THEN** the button is shown at the bottom right above the dimming, in full colour, and it can be reached with Tab; manual step in `README.md`
+- **THEN** the button is shown at the bottom right above the dimming, in full colour, and it can be reached with Tab; manual step in `docs/manual-steps.md`
+

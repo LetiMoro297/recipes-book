@@ -2,14 +2,12 @@
 
 ## Purpose
 Defines the description template of pull requests `develop` → `master`.
-
 ## Requirements
-
 ### Requirement: Template documented
-`README.md` SHALL state that PRs `develop` → `master` use `.github/pull_request_template.md`.
+`docs/conventions.md` SHALL state that PRs `develop` → `master` use `.github/pull_request_template.md`.
 
 #### Scenario: README mention
-- **WHEN** `README.md` is read
+- **WHEN** `docs/conventions.md` is read
 - **THEN** it names `.github/pull_request_template.md` as the description template of PRs to `master`
 
 ### Requirement: Pull request template header and sections
@@ -37,3 +35,4 @@ After those sections the template SHALL end with a "Checklist" section with an u
 #### Scenario: Passes the format check
 - **WHEN** `npm run format:check` is run
 - **THEN** it exits 0 with the template present
+

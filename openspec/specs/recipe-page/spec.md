@@ -23,7 +23,7 @@ The page SHALL show the recipe's photo at the top, as an image whose source is `
 
 #### Scenario: Landscape crop (manual)
 - **WHEN** a landscape and a portrait photo are put on two recipes and their pages are opened at 360 and 1280 pixels wide
-- **THEN** both photos are shown in a 4:3 landscape frame, filling it and cropped; manual step in `README.md`
+- **THEN** both photos are shown in a 4:3 landscape frame, filling it and cropped; manual step in `docs/manual-steps.md`
 
 ### Requirement: Title and description
 The page SHALL show the recipe's title as a serif heading (`h1`) and its description as a paragraph below it.
@@ -41,7 +41,7 @@ The page SHALL show the difficulty (1 to 5) as five small icons drawn in inline 
 
 #### Scenario: Dimming (manual)
 - **WHEN** a recipe of difficulty 2 is opened
-- **THEN** the first two icons are clearly stronger than the other three, which are dimmed but still visible; manual step in `README.md`
+- **THEN** the first two icons are clearly stronger than the other three, which are dimmed but still visible; manual step in `docs/manual-steps.md`
 
 ### Requirement: Times
 The page SHALL show the preparation time under the label "Preparazione" and, only when the recipe has a cooking time (`cook_minutes` present, even 0), the cooking time under the label "Cottura". A time in minutes is written "N min" below 60 minutes and, from 60 minutes, "H h" when the minutes are a whole number of hours, otherwise "H h M min" (hours without leading zero, `M` the remaining minutes).
@@ -119,7 +119,7 @@ The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the cust
 
 #### Scenario: Look and layout (manual)
 - **WHEN** the page is opened at 1280 pixels wide
-- **THEN** it has the cream background, warm brown text and serif heading of the site, and the ingredients and the servings control are readable and usable; manual step in `README.md`
+- **THEN** it has the cream background, warm brown text and serif heading of the site, and the ingredients and the servings control are readable and usable; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient groups
 When the ingredient lines of a recipe have groups, the page SHALL show, under "Ingredienti", the lines grouped as written, with the group name as a subheading (`h3`) before the first line and before every line whose group differs from the previous line's. Lines are shown as in "Ingredient lines", and the servings control rescales every line whatever its group. Without groups the lines show no subheading.
@@ -146,7 +146,7 @@ When the ingredient lines of a recipe have groups, the page SHALL show, under "I
 
 #### Scenario: Groups look (manual)
 - **WHEN** a recipe with ingredient and step groups is opened at 360 and 1280 pixels wide
-- **THEN** the ingredient subheadings and the bold step group names stand out from the lines and steps, and the step numbers stay aligned with their text; manual step in `README.md`
+- **THEN** the ingredient subheadings and the bold step group names stand out from the lines and steps, and the step numbers stay aligned with their text; manual step in `docs/manual-steps.md`
 
 ### Requirement: Recipe page served
 The site SHALL serve, at `/ricette/<id>` (the path of `recipePath(id)`), a page for every recipe of the database. The data comes from the database filled by the content import, read on every request. An id that is not in the database SHALL answer HTTP 404 with the site's not-found page. The `<title>` is "<title> – Ricettario collaborativo" (`pageTitle` of the recipe title) and the recipe title is the only `h1` of the page.
@@ -197,7 +197,7 @@ The page SHALL carry the diet code in a `data-diet` attribute on its root elemen
 
 #### Scenario: Accent colours (manual)
 - **WHEN** three recipes with the three diets are opened
-- **THEN** the accent of each page is green for vegan, lighter green and warm yellow for vegetarian, terracotta for none, and they are told apart at a glance; manual step in `README.md`
+- **THEN** the accent of each page is green for vegan, lighter green and warm yellow for vegetarian, terracotta for none, and they are told apart at a glance; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient lines
 The page SHALL show the heading "Ingredienti" followed by the ingredient lines of the recipe in Italian alphabetical order of the ingredient name (see "Ingredient order in groups"), not in the order written. Each line shows, in this order, the name of the ingredient as a link to `ingredientPath(id)`, then its quantity and unit, then its note in smaller text. The same ingredient on two lines is shown on two lines.
@@ -264,7 +264,7 @@ Next to the heading "Ingredienti" the page SHALL show a control labelled "Person
 
 #### Scenario: Controls (manual)
 - **WHEN** the page of a recipe for 4 servings is opened in a browser and "+" is clicked, then "−" twice, then 3 is typed in the field and Enter pressed, then the field is emptied and focus leaves it, then `0` is typed and Enter pressed, then `150` is typed and focus leaves the field
-- **THEN** the field reads 5, 4, 3 and the quantities follow each value live; after emptying, `0` and `150` the field returns to 3; "−" is disabled at 1 and "+" at 99; manual step in `README.md`
+- **THEN** the field reads 5, 4, 3 and the quantities follow each value live; after emptying, `0` and `150` the field returns to 3; "−" is disabled at 1 and "+" at 99; manual step in `docs/manual-steps.md`
 
 ### Requirement: Servings field input
 The field SHALL accept only digits (any other character typed or pasted is dropped). While the field holds a valid value (1 to 99) the quantities follow it live. When the field loses focus or Enter is pressed and it is empty, zero or above 99, its value is reverted to the last valid value. The page SHALL reach this state with no request to the server.
@@ -289,7 +289,7 @@ The server SHALL render the page with the recipe's own servings and quantities, 
 
 #### Scenario: Without JavaScript (manual)
 - **WHEN** the page is opened in a browser with JavaScript disabled
-- **THEN** it shows the recipe's own servings and quantities, complete and readable; manual step in `README.md`
+- **THEN** it shows the recipe's own servings and quantities, complete and readable; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient order in groups
 The lines of a run SHALL be in Italian alphabetical order of the ingredient name, the order of `byName` in `src/lib/sort.ts` (ignoring case and accents): under each subheading when the ingredient lines have groups, in the whole list when they have none. The groups, and the subheadings that come back after another group, keep the order written; lines with the same name keep the order written. The steps and the shopping list are not affected.
