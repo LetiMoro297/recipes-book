@@ -139,7 +139,7 @@
 	.season li.on {
 		border-color: var(--accent);
 		background: var(--accent-soft);
-		color: var(--color-ink);
+		color: var(--accent);
 		font-weight: 700;
 	}
 	.line {

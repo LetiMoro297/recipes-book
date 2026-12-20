@@ -1,6 +1,6 @@
 ## 1. Style
 
-- [ ] 1.1 In `src/routes/ingredienti/[id]/+page.svelte`, set `.season li.on` text colour to `var(--accent)`; leave border, background, weight and unselected cells unchanged
+- [x] 1.1 In `src/routes/ingredienti/[id]/+page.svelte`, set `.season li.on` text colour to `var(--accent)`; leave border, background, weight and unselected cells unchanged
 - [ ] 1.2 Open an ingredient with months, one without, and one per diet (`npm run dev`) and check the three manual scenarios in the spec
 
 ## 2. Docs and checks
