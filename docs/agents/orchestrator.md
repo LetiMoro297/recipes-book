@@ -223,15 +223,19 @@ Only when all the session's changes are integrated (§4.7).
 2. Move this thread back to the project checkout (`update_environment_directory`)
    and run `git merge --no-ff session/<ts>` on `develop`. The checks already
    passed on the session branch, which now has the same content.
-3. Report a short summary to the human, listing what is ready to push:
-   `develop`, `session/<ts>` and every change branch of the session. Then
-   wait: the human pushes them.
-4. Once the human confirms the push, rate the remaining agents (§4.10), archive
-   the remaining bb threads and give the human one block of commands that
-   removes every worktree of the session (`git worktree remove`) and deletes
-   its branches. The human runs it.
+3. Rate the remaining agents (§4.10) and archive the remaining bb threads.
+4. Report a short summary to the human, followed, without being asked, by the
+   commands to run from the project checkout, one block each, in this order:
+   1. push `develop` (`git push origin develop`);
+   2. remove every worktree of the session (`git worktree remove`);
+   3. delete its local branches (`git branch -d`);
+   4. delete its branches on `origin` (`git push origin --delete`): check
+      which exist with `git ls-remote --heads origin`.
 
-A session with no commits skips steps 1–3.
+   The session and change branches are already in `develop`: never ask to push
+   them.
+
+A session with no commits skips steps 1–2 and the push block.
 
 ### 4.9 PR to `master`
 The human opens the PR `develop` → `master` on GitHub when they choose, reads
