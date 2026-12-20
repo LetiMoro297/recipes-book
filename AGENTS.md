@@ -83,8 +83,8 @@ with a **human** who owns the project and has the final say on every decision.
 
 ## Project
 
-Project description, tech stack, coding conventions, content format and project
-checks: `README.md`. Business and customer decisions, with the reasons the code
+Project description, tech stack and setup: `README.md`. Coding conventions and
+project checks: `docs/conventions.md`. Content format: `docs/content.md`. Business and customer decisions, with the reasons the code
 cannot show: ADRs in `docs/adr/`.
 
 ## OpenSpec
@@ -122,7 +122,7 @@ cannot show: ADRs in `docs/adr/`.
 
 ## Checks
 
-- The project checks are defined in `README.md`. CI runs all of them on every
+- The project checks are defined in `docs/conventions.md`. CI runs all of them on every
   PR to `master`.
 - Locally, agents run the **local checks**: lint, formatting, types and unit
   tests. End-to-end tests are slow: run only the files relevant to the change

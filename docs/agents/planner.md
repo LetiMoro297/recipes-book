@@ -14,7 +14,7 @@ the dependencies on other changes.
 
 ## Procedure
 
-1. Read `README.md`, the ADRs (`docs/adr/`), the main specs (`openspec/specs/`)
+1. Read `README.md`, `docs/conventions.md`, the ADRs (`docs/adr/`), the main specs (`openspec/specs/`)
    and any archived change relevant to the scope (`openspec/changes/archive/`).
    Never read an archived change whole "as an example": `ls` it, then read
    only the part you need.

@@ -13,7 +13,7 @@ notes), with what to take from each.
 
 ## Write the batch
 
-1. Read `README.md` ("Content"), the templates in `content/templates/`, the
+1. Read `docs/content.md`, the templates in `content/templates/`, the
    lists (`content/*.yaml`) and the existing ingredients and recipes.
 2. For every recipe, read its source. Reuse the existing ingredients; write the
    missing ones first, from the ingredient template.
