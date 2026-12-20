@@ -207,7 +207,10 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
-1. If `develop` has advanced since the session started, merge it into the
+1. Rate the remaining agents, ask the human for your own score (§4.10),
+   commit the ratings on the session branch and archive the remaining bb
+   threads.
+2. If `develop` has advanced since the session started, merge it into the
    session branch from the session worktree and run the local checks and
    `npm run content:import` (content added on `develop` must still fit the
    session's code). On conflicts or failing checks, `git merge --abort`, then:
@@ -220,11 +223,11 @@ Only when all the session's changes are integrated (§4.7).
 
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
-2. Move this thread back to the project checkout (`update_environment_directory`)
+3. Move this thread back to the project checkout (`update_environment_directory`)
    and run `git merge --no-ff session/<ts>` on `develop`. The checks already
    passed on the session branch, which now has the same content.
-3. Rate the remaining agents (§4.10) and archive the remaining bb threads.
-4. Report a short summary to the human, followed, without being asked, by the
+4. Delete your temporary files (`AGENTS.md`). Report a short summary to the
+   human, ending with the temporary files line, followed, without being asked, by the
    commands to run from the project checkout, one block each, in this order:
    1. push `develop` (`git push origin develop`);
    2. remove every worktree of the session (`git worktree remove`);
@@ -235,7 +238,7 @@ Only when all the session's changes are integrated (§4.7).
    The session and change branches are already in `develop`: never ask to push
    them.
 
-A session with no commits skips steps 1–2 and the push block.
+A session with no commits skips steps 2–3 and the push block.
 
 ### 4.9 PR to `master`
 The human opens the PR `develop` → `master` on GitHub when they choose, reads
@@ -248,9 +251,14 @@ the CI result there and merges it (`AGENTS.md`, "Git conventions").
 For every agent thread, add one row to `docs/model-ratings.md`, committed with
 the archive (§4.7) or the session close (§4.8). Score 1–10 (decimals allowed):
 code or output quality, questions it needed, how many times it had to be
-corrected. Tokens: final context size,
-`bb thread context <id> --json | jq .usage.usedTokens`.
+corrected. Model and reasoning: those the thread was spawned with. Tokens:
+final context size, `bb thread context <id> --json | jq .usage.usedTokens`.
 Read the file only to append to it.
+
+At the session close, also ask the human for a score of your own work and add
+one row for yourself: Change `—`, Role `Orchestrator`, your model and
+reasoning, the human's score, your tokens: the sum over every Orchestrator thread of the
+session, hand-overs included (§8).
 
 ## 5. Escalation
 
