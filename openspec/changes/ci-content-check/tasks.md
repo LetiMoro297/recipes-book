@@ -1,11 +1,11 @@
 ## 1. Workflow
 
-- [ ] 1.1 Add the job `content` to `.github/workflows/ci.yml` (`timeout-minutes: 10`, checkout, setup-node with `.nvmrc`, `npm ci`, `env: DATABASE_PATH: ${{ runner.temp }}/content.db`, steps `npm run db:migrate` and `npm run content:import`, no `continue-on-error`).
+- [x] 1.1 Add the job `content` to `.github/workflows/ci.yml` (`timeout-minutes: 10`, checkout, setup-node with `.nvmrc`, `npm ci`, `env: DATABASE_PATH: ${{ runner.temp }}/content.db`, steps `npm run db:migrate` and `npm run content:import`, no `continue-on-error`).
 
 ## 2. Documentation
 
-- [ ] 2.1 `docs/conventions.md`, "Project checks": add the content import (migrate + import on a temporary database) to what CI runs and fails the PR on.
-- [ ] 2.2 `docs/manual-steps.md`, "CI (first PR)": add `content` to the jobs listed.
+- [x] 2.1 `docs/conventions.md`, "Project checks": add the content import (migrate + import on a temporary database) to what CI runs and fails the PR on.
+- [x] 2.2 `docs/manual-steps.md`, "CI (first PR)": add `content` to the jobs listed.
 
 ## 3. Verification (GitHub is not run)
 
