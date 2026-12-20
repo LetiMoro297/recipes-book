@@ -27,7 +27,7 @@ title (index part in bold) coloured by diet. The divider tabs are spread from le
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
 recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
-difficulty, times, source, allergens, ingredients (sorted by name inside each group) with a servings control that rescales the quantities,
+difficulty, times, source, allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
 once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
@@ -127,8 +127,8 @@ are the source of truth: the database is rebuilt from them by the import and is 
   be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
   has a group, every one needs it. Line and step groups are independent (a recipe may group only its
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
-  the group name where it changes; inside each run of an ingredient group the page lists the lines
-  alphabetically (the file keeps the order written); step numbering continues across groups.
+  the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
+  (the file keeps the order written); step numbering continues across groups.
 - **Photos**: in git, in `content/photos/recipes/` and `content/photos/ingredients/` ([ADR 0004](docs/adr/0004-photos-in-git.md)).
   The photo of a recipe or ingredient is `<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. The
   import shrinks it and replaces the file with `<id>.webp`: longest side at most 1200 px, WebP quality 80, all
