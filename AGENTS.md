@@ -66,6 +66,10 @@ with a **human** who owns the project and has the final say on every decision.
 - **Follow your worktree**: the instructions, skills and process documents that
   apply to you are the ones in your own worktree, even if other versions exist
   elsewhere. They are aligned only through the merges the process defines.
+- **Reading and searching**: read files with the Read tool, not shell
+  commands (`cat`, `sed -n`, `awk`). Search with one plain `grep` or `ls`
+  per command: no pipes, chains (`&&`, `;`), loops or variable assignments.
+  Those often stop for the human's manual approval.
 - **Editing files**: use the Edit and Write tools, not shell rewrites
   (`sed -i`, `perl -i`, redirections over existing files): they need manual
   approval and block you.
@@ -75,7 +79,8 @@ with a **human** who owns the project and has the final say on every decision.
   long runs (`npm run test:e2e -- <file> 2>&1 | tail -n 30`), only the parts
   of a file you need. Rerun with the full output only when the short one is
   not enough. Never:
-  - `cat` a whole file: use Read with `offset`/`limit`, `grep` or `sed -n`;
+  - read a whole file: read only the lines you need (Read with
+    `offset`/`limit`) or search for them (`grep -n`);
   - print a whole diff: `git diff --stat` first, then only the files you need;
   - rerun a command whose output you already have.
 - **Dependencies**: the Orchestrator installs them (`npm ci`) when it creates a
