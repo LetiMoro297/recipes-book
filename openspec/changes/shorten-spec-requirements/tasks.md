@@ -1,8 +1,8 @@
 ## 1. ADRs
 
-- [ ] 1.1 `docs/adr/0002-content-as-yaml-files-in-git.md`: remove "Photos are optional and heavy." from the context, the bullet "**Photos are not in git**…" from the decision and the bullet "Photos are not versioned or backed up by git…" from the consequences. Change nothing else; no "superseded" mark. Check with `grep -in photo docs/adr/0002-*.md` (no match) and read the ADR once: context, decision and consequences still read well and agree with each other.
-- [ ] 1.2 `docs/adr/0004-photos-in-git.md`: in the context keep the sentence "Photos were the only data without a backup: they sat in a git-ignored folder, and losing it meant losing them for good" and drop only the link "([ADR 0002](0002-content-as-yaml-files-in-git.md))" after it; remove the consequence "Replaces the photos point of ADR 0002; the rest of ADR 0002 … stays in force." Change nothing else. Check with `grep -n 0002 docs/adr/0004-*.md` (no match) and read the ADR once: it still reads well.
-- [ ] 1.3 Run the local checks (`npm run format:check` and the others of `README.md`, "Project checks"): they pass.
+- [x] 1.1 `docs/adr/0002-content-as-yaml-files-in-git.md`: remove "Photos are optional and heavy." from the context, the bullet "**Photos are not in git**…" from the decision and the bullet "Photos are not versioned or backed up by git…" from the consequences. Change nothing else; no "superseded" mark. Check with `grep -in photo docs/adr/0002-*.md` (no match) and read the ADR once: context, decision and consequences still read well and agree with each other.
+- [x] 1.2 `docs/adr/0004-photos-in-git.md`: in the context keep the sentence "Photos were the only data without a backup: they sat in a git-ignored folder, and losing it meant losing them for good" and drop only the link "([ADR 0002](0002-content-as-yaml-files-in-git.md))" after it; remove the consequence "Replaces the photos point of ADR 0002; the rest of ADR 0002 … stays in force." Change nothing else. Check with `grep -n 0002 docs/adr/0004-*.md` (no match) and read the ADR once: it still reads well.
+- [x] 1.3 Run the local checks (`npm run format:check` and the others of `README.md`, "Project checks"): they pass.
 
 ## 2. Specs
 
