@@ -1,8 +1,9 @@
-import { execFileSync } from 'node:child_process';
-import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createDb, type Db } from './index.ts';
+import { createDb, defaultDatabasePath, type Db } from './index.ts';
 import { runMigrations } from './migrate.ts';
 import { tempDir } from './temp-dir.ts';
 
@@ -82,4 +83,43 @@ export const probe = sqliteTable('probe', { id: integer().primaryKey() });`
 		runMigrations(db, join(dir, 'migrations'));
 		expect(db.$client.prepare('SELECT count(*) AS n FROM probe').get()).toEqual({ n: 0 });
 	}, 30_000);
+});
+
+describe('scripts/migrate.ts', () => {
+	it('creates the database and its missing directory on an empty location', () => {
+		const path = join(tempDir(), 'missing', 'recipes.db');
+		const run = spawnSync(process.execPath, ['scripts/migrate.ts'], {
+			env: { ...process.env, DATABASE_PATH: path },
+			encoding: 'utf8'
+		});
+		expect(run.status, run.stderr).toBe(0);
+		expect(existsSync(path)).toBe(true);
+
+		const sqlite = new Database(path, { readonly: true });
+		try {
+			const tables = sqlite
+				.prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+				.pluck()
+				.all() as string[];
+			expect(tables).toEqual(
+				expect.arrayContaining(['recipe', 'ingredient', '__drizzle_migrations'])
+			);
+		} finally {
+			sqlite.close();
+		}
+	}, 30_000);
+
+	it('defaults to data/recipes.db, which is git-ignored', () => {
+		const saved = process.env.DATABASE_PATH;
+		delete process.env.DATABASE_PATH;
+		try {
+			expect(defaultDatabasePath()).toBe('data/recipes.db');
+		} finally {
+			if (saved === undefined) delete process.env.DATABASE_PATH;
+			else process.env.DATABASE_PATH = saved;
+		}
+		expect(execFileSync('git', ['check-ignore', 'data/recipes.db']).toString().trim()).toBe(
+			'data/recipes.db'
+		);
+	});
 });
