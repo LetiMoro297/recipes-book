@@ -1,6 +1,8 @@
 ## Decision
 
-Split "Season strip" by behaviour: the structure and accessible text of the cells stay in "Season strip"; the label colour and its contrast move to the new "Season strip label colour". OpenSpec refuses a MODIFIED block that drops scenarios, so "Season strip" keeps all its seven scenarios (the four about colour and contrast included) and the new requirement has one scenario that points to them. The text is copied word for word, so nothing changes in behaviour. MODIFIED carries the whole remaining requirement, as the archive replaces it.
+Split "Season strip" by behaviour into "Season strip cells" (the 12 cells, initials, highlighting, accessible texts) and "Season strip label colour" (the colour and its contrast). The text and scenarios are copied word for word, each scenario in exactly one place, so nothing changes in behaviour.
+
+The delta is REMOVED "Season strip" plus two ADDED requirements, not MODIFIED plus ADDED: `--strict` refuses a MODIFIED block that drops scenarios of the current spec, so moving the colour scenarios out of "Season strip" is impossible, and keeping them there would duplicate them. The name "Season strip" is referenced nowhere outside the spec, so removing it breaks nothing.
 
 ## Validation
 

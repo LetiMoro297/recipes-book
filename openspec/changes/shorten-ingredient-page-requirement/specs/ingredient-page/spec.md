@@ -1,6 +1,12 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Season strip
+**Reason**: the text is over 500 characters (`--strict` fails). It is replaced by "Season strip cells" and "Season strip label colour", one behaviour each, with the same wording and scenarios.
+**Migration**: none; no other file refers to the requirement by name.
+
+## ADDED Requirements
+
+### Requirement: Season strip cells
 The page SHALL show a strip of the 12 months in calendar order, each cell showing the initial of its month ("G F M A M G L A S O N D"), with the months of the ingredient's season highlighted. The accessible text of each cell is the full month name from `src/lib/labels.ts` and that of a highlighted cell is the month name followed by " (di stagione)", so the season does not rely on colour.
 
 #### Scenario: Season months
@@ -14,6 +20,9 @@ The page SHALL show a strip of the 12 months in calendar order, each cell showin
 #### Scenario: Strip highlighted (manual)
 - **WHEN** an ingredient without months and one with months 6 to 8 are opened
 - **THEN** the first shows all 12 cells highlighted, the second only three; manual step in `docs/manual-steps.md`
+
+### Requirement: Season strip label colour
+The text of a highlighted cell of the season strip SHALL be a dark shade of the diet colour (`--accent-ink`) with a contrast of at least 4.5:1 on `--accent-soft`; that of the other cells is not.
 
 #### Scenario: Label colour of selected months (manual)
 - **WHEN** an ingredient with months 6 to 8 is opened
@@ -30,12 +39,3 @@ The page SHALL show a strip of the 12 months in calendar order, each cell showin
 #### Scenario: Contrast of the selected labels
 - **WHEN** `--accent-ink` and `--accent-soft` of each of the three diets are read from `src/app.css` and the WCAG contrast ratio of the first on the second is computed
 - **THEN** it is at least 4.5:1 for vegan, for vegetarian and for none
-
-## ADDED Requirements
-
-### Requirement: Season strip label colour
-The text of a highlighted cell of the season strip SHALL be a dark shade of the diet colour (`--accent-ink`) with a contrast of at least 4.5:1 on `--accent-soft`; that of the other cells is not.
-
-#### Scenario: Colours of a highlighted cell
-- **WHEN** the season strip of any ingredient is rendered
-- **THEN** its highlighted cells use `--accent-ink` on `--accent-soft`, as detailed by the scenarios of "Season strip"

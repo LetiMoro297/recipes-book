@@ -4,8 +4,8 @@
 
 ## What Changes
 
-- Spec `ingredient-page`: "Season strip" is shortened and split in two requirements, one behaviour each: "Season strip" (the 12 cells, their initials and accessible texts) and the new "Season strip label colour" (the colour and contrast of the highlighted labels).
-- The wording is only tightened and moved: every sentence and every existing scenario keeps its meaning.
+- Spec `ingredient-page`: "Season strip" is removed and replaced by two requirements, one behaviour each: "Season strip cells" (the 12 cells, initials, highlighting, accessible texts) and "Season strip label colour" (colour and contrast of the highlighted labels).
+- Wording and scenarios are copied unchanged, each scenario in one place; nothing else changes in meaning.
 - No code or test change.
 
 ## Out of scope
