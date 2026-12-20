@@ -9,5 +9,5 @@
 ## 2. Docs and checks
 
 - [x] 2.1 Update the README manual step "Strip highlighted": selected cells have the initials in the diet accent colour, unselected ones do not; without months all 12 are so
-- [ ] 2.2 Update that README step: the initials are in the darker shade of the diet colour, readable on the pale background
-- [ ] 2.3 Run the local checks (lint, formatting, types, unit tests) and the e2e file `e2e/ingredient-page.spec.ts`; they need no change
+- [x] 2.2 Update that README step: the initials are in the darker shade of the diet colour, readable on the pale background
+- [x] 2.3 Run the local checks (lint, formatting, types, unit tests) and the e2e file `e2e/ingredient-page.spec.ts`; they need no change
