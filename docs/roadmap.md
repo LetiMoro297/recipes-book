@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| season-always-available-colours | feat | Ingredients without months: the 12 month labels in the colour that marks the selected months (`--accent`); other ingredients unchanged. | — | easy |
 
 ## Ideas
 
