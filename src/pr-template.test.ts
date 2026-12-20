@@ -31,8 +31,8 @@ it('has no title and no other level-2 sections, in order', () => {
 	]);
 });
 
-it('is named in the README as the template of PRs to master', () => {
-	const line = readFileSync('README.md', 'utf8')
+it('is named in docs/conventions.md as the template of PRs to master', () => {
+	const line = readFileSync('docs/conventions.md', 'utf8')
 		.split('\n')
 		.find((l) => l.includes('.github/pull_request_template.md'));
 	expect(line).toMatch(/`develop` → `master`/);
