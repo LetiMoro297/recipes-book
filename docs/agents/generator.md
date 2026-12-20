@@ -13,7 +13,7 @@ implement an updated plan, or merge the session branch.
 
 ## Implement
 
-1. Read `README.md` (conventions, project checks) and all the change artifacts
+1. Read `docs/conventions.md` and all the change artifacts
    in `openspec/changes/<change-id>/`.
 2. Use the `openspec-apply-change` skill: work through `tasks.md` in order and
    tick each task (`- [x]`) once done.

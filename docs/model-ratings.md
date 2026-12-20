@@ -1,29 +1,31 @@
 # Model ratings
 
 Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
+Reasoning `—`: not recorded.
 
-| Session | Change | Role | Model | Score | Tokens |
-|---|---|---|---|---|---|
-| 20261220-1305 | sort-ingredients-in-groups | Planner | claude-sonnet-5-5 | 8.5 | 66718 |
-| 20261220-1305 | sort-ingredients-in-groups | Generator | claude-haiku-5-5 | 8 | 119670 |
-| 20261220-1305 | sort-ingredients-in-groups | Evaluator | claude-sonnet-5-5 | 8.5 | 54938 |
-| 20261220-1305 | sort-ingredients-without-groups | Planner | claude-sonnet-5-5 | 9 | 64371 |
-| 20261220-1305 | sort-ingredients-without-groups | Generator | claude-haiku-5-5 | 8.5 | 115365 |
-| 20261220-1305 | sort-ingredients-without-groups | Evaluator | claude-sonnet-5-5 | 8.5 | 60538 |
-| 20261220-1305 | schedario-letter-offsets | Planner | claude-sonnet-5-5 | 9 | 58407 |
-| 20261220-1305 | schedario-letter-offsets | Generator | claude-haiku-5-5 | 8 | 105536 |
-| 20261220-1305 | schedario-letter-offsets | Evaluator | claude-sonnet-5-5 | 8 | 55611 |
-| 20261220-1305 | season-always-available-colours | Planner | claude-sonnet-5-5 | 9 | 74181 |
-| 20261220-1305 | season-always-available-colours | Generator | claude-haiku-5-5 | 9 | 99590 |
-| 20261220-1305 | season-always-available-colours | Evaluator | claude-sonnet-5-5 | 8.5 | 52563 |
-| 20261220-1833 | split-readme | Planner | claude-sonnet-5-5 | 8 | 66055 |
-| 20261220-1833 | split-readme | Generator | claude-haiku-5-5 | 8 | 118810 |
-| 20261220-1833 | split-readme | Evaluator #1 | claude-sonnet-5-5 | 8 | 71900 |
-| 20261220-1833 | split-readme | Evaluator #2 | claude-sonnet-5-5 | 9 | 67390 |
-| 20261220-1833 | split-readme | Evaluator #3 | claude-sonnet-5-5 | 9 | 72267 |
-| 20261220-1833 | trim-manual-steps | Planner | claude-sonnet-5-5 | 9 | 76159 |
-| 20261220-1833 | trim-manual-steps | Generator | claude-haiku-5-5 | 9 | 112995 |
-| 20261220-1833 | trim-manual-steps | Evaluator | claude-sonnet-5-5 | 9 | 69564 |
-| 20261220-1833 | test-db-migrate | Planner | claude-sonnet-5-5 | 9 | 53966 |
-| 20261220-1833 | test-db-migrate | Generator | claude-haiku-5-5 | 9.5 | 69192 |
-| 20261220-1833 | test-db-migrate | Evaluator | claude-sonnet-5-5 | 9 | 49783 |
+| Session | Change | Role | Model | Reasoning | Score | Tokens |
+|---|---|---|---|---|---|---|
+| 20261220-1305 | sort-ingredients-in-groups | Planner | claude-sonnet-5-5 | — | 8.5 | 66718 |
+| 20261220-1305 | sort-ingredients-in-groups | Generator | claude-haiku-5-5 | — | 8 | 119670 |
+| 20261220-1305 | sort-ingredients-in-groups | Evaluator | claude-sonnet-5-5 | — | 8.5 | 54938 |
+| 20261220-1305 | sort-ingredients-without-groups | Planner | claude-sonnet-5-5 | — | 9 | 64371 |
+| 20261220-1305 | sort-ingredients-without-groups | Generator | claude-haiku-5-5 | — | 8.5 | 115365 |
+| 20261220-1305 | sort-ingredients-without-groups | Evaluator | claude-sonnet-5-5 | — | 8.5 | 60538 |
+| 20261220-1305 | schedario-letter-offsets | Planner | claude-sonnet-5-5 | — | 9 | 58407 |
+| 20261220-1305 | schedario-letter-offsets | Generator | claude-haiku-5-5 | — | 8 | 105536 |
+| 20261220-1305 | schedario-letter-offsets | Evaluator | claude-sonnet-5-5 | — | 8 | 55611 |
+| 20261220-1305 | season-always-available-colours | Planner | claude-sonnet-5-5 | — | 9 | 74181 |
+| 20261220-1305 | season-always-available-colours | Generator | claude-haiku-5-5 | — | 9 | 99590 |
+| 20261220-1305 | season-always-available-colours | Evaluator | claude-sonnet-5-5 | — | 8.5 | 52563 |
+| 20261220-1833 | split-readme | Planner | claude-sonnet-5-5 | — | 8 | 66055 |
+| 20261220-1833 | split-readme | Generator | claude-haiku-5-5 | — | 8 | 118810 |
+| 20261220-1833 | split-readme | Evaluator #1 | claude-sonnet-5-5 | — | 8 | 71900 |
+| 20261220-1833 | split-readme | Evaluator #2 | claude-sonnet-5-5 | — | 9 | 67390 |
+| 20261220-1833 | split-readme | Evaluator #3 | claude-sonnet-5-5 | — | 9 | 72267 |
+| 20261220-1833 | trim-manual-steps | Planner | claude-sonnet-5-5 | — | 9 | 76159 |
+| 20261220-1833 | trim-manual-steps | Generator | claude-haiku-5-5 | — | 9 | 112995 |
+| 20261220-1833 | trim-manual-steps | Evaluator | claude-sonnet-5-5 | — | 9 | 69564 |
+| 20261220-1833 | test-db-migrate | Planner | claude-sonnet-5-5 | — | 9 | 53966 |
+| 20261220-1833 | test-db-migrate | Generator | claude-haiku-5-5 | — | 9.5 | 69192 |
+| 20261220-1833 | test-db-migrate | Evaluator | claude-sonnet-5-5 | — | 9 | 49783 |
+| 20261220-1941 | — | Orchestrator | claude-opus-5-5 | low | 4 | 111104 |

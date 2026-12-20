@@ -13,7 +13,7 @@ notes), with what to take from each.
 
 ## Write the batch
 
-1. Read `README.md` ("Content"), the templates in `content/templates/`, the
+1. Read `docs/content.md`, the templates in `content/templates/`, the
    lists (`content/*.yaml`) and the existing ingredients and recipes.
 2. For every recipe, read its source. Reuse the existing ingredients; write the
    missing ones first, from the ingredient template.
@@ -40,7 +40,8 @@ Fix every blocking finding of the report in your prompt, run
   An optional one: leave it out.
 - Stop and ask the Orchestrator if a source is unreadable or ambiguous, or the
   recipe needs something the content format cannot express.
-- Photos are not in git: never add them.
+- Photos: add only those the human gave, in `content/photos/` as
+  `docs/content.md` says.
 
 ## Hand-over
 

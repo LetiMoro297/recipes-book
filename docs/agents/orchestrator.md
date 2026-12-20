@@ -60,8 +60,9 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 | Resolver | `claude-haiku-5-5` | high |
 | Chef | `claude-haiku-5-5` | medium |
 
-- Difficulty (easy, medium, hard) is agreed per change in §4.2. Opus `xhigh`
-  for a Generator only after discussing it with the human: avoid it.
+- Difficulty (easy, medium, hard) is agreed per change in §4.2. Never use a
+  reasoning level above the table without the human's approval (e.g. Opus
+  `xhigh` for a Generator): avoid it.
 - No automatic switch to a stronger model or level (§5). Never change the
   model or the reasoning level of an existing thread: it rewrites the whole
   context. Use a new thread.
@@ -134,7 +135,8 @@ Ideas the human postpones without discussing them go to the **Ideas** of
 them; either way, the idea leaves the section.
 
 ### 4.2 Split into changes (Orchestrator + Human)
-Split the scope into small, independent changes.
+Split the scope into small, independent changes. A change expected to need
+more than about 15 tasks is split further: long Generator runs cost the most.
 **One change = one OpenSpec change = one branch.**
 Each change must be implementable and verifiable on its own.
 Agree the dependencies between changes with the human; each change's brief
@@ -205,7 +207,10 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
-1. If `develop` has advanced since the session started, merge it into the
+1. Rate the remaining agents, ask the human for your own score (§4.10),
+   commit the ratings on the session branch and archive the remaining bb
+   threads.
+2. If `develop` has advanced since the session started, merge it into the
    session branch from the session worktree and run the local checks and
    `npm run content:import` (content added on `develop` must still fit the
    session's code). On conflicts or failing checks, `git merge --abort`, then:
@@ -218,18 +223,22 @@ Only when all the session's changes are integrated (§4.7).
 
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
-2. Move this thread back to the project checkout (`update_environment_directory`)
+3. Move this thread back to the project checkout (`update_environment_directory`)
    and run `git merge --no-ff session/<ts>` on `develop`. The checks already
    passed on the session branch, which now has the same content.
-3. Report a short summary to the human, listing what is ready to push:
-   `develop`, `session/<ts>` and every change branch of the session. Then
-   wait: the human pushes them.
-4. Once the human confirms the push, rate the remaining agents (§4.10), archive
-   the remaining bb threads and give the human one block of commands that
-   removes every worktree of the session (`git worktree remove`) and deletes
-   its branches. The human runs it.
+4. Delete your temporary files (`AGENTS.md`). Report a short summary to the
+   human, ending with the temporary files line, followed, without being asked, by the
+   commands to run from the project checkout, one block each, in this order:
+   1. push `develop` (`git push origin develop`);
+   2. remove every worktree of the session (`git worktree remove`);
+   3. delete its local branches (`git branch -d`);
+   4. delete its branches on `origin` (`git push origin --delete`): check
+      which exist with `git ls-remote --heads origin`.
 
-A session with no commits skips steps 1–3.
+   The session and change branches are already in `develop`: never ask to push
+   them.
+
+A session with no commits skips steps 2–3 and the push block.
 
 ### 4.9 PR to `master`
 The human opens the PR `develop` → `master` on GitHub when they choose, reads
@@ -242,9 +251,14 @@ the CI result there and merges it (`AGENTS.md`, "Git conventions").
 For every agent thread, add one row to `docs/model-ratings.md`, committed with
 the archive (§4.7) or the session close (§4.8). Score 1–10 (decimals allowed):
 code or output quality, questions it needed, how many times it had to be
-corrected. Tokens: final context size,
-`bb thread context <id> --json | jq .usage.usedTokens`.
+corrected. Model and reasoning: those the thread was spawned with. Tokens:
+final context size, `bb thread context <id> --json | jq .usage.usedTokens`.
 Read the file only to append to it.
+
+At the session close, also ask the human for a score of your own work and add
+one row for yourself: Change `—`, Role `Orchestrator`, your model and
+reasoning, the human's score, your tokens: the sum over every Orchestrator thread of the
+session, hand-overs included (§8).
 
 ## 5. Escalation
 
@@ -293,8 +307,8 @@ never write the same new ingredient.
    §5.
 5. PASS: `git merge --no-ff content/<batch-id>` from the session worktree, then
    tell the human in a few lines: recipes and ingredients added, new list
-   entries, values the Chef estimated. Photos are not in git: the human adds
-   them to `data/photos/` in the project checkout.
+   entries, values the Chef estimated. Photos are in git, in `content/photos/`
+   (`docs/content.md`): list the recipes and ingredients still without one.
 
 Close the session as in §4.8.
 

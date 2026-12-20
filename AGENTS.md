@@ -26,9 +26,10 @@ The only exceptions approved by the human:
 - **Agent prompt files** written by the Orchestrator in its bb thread storage
   (see `docs/agents/orchestrator.md`).
 - **Temporary files** in `$TMPDIR` (never `/tmp` directly): only files needed
-  for the task at hand, deleted when done. Every final message (hand-over,
-  question or report) ends with `Temporary files: none left` or the list of
-  those left and why.
+  for the task at hand, deleted when done. Every final message of a spawned
+  agent (hand-over or question) ends with `Temporary files: none left` or the
+  list of those left and why; the Orchestrator reports it once, at the session
+  close (`docs/agents/orchestrator.md`, §4.8).
 
 ## Who you are
 
@@ -66,6 +67,14 @@ with a **human** who owns the project and has the final say on every decision.
 - **Follow your worktree**: the instructions, skills and process documents that
   apply to you are the ones in your own worktree, even if other versions exist
   elsewhere. They are aligned only through the merges the process defines.
+- **Reading and searching**: read files with the Read tool, not shell
+  commands (`cat`, `sed -n`, `awk`). Search with one plain `grep` or `ls`
+  per command: no pipes, chains (`&&`, `;`), loops or variable assignments.
+  Those often stop for the human's manual approval.
+- **Fewer steps**: every step re-reads the whole context. Send independent
+  tool calls (reads, searches) together in one step; never re-read a file you
+  just read or edited; run checks once at the end of a task, not after every
+  edit.
 - **Editing files**: use the Edit and Write tools, not shell rewrites
   (`sed -i`, `perl -i`, redirections over existing files): they need manual
   approval and block you.
@@ -75,7 +84,8 @@ with a **human** who owns the project and has the final say on every decision.
   long runs (`npm run test:e2e -- <file> 2>&1 | tail -n 30`), only the parts
   of a file you need. Rerun with the full output only when the short one is
   not enough. Never:
-  - `cat` a whole file: use Read with `offset`/`limit`, `grep` or `sed -n`;
+  - read a whole file: read only the lines you need (Read with
+    `offset`/`limit`) or search for them (`grep -n`);
   - print a whole diff: `git diff --stat` first, then only the files you need;
   - rerun a command whose output you already have.
 - **Dependencies**: the Orchestrator installs them (`npm ci`) when it creates a
@@ -83,8 +93,8 @@ with a **human** who owns the project and has the final say on every decision.
 
 ## Project
 
-Project description, tech stack, coding conventions, content format and project
-checks: `README.md`. Business and customer decisions, with the reasons the code
+Project description, tech stack and setup: `README.md`. Coding conventions and
+project checks: `docs/conventions.md`. Content format: `docs/content.md`. Business and customer decisions, with the reasons the code
 cannot show: ADRs in `docs/adr/`.
 
 ## OpenSpec
@@ -122,7 +132,7 @@ cannot show: ADRs in `docs/adr/`.
 
 ## Checks
 
-- The project checks are defined in `README.md`. CI runs all of them on every
+- The project checks are defined in `docs/conventions.md`. CI runs all of them on every
   PR to `master`.
 - Locally, agents run the **local checks**: lint, formatting, types and unit
   tests. End-to-end tests are slow: run only the files relevant to the change

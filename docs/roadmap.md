@@ -39,6 +39,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Photo flow: the human drops photos in git-ignored `data/photos/`; the import shrinks and compresses them and writes them to `content/photos/`. Then update the process docs (`chef.md`, `orchestrator.md` §7, `pr-description` skill). Same session as removing ADR 0004 (Tooling). | mid | mid |
 | Add recipes from the site, guided by questions. | high | low |
 | Share the app with friends through Tailscale (private network, HTTPS). | mid | low |
 | Host the site on Cloudflare (Pages). | mid | low |
@@ -49,12 +50,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Process session right after `split-readme`: point each role to its file (`AGENTS.md`, `docs/agents/*.md`, `evaluator-verify` skill) instead of `README.md` sections ("Content" → `docs/content.md`, conventions and project checks → `docs/conventions.md`). | high | high |
-| Process docs still put photos in git-ignored `data/photos/` (`docs/agents/orchestrator.md` §7, `pr-description` skill's `PHOTOS_PATH`): align them with `photos-in-content` (photos in `content/photos/`, in git) in a process session. | mid | mid |
-| Chef (`docs/agents/chef.md`, Rules): "Photos are not in git: never add them" contradicts [ADR 0004](adr/0004-photos-in-git.md) (photos in git): align it in a process session. | mid | mid |
-| Agents (process docs): where safe, such as reading and searching, use the agent tools (Read, Grep), not shell commands (`awk`, chained `grep`, variable assignments): those often stop for the human's manual approval. | mid | mid |
-| Agent cost: reduce tool calls per turn (each call re-reads the whole context, so cost grows with calls times context size). Session `20261219-1915`: the photos-in-content Generator (Haiku, xhigh, 2 turns, ~200 tool calls) used 30.6M tokens, about 46% of the session. Ideas: split large changes into shorter turns, fewer repeated reads, less command output in context. Check the model and reasoning policy in `docs/agents/orchestrator.md` too. | mid | mid |
-| Orchestrator (process docs): at the end of every session, give the human, in order and in separate blocks, the commands to push `develop`, delete the local branches, clean up (worktrees etc.) and delete the remote branches. | mid | mid |
+| Remove [ADR 0004](adr/0004-photos-in-git.md): its content belongs in the specs (already there), not in an ADR; fix the links to it (e.g. `docs/content.md`). Same session as the photo flow (Features) and the ADR review below. | mid | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
 | Content check (`content:check`) run as a periodic test. | low | low |
