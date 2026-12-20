@@ -53,14 +53,14 @@ Agents run as **bb child threads** of the Orchestrator thread.
 
 | Role | Provider | Model | Reasoning |
 |---|---|---|---|
-| Orchestrator | claude-code | chosen by the human (expected `claude-opus-5-5`) | chosen by the human |
-| Planner, easy or medium change | claude-code | `claude-sonnet-5-5` | high |
-| Planner, hard change | claude-code | `claude-opus-5-5` | high |
+| Orchestrator | claude-code | chosen by the human (expected `claude-opus-5-5`) | low; medium only while scoping with the human |
+| Planner, easy or medium change | claude-code | `claude-sonnet-5-5` | medium |
+| Planner, hard change | claude-code | `claude-sonnet-5-5` | high |
 | Generator, easy change | claude-code | `claude-haiku-5-5` | high |
-| Generator, medium change | claude-code | `claude-haiku-5-5` | xhigh |
+| Generator, medium change | claude-code | `claude-haiku-5-5` | high |
 | Generator, hard change | claude-code | `claude-opus-5-5` | medium |
 | Evaluator | claude-code | `claude-opus-5-5` | low |
-| Resolver | claude-code | `claude-sonnet-5-5` | high |
+| Resolver | claude-code | `claude-haiku-5-5` | high |
 | Chef | claude-code | `claude-haiku-5-5` | medium |
 
 - Difficulty (easy, medium, hard) is agreed per change in §4.2.
