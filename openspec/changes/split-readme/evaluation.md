@@ -121,3 +121,66 @@ Tasks: 8/8 (1.1–1.3, 2.1–2.4, 3.1; the checklist has 8 items, and the spec c
 - `docs/manual-steps.md` now jumps from `#` straight to `###` for its steps, and `docs/content.md` has `#` and `###`. The design says to keep the heading levels, and tasks 1.1 says to put each file under a `#` title, so this is consistent. It would be tidier to add an `##` level when the text is next trimmed.
 - The "Moved sections" scenario (text unchanged except links) has no automated test. I checked it by hand with the diff above.
 - Temporary files: I created some in `$TMPDIR` and deleted them. Temporary files: none left.
+
+## Iteration 3 — 2026-12-20 — PASS
+
+### Alignment
+- The proposal, design, tasks and delta specs agree with each other.
+- All 17 delta specs cover every `README.md` mention in `openspec/specs/`. Each MODIFIED requirement header matches a main-spec header.
+- Each modified requirement keeps its main-spec scenarios. The only difference is the new scenario `Moved sections` in `dev-environment`.
+- `AGENTS.md` and the process documents are untouched, as the scope says. Their stale `README.md` references are accepted in the proposal and listed in `docs/roadmap.md`.
+- No ADR is affected.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec status --change split-readme` / `instructions apply` | OK, all artifacts present |
+| `openspec validate split-readme --strict` | valid |
+| `npm run lint` | exit 0 |
+| `npm run format:check` | all files formatted |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 45 files, 493 tests passed |
+| E2E | not run: no e2e file covers this change, and the diff in `src/` is three unit-test files |
+| Section-by-section comparison with `README.md` on the base branch | see Completeness |
+| `git status` after the checks | clean |
+
+### Completeness
+Tasks: 9/9. Requirements: 17 main specs updated, plus the new `Moved sections` scenario.
+
+- **Content:** `docs/content.md` equals the old "Content" section. Only the title level and the two ADR links differ (`docs/adr/…` became `adr/…`).
+- **Manual steps:** `docs/manual-steps.md` equals the old "Manual steps" section character for character.
+- **Conventions and checks:** `docs/conventions.md` equals the old "Coding conventions" and "Project checks" sections. Only the two links differ (`../README.md#setup-and-run`, `../AGENTS.md`).
+- **README:** it keeps Description, Stack and Setup and run, and adds a `## Documentation` index with three links.
+- **README links:** the `#content` links now point to `docs/content.md`. The hooks paragraph links to `docs/manual-steps.md#git-hooks`, and that heading exists.
+- **Link check:** every relative link in `README.md` and the three new files resolves.
+- **Stale references:** no `README` reference is left stale in `docs/` outside the process documents and `docs/roadmap.md`, or in `src/`.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| dev-environment: README contents | README sections | yes | `src/project.test.ts:30-42` (README headings, index links, files exist, moved headings absent) |
+| dev-environment: README contents | Moved sections | yes | `src/project.test.ts:44-49`. The "text unchanged" part was verified by my diff above. |
+| dev-environment: README contents | Documented commands, Run commands | yes | The README "Setup and run" section is unchanged. The commands are in README and `docs/conventions.md`. |
+| dev-environment: README contents | CI documented | yes | `docs/conventions.md`, `docs/manual-steps.md` |
+| dev-environment: README hooks and manual steps | Hooks documented | yes | `src/project.test.ts:57-70`, `README.md:60-67` |
+| ci-checks: Project checks fail the PR | Project checks reported | yes | `src/ci.test.ts:53-56` reads the table from `docs/conventions.md` |
+| ci-checks: Dependabot alerts only, CI documented | Manual step documented, README states what CI runs, Manual step for the first PR | yes | `docs/conventions.md` (Dependabot paragraph, Project checks), `docs/manual-steps.md` ("CI" step), `src/project.test.ts` (ci.yml mention) |
+| pr-template: Template documented | README mention | yes | `src/pr-template.test.ts:34-38` |
+| git-hooks: Hooks are never bypassed, Hook checks by hand are isolated | Documented, Throw-away clone, Worktree cleanup | yes | `src/project.test.ts:57-70`. Strings are in `docs/manual-steps.md`, and `--no-verify` is in README. |
+| project-checks: Spec scenarios covered by tests | Coverage | yes | Manual steps are in `docs/manual-steps.md`. |
+| 11 other capabilities (back-button, card-index, cookbook-home, ingredient-list, ingredient-page, photo-frame, pwa-shell, recipe-page, shopping-list, site-layout, site-menu) and app-runtime | Manual scenarios | yes | The delta only changes "manual step in `README.md`" to `docs/manual-steps.md`. The text is unchanged and the moved steps exist there. |
+
+### Quality
+- The change is a relocation, as `design.md` requires: text moved verbatim, heading levels kept, and only links changed.
+- Tests read each string from the file that now holds it. No dead code, no new dependency, nothing outside the scope.
+- The README index is short and has no other prose, as designed.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `openspec/specs/dev-environment/spec.md:4` (Purpose) still says "what the README documents". It is not a requirement, and a delta cannot change it. It could be reworded when the change is archived.
+2. The scenario name `README mention` in `pr-template` and `README states what CI runs` in `ci-checks` now refers to `docs/conventions.md`. The names are kept so the MODIFIED headers match the main specs. This is harmless.
+3. Process documents and the `evaluator-verify` skill still point to `README.md` sections ("Content", "conventions, project checks"). This is out of scope and tracked in `docs/roadmap.md:54`.
+
+Temporary files: none left
