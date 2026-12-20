@@ -38,3 +38,6 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | photo-flow | Planner | claude-sonnet-5-5 | medium | 9 | 85045 |
 | 20261220-2337 | photo-flow | Generator | claude-haiku-5-5 | high | 8.5 | 255322 |
 | 20261220-2337 | photo-flow | Evaluator | claude-sonnet-5-5 | high | 9 | 78493 |
+| 20261220-2337 | shorten-ingredient-page-requirement | Planner | claude-sonnet-5-5 | medium | 8.5 | 55638 |
+| 20261220-2337 | shorten-ingredient-page-requirement | Generator | claude-haiku-5-5 | high | 8 | 72792 |
+| 20261220-2337 | shorten-ingredient-page-requirement | Evaluator | claude-sonnet-5-5 | high | 9 | 55538 |
