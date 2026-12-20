@@ -575,6 +575,48 @@ describe('cross-file rules', () => {
 		expectErrors(errors, ['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml']);
 	});
 
+	it('reports a duplicate name on the second file, even when that file has another error', () => {
+		const errors = errorsOf({
+			ingredients: {
+				aaa: ingredientWith('name: Uova'),
+				bbb: ingredientWith('name: uova', 'cost: cheap')
+			},
+			recipes: {}
+		});
+		expectErrors(
+			errors,
+			['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml'],
+			['content/ingredients/bbb.yaml', 3, 'one of low, medium, high']
+		);
+	});
+
+	it('reports a duplicate name on the second file, when the first file has another error', () => {
+		const errors = errorsOf({
+			ingredients: {
+				aaa: ingredientWith('name: Uova', 'cost: cheap'),
+				bbb: ingredientWith('name: uova')
+			},
+			recipes: {}
+		});
+		expectErrors(
+			errors,
+			['content/ingredients/aaa.yaml', 3, 'one of low, medium, high'],
+			['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml']
+		);
+	});
+
+	it('does not compare an invalid name', () => {
+		const errors = errorsOf({
+			ingredients: { aaa: ingredientWith('name:'), bbb: ingredientWith('name:') },
+			recipes: {}
+		});
+		expectErrors(
+			errors,
+			['content/ingredients/aaa.yaml', 1, 'not empty'],
+			['content/ingredients/bbb.yaml', 1, 'not empty']
+		);
+	});
+
 	it('reports all the errors of all the files at once', () => {
 		const errors = errorsOf({
 			recipes: { pasta: recipeWith('course: primi', 'title:') },

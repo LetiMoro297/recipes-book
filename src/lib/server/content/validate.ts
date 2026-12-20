@@ -68,7 +68,7 @@ function country(ctx: Ctx, f: Field) {
 function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 	const before = errors.length;
 	const p = parse(src.path, src.text, errors);
-	if (!p) return;
+	if (!p) return {};
 	const { ctx, root } = p;
 	const m = fields(ctx, root, {
 		name: true,
@@ -80,10 +80,11 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		origin: false,
 		allergens: false
 	});
-	if (!m) return;
+	if (!m) return {};
+	const name = text(ctx, m.name);
 	const value = {
 		id: src.id,
-		name: text(ctx, m.name),
+		name,
 		categoryId: ref(ctx, m.category, refs.categories, 'ingredient-categories.yaml'),
 		cost: oneOf(ctx, m.cost, costs),
 		diet: oneOf(ctx, m.diet, diets),
@@ -92,10 +93,12 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		origin: unique(ctx, items(ctx, m.origin), country),
 		allergens: unique(ctx, items(ctx, m.allergens), (c, f) => oneOf(c, f, allergens))
 	};
-	// Every required value is defined when no error was reported (`fields` reports the missing ones).
-	return errors.length === before
-		? { value: value as Ingredient, nameLine: m.name?.line ?? 1 }
-		: undefined;
+	return {
+		// A valid name is compared even when the file has other errors; an invalid one is not.
+		name: name === undefined ? undefined : { name, line: m.name?.line ?? 1 },
+		// Every required value is defined when no error was reported (`fields` reports the missing ones).
+		value: errors.length === before ? (value as Ingredient) : undefined
+	};
 }
 
 function recipe(src: Source, refs: Refs, errors: ContentError[]) {
@@ -243,18 +246,19 @@ export function validate(s: Snapshot) {
 	const ingredients: Ingredient[] = [];
 	const names = new Map<string, string>();
 	for (const src of s.ingredients) {
-		const r = ingredient(src, refs, errors);
-		if (!r) continue;
-		const key = r.value.name.toLowerCase();
-		const first = names.get(key);
-		if (first) {
-			errors.push({
-				path: src.path,
-				line: r.nameLine,
-				message: `name repeats the name of ${first}`
-			});
-		} else names.set(key, src.path);
-		ingredients.push(r.value);
+		const { name, value } = ingredient(src, refs, errors);
+		if (name) {
+			const key = name.name.toLowerCase();
+			const first = names.get(key);
+			if (first) {
+				errors.push({
+					path: src.path,
+					line: name.line,
+					message: `name repeats the name of ${first}`
+				});
+			} else names.set(key, src.path);
+		}
+		if (value) ingredients.push(value);
 	}
 	const recipes = s.recipes.flatMap((src) => recipe(src, refs, errors) ?? []);
 
