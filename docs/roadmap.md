@@ -51,7 +51,6 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Remove [ADR 0004](adr/0004-photos-in-git.md): its content belongs in the specs (already there), not in an ADR; fix the links to it (e.g. `docs/content.md`). Same session as the photo flow (Features) and the ADR review below. | mid | mid |
-| Agent cost: reduce tool calls per turn (each call re-reads the whole context, so cost grows with calls times context size). Session `20261219-1915`: the photos-in-content Generator (Haiku, xhigh, 2 turns, ~200 tool calls) used 30.6M tokens, about 46% of the session. Ideas: split large changes into shorter turns, fewer repeated reads, less command output in context. Check the model and reasoning policy in `docs/agents/orchestrator.md` too. | mid | mid |
 | Orchestrator (process docs): at the end of every session, give the human, in order and in separate blocks, the commands to push `develop`, delete the local branches, clean up (worktrees etc.) and delete the remote branches. | mid | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |

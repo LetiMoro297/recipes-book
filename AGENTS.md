@@ -70,6 +70,10 @@ with a **human** who owns the project and has the final say on every decision.
   commands (`cat`, `sed -n`, `awk`). Search with one plain `grep` or `ls`
   per command: no pipes, chains (`&&`, `;`), loops or variable assignments.
   Those often stop for the human's manual approval.
+- **Fewer steps**: every step re-reads the whole context. Send independent
+  tool calls (reads, searches) together in one step; never re-read a file you
+  just read or edited; run checks once at the end of a task, not after every
+  edit.
 - **Editing files**: use the Edit and Write tools, not shell rewrites
   (`sed -i`, `perl -i`, redirections over existing files): they need manual
   approval and block you.

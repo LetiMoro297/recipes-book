@@ -60,8 +60,9 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 | Resolver | `claude-haiku-5-5` | high |
 | Chef | `claude-haiku-5-5` | medium |
 
-- Difficulty (easy, medium, hard) is agreed per change in §4.2. Opus `xhigh`
-  for a Generator only after discussing it with the human: avoid it.
+- Difficulty (easy, medium, hard) is agreed per change in §4.2. Never use a
+  reasoning level above the table without the human's approval (e.g. Opus
+  `xhigh` for a Generator): avoid it.
 - No automatic switch to a stronger model or level (§5). Never change the
   model or the reasoning level of an existing thread: it rewrites the whole
   context. Use a new thread.
@@ -134,7 +135,8 @@ Ideas the human postpones without discussing them go to the **Ideas** of
 them; either way, the idea leaves the section.
 
 ### 4.2 Split into changes (Orchestrator + Human)
-Split the scope into small, independent changes.
+Split the scope into small, independent changes. A change expected to need
+more than about 15 tasks is split further: long Generator runs cost the most.
 **One change = one OpenSpec change = one branch.**
 Each change must be implementable and verifiable on its own.
 Agree the dependencies between changes with the human; each change's brief
