@@ -18,6 +18,10 @@
 	--diet-vegetarian-soft: #f7e7a1;
 	--diet-none: #b4502c;
 	--diet-none-soft: #f4d3c0;
+	/* Darker shades for the text on the soft backgrounds (at least 4.5:1). */
+	--diet-vegan-ink: #2d7438;
+	--diet-vegetarian-ink: #576e18;
+	--diet-none-ink: #994425;
 
 	/* Embroidery threads of the home title: pastel fills, a darker thread for the stitches. */
 	--thread-rose: #eab3bb;
@@ -78,16 +82,19 @@ main.page {
 [data-diet] {
 	--accent: var(--diet-none);
 	--accent-soft: var(--diet-none-soft);
+	--accent-ink: var(--diet-none-ink);
 }
 
 [data-diet='vegan'] {
 	--accent: var(--diet-vegan);
 	--accent-soft: var(--diet-vegan-soft);
+	--accent-ink: var(--diet-vegan-ink);
 }
 
 [data-diet='vegetarian'] {
 	--accent: var(--diet-vegetarian);
 	--accent-soft: var(--diet-vegetarian-soft);
+	--accent-ink: var(--diet-vegetarian-ink);
 }
 
 .badge {
