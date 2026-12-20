@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `test-db-migrate` | test | Add a unit test that runs the migration (`npm run db:migrate` logic) on an empty temporary location and asserts the database file and its tables are created; cite it in the `database` spec scenario that covers the default database (the manual step was dropped by `trim-manual-steps`). | — | easy |
 
 ## Ideas
 
