@@ -138,3 +138,10 @@ it('declares the viewport meta tag in both HTML shells', () => {
 		);
 	}
 });
+
+it('centres the page column in the shared styles, and the shared layout uses it', () => {
+	const rule = css.match(/\n\.page\s*\{([^}]*)\}/)?.[1] ?? '';
+	expect(rule).toMatch(/max-width:\s*\d/);
+	expect(rule).toMatch(/margin:\s*0 auto;/);
+	expect(readFileSync('src/routes/+layout.svelte', 'utf8')).toMatch(/<main[^>]*class="page"/);
+});
