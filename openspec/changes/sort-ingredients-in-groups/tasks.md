@@ -6,12 +6,12 @@
 ## 2. Tests
 
 - [x] 2.1 In `src/routes/ricette/[id]/page.test.ts` (next to the group subheading tests at "shows a group subheading before each run of lines") cover "Unsorted lines in two groups", "Groups keep the order written", "Group back after another", "Quantities and notes follow their line", "No groups" and "Steps and shopping list unchanged"; the existing tests keep passing. Run `npm run test:unit -- src/routes/ricette`: all pass
-- [ ] 2.2 In `e2e/recipe-page.spec.ts` add one grouped recipe with unsorted lines in two groups, one accented name and the same ingredient twice, and check over HTTP the order of the lines under each subheading and the order of the shopping list rows; the existing `gruppi`, `lista` and ungrouped-order tests (`the ingredient lines, in order…`) stay unchanged and pass. Run `npm run test:e2e -- e2e/recipe-page.spec.ts`: it passes
+- [x] 2.2 In `e2e/recipe-page.spec.ts` add one grouped recipe with unsorted lines in two groups, one accented name and the same ingredient twice, and check over HTTP the order of the lines under each subheading and the order of the shopping list rows; the existing `gruppi`, `lista` and ungrouped-order tests (`the ingredient lines, in order…`) stay unchanged and pass. Run `npm run test:e2e -- e2e/recipe-page.spec.ts`: it passes
 
 ## 3. Docs
 
-- [ ] 3.1 In `README.md` ("Groups", content format) and the Description sentence on the recipe page, say that inside each ingredient group the page lists the lines alphabetically (the file keeps the order written)
+- [x] 3.1 In `README.md` ("Groups", content format) and the Description sentence on the recipe page, say that inside each ingredient group the page lists the lines alphabetically (the file keeps the order written)
 
 ## 4. Checks
 
-- [ ] 4.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
+- [x] 4.1 Run the local checks (`npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`): all pass
