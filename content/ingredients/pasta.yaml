@@ -14,6 +14,7 @@
 
 # Required. The name shown in the book.
 name: Pasta
+description: Pasta di semola di grano duro, da cuocere in acqua salata.
 
 # Required. An id of content/ingredient-categories.yaml.
 category: cereali

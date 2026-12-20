@@ -1,0 +1,6 @@
+name: Cioccolato al latte
+description: Cioccolato con latte, più dolce e meno amaro di quello fondente.
+category: altro
+cost: medium
+diet: vegetarian
+allergens: [milk, soy]

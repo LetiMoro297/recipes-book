@@ -10,7 +10,7 @@ cost: low
 # Required. vegan, vegetarian or none.
 diet: vegan
 
-# description: A short note about the ingredient.
+description: Bulbo aromatico, usato per insaporire condimenti e soffritti.
 
 # Without `months` the ingredient is available all year.
 months: [6, 7, 8]
