@@ -9,6 +9,12 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `import-duplicate-with-errors` | fix | Import: report a duplicate ingredient name even when one of the files has other errors. | — | easy |
+| `ci-content-check` | chore | CI step that runs `db:migrate` and `content:import` on a temporary database, so invalid content fails the PR. No unit test. | — | easy |
+| `viewport-and-column-spec` | chore | Specify again, with a test each, the viewport meta tag in `src/app.html` / `src/error.html` and the centred content column on desktop (left without by `adr-0003-trim`); no 360 px guarantees. | — | easy |
+| `photo-flow` | feat | The human drops photos in git-ignored `data/photos/`; the import shrinks and compresses them and writes them to `content/photos/`. Process docs (`chef.md`, `orchestrator.md` §7, `pr-description` skill) are updated by the human afterwards. | — | medium |
+| `remove-adr-0004` | docs | Remove [ADR 0004](adr/0004-photos-in-git.md) (its content is in the specs) and fix the links to it in product docs. | `photo-flow` | easy |
+| `review-adrs` | docs | Review the remaining ADRs in `docs/adr/`: only correct, needed text stays (no outdated points, no references to text another ADR replaced). | `remove-adr-0004` | medium |
 
 ## Ideas
 
@@ -20,7 +26,6 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
 | `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
 
@@ -29,7 +34,6 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Home chest opening in real 3D: the lid turns on the back hinge (y 300) with perspective, its front edge rising well above the dome, then stands open (up to y 45); about 0.5 s, zoom unchanged. Replaces the 2D squash, rejected twice. Needs a way to preview the motion (no browser in the agents' environment). | mid | low |
-| Specify again, with a test, what `adr-0003-trim` left without one: the centred content column on desktop (other requirements name it) and the viewport meta tag in `src/app.html` / `src/error.html`; no 360 px guarantees. | low | low |
 | Inside of the `/schedario` box (and of the home zoom's top view) in the floral paper of the open lid, as a small repeating image, instead of plain cream. | low | low |
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 | Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |
@@ -39,10 +43,10 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Photo flow: the human drops photos in git-ignored `data/photos/`; the import shrinks and compresses them and writes them to `content/photos/`. Then update the process docs (`chef.md`, `orchestrator.md` §7, `pr-description` skill). Same session as removing ADR 0004 (Tooling). | mid | mid |
-| Add recipes from the site, guided by questions. | high | low |
+| Add recipes from the site, guided by questions. Shares one core with the terminal command (Tooling): a shared script with a single "save this recipe" function, which today writes the YAML file to disk, so a later move to the cloud changes only that function. Explore after the six changes above, in the same session. | high | low |
 | Share the app with friends through Tailscale (private network, HTTPS). | mid | low |
 | Host the site on Cloudflare (Pages). | mid | low |
+| Long term: the cloud database (e.g. Cloudflare D1) as the single source of truth, written from the site, with a periodic one-way export to YAML in git as a backup; no local edits flowing back. Needs a new adapter, photos in object storage (R2), and a change to ADR 0002. Check the free-tier limits before deciding. | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
 | Site in Italian or English, with automatic translation of the content. | low | low |
 
@@ -50,10 +54,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Remove [ADR 0004](adr/0004-photos-in-git.md): its content belongs in the specs (already there), not in an ADR; fix the links to it (e.g. `docs/content.md`). Same session as the photo flow (Features) and the ADR review below. | mid | mid |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
-| Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
-| Content check (`content:check`) run as a periodic test. | low | low |
-| Review all ADRs in `docs/adr/`: only correct, needed text stays (no outdated points, no references to text another ADR replaced). | low | low |
+| Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs `content:import`. Sits on the shared script of "Add recipes from the site" (Features). | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
