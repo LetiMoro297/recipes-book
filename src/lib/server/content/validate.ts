@@ -1,5 +1,5 @@
 import { isMap } from 'yaml';
-import { extname, join, parse as parsePath } from 'node:path';
+import { basename, extname, join, parse as parsePath } from 'node:path';
 import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
@@ -7,7 +7,16 @@ import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
 import { listFiles } from './types.ts';
-import type { Content, Entry, Ingredient, ListName, Recipe, Snapshot, Source } from './types.ts';
+import type {
+	Content,
+	Entry,
+	Ingredient,
+	ListName,
+	PhotoFile,
+	Recipe,
+	Snapshot,
+	Source
+} from './types.ts';
 
 export const idRule = 'use only lowercase letters a-z, digits and hyphens';
 export const isId = (id: string) => /^[a-z0-9-]+$/.test(id);
@@ -224,8 +233,8 @@ function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], i
 
 /**
  * Checks every file, photo and cross-file rule. `content` is present only without errors; `photoFiles` are the
- * photos that passed the photo checks, to be shrunk by the import. A photo's name in `content` is `<id>.webp`,
- * the name the import gives it.
+ * photos that passed the photo checks, to be shrunk by the import into `<id>.webp`. A photo's name in `content`
+ * is `<id>.webp`, the name the import gives it.
  */
 export function validate(s: Snapshot) {
 	const errors: ContentError[] = [];
@@ -258,13 +267,30 @@ export function validate(s: Snapshot) {
 	}
 	const recipes = s.recipes.flatMap((src) => recipe(src, refs, errors) ?? []);
 
-	const { dir } = s.photos;
-	const ofRecipes = photos(dir, 'recipes', s.photos.recipes, new Set(s.recipes.map((r) => r.id)));
-	const ofIngredients = photos(dir, 'ingredients', s.photos.ingredients, refs.ingredients);
-	errors.push(...ofRecipes.errors, ...ofIngredients.errors);
-	for (const r of recipes) r.photo = ofRecipes.found.has(r.id) ? `${r.id}.webp` : undefined;
-	for (const i of ingredients) i.photo = ofIngredients.found.has(i.id) ? `${i.id}.webp` : undefined;
-	const photoFiles = [...ofRecipes.found.values(), ...ofIngredients.found.values()];
+	const photoFiles: PhotoFile[] = [];
+	const withPhoto = { recipes: new Set<string>(), ingredients: new Set<string>() };
+	const ids = { recipes: new Set(s.recipes.map((r) => r.id)), ingredients: refs.ingredients };
+	for (const kind of ['recipes', 'ingredients'] as const) {
+		const tracked = photos(s.photos.dir, kind, s.photos[kind], ids[kind]);
+		const inbox = photos(s.inbox.dir, kind, s.inbox[kind], ids[kind]);
+		errors.push(...tracked.errors, ...inbox.errors);
+		for (const [id, path] of inbox.found) {
+			const other = tracked.found.get(id);
+			if (other && basename(other) !== `${id}.webp`) {
+				errors.push({ path, message: `two photos for '${id}': ${path} and ${other}` });
+			}
+			photoFiles.push({ path, target: join(s.photos.dir, kind, `${id}.webp`), inbox: true });
+		}
+		// A tracked photo that an inbox photo replaces is not shrunk: both would be written to the same file.
+		for (const [id, path] of tracked.found) {
+			if (!inbox.found.has(id)) {
+				photoFiles.push({ path, target: join(s.photos.dir, kind, `${id}.webp`), inbox: false });
+			}
+		}
+		withPhoto[kind] = new Set([...tracked.found.keys(), ...inbox.found.keys()]);
+	}
+	for (const r of recipes) r.photo = withPhoto.recipes.has(r.id) ? `${r.id}.webp` : undefined;
+	for (const i of ingredients) i.photo = withPhoto.ingredients.has(i.id) ? `${i.id}.webp` : undefined;
 
 	const { categories, courses, tools, units } = lists;
 	if (errors.length || !categories || !courses || !tools || !units) return { errors, photoFiles };

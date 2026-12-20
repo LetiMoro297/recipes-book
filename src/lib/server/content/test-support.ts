@@ -100,12 +100,12 @@ export function snap(o: Overrides = {}): Snapshot {
 		recipes: sources('recipes', o.recipes ?? { pasta: recipeWith() }),
 		ingredients: sources('ingredients', o.ingredients ?? { pomodoro: ingredientWith() }),
 		photos: {
-			dir: 'data/photos',
+			dir: 'content/photos',
 			recipes: o.photos?.recipes ?? [],
 			ingredients: o.photos?.ingredients ?? []
 		},
 		inbox: {
-			dir: 'inbox',
+			dir: 'data/photos',
 			recipes: o.inbox?.recipes ?? [],
 			ingredients: o.inbox?.ingredients ?? []
 		}

@@ -83,6 +83,11 @@ describe('shrinkPhoto', () => {
 		expect(await shrinkPhoto('lasagne.webp', webp)).toEqual({});
 	});
 
+	it('copies a WebP already in the final form when it is an inbox photo', async () => {
+		const webp = await solid(1200, 800).webp().toBuffer();
+		expect(await shrinkPhoto('lasagne.webp', webp, true)).toEqual({ bytes: webp });
+	});
+
 	it('re-encodes a WebP that has EXIF data', async () => {
 		const withExif = await solid(800, 600)
 			.withExif({ IFD0: { Make: 'Phone' } })
@@ -152,9 +157,19 @@ describe('shrinkPhotos', () => {
 		for (const [name, bytes] of Object.entries(files)) writeFileSync(join(dir, name), bytes);
 		const webp = await solid(800, 600).webp().toBuffer();
 		writeFileSync(join(dir, 'c.WEBP'), webp);
-		const { errors, photos } = await shrinkPhotos(['a.JPG', 'b.jpeg', 'c.WEBP'].map((n) => join(dir, n)));
+		const names = [
+			['a.JPG', 'a.webp'],
+			['b.jpeg', 'b.webp'],
+			['c.WEBP', 'c.webp']
+		];
+		const toShrink = names.map(([from, to]) => ({
+			path: join(dir, from),
+			target: join(dir, to),
+			inbox: false
+		}));
+		const { errors, photos } = await shrinkPhotos(toShrink);
 		expect(errors).toEqual([]);
-		expect(photos.map((p) => p.target)).toEqual(['a.webp', 'b.webp', 'c.webp'].map((n) => join(dir, n)));
+		expect(photos.map((p) => p.target)).toEqual(names.map(([, to]) => join(dir, to)));
 		expect(readdirSync(dir).sort()).toEqual(['a.JPG', 'b.jpeg', 'c.WEBP']);
 	});
 
@@ -162,8 +177,11 @@ describe('shrinkPhotos', () => {
 		const dir = folder();
 		writeFileSync(join(dir, 'aglio.png'), '');
 		writeFileSync(join(dir, 'lasagne.jpg'), await jpeg(800, 600));
-		const paths = [join(dir, 'aglio.png'), join(dir, 'lasagne.jpg')];
-		const { errors, photos } = await shrinkPhotos(paths);
+		const files = [
+			{ path: join(dir, 'aglio.png'), target: join(dir, 'aglio.webp'), inbox: false },
+			{ path: join(dir, 'lasagne.jpg'), target: join(dir, 'lasagne.webp'), inbox: false }
+		];
+		const { errors, photos } = await shrinkPhotos(files);
 		expect(errors).toEqual([{ path: join(dir, 'aglio.png'), message: 'not a readable image' }]);
 		expect(photos.map((p) => p.path)).toEqual([join(dir, 'lasagne.jpg')]);
 	});
@@ -176,8 +194,24 @@ describe('writePhotos', () => {
 		const original = join(dir, 'c.WEBP');
 		writeFileSync(original, Buffer.from('original'));
 		const bytes = Buffer.from('shrunk');
-		await writePhotos([{ path: original, target: join(dir, 'c.webp'), bytes }]);
+		await writePhotos([{ path: original, target: join(dir, 'c.webp'), bytes, inbox: false }]);
 		expect(readdirSync(dir)).toEqual(['c.webp']);
 		expect(readFileSync(join(dir, 'c.webp'))).toEqual(bytes);
+	});
+
+	it('writes an inbox photo and keeps its original', async () => {
+		const inbox = join(tempDir(), 'inbox');
+		const photos = join(tempDir(), 'photos');
+		mkdirSync(inbox, { recursive: true });
+		mkdirSync(photos, { recursive: true });
+		const original = join(inbox, 'lasagne.jpg');
+		writeFileSync(original, Buffer.from('original'));
+		const bytes = Buffer.from('shrunk');
+		await writePhotos([
+			{ path: original, target: join(photos, 'lasagne.webp'), bytes, inbox: true }
+		]);
+		expect(readFileSync(original, 'utf8')).toBe('original');
+		expect(readdirSync(photos)).toEqual(['lasagne.webp']);
+		expect(readFileSync(join(photos, 'lasagne.webp'))).toEqual(bytes);
 	});
 });

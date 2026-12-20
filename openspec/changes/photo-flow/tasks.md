@@ -2,13 +2,13 @@
 
 - [x] 1.1 `paths.ts`: `defaultPhotosInboxPath` (`PHOTOS_INBOX_PATH`, default `data/photos`) and its use by `npm run content:import` and the start import (`command.ts` and where `defaultPhotosPath` is used); extend `paths.test.ts` (default, custom). Spec: content-files "Configurable paths"
 - [x] 1.2 `read.ts`: read the inbox like the photos folder (same layout checks, a missing folder is no error), as a second set of photo names in the snapshot; unit tests in `read.test.ts`, with `test-support.ts` updated
-- [ ] 1.3 `validate.ts`: check the inbox photos with the existing photo checks (id, kind, duplicates, extension) and the "two photos" rule across the two folders; return the inbox photo files with their target. Unit tests in `validate.test.ts`: orphan, other kind, two in the inbox, `lasagne.png` + `content/…/lasagne.jpg` (error), `lasagne.png` + `content/…/lasagne.webp` (ok), wrong extension, folder, file outside the two subfolders
+- [x] 1.3 `validate.ts`: check the inbox photos with the existing photo checks (id, kind, duplicates, extension) and the "two photos" rule across the two folders; return the inbox photo files with their target. Unit tests in `validate.test.ts`: orphan, other kind, two in the inbox, `lasagne.png` + `content/…/lasagne.jpg` (error), `lasagne.png` + `content/…/lasagne.webp` (ok), wrong extension, folder, file outside the two subfolders
 
 ## 2. Shrinking and writing
 
-- [ ] 2.1 `shrink-photos.ts`: for the inbox, return the bytes also for a photo already in final form, and give each photo its target in `content/photos/<kind>/<id>.webp`; unit tests in `shrink-photos.test.ts`: 4000×3000 JPEG → 1200×900 WebP at the target, final WebP copied unchanged, unreadable and too heavy errors name the inbox file
-- [ ] 2.2 Skip rule: an inbox photo whose target exists and is not older is skipped (not read, not decoded); a newer one is shrunk; unit tests with set modification times, including "skipped photo is not checked"
-- [ ] 2.3 `import.ts`: shrink the inbox photos, merge the errors, and only without any error write the targets (temporary name, rename; the originals untouched), then the database with `photo` `<id>.webp` for ids with a photo in either place; unit tests in `import.test.ts`: inbox JPEG → WebP and `photo` column, original unchanged (bytes, mtime), second import changes nothing, updated original replaces the WebP, error elsewhere writes nothing, no inbox folder
+- [x] 2.1 `shrink-photos.ts`: for the inbox, return the bytes also for a photo already in final form, and give each photo its target in `content/photos/<kind>/<id>.webp`; unit tests in `shrink-photos.test.ts`: 4000×3000 JPEG → 1200×900 WebP at the target, final WebP copied unchanged, unreadable and too heavy errors name the inbox file
+- [x] 2.2 Skip rule: an inbox photo whose target exists and is not older is skipped (not read, not decoded); a newer one is shrunk; unit tests with set modification times, including "skipped photo is not checked"
+- [x] 2.3 `import.ts`: shrink the inbox photos, merge the errors, and only without any error write the targets (temporary name, rename; the originals untouched), then the database with `photo` `<id>.webp` for ids with a photo in either place; unit tests in `import.test.ts`: inbox JPEG → WebP and `photo` column, original unchanged (bytes, mtime), second import changes nothing, updated original replaces the WebP, error elsewhere writes nothing, no inbox folder
 
 ## 3. End to end
 
