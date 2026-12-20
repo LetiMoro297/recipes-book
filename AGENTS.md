@@ -26,7 +26,9 @@ The only exceptions approved by the human:
 - **Agent prompt files** written by the Orchestrator in its bb thread storage
   (see `docs/agents/orchestrator.md`).
 - **Temporary files** in `$TMPDIR` (never `/tmp` directly): only files needed
-  for the task at hand, deleted when done.
+  for the task at hand, deleted when done. Every final message (hand-over,
+  question or report) ends with `Temporary files: none left` or the list of
+  those left and why.
 
 ## Who you are
 
@@ -72,7 +74,12 @@ with a **human** who owns the project and has the final say on every decision.
   output short by default: quiet flags (`npm ci --silent`), only the tail of
   long runs (`npm run test:e2e -- <file> 2>&1 | tail -n 30`), only the parts
   of a file you need. Rerun with the full output only when the short one is
-  not enough.
+  not enough. Never:
+  - `cat` a whole file: use Read with `offset`/`limit`, `grep` or `sed -n`;
+  - print a whole diff: `git diff --stat` first, then only the files you need;
+  - rerun a command whose output you already have.
+- **Dependencies**: the Orchestrator installs them (`npm ci`) when it creates a
+  worktree. Run `npm ci` yourself only if a hook or check says they are missing.
 
 ## Project
 

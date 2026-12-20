@@ -35,8 +35,7 @@ of both sides, run the local checks and commit the merge.
 
 - Start every task from a clean worktree: if `git status --porcelain` is not
   empty, stop and tell the Orchestrator.
-- Write all code following the `generator-style` skill
-  (`.claude/skills/generator-style/`).
+- Write all code following **Code style** below.
 - Stay within the plan: no changes outside its scope, no unrelated refactoring.
 - Do not edit the plan artifacts, except ticking tasks. If the plan is wrong,
   incomplete, ambiguous or asks for more than needed, stop and ask the
@@ -49,3 +48,24 @@ of both sides, run the local checks and commit the merge.
 - The local checks (`AGENTS.md`) pass and `git status --porcelain` is empty.
 - Your final message: what you did, the checks you ran with their results, and
   anything the Orchestrator should know.
+
+## Code style
+
+The simplest, shortest code that fully implements the plan. Understand first:
+read the code the task touches and trace the real flow end to end.
+
+Stop at the first option that holds: the plan does not require it (build
+nothing) → it exists in the codebase (reuse) → the standard library, a native
+platform feature or an installed dependency does it → one line → only then the
+minimum code that works.
+
+- **Root cause**: fix the shared function once, not each caller.
+- **Smallest diff**: no abstractions the plan does not require; deletion over
+  addition, boring over clever, fewest files.
+- **Same size, safer choice**: between equally short options, the one correct
+  on edge cases.
+- **Known ceilings**: mark a deliberate shortcut with a `simplification:`
+  comment naming its limit and the upgrade path.
+- **Minimal tests**: test the behaviour; no fixtures or helpers you don't need.
+- **Never cut corners on**: input validation at trust boundaries, error handling
+  that prevents data loss, security, accessibility.

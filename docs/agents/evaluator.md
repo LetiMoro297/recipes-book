@@ -21,6 +21,8 @@ stays clean. Your only output is the report, returned as your final message.
 
 Use the `evaluator-verify` skill (`.claude/skills/evaluator-verify/`): it defines
 the verification procedure, the criteria, the findings and the report format.
+Run `openspec status --change` once. Read the artifacts one file at a time,
+not all at once.
 
 ## Session merge
 
