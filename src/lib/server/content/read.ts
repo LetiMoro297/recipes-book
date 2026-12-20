@@ -3,7 +3,7 @@ import { basename, extname, join } from 'node:path';
 import type { ContentError } from './errors.ts';
 import { idRule, isId } from './validate.ts';
 import { listFiles } from './types.ts';
-import type { ListName, Snapshot } from './types.ts';
+import type { ListName, PhotoFolder, Snapshot } from './types.ts';
 
 const kinds = ['recipes', 'ingredients'] as const;
 
@@ -23,14 +23,38 @@ const entries = (dir: string) =>
 				.sort((a, b) => (a.name < b.name ? -1 : 1))
 		: [];
 
+/** Lists the photo files of a folder by kind; only `recipes/` and `ingredients/` may hold them. */
+function readPhotos(folder: PhotoFolder, errors: ContentError[]) {
+	for (const e of entries(folder.dir)) {
+		const kind = kinds.find((k) => k === e.name);
+		if (!kind || !e.isDirectory()) {
+			errors.push({
+				path: join(folder.dir, e.name),
+				message: 'photos go in recipes/ or ingredients/'
+			});
+			continue;
+		}
+		for (const photo of entries(join(folder.dir, kind))) {
+			if (photo.isFile()) folder[kind].push(photo.name);
+			else {
+				errors.push({
+					path: join(folder.dir, kind, photo.name),
+					message: 'folders are not allowed here: put the photo file directly in this folder'
+				});
+			}
+		}
+	}
+}
+
 /** The only code that reads the content and photo folders. Reports structural problems. */
-export function readContent(contentPath: string, photosPath: string) {
+export function readContent(contentPath: string, photosPath: string, inboxPath: string) {
 	const errors: ContentError[] = [];
 	const snapshot: Snapshot = {
 		lists: {},
 		recipes: [],
 		ingredients: [],
-		photos: { dir: photosPath, recipes: [], ingredients: [] }
+		photos: { dir: photosPath, recipes: [], ingredients: [] },
+		inbox: { dir: inboxPath, recipes: [], ingredients: [] }
 	};
 	if (!stat(contentPath)?.isDirectory()) {
 		errors.push({ path: contentPath, message: 'content folder not found' });
@@ -57,24 +81,7 @@ export function readContent(contentPath: string, photosPath: string) {
 		}
 	}
 
-	for (const e of entries(photosPath)) {
-		const kind = kinds.find((k) => k === e.name);
-		if (!kind || !e.isDirectory()) {
-			errors.push({
-				path: join(photosPath, e.name),
-				message: 'photos go in recipes/ or ingredients/'
-			});
-			continue;
-		}
-		for (const photo of entries(join(photosPath, kind))) {
-			if (photo.isFile()) snapshot.photos[kind].push(photo.name);
-			else {
-				errors.push({
-					path: join(photosPath, kind, photo.name),
-					message: 'folders are not allowed here: put the photo file directly in this folder'
-				});
-			}
-		}
-	}
+	readPhotos(snapshot.photos, errors);
+	readPhotos(snapshot.inbox, errors);
 	return { snapshot, errors };
 }

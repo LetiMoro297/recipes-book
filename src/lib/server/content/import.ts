@@ -14,9 +14,9 @@ export type ImportResult =
  */
 export async function importContent(
 	db: Db,
-	{ contentPath, photosPath }: { contentPath: string; photosPath: string }
+	{ contentPath, photosPath, photosInboxPath }: { contentPath: string; photosPath: string; photosInboxPath: string }
 ): Promise<ImportResult> {
-	const { snapshot, errors } = readContent(contentPath, photosPath);
+	const { snapshot, errors } = readContent(contentPath, photosPath, photosInboxPath);
 	const checked = validate(snapshot);
 	const shrunk = await shrinkPhotos(checked.photoFiles);
 	const all = [...errors, ...checked.errors, ...shrunk.errors];

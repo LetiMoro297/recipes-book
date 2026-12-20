@@ -1,7 +1,7 @@
 ## 1. Inbox path and reading
 
-- [ ] 1.1 `paths.ts`: `defaultPhotosInboxPath` (`PHOTOS_INBOX_PATH`, default `data/photos`) and its use by `npm run content:import` and the start import (`command.ts` and where `defaultPhotosPath` is used); extend `paths.test.ts` (default, custom). Spec: content-files "Configurable paths"
-- [ ] 1.2 `read.ts`: read the inbox like the photos folder (same layout checks, a missing folder is no error), as a second set of photo names in the snapshot; unit tests in `read.test.ts`, with `test-support.ts` updated
+- [x] 1.1 `paths.ts`: `defaultPhotosInboxPath` (`PHOTOS_INBOX_PATH`, default `data/photos`) and its use by `npm run content:import` and the start import (`command.ts` and where `defaultPhotosPath` is used); extend `paths.test.ts` (default, custom). Spec: content-files "Configurable paths"
+- [x] 1.2 `read.ts`: read the inbox like the photos folder (same layout checks, a missing folder is no error), as a second set of photo names in the snapshot; unit tests in `read.test.ts`, with `test-support.ts` updated
 - [ ] 1.3 `validate.ts`: check the inbox photos with the existing photo checks (id, kind, duplicates, extension) and the "two photos" rule across the two folders; return the inbox photo files with their target. Unit tests in `validate.test.ts`: orphan, other kind, two in the inbox, `lasagne.png` + `content/…/lasagne.jpg` (error), `lasagne.png` + `content/…/lasagne.webp` (ok), wrong extension, folder, file outside the two subfolders
 
 ## 2. Shrinking and writing

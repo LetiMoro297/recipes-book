@@ -11,12 +11,16 @@ export type ListName = keyof typeof listFiles;
 /** The text of a file with its path (and its id, for recipes and ingredients). */
 export type Source = { id: string; path: string; text: string };
 
+/** The photo file names of one folder, by kind. */
+export type PhotoFolder = { dir: string; recipes: string[]; ingredients: string[] };
+
 /** What `read` found on disk: file contents and photo file names, nothing checked yet. */
 export type Snapshot = {
 	lists: Partial<Record<ListName, Source>>;
 	recipes: Source[];
 	ingredients: Source[];
-	photos: { dir: string; recipes: string[]; ingredients: string[] };
+	photos: PhotoFolder;
+	inbox: PhotoFolder;
 };
 
 export type Entry = { id: string; name: string; plural?: string };
