@@ -12,7 +12,7 @@ PNG files in `static/icons/` from it. The maskable chest must stay inside the ce
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
-home also has the site name in the header, linking to the home. Every page except the home also has a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
+home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
