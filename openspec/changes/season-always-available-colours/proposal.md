@@ -4,7 +4,7 @@ On the ingredient page the selected months of the season strip differ from the o
 
 ## What Changes
 
-- On the ingredient page, the visible text of every selected month label takes the diet accent colour (`--accent`). This holds for ingredients with months and for ingredients without months (all 12 selected).
+- On the ingredient page, the visible text of every selected month label takes a darker shade of the diet colour (new token `--accent-ink`, at least 4.5:1 contrast on `--accent-soft`). This holds for ingredients with months and for ingredients without months (all 12 selected).
 - Unselected months, and the border and background of selected months, are unchanged.
 - The manual README step "Strip highlighted" describes the coloured letters.
 
@@ -30,4 +30,4 @@ none
 
 ## Impact
 
-`src/routes/ingredienti/[id]/+page.svelte` (CSS only), `README.md`.
+`src/routes/ingredienti/[id]/+page.svelte` and `src/app.css` (CSS only), `README.md`.
