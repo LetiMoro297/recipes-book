@@ -307,12 +307,24 @@ describe('recipe page', () => {
 			expect(lines(text)).toEqual(['6 spicchi', '2 sbattute']);
 		});
 
-		it('keeps the order written without groups', () => {
+		it('sorts the lines by name without groups, with no subheading', () => {
 			const text = body({
 				ingredients: [line({ id: 'sale', name: 'Sale' }), line({ id: 'aglio', name: 'Aglio' })]
 			});
-			expect(names(text)).toEqual(['Sale', 'Aglio']);
+			expect(names(text)).toEqual(['Aglio', 'Sale']);
 			expect(text).not.toContain('<h3');
+		});
+
+		it('keeps the order written for the same ingredient twice without groups', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'uova', name: 'Uova', quantity: 2 }),
+					line({ id: 'aglio', name: 'Aglio', quantity: 1 }),
+					line({ id: 'uova', name: 'Uova', quantity: 3 })
+				]
+			});
+			expect(names(text)).toEqual(['Aglio', 'Uova', 'Uova']);
+			expect(lines(text)).toEqual(['1', '2', '3']);
 		});
 	});
 
