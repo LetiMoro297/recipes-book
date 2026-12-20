@@ -6,6 +6,7 @@ prep_minutes: 40
 cook_minutes: 30
 difficulty: 3
 course: dolce
+source: "Giallo Zafferano (https://ricette.giallozafferano.it/Crostata-morbida-al-cioccolato.html)"
 tools: [forno, frusta, pentola, setaccio, stampo-furbo]
 ingredients:
   - ingredient: cioccolato-fondente
@@ -43,10 +44,10 @@ ingredients:
     group: Ganache
   - ingredient: burro
     note: per ungere lo stampo
-    group: Stampo
+    group: Base
   - ingredient: farina-00
     note: per infarinare lo stampo
-    group: Stampo
+    group: Base
   - ingredient: frutti-di-bosco
     note: per decorare
     group: Decorazione
