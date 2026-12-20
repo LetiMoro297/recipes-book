@@ -1,5 +1,3 @@
-Status: all checks passed and `git status` is clean, so I'm writing the report.
-
 ## Iteration 1 — 2026-12-20 — PASS
 
 ### Alignment

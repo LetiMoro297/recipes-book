@@ -29,3 +29,9 @@ Reasoning `—`: not recorded.
 | 20261220-1833 | test-db-migrate | Generator | claude-haiku-5-5 | — | 9.5 | 69192 |
 | 20261220-1833 | test-db-migrate | Evaluator | claude-sonnet-5-5 | — | 9 | 49783 |
 | 20261220-1941 | — | Orchestrator | claude-opus-5-5 | low | 4 | 111104 |
+| 20261220-2337 | import-duplicate-with-errors | Planner | claude-sonnet-5-5 | medium | 9 | 46650 |
+| 20261220-2337 | import-duplicate-with-errors | Generator | claude-haiku-5-5 | high | 9 | 94441 |
+| 20261220-2337 | import-duplicate-with-errors | Evaluator | claude-sonnet-5-5 | high | 9 | 50450 |
+| 20261220-2337 | viewport-and-column-spec | Planner | claude-sonnet-5-5 | medium | 9 | 57051 |
+| 20261220-2337 | viewport-and-column-spec | Generator | claude-haiku-5-5 | high | 9 | 60663 |
+| 20261220-2337 | viewport-and-column-spec | Evaluator | claude-sonnet-5-5 | high | 9 | 56353 |
