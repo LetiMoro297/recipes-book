@@ -75,7 +75,8 @@ Agents run as **bb child threads** of the Orchestrator thread.
   spawning the first agent of the change (outside the sandbox); all agents of
   the change attach to it. Worktrees contain only committed files.
 - Always spawn with `--parent-self`, so you are notified when a child finishes,
-  fails or gets stuck. An agent's final message is its hand-over or its question.
+  fails or gets stuck. An agent's final message is its hand-over or its question:
+  read it with `bb thread output <id>`, not `bb thread list`.
 - Every agent starts with a fresh context. The Evaluator receives only the change
   id, the branch, the base branch and the iteration number: never the
   Generator's reasoning or conversation.
@@ -95,6 +96,7 @@ Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
 
 ```sh
 git worktree add <repo>/.worktrees/<change-id> -b <type>/<change-id> session/<ts>
+(cd <repo>/.worktrees/<change-id> && npm ci --silent)
 bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
   --provider claude-code --model claude-sonnet-5-5 --reasoning-level high \
   --permission-mode auto \
@@ -208,7 +210,8 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
    and check your context size (§8).
 4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
    the first time).
-5. Archive the change's bb threads. The worktree stays until the session closes.
+5. Rate the change's agents (§4.10), then archive its bb threads. The
+   worktree stays until the session closes.
 
 Merges into the session branch happen one at a time.
 
@@ -234,7 +237,8 @@ Only when all the session's changes are integrated (§4.7).
 3. Report a short summary to the human, listing what is ready to push: `develop`,
    `session/<ts>` and every change branch of the session. Then wait: the human
    pushes them.
-4. Once the human confirms the push, archive the remaining bb threads and give
+4. Once the human confirms the push, rate the remaining agents (§4.10),
+   archive the remaining bb threads and give
    the human one block of commands that removes every worktree of the session
    (`git worktree remove`) and deletes its branches. The human runs it.
 
@@ -247,6 +251,14 @@ the CI result there and merges it (`AGENTS.md`, "Git conventions").
 - The human drafts its title and description with the `pr-description` skill.
 - You never read CI yourself: the human pastes the failures. They are fixed in
   a new session.
+
+### 4.10 Rate the agents
+For every agent thread, add one row to `docs/model-ratings.md`, committed with
+the archive (§4.7) or the session close (§4.8). Score 1–10 (decimals allowed):
+code or output quality, questions it needed, how many times it had to be
+corrected. Tokens: final context size,
+`bb thread context <id> --json | jq .usage.usedTokens`.
+Read the file only to append to it.
 
 ## 5. Escalation
 

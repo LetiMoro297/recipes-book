@@ -16,6 +16,8 @@ the dependencies on other changes.
 
 1. Read `README.md`, the ADRs (`docs/adr/`), the main specs (`openspec/specs/`)
    and any archived change relevant to the scope (`openspec/changes/archive/`).
+   Never read an archived change whole "as an example": `ls` it, then read
+   only the part you need.
 2. Create the artifacts in `openspec/changes/<change-id>/` with the
    `openspec-propose` skill: `proposal.md`, `specs/`, `design.md`, `tasks.md`.
 3. Run `openspec validate <change-id> --strict` until it passes.
