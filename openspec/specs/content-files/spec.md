@@ -50,15 +50,19 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** it succeeds with one recipe and one ingredient
 
 ### Requirement: Configurable paths
-The content folder SHALL come from the environment variable `CONTENT_PATH` (default `content`) and the photos folder from `PHOTOS_PATH` (default `content/photos`), both relative to the project root when not absolute, as `DATABASE_PATH` is.
+The content folder SHALL come from the environment variable `CONTENT_PATH` (default `content`), the photos folder from `PHOTOS_PATH` (default `content/photos`) and the photo inbox from `PHOTOS_INBOX_PATH` (default `data/photos`), all relative to the project root when not absolute, as `DATABASE_PATH` is.
 
 #### Scenario: Custom paths
-- **WHEN** the import runs with `CONTENT_PATH` and `PHOTOS_PATH` pointing to other folders
-- **THEN** it reads only those folders
+- **WHEN** the import runs with `CONTENT_PATH`, `PHOTOS_PATH` and `PHOTOS_INBOX_PATH` pointing to other folders
+- **THEN** it reads and writes only those folders
 
 #### Scenario: Default photos folder
 - **WHEN** `PHOTOS_PATH` is unset
 - **THEN** the photos folder is `content/photos`
+
+#### Scenario: Default photo inbox
+- **WHEN** `PHOTOS_INBOX_PATH` is unset
+- **THEN** the photo inbox is `data/photos`
 
 ### Requirement: Recipe optional fields
 A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source` and `notes` (non-empty text), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
@@ -232,8 +236,8 @@ Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfold
 - **THEN** the 3 photos that were in `data/photos/` are tracked under `content/photos/recipes/` or `content/photos/ingredients/`, each a `.webp` of at most 1200 px on the longest side and at most 400 000 bytes, and a first import leaves them unchanged
 
 #### Scenario: Templates name the new place
-- **WHEN** the text of the templates and of the ingredient files is read
-- **THEN** the photo place they give is `content/photos/recipes/<id>` or `content/photos/ingredients/<id>` and none mentions `data/photos`
+- **WHEN** the text of the templates and of the ingredient files with a photo comment is read
+- **THEN** the photo place they give is `data/photos/recipes/<id>` or `data/photos/ingredients/<id>` and none says to put the photo in `content/photos`
 
 ### Requirement: Photo column
 After the import the `photo` column SHALL hold the name of the photo file with its extension (`spaghetti.webp`), or null.
@@ -241,3 +245,14 @@ After the import the `photo` column SHALL hold the name of the photo file with i
 #### Scenario: No photo
 - **WHEN** an ingredient file has no file with its id in `content/photos/ingredients/`, or `content/photos/` does not exist
 - **THEN** its `photo` is null and no error is reported
+
+### Requirement: Photo inbox
+The human SHALL drop photos in the photo inbox, `data/photos/`, in the subfolders `recipes/` and `ingredients/`, as `<id>.<ext>` with `<ext>` `.jpg`, `.jpeg`, `.png` or `.webp` (ignoring case). The inbox is git-ignored and never changed by the import; the import writes the shrunk photo to `content/photos/` (capability `content-import`).
+
+#### Scenario: Inbox is ignored
+- **WHEN** `data/photos/recipes/lasagne.jpg` is created
+- **THEN** `git status` does not list it
+
+#### Scenario: No inbox
+- **WHEN** the folder `data/photos/` does not exist and the import runs
+- **THEN** no error is reported

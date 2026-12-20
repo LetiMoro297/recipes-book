@@ -35,3 +35,6 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | viewport-and-column-spec | Planner | claude-sonnet-5-5 | medium | 9 | 57051 |
 | 20261220-2337 | viewport-and-column-spec | Generator | claude-haiku-5-5 | high | 9 | 60663 |
 | 20261220-2337 | viewport-and-column-spec | Evaluator | claude-sonnet-5-5 | high | 9 | 56353 |
+| 20261220-2337 | photo-flow | Planner | claude-sonnet-5-5 | medium | 9 | 85045 |
+| 20261220-2337 | photo-flow | Generator | claude-haiku-5-5 | high | 8.5 | 255322 |
+| 20261220-2337 | photo-flow | Evaluator | claude-sonnet-5-5 | high | 9 | 78493 |
