@@ -62,3 +62,62 @@ Tasks: 8/8. Requirements: all implemented.
 5. The "Moved sections" scenario ("text unchanged by the move") is checked by headings only. That is reasonable for a one-off move.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-20 — FAIL
+
+### Alignment
+- The proposal, design, tasks and delta specs agree. The design's placement of each part matches the files: PR template and Dependabot in `docs/conventions.md`, git hooks in the README, the "Git hooks" step in `docs/manual-steps.md`.
+- The delta specs cover every `README.md` mention in the main specs. The per-file line counts match for all 17 capabilities.
+- No delta line points to the README for a manual step. The remaining `README` mentions are intentional: the README's contents, its setup section, `docs/` and `AGENTS.md`.
+- The ADRs are not contradicted. The links to ADR 0002 and 0004 in `docs/content.md` resolve.
+- **One defect**: the delta spec `dev-environment` has a scenario the README does not satisfy (finding 1).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec status --change split-readme` | 4/4 artifacts complete |
+| `openspec validate split-readme --strict` | valid |
+| `npm run lint` | pass (exit 0) |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 45 files, 493 tests passed |
+| Verbatim comparison, base `README.md` vs the new files | identical except the intended edits (below) |
+| `git status --short` | clean (0 entries) |
+
+The e2e files were not run: no e2e file covers the change's scenarios, and `tasks.md` 2.4 says the same.
+
+The verbatim comparison shows only these differences:
+- Links: `(#setup-and-run)` → `../README.md#setup-and-run`, `AGENTS.md` → `../AGENTS.md`, `docs/adr/…` → `adr/…`, `(#content)` → `docs/content.md` (two rows of the variables table).
+- Headings: `## Content` and `## Manual steps` became `# …` titles.
+- One trailing blank line was dropped.
+
+### Completeness
+Tasks: 8/8 (1.1–1.3, 2.1–2.4, 3.1; the checklist has 8 items, and the spec check in 3.1 was done). Requirements: 17 of 18 delta capabilities are implemented. `dev-environment` has 2 requirements and one scenario is unmet (finding 1).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| dev-environment: README contents | README sections | yes | `README.md:3,37,45,89` (Description, Stack, Setup and run, Documentation); `src/project.test.ts:30-42` |
+| dev-environment: README contents | Moved sections | yes | `docs/conventions.md:3,18`, `docs/content.md:1`, `docs/manual-steps.md:1`; `src/project.test.ts:44-49`; the verbatim diff above |
+| dev-environment: README contents | Documented commands work | yes | The commands are unchanged text; the moved check commands still exist in `package.json` |
+| dev-environment: README contents | CI documented | yes | `docs/conventions.md:18-38`; `docs/manual-steps.md:276`; `src/project.test.ts:67-69` |
+| dev-environment: README contents | Run commands documented | yes | `README.md:77-87`; `docs/manual-steps.md:189` |
+| dev-environment: README hooks and manual steps | Hooks documented | **no** | `README.md:61-69`; see finding 1 |
+| ci-checks (Dependabot, CI, README states what CI runs) | all | yes | `docs/conventions.md`; `src/ci.test.ts:53-57` |
+| pr-template | README mention | yes | `docs/conventions.md`; `src/pr-template.test.ts:34-40` |
+| git-hooks | hooks documentation, manual step | yes | `src/project.test.ts:57-64` |
+| The other 12 capabilities (manual-step pointers) | all | yes | Delta lines now cite `docs/manual-steps.md`; the manual steps exist there |
+
+### Quality
+- The move is a pure relocation and the three tests read the file that now holds each text.
+- The new test `project.test.ts` also asserts that the moved headings are gone from the README, which is useful.
+- No dead code. There are no changes outside the scope: process documents were left untouched, as the proposal says.
+
+### Blocking findings
+1. [spec] `README.md:61-69` / `openspec/changes/split-readme/specs/dev-environment/spec.md` ("Hooks documented") — the scenario says the README's setup section states "that the manual steps (`docs/manual-steps.md`) cover them". The hooks paragraph says nothing about the manual steps; the only mention in the README is the index line at `README.md:93`. The same wording was already in the main spec, and the original README did not satisfy it either, but this change rewrites the scenario and adds the `docs/manual-steps.md` pointer, so it must hold. The scenario is also not covered by a test, because `src/project.test.ts:57-64` only checks the strings `npm ci --ignore-scripts` and `git commit --no-verify`. To reproduce, read the paragraph "`npm ci` also installs the git hooks…" in `README.md` and look for a mention of the manual steps. Expected: either a short sentence there pointing to the "Git hooks" step in `docs/manual-steps.md` (plus a test line), or the scenario reworded so it does not demand it. The choice between the two is the Planner's or the human's: the text is meant to move verbatim, but the spec must hold.
+
+### Non-blocking notes
+- `docs/manual-steps.md:219` says "run the commands of 'Setup and run' and then every project check". After the split these are in the README and in `docs/conventions.md`, and the text has no link. The design keeps the text verbatim and `trim-manual-steps` follows, so it can be fixed there.
+- `docs/manual-steps.md` now jumps from `#` straight to `###` for its steps, and `docs/content.md` has `#` and `###`. The design says to keep the heading levels, and tasks 1.1 says to put each file under a `#` title, so this is consistent. It would be tidier to add an `##` level when the text is next trimmed.
+- The "Moved sections" scenario (text unchanged except links) has no automated test. I checked it by hand with the diff above.
+- Temporary files: I created some in `$TMPDIR` and deleted them. Temporary files: none left.
