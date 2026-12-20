@@ -81,6 +81,17 @@ test.describe('recipe page', () => {
 							{ group: 'Impasto', text: 'Quattro.' }
 						]
 					},
+					ordinata: {
+						title: 'Ordinata',
+						ingredients: [
+							{ id: 'zucchero', group: 'Impasto' },
+							{ id: 'farina', quantity: 250, unit: 'g', group: 'Impasto' },
+							{ id: 'uova', quantity: 2, group: 'Impasto' },
+							{ id: 'uova', quantity: 3, group: 'Impasto' },
+							{ id: 'burro', group: 'Crema' },
+							{ id: 'acini', group: 'Crema' }
+						]
+					},
 					lista: {
 						title: 'Lista',
 						ingredients: [
@@ -106,7 +117,11 @@ test.describe('recipe page', () => {
 					pasta: { name: 'Pasta', allergens: ['gluten', 'milk'] },
 					uova: { name: 'Uova', diet: 'vegetarian', allergens: ['eggs'] },
 					speck: { name: 'Speck', diet: 'none' },
-					sale: 'Sale'
+					sale: 'Sale',
+					zucchero: 'Zucchero',
+					farina: 'Farina',
+					burro: 'Burro',
+					acini: 'Àcini'
 				}
 			),
 			{ 'recipes/pasta-aglio-olio.png': await picture('png') }
@@ -196,6 +211,28 @@ test.describe('recipe page', () => {
 		expect(html).toMatch(
 			/<strong>Impasto<\/strong><\/p>\s*<ol class="steps" start="1"><li>Uno\.<\/li>\s*<li>Due\.<\/li><\/ol>\s*<p class="group"><strong>Cottura<\/strong><\/p>\s*<ol class="steps" start="3"><li>Tre\.<\/li><\/ol>\s*<p class="group"><strong>Impasto<\/strong><\/p>\s*<ol class="steps" start="4"><li>Quattro\.<\/li>/
 		);
+	});
+
+	test('grouped lines sorted by name inside each group; the shopping list keeps the order written', async () => {
+		const html = await page(site, '/ricette/ordinata');
+		inOrder(html, ['<h3 class="group">Impasto</h3>', '<h3 class="group">Crema</h3>']);
+		expect(all(html, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g)).toEqual([
+			'Farina',
+			'Uova',
+			'Uova',
+			'Zucchero',
+			'Àcini',
+			'Burro'
+		]);
+		const sheet = html.match(/<section id="shopping-list".*?<\/section>/s)?.[0] ?? '';
+		expect(
+			all(sheet, /<li>([\s\S]*?)<\/li>/g).map((row) =>
+				row
+					.replace(/<[^>]+>/g, ' ')
+					.replace(/\s+/g, ' ')
+					.trim()
+			)
+		).toEqual(['Zucchero', 'Farina 250 g', 'Uova 5', 'Burro', 'Àcini']);
 	});
 
 	test('a photo is an image that is served; without it there is a hidden placeholder', async () => {
