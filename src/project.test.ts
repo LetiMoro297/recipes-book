@@ -36,6 +36,9 @@ it('keeps the README sections and indexes the documents that hold the rest', () 
 		expect(readme, file).toContain(`](${file})`);
 		expect(existsSync(file), file).toBe(true);
 	}
+	for (const heading of ['Coding conventions', 'Content', 'Manual steps', 'Project checks']) {
+		expect(readme).not.toMatch(new RegExp(`^## ${heading}$`, 'm'));
+	}
 });
 
 it('gives the documents that hold the rest of the README their headings', () => {
