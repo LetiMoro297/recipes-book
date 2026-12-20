@@ -9,7 +9,8 @@ are the source of truth: the database is rebuilt from them by the import and is 
 | `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                            | one recipe or ingredient per file     |
 | `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`        | the lists; add entries to extend them |
 | `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                    | commented templates, never imported   |
-| `content/photos/recipes/<id>.<ext>`, `content/photos/ingredients/<id>.<ext>` (optional) | photo named after the id (see below)  |
+| `data/photos/recipes/<id>.<ext>`, `data/photos/ingredients/<id>.<ext>` (optional, git-ignored) | your photo, never changed by the import (see below) |
+| `content/photos/recipes/<id>.webp`, `content/photos/ingredients/<id>.webp`                 | the shrunk photos, in git (see below)               |
 
 - **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
   a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
@@ -26,14 +27,16 @@ are the source of truth: the database is rebuilt from them by the import and is 
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
   the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
   (the file keeps the order written); step numbering continues across groups.
-- **Photos**: in git, in `content/photos/recipes/` and `content/photos/ingredients/` ([ADR 0004](adr/0004-photos-in-git.md)).
-  The photo of a recipe or ingredient is `<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. The
-  import shrinks it and replaces the file with `<id>.webp`: longest side at most 1200 px, WebP quality 80, all
-  metadata (GPS included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. There is no
-  `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
-  `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none).
+- **Photos**: drop the photo in `data/photos/recipes/` or `data/photos/ingredients/` as `<id>.<ext>`, with `<ext>`
+  one of `jpg`, `jpeg`, `png`, `webp`. The import shrinks it into `content/photos/<kind>/<id>.webp`, in git
+  ([ADR 0004](adr/0004-photos-in-git.md)): longest side at most 1200 px, WebP quality 80, all metadata (GPS
+  included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. The original is never
+  changed or deleted; a photo already imported is skipped, and a newer original replaces its WebP. A photo already
+  in `content/photos/` is shrunk in place, as before. There is no `photo` field. Name, extension or place wrong:
+  the import reports it. The app serves a photo at `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when
+  there is none).
 - **Import**: `npm run content:import` applies the pending migrations, checks every file and photo, shrinks the
-  photos and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
+  photos into `content/photos/` and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
   every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes no file or database.
   `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
   before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with

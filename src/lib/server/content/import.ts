@@ -1,7 +1,7 @@
 import type { Db } from '../db/index.ts';
 import type { ContentError } from './errors.ts';
 import { readContent } from './read.ts';
-import { shrinkPhotos, writePhotos } from './shrink-photos.ts';
+import { isUpToDate, shrinkPhotos, writePhotos } from './shrink-photos.ts';
 import { validate } from './validate.ts';
 import { replaceContent } from './write.ts';
 
@@ -14,11 +14,13 @@ export type ImportResult =
  */
 export async function importContent(
 	db: Db,
-	{ contentPath, photosPath }: { contentPath: string; photosPath: string }
+	{ contentPath, photosPath, photosInboxPath }: { contentPath: string; photosPath: string; photosInboxPath: string }
 ): Promise<ImportResult> {
-	const { snapshot, errors } = readContent(contentPath, photosPath);
+	const { snapshot, errors } = readContent(contentPath, photosPath, photosInboxPath);
 	const checked = validate(snapshot);
-	const shrunk = await shrinkPhotos(checked.photoFiles);
+	// An inbox photo already imported is skipped: not read, so a second import changes no file.
+	const pending = checked.photoFiles.filter((file) => !file.inbox || !isUpToDate(file));
+	const shrunk = await shrinkPhotos(pending);
 	const all = [...errors, ...checked.errors, ...shrunk.errors];
 	if (all.length || !checked.content) return { ok: false, errors: all };
 	try {

@@ -635,9 +635,10 @@ describe('cross-file rules', () => {
 });
 
 describe('photos', () => {
-	const P = 'data/photos';
+	const P = 'content/photos';
 	const withPhotos = (photos: { recipes?: string[]; ingredients?: string[] }) =>
 		validate(snap({ photos }));
+	const file = (path: string, target: string, inbox: boolean) => ({ path, target, inbox });
 
 	it('sets the photo of the matching id to <id>.webp, whatever the extension', () => {
 		for (const name of ['pasta.jpg', 'pasta.jpeg', 'pasta.png', 'pasta.webp', 'pasta.JPG']) {
@@ -651,7 +652,10 @@ describe('photos', () => {
 
 	it('lists the photo files that passed the checks, and only those', () => {
 		const { photoFiles } = withPhotos({ recipes: ['pasta.jpg'], ingredients: ['pomodoro.png'] });
-		expect(photoFiles).toEqual([`${P}/recipes/pasta.jpg`, `${P}/ingredients/pomodoro.png`]);
+		expect(photoFiles).toEqual([
+			file(`${P}/recipes/pasta.jpg`, `${P}/recipes/pasta.webp`, false),
+			file(`${P}/ingredients/pomodoro.png`, `${P}/ingredients/pomodoro.webp`, false)
+		]);
 		expect(withPhotos({ recipes: ['carbonara.jpg'] }).photoFiles).toEqual([]);
 	});
 
@@ -687,6 +691,61 @@ describe('photos', () => {
 			`${P}/recipes/${name}`,
 			undefined,
 			'.jpg, .jpeg, .png, .webp'
+		]);
+	});
+});
+
+describe('photo inbox', () => {
+	const IN = 'data/photos';
+	const T = 'content/photos';
+	const withInbox = (
+		inbox: { recipes?: string[]; ingredients?: string[] },
+		photos: { recipes?: string[]; ingredients?: string[] } = {}
+	) => validate(snap({ inbox, photos }));
+
+	it('takes the inbox photo as the photo of its id, to be shrunk into the photos folder', () => {
+		const { errors, content, photoFiles } = withInbox({ recipes: ['pasta.jpg'] });
+		expect(errors).toEqual([]);
+		expect(content!.recipes[0].photo).toBe('pasta.webp');
+		expect(photoFiles).toEqual([
+			{ path: `${IN}/recipes/pasta.jpg`, target: `${T}/recipes/pasta.webp`, inbox: true }
+		]);
+	});
+
+	it.each([
+		['an orphan', { recipes: ['carbonara.jpg'] }, `${IN}/recipes/carbonara.jpg`, 'carbonara'],
+		['of the other kind', { ingredients: ['pasta.jpg'] }, `${IN}/ingredients/pasta.jpg`, "'pasta'"],
+		[
+			'with a wrong extension',
+			{ recipes: ['pasta.heic'] },
+			`${IN}/recipes/pasta.heic`,
+			'.jpg, .jpeg, .png, .webp'
+		]
+	])('reports %s photo', (_, inbox, path, word) => {
+		expectErrors(withInbox(inbox).errors, [path, undefined, word]);
+	});
+
+	it('reports two inbox photos of one id, naming both', () => {
+		expectErrors(withInbox({ recipes: ['pasta.jpg', 'pasta.png'] }).errors, [
+			`${IN}/recipes/pasta.png`,
+			undefined,
+			'pasta.jpg and pasta.png'
+		]);
+	});
+
+	it('reports an inbox photo and a tracked photo of another format for one id, naming both', () => {
+		expectErrors(withInbox({ recipes: ['pasta.png'] }, { recipes: ['pasta.jpg'] }).errors, [
+			`${IN}/recipes/pasta.png`,
+			undefined,
+			`two photos for 'pasta': ${IN}/recipes/pasta.png and ${T}/recipes/pasta.jpg`
+		]);
+	});
+
+	it('accepts an inbox photo over a tracked WebP of its id, which it replaces', () => {
+		const { errors, photoFiles } = withInbox({ recipes: ['pasta.png'] }, { recipes: ['pasta.webp'] });
+		expect(errors).toEqual([]);
+		expect(photoFiles).toEqual([
+			{ path: `${IN}/recipes/pasta.png`, target: `${T}/recipes/pasta.webp`, inbox: true }
 		]);
 	});
 });

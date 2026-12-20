@@ -6,6 +6,7 @@ import {
 	readFileSync,
 	rmSync,
 	statSync,
+	utimesSync,
 	writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
@@ -235,6 +236,99 @@ describe('photo files', () => {
 	});
 });
 
+describe('photo inbox', () => {
+	const lasagne = (files: Record<string, string | Buffer> = {}) =>
+		project({ 'content/recipes/lasagne.yaml': recipeWith('title: Lasagne'), ...files });
+	const past = new Date(Date.now() - 60_000);
+	const future = new Date(Date.now() + 60_000);
+
+	it('writes the WebP of an inbox photo and leaves the original as it was', async () => {
+		db = migratedDb();
+		const dirs = lasagne({ 'inbox/recipes/lasagne.jpg': await image('jpeg', 4000, 3000) });
+		const original = join(dirs.photosInboxPath, 'recipes/lasagne.jpg');
+		const bytes = readFileSync(original);
+		const { mtimeMs } = statSync(original);
+		expect(await importContent(db, dirs)).toEqual({ ok: true, recipes: 2, ingredients: 1 });
+		const webp = await sharp(join(dirs.photosPath, 'recipes/lasagne.webp')).metadata();
+		expect([webp.format, webp.width, webp.height]).toEqual(['webp', 1200, 900]);
+		expect(photoOf('recipe')).toContainEqual({ id: 'lasagne', photo: 'lasagne.webp' });
+		expect(readFileSync(original)).toEqual(bytes);
+		expect(statSync(original).mtimeMs).toBe(mtimeMs);
+	});
+
+	it('copies an inbox WebP that is already in the final form', async () => {
+		db = migratedDb();
+		const webp = await image('webp', 1200, 800);
+		const dirs = lasagne({ 'inbox/recipes/lasagne.webp': webp });
+		expect((await importContent(db, dirs)).ok).toBe(true);
+		expect(readFileSync(join(dirs.photosPath, 'recipes/lasagne.webp'))).toEqual(webp);
+	});
+
+	it('changes no file on a second import', async () => {
+		db = migratedDb();
+		const dirs = lasagne({ 'inbox/recipes/lasagne.jpg': await image('jpeg', 4000, 3000) });
+		await importContent(db, dirs);
+		const file = join(dirs.photosPath, 'recipes/lasagne.webp');
+		const bytes = readFileSync(file);
+		const { mtimeMs } = statSync(file);
+		expect((await importContent(db, dirs)).ok).toBe(true);
+		expect(readFileSync(file)).toEqual(bytes);
+		expect(statSync(file).mtimeMs).toBe(mtimeMs);
+	});
+
+	it('replaces the WebP when the inbox original is newer', async () => {
+		db = migratedDb();
+		const dirs = lasagne({ 'inbox/recipes/lasagne.jpg': await image('jpeg', 4000, 3000) });
+		await importContent(db, dirs);
+		const original = join(dirs.photosInboxPath, 'recipes/lasagne.jpg');
+		writeFileSync(original, await image('jpeg', 800, 600));
+		utimesSync(original, future, future);
+		expect((await importContent(db, dirs)).ok).toBe(true);
+		const webp = await sharp(join(dirs.photosPath, 'recipes/lasagne.webp')).metadata();
+		expect([webp.width, webp.height]).toEqual([800, 600]);
+	});
+
+	it('skips an inbox photo whose WebP is not older, without reading it', async () => {
+		db = migratedDb();
+		const dirs = lasagne({
+			'inbox/recipes/lasagne.png': await heavyImage(),
+			'photos/recipes/lasagne.webp': await image('webp')
+		});
+		utimesSync(join(dirs.photosInboxPath, 'recipes/lasagne.png'), past, past);
+		expect(await importContent(db, dirs)).toEqual({ ok: true, recipes: 2, ingredients: 1 });
+		expect(photoOf('recipe')).toContainEqual({ id: 'lasagne', photo: 'lasagne.webp' });
+	});
+
+	it('writes no photo when an error is elsewhere', async () => {
+		db = migratedDb();
+		const dirs = lasagne({
+			'content/recipes/torta.yaml': recipeWith('course: nope'),
+			'inbox/recipes/lasagne.jpg': await image('jpeg', 4000, 3000)
+		});
+		expectErrors(failed(await importContent(db, dirs)), [
+			join(dirs.contentPath, 'recipes/torta.yaml'),
+			6,
+			'nope'
+		]);
+		expect(existsSync(join(dirs.photosPath, 'recipes/lasagne.webp'))).toBe(false);
+	});
+
+	it('reports every bad inbox photo and writes none', async () => {
+		db = migratedDb();
+		const dirs = lasagne({
+			'content/recipes/noise.yaml': recipeWith('title: Noise'),
+			'inbox/recipes/lasagne.jpg': await image('jpeg', 4000, 3000),
+			'inbox/recipes/noise.png': await heavyImage()
+		});
+		expectErrors(failed(await importContent(db, dirs)), [
+			join(dirs.photosInboxPath, 'recipes/noise.png'),
+			undefined,
+			'too heavy: '
+		]);
+		expect(existsSync(join(dirs.photosPath, 'recipes'))).toBe(false);
+	});
+});
+
 describe('content/photos', () => {
 	it('holds WebP photos within the limits, and a first import changes none', async () => {
 		const folder = 'content/photos';
@@ -255,7 +349,11 @@ describe('content/photos', () => {
 		copied.push(...readdirSync(join(copy, 'ingredients')).map((n) => join(copy, 'ingredients', n)));
 		const before = copied.map((file) => readFileSync(file));
 		db = migratedDb();
-		const result = await importContent(db, { contentPath: 'content', photosPath: copy });
+		const result = await importContent(db, {
+			contentPath: 'content',
+			photosPath: copy,
+			photosInboxPath: join(tempDir(), 'inbox')
+		});
 		expect(result.ok).toBe(true);
 		expect(copied.map((file) => readFileSync(file))).toEqual(before);
 	});
