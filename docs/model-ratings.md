@@ -16,3 +16,8 @@ Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
 | 20261220-1305 | season-always-available-colours | Planner | claude-sonnet-5-5 | 9 | 74181 |
 | 20261220-1305 | season-always-available-colours | Generator | claude-haiku-5-5 | 9 | 99590 |
 | 20261220-1305 | season-always-available-colours | Evaluator | claude-sonnet-5-5 | 8.5 | 52563 |
+| 20261220-1833 | split-readme | Planner | claude-sonnet-5-5 | 8 | 66055 |
+| 20261220-1833 | split-readme | Generator | claude-haiku-5-5 | 8 | 118810 |
+| 20261220-1833 | split-readme | Evaluator #1 | claude-sonnet-5-5 | 8 | 71900 |
+| 20261220-1833 | split-readme | Evaluator #2 | claude-sonnet-5-5 | 9 | 67390 |
+| 20261220-1833 | split-readme | Evaluator #3 | claude-sonnet-5-5 | 9 | 72267 |
