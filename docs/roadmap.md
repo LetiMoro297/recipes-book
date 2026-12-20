@@ -9,6 +9,8 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `split-readme` | docs | Move "Coding conventions" and "Project checks" to `docs/conventions.md`, "Content" to `docs/content.md`, "Manual steps" to `docs/manual-steps.md`, text unchanged. `README.md` keeps Description, Stack, Setup and run and an index linking each part. Update the specs that cite `README.md` (17; "manual step in `README.md`" becomes "manual step in `docs/manual-steps.md`") and the tests `src/project.test.ts`, `src/ci.test.ts`, `src/pr-template.test.ts`. Process docs are out of scope (a process session follows). | — | medium |
+| `trim-manual-steps` | docs | Trim `docs/manual-steps.md` to about half (~280 → ~140 lines): drop steps fully covered by automated tests, text repeating the specs and filler; keep what only a person can judge (animations, look, touch feel) and infrastructure steps that cannot be automated (first CI PR, PWA install). Also fix the back-button sentence on the site-name line (today `README.md:15`) that repeats "Every page except the home also has…". | `split-readme` | medium |
 
 ## Ideas
 
@@ -49,7 +51,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Split `README.md` (31 KB, read by almost every agent; "Manual steps" is 58%) by topic so each role reads only its part. Specs (`dev-environment`, `ci-checks`, `git-hooks`, `pr-template`) and tests (`src/project.test.ts`, `src/ci.test.ts`, `src/pr-template.test.ts`) require its sections: update them too. | high | mid |
+| Process session right after `split-readme`: point each role to its file (`AGENTS.md`, `docs/agents/*.md`, `evaluator-verify` skill) instead of `README.md` sections ("Content" → `docs/content.md`, conventions and project checks → `docs/conventions.md`). | high | high |
 | Process docs still put photos in git-ignored `data/photos/` (`docs/agents/orchestrator.md` §7, `pr-description` skill's `PHOTOS_PATH`): align them with `photos-in-content` (photos in `content/photos/`, in git) in a process session. | mid | mid |
 | Chef (`docs/agents/chef.md`, Rules): "Photos are not in git: never add them" contradicts [ADR 0004](adr/0004-photos-in-git.md) (photos in git): align it in a process session. | mid | mid |
 | Agents (process docs): where safe, such as reading and searching, use the agent tools (Read, Grep), not shell commands (`awk`, chained `grep`, variable assignments): those often stop for the human's manual approval. | mid | mid |
@@ -61,4 +63,3 @@ urgency, then impact.
 | Review all ADRs in `docs/adr/`: only correct, needed text stays (no outdated points, no references to text another ADR replaced). | low | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
-| Keep `README.md` essential, manual steps included (today about 270 of its 430 lines). Also: the back-button sentence at `README.md:15` sits on the site-name line and repeats "Every page except the home also has…". | low | low |
