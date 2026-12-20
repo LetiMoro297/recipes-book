@@ -81,6 +81,17 @@ test.describe('recipe page', () => {
 							{ group: 'Impasto', text: 'Quattro.' }
 						]
 					},
+					ordinata: {
+						title: 'Ordinata',
+						ingredients: [
+							{ id: 'zucchero', group: 'Impasto' },
+							{ id: 'farina', quantity: 250, unit: 'g', group: 'Impasto' },
+							{ id: 'uova', quantity: 2, group: 'Impasto' },
+							{ id: 'uova', quantity: 3, group: 'Impasto' },
+							{ id: 'burro', group: 'Crema' },
+							{ id: 'acini', group: 'Crema' }
+						]
+					},
 					lista: {
 						title: 'Lista',
 						ingredients: [
@@ -106,7 +117,11 @@ test.describe('recipe page', () => {
 					pasta: { name: 'Pasta', allergens: ['gluten', 'milk'] },
 					uova: { name: 'Uova', diet: 'vegetarian', allergens: ['eggs'] },
 					speck: { name: 'Speck', diet: 'none' },
-					sale: 'Sale'
+					sale: 'Sale',
+					zucchero: 'Zucchero',
+					farina: 'Farina',
+					burro: 'Burro',
+					acini: 'Àcini'
 				}
 			),
 			{ 'recipes/pasta-aglio-olio.png': await picture('png') }
@@ -198,6 +213,28 @@ test.describe('recipe page', () => {
 		);
 	});
 
+	test('grouped lines sorted by name inside each group; the shopping list keeps the order written', async () => {
+		const html = await page(site, '/ricette/ordinata');
+		inOrder(html, ['<h3 class="group">Impasto</h3>', '<h3 class="group">Crema</h3>']);
+		expect(all(html, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g)).toEqual([
+			'Farina',
+			'Uova',
+			'Uova',
+			'Zucchero',
+			'Àcini',
+			'Burro'
+		]);
+		const sheet = html.match(/<section id="shopping-list".*?<\/section>/s)?.[0] ?? '';
+		expect(
+			all(sheet, /<li>([\s\S]*?)<\/li>/g).map((row) =>
+				row
+					.replace(/<[^>]+>/g, ' ')
+					.replace(/\s+/g, ' ')
+					.trim()
+			)
+		).toEqual(['Zucchero', 'Farina 250 g', 'Uova 5', 'Burro', 'Àcini']);
+	});
+
 	test('a photo is an image that is served; without it there is a hidden placeholder', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		expect(html).toMatch(/<img src="\/foto\/ricette\/pasta-aglio-olio" alt="Pasta aglio e olio"/);
@@ -234,14 +271,14 @@ test.describe('recipe page', () => {
 		}
 	});
 
-	test('the ingredient lines, in order, with quantity, unit and note', async () => {
+	test('the ingredient lines, alphabetical, with quantity, unit and note', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		expect(lines(html)).toEqual([
 			'Aglio 6 spicchi',
+			'Aglio 1 spicchio tritato',
 			'Pasta 500 g',
-			'Uova 2 sbattute',
 			'Sale',
-			'Aglio 1 spicchio tritato'
+			'Uova 2 sbattute'
 		]);
 		expect(html).toContain('<a href="/ingredienti/aglio">Aglio</a>');
 		expect(html).toMatch(/<input[^>]*value="4"/);

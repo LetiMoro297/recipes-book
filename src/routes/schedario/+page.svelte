@@ -8,7 +8,7 @@
 	import BackButton from '../../lib/BackButton.svelte';
 	import IndexCard from '../../lib/IndexCard.svelte';
 	import { cardMotionDuration, extractFrame } from '../../lib/card-motion.ts';
-	import { fileCards, openCardId, titleParts } from '../../lib/card-index.ts';
+	import { dividerPosition, fileCards, openCardId, titleParts } from '../../lib/card-index.ts';
 	import { cardIndexTitle } from '../../lib/labels.ts';
 	import { pageTitle } from '../../lib/site.ts';
 	import { cardIndexPath, cardPath } from '../../lib/urls.ts';
@@ -88,7 +88,9 @@
 <ol class="box">
 	{#each groups as group (group.letter)}
 		<li>
-			<span class="divider"><span>{group.letter}</span></span>
+			<span class="divider" style="--p: {dividerPosition(group.letter)}">
+				<span>{group.letter}</span>
+			</span>
 			{#if group.cards.length}
 				<ol>
 					{#each group.cards as card (card.id)}
@@ -151,8 +153,12 @@
 		margin-top: 0.75rem;
 		border-bottom: 0.25rem solid var(--color-ink);
 	}
+	/* --p is the letter's position (0 for A, 1 for Z): the tab moves right by p of the divider's width and
+	   back by p of its own, so its left edge sits at p × (divider width − tab width). */
 	.divider span {
 		display: inline-block;
+		margin-left: calc(var(--p) * 100%);
+		translate: calc(var(--p) * -100%);
 		min-width: 2.5rem;
 		padding: 0.1rem 0.5rem;
 		border-radius: 0.5rem 0.5rem 0 0;

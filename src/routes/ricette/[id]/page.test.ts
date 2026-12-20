@@ -64,6 +64,8 @@ const lines = (text: string) =>
 			.replace(/\s+/g, ' ')
 			.trim()
 	);
+/** The names of the ingredient lines, in order (the links of the lines, not the shopping sheet). */
+const names = (text: string) => all(text, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g);
 
 describe('recipe page', () => {
 	it('starts with the back link to the card of the recipe', () => {
@@ -248,6 +250,82 @@ describe('recipe page', () => {
 			});
 			expect(text.match(/href="\/ingredienti\/aglio"/g)).toHaveLength(2);
 		});
+
+		it('sorts the lines by name inside each group', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'zucchero', name: 'Zucchero', group: 'Impasto' }),
+					line({ id: 'farina', name: 'Farina', group: 'Impasto' }),
+					line({ id: 'burro', name: 'Burro', group: 'Impasto' }),
+					line({ id: 'vaniglia', name: 'Vaniglia', group: 'Crema' }),
+					line({ id: 'uova', name: 'Uova', group: 'Crema' })
+				]
+			});
+			expect(names(text)).toEqual(['Burro', 'Farina', 'Zucchero', 'Uova', 'Vaniglia']);
+			inOrder(text, ['<h3 class="group">Impasto</h3>', '<h3 class="group">Crema</h3>']);
+		});
+
+		it('keeps the groups in the order written', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'sale', name: 'Sale', group: 'Salsa' }),
+					line({ id: 'aglio', name: 'Aglio', group: 'Base' })
+				]
+			});
+			inOrder(text, ['<h3 class="group">Salsa</h3>', '<h3 class="group">Base</h3>']);
+			expect(names(text)).toEqual(['Sale', 'Aglio']);
+		});
+
+		it('sorts each run of a group that comes back after another on its own', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'uova', name: 'Uova', group: 'Impasto' }),
+					line({ id: 'burro', name: 'Burro', group: 'Impasto' }),
+					line({ id: 'sale', name: 'Sale', group: 'Crema' }),
+					line({ id: 'farina', name: 'Farina', group: 'Impasto' }),
+					line({ id: 'aglio', name: 'Aglio', group: 'Impasto' })
+				]
+			});
+			expect(names(text)).toEqual(['Burro', 'Uova', 'Sale', 'Aglio', 'Farina']);
+			expect(all(text, /<h3[^>]*>([^<]*)<\/h3>/g)).toEqual(['Impasto', 'Crema', 'Impasto']);
+		});
+
+		it('keeps each sorted line with its own quantity, unit and note', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'uova', name: 'Uova', quantity: 2, note: 'sbattute', group: 'Impasto' }),
+					line({
+						id: 'aglio',
+						name: 'Aglio',
+						quantity: 6,
+						unit: { name: 'spicchio', plural: 'spicchi' },
+						group: 'Impasto'
+					})
+				]
+			});
+			expect(names(text)).toEqual(['Aglio', 'Uova']);
+			expect(lines(text)).toEqual(['6 spicchi', '2 sbattute']);
+		});
+
+		it('sorts the lines by name without groups, with no subheading', () => {
+			const text = body({
+				ingredients: [line({ id: 'sale', name: 'Sale' }), line({ id: 'aglio', name: 'Aglio' })]
+			});
+			expect(names(text)).toEqual(['Aglio', 'Sale']);
+			expect(text).not.toContain('<h3');
+		});
+
+		it('keeps the order written for the same ingredient twice without groups', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'uova', name: 'Uova', quantity: 2 }),
+					line({ id: 'aglio', name: 'Aglio', quantity: 1 }),
+					line({ id: 'uova', name: 'Uova', quantity: 3 })
+				]
+			});
+			expect(names(text)).toEqual(['Aglio', 'Uova', 'Uova']);
+			expect(lines(text)).toEqual(['1', '2', '3']);
+		});
 	});
 
 	describe('shopping list', () => {
@@ -303,6 +381,19 @@ describe('recipe page', () => {
 			});
 			expect(rows(text)).toEqual(['Farina', 'Uova', 'Zucchero']);
 			expect(sheet(text)).not.toMatch(/<a |Impasto|Crema|setacciata/);
+		});
+
+		it('leaves the steps and the shopping rows in the order written', () => {
+			const text = body({
+				ingredients: [
+					line({ id: 'zucchero', name: 'Zucchero', group: 'Impasto' }),
+					line({ id: 'farina', name: 'Farina', group: 'Impasto' }),
+					line({ id: 'sale', name: 'Sale', group: 'Crema' })
+				],
+				steps: grouped(['Cottura', 'Uno'], ['Impasto', 'Due'])
+			});
+			expect(rows(text)).toEqual(['Zucchero', 'Farina', 'Sale']);
+			inOrder(text, ['<strong>Cottura</strong>', '<li>Uno', '<strong>Impasto</strong>', '<li>Due']);
 		});
 
 		it('shows the amounts at the servings of the recipe on the server', () => {

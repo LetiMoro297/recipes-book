@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the ingredient page: its route, the order of its parts (photo, category and diet, name, cost, season, origin, allergens) and the collapsible list of the recipes that use the ingredient.
-
 ## Requirements
-
 ### Requirement: Page order
 The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`), the photo, the category with the diet badge, the name and the description, the cost, the season, the origin, the allergens, the recipes using the ingredient. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
@@ -135,7 +133,7 @@ The page SHALL carry the diet code in a `data-diet` attribute on its root elemen
 - **THEN** the accent of each page is green for vegan, lighter green and warm yellow for vegetarian, terracotta for none, and they are told apart at a glance; manual step in `README.md`
 
 ### Requirement: Season strip
-The page SHALL show a strip of the 12 months in calendar order, each cell showing the initial of its month ("G F M A M G L A S O N D"), with the months of the ingredient's season highlighted. The accessible text of each cell is the full month name from `src/lib/labels.ts` and the accessible text of a highlighted cell is the month name followed by " (di stagione)", so the season does not rely on colour.
+The page SHALL show a strip of the 12 months in calendar order, each cell showing the initial of its month ("G F M A M G L A S O N D"), with the months of the ingredient's season highlighted. The text of a highlighted cell SHALL be a dark shade of the diet colour (`--accent-ink`) with a contrast of at least 4.5:1 on `--accent-soft`; that of the other cells is not. The accessible text of each cell is the full month name from `src/lib/labels.ts` and that of a highlighted cell is the month name followed by " (di stagione)", so the season does not rely on colour.
 
 #### Scenario: Season months
 - **WHEN** the ingredient has the months 6, 7 and 8 and its page is requested
@@ -147,7 +145,23 @@ The page SHALL show a strip of the 12 months in calendar order, each cell showin
 
 #### Scenario: Strip highlighted (manual)
 - **WHEN** an ingredient without months and one with months 6 to 8 are opened
-- **THEN** the first shows all 12 cells in the diet accent colour, the second only three; manual step in `README.md`
+- **THEN** the first shows all 12 cells highlighted, the second only three; manual step in `README.md`
+
+#### Scenario: Label colour of selected months (manual)
+- **WHEN** an ingredient with months 6 to 8 is opened
+- **THEN** the initials G, L, A of the three selected cells are in the diet's dark accent text colour (`--accent-ink`), while the other nine initials keep the dimmed ink colour of today; borders and backgrounds are as before; manual step in `README.md`
+
+#### Scenario: Label colour without months (manual)
+- **WHEN** an ingredient without months is opened
+- **THEN** all 12 initials are in the diet's dark accent text colour, with the same border and background as before; manual step in `README.md`
+
+#### Scenario: Colour follows the diet (manual)
+- **WHEN** a vegan, a vegetarian and a diet-none ingredient with months are opened
+- **THEN** the selected initials are dark green, dark olive and dark terracotta respectively, each the darker shade of the hue of the page's badge; manual step in `README.md`
+
+#### Scenario: Contrast of the selected labels
+- **WHEN** `--accent-ink` and `--accent-soft` of each of the three diets are read from `src/app.css` and the WCAG contrast ratio of the first on the second is computed
+- **THEN** it is at least 4.5:1 for vegan, for vegetarian and for none
 
 ### Requirement: Season all year
 An ingredient without months is available all year: it SHALL show the same strip with all 12 months highlighted, exactly as an ingredient with all 12 months does. The text "Tutto l'anno" SHALL NOT appear on the page and SHALL NOT be defined anywhere in the code.
@@ -192,3 +206,4 @@ When no recipe uses the ingredient, the page SHALL show the text "Nessuna ricett
 #### Scenario: No recipe
 - **WHEN** no recipe uses the ingredient
 - **THEN** the HTML shows "Nessuna ricetta usa ancora questo ingrediente." and contains neither a `<details>` nor a link to `/ricette/`
+

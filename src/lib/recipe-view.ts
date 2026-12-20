@@ -1,4 +1,5 @@
 import type { Diet } from './content-codes.ts';
+import { byName } from './sort.ts';
 
 export const minServings = 1;
 export const maxServings = 99;
@@ -63,3 +64,7 @@ export const groupRuns = <T extends { group: string | null }>(items: T[]) => {
 	}
 	return runs;
 };
+
+/** A copy of the lines in Italian name order (`byName`, stable); the input is not changed. */
+export const sortedByName = <T extends { id: string; name: string }>(lines: T[]) =>
+	[...lines].sort(byName);
