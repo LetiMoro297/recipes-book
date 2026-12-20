@@ -26,7 +26,7 @@ export const tempDir = () => {
 /** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
 export function start(env: Record<string, string>, args = ['start']) {
 	// An empty inbox by default: the developer's own data/photos must not change the tests.
-	const base = { ...process.env, PHOTOS_INBOX_PATH: tempDir() };
+	const base: NodeJS.ProcessEnv = { ...process.env, PHOTOS_INBOX_PATH: tempDir() };
 	delete base.HOST;
 	const child = spawn('npm', args, {
 		env: { ...base, ...env },
