@@ -4,3 +4,6 @@ Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
 
 | Session | Change | Role | Model | Score | Tokens |
 |---|---|---|---|---|---|
+| 20261220-1305 | sort-ingredients-in-groups | Planner | claude-sonnet-5-5 | 8.5 | 66718 |
+| 20261220-1305 | sort-ingredients-in-groups | Generator | claude-haiku-5-5 | 8 | 119670 |
+| 20261220-1305 | sort-ingredients-in-groups | Evaluator | claude-sonnet-5-5 | 8.5 | 54938 |
