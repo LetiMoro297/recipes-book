@@ -1,5 +1,6 @@
 {
   "autoMemoryEnabled": false,
+  "promptCacheTtl": "5m",
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
