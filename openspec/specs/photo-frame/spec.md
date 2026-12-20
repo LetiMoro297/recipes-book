@@ -4,16 +4,20 @@
 Defines the photo frame shared by the recipe page and the ingredient page: its place, ratio and size at each viewport width.
 
 ## Requirements
-### Requirement: Photo layout
-The photo (or its placeholder) of the recipe page and of the ingredient page SHALL be centred horizontally at the top of the page content, in a frame that keeps the ratio of its page (4:3 for the recipe, 1:1 for the ingredient). Below 768 px of viewport width the frame SHALL be as wide as the page column. From 768 px up its height SHALL be at most 25vh and at most 450 px, with its width following from the ratio. The size SHALL NOT depend on the size of the image file. Both pages SHALL get this layout from the one component `src/lib/PhotoFrame.svelte`.
 
-#### Scenario: Rules in the component
-- **WHEN** the style of `src/lib/PhotoFrame.svelte` is read
-- **THEN** it has a `@media (min-width: 48rem)` block in which the frame height is `min(25vh, 450px)`, its width is derived from that height and the ratio, and the frame is centred (`margin-inline: auto`); outside the media block the frame is `width: 100%` and centred; the image has `object-fit: cover`
+### Requirement: Photo frame position
+The photo (or its placeholder) of the recipe page and of the ingredient page SHALL be centred horizontally at the top of the page content, in a frame that keeps the ratio of its page (4:3 for the recipe, 1:1 for the ingredient). Both pages SHALL get this layout from the one component `src/lib/PhotoFrame.svelte`.
 
 #### Scenario: One component for both pages
 - **WHEN** the recipe page and the ingredient page are read
 - **THEN** both render `PhotoFrame.svelte` (ratios `4 / 3` and `1 / 1`) and neither sets a width or height on the photo itself
+
+### Requirement: Photo frame size
+Below 768 px of viewport width the frame SHALL be as wide as the page column. From 768 px up its height SHALL be at most 25vh and at most 450 px, with its width following from the ratio. The size SHALL NOT depend on the size of the image file.
+
+#### Scenario: Rules in the component
+- **WHEN** the style of `src/lib/PhotoFrame.svelte` is read
+- **THEN** it has a `@media (min-width: 48rem)` block in which the frame height is `min(25vh, 450px)`, its width is derived from that height and the ratio, and the frame is centred (`margin-inline: auto`); outside the media block the frame is `width: 100%` and centred; the image has `object-fit: cover`
 
 #### Scenario: Phone (manual)
 - **WHEN** a recipe with a photo and an ingredient with a photo are opened at 360 px wide

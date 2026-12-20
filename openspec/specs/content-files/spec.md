@@ -2,26 +2,8 @@
 
 ## Purpose
 Defines the content files: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. The files are the source of truth (ADR 0002).
+
 ## Requirements
-### Requirement: Content layout
-The repository SHALL keep the content in a `content/` folder, committed in git, written in Italian with English YAML keys:
-
-| Path | Content |
-|---|---|
-| `content/recipes/<id>.yaml` | one recipe per file |
-| `content/ingredients/<id>.yaml` | one ingredient per file |
-| `content/ingredient-categories.yaml`, `content/courses.yaml`, `content/tools.yaml`, `content/units.yaml` | the four extensible lists |
-| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml` | commented templates, never imported |
-
-The folders `content/recipes/` and `content/ingredients/` SHALL exist in the repository (a `.gitkeep` file keeps one of them while it is empty). The import reads the four list files and the files of `recipes/` and `ingredients/`; the rest of `content/` (such as `templates/`) is ignored. All content files use the extension `.yaml`.
-
-#### Scenario: Layout in the repository
-- **WHEN** the repository is cloned
-- **THEN** `content/` has the four list files, the two templates, and the folders `recipes/` and `ingredients/` (what the files contain is up to the human)
-
-#### Scenario: Content is not checked as code
-- **WHEN** `npm run format:check` is run with a hand-written file in `content/recipes/` that is not formatted as Prettier would
-- **THEN** the check does not report it (`content/` is listed in `.prettierignore`)
 
 ### Requirement: Ids
 The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml` extension. The `id` of an entry of a list file is its `id` field. Every id SHALL be made only of lowercase letters `a`–`z`, digits and hyphens (no spaces, no accents, no uppercase, not empty). Ids are Italian words (`verdura`, `primo`, `spaghetti-aglio-olio-peperoncino`); the codes fixed by the code stay English (`low`, `vegan`, `gluten`).
@@ -29,45 +11,6 @@ The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml`
 #### Scenario: Valid ids
 - **WHEN** the files `content/ingredients/pomodoro-san-marzano.yaml` and `content/recipes/torta-2-cioccolati.yaml` exist
 - **THEN** their ids are `pomodoro-san-marzano` and `torta-2-cioccolati`
-
-### Requirement: List files
-Each list file SHALL be a YAML list of entries, each with a required `id` (see Ids) and a required `name` (non-empty text). The ids are unique within a file and so are the names, ignoring case. For `ingredient-categories.yaml` and `courses.yaml` the order of the entries in the file is the display order (it becomes the `position` of the rows, from 0). The entries of `units.yaml` MAY also have a `plural` (non-empty text): the Italian plural of the unit's `name`, used by the recipe page for quantities above 1 (`cucchiaio` → `cucchiai`); without it the `name` is used for every quantity. The other three list files have no `plural`. The header comment of `units.yaml` explains the field. The four files SHALL each have at least one entry.
-
-#### Scenario: A list file
-- **WHEN** `content/courses.yaml` starts with the entries `{id: antipasto, name: Antipasto}` and `{id: primo, name: Primo}`
-- **THEN** after the import `course` has `antipasto` at position 0 and `primo` at position 1
-
-#### Scenario: Unit with a plural
-- **WHEN** `content/units.yaml` has the entries `{id: spicchio, name: spicchio, plural: spicchi}` and `{id: g, name: g}`
-- **THEN** after the import the unit `spicchio` has the plural `spicchi` and `g` has none
-
-#### Scenario: Starter plurals
-- **WHEN** `content/units.yaml` of the repository is read
-- **THEN** `cucchiaio`, `cucchiaino`, `tazza`, `bicchiere`, `spicchio`, `pizzico`, `fetta`, `foglia`, `rametto`, `mazzetto`, `noce` and `bustina` have the plurals `cucchiai`, `cucchiaini`, `tazze`, `bicchieri`, `spicchi`, `pizzichi`, `fette`, `foglie`, `rametti`, `mazzetti`, `noci` and `bustine`, and `g`, `kg`, `ml` and `l` have none
-
-### Requirement: Ingredient file
-An ingredient file SHALL be a YAML mapping with exactly these fields:
-
-| Field | Required | Value |
-|---|---|---|
-| `name` | yes | non-empty text, unique among ingredients ignoring case |
-| `category` | yes | id of an entry of `ingredient-categories.yaml` |
-| `cost` | yes | `low`, `medium` or `high` |
-| `diet` | yes | `vegan`, `vegetarian` or `none` |
-| `description` | no | non-empty text |
-| `months` | no | list of month numbers 1–12 without repetition; no `months` means available all year |
-| `origin` | no | list of ISO 3166-1 alpha-2 country codes in capital letters (`IT`), real countries, without repetition; the order written is kept |
-| `allergens` | no | list of allergen codes of `src/lib/content-codes.ts`, without repetition |
-
-An optional field that is written SHALL have a value (an empty text or an empty list is an error: remove the field). A field not in this table is an error.
-
-#### Scenario: Complete ingredient
-- **WHEN** an ingredient file has all the fields, with `months: [6, 7, 8]`, `origin: [IT, ES]` and `allergens: [milk]`
-- **THEN** after the import the ingredient has its three months, its origins `IT` at position 0 and `ES` at position 1, and its allergen
-
-#### Scenario: Minimal ingredient
-- **WHEN** an ingredient file has only `name`, `category`, `cost` and `diet`
-- **THEN** after the import the ingredient has no description, no month (all year), no origin and no allergen
 
 ### Requirement: Recipe file
 A recipe file SHALL be a YAML mapping with exactly these required fields and the optional ones of "Recipe optional fields": `title` and `description` (non-empty text), `servings` (whole number >= 1), `prep_minutes` (whole number >= 0), `difficulty` (whole number 1–5), `course` (id of `courses.yaml`), `ingredients` (list of at least one line, see "Recipe ingredient lines"), `steps` (list of at least one step, see "Recipe steps"). A field not in these lists is an error.
@@ -84,29 +27,6 @@ A recipe file SHALL be a YAML mapping with exactly these required fields and the
 - **WHEN** an ingredient line has `quantity: 0.5`
 - **THEN** after the import the stored quantity is 0.5
 
-### Requirement: Recipe index key
-The **index key** of a recipe SHALL be its `index_title` when written, otherwise its `title` (both trimmed). Recipes are sorted and filed in the card index by their index key. The `index_title` SHALL be a part of the `title`: it appears in the title as written, with the same letters, case, accents and spaces. The **index letter** of a recipe SHALL be the first character of its index key, folded to its base letter (accents removed: `À` → `A`, `é` → `E`) and in capital letters; it SHALL be one of `A`–`Z` (the import rejects any other key, see `content-import`). After the import the `index_title` column of `recipe` holds the field as written (trimmed), or null when it is absent; the index key and letter are derived from `title` and `index_title`, not stored.
-
-#### Scenario: Index title given
-- **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: aglio e olio`
-- **THEN** the import succeeds, `recipe.index_title` is `aglio e olio`, the index key is `aglio e olio` and the index letter is `A`
-
-#### Scenario: No index title
-- **WHEN** a recipe has `title: Zuppa di farro` and no `index_title`
-- **THEN** the import succeeds, `recipe.index_title` is null, the index key is `Zuppa di farro` and the index letter is `Z`
-
-#### Scenario: Accented first letter
-- **WHEN** a recipe has `title: Éclair al caffè` and no `index_title`, and another has `title: Torta Ópera` with `index_title: Ópera`
-- **THEN** both import, and their index letters are `E` and `O`
-
-#### Scenario: Whole title as index title
-- **WHEN** a recipe has `title: Risotto` and `index_title: Risotto`
-- **THEN** the import succeeds, the index key is `Risotto` and the index letter is `R`
-
-#### Scenario: Index title trimmed
-- **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: "  aglio e olio  "`
-- **THEN** the import succeeds and `recipe.index_title` is `aglio e olio`
-
 ### Requirement: Text is trimmed
 The import SHALL remove the whitespace at the start and at the end of every text value before checking and storing it. Text in YAML must be a text value: a number or a list where a text is expected is an error.
 
@@ -119,7 +39,7 @@ The import SHALL remove the whitespace at the start and at the end of every text
 
 #### Scenario: Every field is explained
 - **WHEN** the text of the templates is read
-- **THEN** each field name of "Ingredient file", "Recipe file", "Recipe optional fields", "Recipe ingredient lines" and "Recipe steps" (including `group` and `text`) appears in it, in a template or comment
+- **THEN** each field name of "Ingredient file required fields", "Ingredient optional fields", "Ingredient origin and allergens", "Recipe file", "Recipe optional fields", "Recipe ingredient lines" and "Recipe steps" (including `group` and `text`) appears in it, in a template or comment
 
 #### Scenario: Templates are not content
 - **WHEN** the import runs on a content folder that also has `templates/recipe.yaml` and `templates/ingredient.yaml`
@@ -141,7 +61,7 @@ The content folder SHALL come from the environment variable `CONTENT_PATH` (defa
 - **THEN** the photos folder is `content/photos`
 
 ### Requirement: Recipe optional fields
-A recipe file MAY have these optional fields: `index_title` (see "Recipe index key"), `cook_minutes` (whole number >= 0; absent means no cooking), `source` and `notes` (non-empty text), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
+A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source` and `notes` (non-empty text), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
 
 #### Scenario: Optional fields kept
 - **WHEN** a recipe file has `cook_minutes: 10`, `source: Nonna`, `notes: Servire caldo` and `tools: [pentola, padella]`
@@ -199,8 +119,101 @@ The active (uncommented) lines of the templates SHALL hold valid example values 
 - **WHEN** in the copied recipe template the commented group examples (an ingredient line `group` and the grouped form of the steps) are uncommented as the template explains
 - **THEN** the import succeeds and the recipe has its lines and steps with groups
 
-### Requirement: Photos in git
-Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfolders `recipes/` and `ingredients/`. The photo of a recipe or ingredient is the file whose name without extension is its id and whose extension is `.jpg`, `.jpeg`, `.png` or `.webp` (compared ignoring case); the import turns it into `<id>.webp` (capability `content-import`). A photo is optional, and the YAML files have no `photo` field. After the import the `photo` column holds the name of the photo file with its extension (`spaghetti.webp`), or null.
+### Requirement: Content folder layout
+The repository SHALL keep the content in a `content/` folder, committed in git, written in Italian with English YAML keys:
+| Path | Content |
+|---|---|
+| `content/recipes/<id>.yaml` | one recipe per file |
+| `content/ingredients/<id>.yaml` | one ingredient per file |
+| `content/ingredient-categories.yaml`, `content/courses.yaml`, `content/tools.yaml`, `content/units.yaml` | the four extensible lists |
+
+#### Scenario: Layout in the repository
+- **WHEN** the repository is cloned
+- **THEN** `content/` has the four list files, the two templates, and the folders `recipes/` and `ingredients/` (what the files contain is up to the human)
+
+### Requirement: Content folders and files
+The folders `content/recipes/` and `content/ingredients/` SHALL exist in the repository (a `.gitkeep` file keeps one of them while it is empty). The import reads the four list files and the files of `recipes/` and `ingredients/`; the rest of `content/` (such as `templates/`) is ignored. All content files use the extension `.yaml`. The commented templates `content/templates/recipe.yaml` and `content/templates/ingredient.yaml` are never imported.
+
+#### Scenario: Content is not checked as code
+- **WHEN** `npm run format:check` is run with a hand-written file in `content/recipes/` that is not formatted as Prettier would
+- **THEN** the check does not report it (`content/` is listed in `.prettierignore`)
+
+### Requirement: List file entries
+Each list file SHALL be a YAML list of entries, each with a required `id` (see Ids) and a required `name` (non-empty text). The ids are unique within a file and so are the names, ignoring case. For `ingredient-categories.yaml` and `courses.yaml` the order of the entries in the file is the display order (it becomes the `position` of the rows, from 0). The four files SHALL each have at least one entry.
+
+#### Scenario: A list file
+- **WHEN** `content/courses.yaml` starts with the entries `{id: antipasto, name: Antipasto}` and `{id: primo, name: Primo}`
+- **THEN** after the import `course` has `antipasto` at position 0 and `primo` at position 1
+
+### Requirement: Unit plurals in the list file
+The entries of `units.yaml` MAY also have a `plural` (non-empty text): the Italian plural of the unit's `name`, used by the recipe page for quantities above 1 (`cucchiaio` → `cucchiai`); without it the `name` is used for every quantity. The other three list files SHALL have no `plural`. The header comment of `units.yaml` explains the field.
+
+#### Scenario: Unit with a plural
+- **WHEN** `content/units.yaml` has the entries `{id: spicchio, name: spicchio, plural: spicchi}` and `{id: g, name: g}`
+- **THEN** after the import the unit `spicchio` has the plural `spicchi` and `g` has none
+
+#### Scenario: Starter plurals
+- **WHEN** `content/units.yaml` of the repository is read
+- **THEN** `cucchiaio`, `cucchiaino`, `tazza`, `bicchiere`, `spicchio`, `pizzico`, `fetta`, `foglia`, `rametto`, `mazzetto`, `noce` and `bustina` have the plurals `cucchiai`, `cucchiaini`, `tazze`, `bicchieri`, `spicchi`, `pizzichi`, `fette`, `foglie`, `rametti`, `mazzetti`, `noci` and `bustine`, and `g`, `kg`, `ml` and `l` have none
+
+### Requirement: Ingredient file required fields
+An ingredient file SHALL be a YAML mapping with exactly the fields below and those of "Ingredient optional fields": any other field is an error.
+| Field | Value |
+|---|---|
+| `name` | required: non-empty text, unique among ingredients ignoring case |
+| `category` | required: id of an entry of `ingredient-categories.yaml` |
+| `cost` | required: `low`, `medium` or `high` |
+| `diet` | required: `vegan`, `vegetarian` or `none` |
+
+#### Scenario: Minimal ingredient
+- **WHEN** an ingredient file has only `name`, `category`, `cost` and `diet`
+- **THEN** after the import the ingredient has no description, no month (all year), no origin and no allergen
+
+### Requirement: Ingredient optional fields
+An ingredient file SHALL accept the optional fields `description` (non-empty text) and `months` (list of month numbers 1–12 without repetition; no `months` means available all year). Every optional field of an ingredient file (also `origin` and `allergens`) that is written SHALL have a value (an empty text or an empty list is an error: remove the field).
+
+#### Scenario: Complete ingredient
+- **WHEN** an ingredient file has all the fields, with `months: [6, 7, 8]`, `origin: [IT, ES]` and `allergens: [milk]`
+- **THEN** after the import the ingredient has its three months, its origins `IT` at position 0 and `ES` at position 1, and its allergen
+
+### Requirement: Ingredient origin and allergens
+An ingredient file SHALL accept the optional fields `origin` (list of ISO 3166-1 alpha-2 country codes in capital letters (`IT`), real countries, without repetition; the order written is kept) and `allergens` (list of allergen codes of `src/lib/content-codes.ts`, without repetition).
+
+#### Scenario: Origin and allergens
+- **WHEN** an ingredient file has `origin` with `IT` then `FR` and `allergens` with `milk`
+- **THEN** after the import the ingredient has the origins `IT` then `FR` in the order written and the allergen `milk`
+
+### Requirement: Recipe index key and title
+The **index key** of a recipe SHALL be its `index_title` when written, otherwise its `title` (both trimmed). Recipes are sorted and filed in the card index by their index key. The `index_title` SHALL be a part of the `title`: it appears in the title as written, with the same letters, case, accents and spaces.
+
+#### Scenario: Index title given
+- **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: aglio e olio`
+- **THEN** the import succeeds, `recipe.index_title` is `aglio e olio`, the index key is `aglio e olio` and the index letter is `A`
+
+#### Scenario: No index title
+- **WHEN** a recipe has `title: Zuppa di farro` and no `index_title`
+- **THEN** the import succeeds, `recipe.index_title` is null, the index key is `Zuppa di farro` and the index letter is `Z`
+
+#### Scenario: Whole title as index title
+- **WHEN** a recipe has `title: Risotto` and `index_title: Risotto`
+- **THEN** the import succeeds, the index key is `Risotto` and the index letter is `R`
+
+### Requirement: Recipe index letter
+The **index letter** of a recipe SHALL be the first character of its index key, folded to its base letter (accents removed: `À` → `A`, `é` → `E`) and in capital letters; it SHALL be one of `A`–`Z` (the import rejects any other key, see `content-import`).
+
+#### Scenario: Accented first letter
+- **WHEN** a recipe has `title: Éclair al caffè` and no `index_title`, and another has `title: Torta Ópera` with `index_title: Ópera`
+- **THEN** both import, and their index letters are `E` and `O`
+
+### Requirement: Recipe index title column
+After the import the `index_title` column of `recipe` SHALL hold the field as written (trimmed), or null when it is absent; the index key and letter are derived from `title` and `index_title`, not stored.
+
+#### Scenario: Index title trimmed
+- **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: "  aglio e olio  "`
+- **THEN** the import succeeds and `recipe.index_title` is `aglio e olio`
+
+### Requirement: Photo files in git
+Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfolders `recipes/` and `ingredients/`. The photo of a recipe or ingredient is the file whose name without extension is its id and whose extension is `.jpg`, `.jpeg`, `.png` or `.webp` (compared ignoring case); the import turns it into `<id>.webp` (capability `content-import`). A photo is optional, and the YAML files have no `photo` field.
 
 #### Scenario: Recipe with a photo
 - **WHEN** `content/recipes/lasagne.yaml` and `content/photos/recipes/lasagne.webp` exist
@@ -209,10 +222,6 @@ Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfold
 #### Scenario: Photo in another format
 - **WHEN** `content/recipes/lasagne.yaml` and `content/photos/recipes/lasagne.jpg` exist
 - **THEN** after the import the recipe has `photo` `lasagne.webp` and `lasagne.jpg` no longer exists
-
-#### Scenario: No photo
-- **WHEN** an ingredient file has no file with its id in `content/photos/ingredients/`, or `content/photos/` does not exist
-- **THEN** its `photo` is null and no error is reported
 
 #### Scenario: Photos are in git
 - **WHEN** a photo is added to `content/photos/recipes/`
@@ -226,3 +235,9 @@ Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfold
 - **WHEN** the text of the templates and of the ingredient files is read
 - **THEN** the photo place they give is `content/photos/recipes/<id>` or `content/photos/ingredients/<id>` and none mentions `data/photos`
 
+### Requirement: Photo column
+After the import the `photo` column SHALL hold the name of the photo file with its extension (`spaghetti.webp`), or null.
+
+#### Scenario: No photo
+- **WHEN** an ingredient file has no file with its id in `content/photos/ingredients/`, or `content/photos/` does not exist
+- **THEN** its `photo` is null and no error is reported

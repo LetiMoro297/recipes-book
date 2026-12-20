@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `shorten-spec-requirements` | docs | Every requirement in `openspec/specs/` under 500 characters (57 of 133 over today, up to 2163) until `openspec validate --all --strict` passes. Move examples and edge cases into scenarios or split requirements; lose no information. Runs last, after the other changes have synced their specs. Also: in ADR 0002 remove every mention of photos (the "Photos are not in git" bullet, the photos consequence, "Photos are optional and heavy" in the context): photos are decided in [ADR 0004](adr/0004-photos-in-git.md). | all the above | medium |
 
 ## Ideas
 
