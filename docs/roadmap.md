@@ -47,8 +47,8 @@ urgency, then impact.
 ### Tooling
 
 | Idea | Impact | Urgency |
-| Split `README.md` (31 KB, read by almost every agent; "Manual steps" is 58%) by topic so each role reads only its part. Specs (`dev-environment`, `ci-checks`, `git-hooks`, `pr-template`) and tests (`src/project.test.ts`, `src/ci.test.ts`, `src/pr-template.test.ts`) require its sections: update them too. | high | mid |
 |---|---|---|
+| Split `README.md` (31 KB, read by almost every agent; "Manual steps" is 58%) by topic so each role reads only its part. Specs (`dev-environment`, `ci-checks`, `git-hooks`, `pr-template`) and tests (`src/project.test.ts`, `src/ci.test.ts`, `src/pr-template.test.ts`) require its sections: update them too. | high | mid |
 | Process docs still put photos in git-ignored `data/photos/` (`docs/agents/orchestrator.md` §7, `pr-description` skill's `PHOTOS_PATH`): align them with `photos-in-content` (photos in `content/photos/`, in git) in a process session. | mid | mid |
 | Agents (process docs): where safe, such as reading and searching, use the agent tools (Read, Grep), not shell commands (`awk`, chained `grep`, variable assignments): those often stop for the human's manual approval. | mid | mid |
 | Agent cost: reduce tool calls per turn (each call re-reads the whole context, so cost grows with calls times context size). Session `20261219-1915`: the photos-in-content Generator (Haiku, xhigh, 2 turns, ~200 tool calls) used 30.6M tokens, about 46% of the session. Ideas: split large changes into shorter turns, fewer repeated reads, less command output in context. Check the model and reasoning policy in `docs/agents/orchestrator.md` too. | mid | mid |
