@@ -16,6 +16,6 @@
 
 ## 4. Content and docs
 
-- [ ] 4.1 Templates and ingredient files: update the photo comments of `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`, `content/ingredients/pasta.yaml` and `content/ingredients/olio.yaml` (drop the photo in `data/photos/<kind>/<id>.jpg`, also `.jpeg`, `.png`, `.webp`; the import shrinks it into `content/photos/`); update `templates.test.ts` to match the "Templates name the new place" scenario
+- [x] 4.1 Templates and ingredient files: update the photo comments of `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`, `content/ingredients/pasta.yaml` and `content/ingredients/olio.yaml` (drop the photo in `data/photos/<kind>/<id>.jpg`, also `.jpeg`, `.png`, `.webp`; the import shrinks it into `content/photos/`); update `templates.test.ts` to match the "Templates name the new place" scenario
 - [ ] 4.2 `docs/content.md`: the table row and the "Photos" and "Import" bullets (flow from `data/photos/` to `content/photos/`, originals kept, skip rule, `content/photos/` still shrunk in place, errors); `README.md`: `PHOTOS_INBOX_PATH` in the variable table, the content and photos mentions; no text that says the import replaces the original of a photo dropped in `data/photos/`
 - [ ] 4.3 Run `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`; manual steps in `docs/manual-steps.md` only if a "Photos" or "Writing content" step there mentions the photo place (update it)
