@@ -24,3 +24,6 @@ Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
 | 20261220-1833 | trim-manual-steps | Planner | claude-sonnet-5-5 | 9 | 76159 |
 | 20261220-1833 | trim-manual-steps | Generator | claude-haiku-5-5 | 9 | 112995 |
 | 20261220-1833 | trim-manual-steps | Evaluator | claude-sonnet-5-5 | 9 | 69564 |
+| 20261220-1833 | test-db-migrate | Planner | claude-sonnet-5-5 | 9 | 53966 |
+| 20261220-1833 | test-db-migrate | Generator | claude-haiku-5-5 | 9.5 | 69192 |
+| 20261220-1833 | test-db-migrate | Evaluator | claude-sonnet-5-5 | 9 | 49783 |
