@@ -10,3 +10,6 @@ Written by the Orchestrator (`docs/agents/orchestrator.md`, §4.10).
 | 20261220-1305 | sort-ingredients-without-groups | Planner | claude-sonnet-5-5 | 9 | 64371 |
 | 20261220-1305 | sort-ingredients-without-groups | Generator | claude-haiku-5-5 | 8.5 | 115365 |
 | 20261220-1305 | sort-ingredients-without-groups | Evaluator | claude-sonnet-5-5 | 8.5 | 60538 |
+| 20261220-1305 | schedario-letter-offsets | Planner | claude-sonnet-5-5 | 9 | 58407 |
+| 20261220-1305 | schedario-letter-offsets | Generator | claude-haiku-5-5 | 8 | 105536 |
+| 20261220-1305 | schedario-letter-offsets | Evaluator | claude-sonnet-5-5 | 8 | 55611 |
