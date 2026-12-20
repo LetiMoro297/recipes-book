@@ -8,7 +8,7 @@ The system SHALL open a SQLite database from server-side code only. The DB file 
 
 #### Scenario: Default location
 - **WHEN** migrations are applied with `DATABASE_PATH` unset
-- **THEN** the file `data/recipes.db` exists and `git status` does not list it
+- **THEN** the file `data/recipes.db` exists and `git status` does not list it; test `src/lib/server/db/migrate.test.ts` runs the migration script on an empty temporary location and asserts the file and its tables, and asserts the default path and that it is git-ignored
 
 #### Scenario: Custom location
 - **WHEN** migrations are applied with `DATABASE_PATH` pointing to a file in a directory that does not exist yet

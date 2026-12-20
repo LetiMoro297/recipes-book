@@ -51,8 +51,8 @@ describe('CI workflow', () => {
 	});
 
 	it('Project checks reported', () => {
-		const readme = readFileSync('README.md', 'utf8');
-		const table = readme.slice(readme.indexOf('## Project checks'));
+		const conventions = readFileSync('docs/conventions.md', 'utf8');
+		const table = conventions.slice(conventions.indexOf('## Project checks'));
 		const commands = [...table.matchAll(/^\| [^|]+\| `([^`]+)`/gm)].map((match) => match[1]);
 		expect(commands).toHaveLength(5);
 		const steps = workflow.jobs.checks.steps.filter((step) => commands.includes(step.run ?? ''));

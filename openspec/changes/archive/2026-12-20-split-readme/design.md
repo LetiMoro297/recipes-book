@@ -1,0 +1,9 @@
+## Decisions
+
+- **Move text verbatim**: no rewording, so the move is reviewable as a pure relocation and `trim-manual-steps` can follow. Only links change: in `docs/conventions.md` `(#setup-and-run)` becomes `../README.md#setup-and-run` and `AGENTS.md` links become `../AGENTS.md`; in `README.md` `(#content)` links become `docs/content.md`. Check every moved link and every anchor that pointed to a moved section.
+- **Heading levels kept** (`##` sections, `###` steps), so tests and anchors keep matching. Each new file starts with a `#` title.
+- **Where each part lands** (by what the text is about, not by its old position): the PR template line and the Dependabot paragraph are in "Coding conventions" and "Project checks", so they go to `docs/conventions.md`; the git hooks description stays in `README.md` ("Setup and run"); the "Git hooks" manual step goes to `docs/manual-steps.md`.
+- **Index** in `README.md`: a short list under a `## Documentation` heading, one link per moved file with a few words on what it holds. No other prose.
+- **Specs**: delta `MODIFIED` requirements for every requirement that names `README.md`. Where the cited text is a manual step it points to `docs/manual-steps.md`; where it is the project checks table, CI description, Dependabot or PR template it points to `docs/conventions.md`; `dev-environment` also states what stays in the README.
+- **Tests**: each assertion reads the file that now holds the text. `project.test.ts` checks README headings (Description, Stack, Setup and run), the index links (and that the files exist), the other headings in their new files, and the git hooks strings in the file that holds them. `ci.test.ts` reads the table from `docs/conventions.md`. `pr-template.test.ts` finds the line in `docs/conventions.md`.
+- No new dependency, no ADR (no business decision).

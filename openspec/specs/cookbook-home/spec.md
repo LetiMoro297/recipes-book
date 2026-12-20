@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the home `/`: the embroidered title, the vintage recipe box that links to the card index `/schedario`, its opening animation and its behaviour under reduced motion.
-
 ## Requirements
-
 ### Requirement: Home route
 The site SHALL serve the home at `/`: at the top the embroidered title, below it the recipe box, and nothing else in the page content (no list, no link to `/ricette/` or `/ingredienti/`, no back link). The `<title>` is the site name (capability `site-layout`). The page reads nothing from the database, so it is the same whatever was imported.
 
@@ -25,7 +23,7 @@ When the device asks for reduced motion (`prefers-reduced-motion: reduce`, ADR 0
 
 #### Scenario: Reduced motion (manual)
 - **WHEN** reduced motion is emulated in DevTools (Rendering, `prefers-reduced-motion: reduce`) and the box is clicked
-- **THEN** `/schedario` opens at once, with no movement on the home; manual step in `README.md`
+- **THEN** `/schedario` opens at once, with no movement on the home; manual step in `docs/manual-steps.md`
 
 ### Requirement: Recipe box link markup
 Below the title the home SHALL show the recipe box, the drawing of "Box drawing layers" (three stacked images, decorative: `alt=""`), with no inline SVG and no `data:` URL. The box SHALL be one plain link to `/schedario` (`cardIndexPath`) with the accessible name "Apri lo schedario" (defined once in `src/lib/labels.ts`) and no visible text; its drawing is hidden from assistive technology.
@@ -43,33 +41,33 @@ The box link SHALL be reachable with the Tab key and show a visible focus indica
 
 #### Scenario: Keyboard (manual)
 - **WHEN** the home is opened and Tab is pressed until the box has focus, then Enter is pressed
-- **THEN** the box shows a visible focus indicator and Enter opens it as a click does; manual step in `README.md`
+- **THEN** the box shows a visible focus indicator and Enter opens it as a click does; manual step in `docs/manual-steps.md`
 
 #### Scenario: Without JavaScript (manual)
 - **WHEN** JavaScript is disabled in DevTools, the home is reloaded and the box is clicked
-- **THEN** `/schedario` opens; manual step in `README.md`
+- **THEN** `/schedario` opens; manual step in `docs/manual-steps.md`
 
 #### Scenario: Size and look (manual)
 - **WHEN** the home is opened at 1280 pixels wide
-- **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and shows the closed box drawing (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the pointer hovers it; manual step in `README.md`
+- **THEN** at 1280 pixels the box is about 24rem wide, centred under the title, and shows the closed box drawing (box and closed lid; the open lid is not visible); nothing moves while the page is idle or the pointer hovers it; manual step in `docs/manual-steps.md`
 
 #### Scenario: Hover (manual)
 - **WHEN** the pointer moves onto the box and then away
-- **THEN** the whole image, lid and box, gets slightly darker while the pointer is on it and returns to its look at rest afterwards; manual step in `README.md`
+- **THEN** the whole image, lid and box, gets slightly darker while the pointer is on it and returns to its look at rest afterwards; manual step in `docs/manual-steps.md`
 
 ### Requirement: Box opening click
 A primary-button click on the box with no modifier key (or Enter on it) SHALL, when JavaScript runs and reduced motion is not asked, play in this order the lid movements ("Box lid animation") and the zoom ("Box zoom"), then navigate to `/schedario` as the link would (one history entry); `/schedario` then appears with no animation of its own. While the animation runs, any further click on the box does nothing and the page shows no scrollbar caused by the zoom.
 
 #### Scenario: Second click (manual)
 - **WHEN** the box is clicked again while it is opening
-- **THEN** the animation goes on unchanged and `/schedario` is opened once (a single Back returns to the home); manual step in `README.md`
+- **THEN** the animation goes on unchanged and `/schedario` is opened once (a single Back returns to the home); manual step in `docs/manual-steps.md`
 
 ### Requirement: Box lid animation
 The lid SHALL open (about 0.5 s in total) as one continuous motion in 2D, with no flipped image, as a lid turning on its back hinge: the closed lid collapses upward onto its top edge, which stays where it is, so that its front edge rises and goes back and the top of its dome never moves down; while the closed lid is still withdrawing, the open lid already rises from the hinge line (the back edge of the box) up to its full height.
 
 #### Scenario: Open and land (manual)
 - **WHEN** the home is opened at 1280 pixels wide and the box is clicked
-- **THEN** the lid turns on its back hinge in one continuous motion of about 0.5 s: the front edge of the closed lid rises and goes back while the top of its dome stays put and never moves down, the open lid already rises from the back edge of the box while the closed lid withdraws, and at no moment is the lid missing; then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `README.md`
+- **THEN** the lid turns on its back hinge in one continuous motion of about 0.5 s: the front edge of the closed lid rises and goes back while the top of its dome stays put and never moves down, the open lid already rises from the back edge of the box while the closed lid withdraws, and at no moment is the lid missing; then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `docs/manual-steps.md`
 
 ### Requirement: Box lid timing
 The two lid movements SHALL overlap, so the lid never disappears. Their timing SHALL be written once in `src/lib/home-box.ts` (`lidPhases`): for each lid, when it starts and ends as a fraction of the lid's total time.
@@ -83,7 +81,7 @@ Then the page SHALL zoom into the opening rectangle of the drawing (about 0.7 s)
 
 #### Scenario: Open and land (manual)
 - **WHEN** the home is opened at 1280 pixels wide and the box is clicked
-- **THEN** the lid turns on its back hinge in one continuous motion of about 0.5 s: the front edge of the closed lid rises and goes back while the top of its dome stays put and never moves down, the open lid already rises from the back edge of the box while the closed lid withdraws, and at no moment is the lid missing; then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `README.md`
+- **THEN** the lid turns on its back hinge in one continuous motion of about 0.5 s: the front edge of the closed lid rises and goes back while the top of its dome stays put and never moves down, the open lid already rises from the back edge of the box while the closed lid withdraws, and at no moment is the lid missing; then the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `docs/manual-steps.md`
 
 ### Requirement: Box zoom computation
 The zoom SHALL be computed by a pure function of `src/lib/home-box.ts`: from the size of the box on screen and the size of the viewport it returns the point of the box to zoom on (the centre of the opening rectangle) and the scale at which the opening fills the viewport, in width and in height.
@@ -101,14 +99,14 @@ A click with a modifier key (Ctrl, Cmd, Shift, Alt) or with another button SHALL
 
 #### Scenario: Modified click (manual)
 - **WHEN** the box is clicked with Cmd (macOS) or Ctrl (other systems), or with the middle button
-- **THEN** `/schedario` opens in a new tab and the box on the home does not move; manual step in `README.md`
+- **THEN** `/schedario` opens in a new tab and the box on the home does not move; manual step in `docs/manual-steps.md`
 
 ### Requirement: Box closed on return
 Going Back from `/schedario` SHALL show the home with the box closed and at rest (closed lid shown, open lid hidden), also when the browser restores the page from its cache.
 
 #### Scenario: Back to the home (manual)
 - **WHEN** the box is clicked, `/schedario` has shown, and Back is pressed
-- **THEN** the home shows with the title and the box closed and at rest; manual step in `README.md`
+- **THEN** the home shows with the title and the box closed and at rest; manual step in `docs/manual-steps.md`
 
 ### Requirement: Embroidered home title look
 The top of the home SHALL show the site name "Ricettario collaborativo" (`siteName`, `src/lib/site.ts`) as the page's only `h1`, read by assistive technology as that exact text. It SHALL look vintage and embroidered in pastel thread: a system font (the serif stack of `src/app.css`) with a stitch effect drawn with inline SVG and/or CSS.
@@ -119,7 +117,7 @@ The top of the home SHALL show the site name "Ricettario collaborativo" (`siteNa
 
 #### Scenario: Embroidered look (manual)
 - **WHEN** the home is opened at 1280 pixels wide
-- **THEN** the title reads as "Ricettario collaborativo" embroidered on the page in pastel thread, with visible stitches, vintage, readable at a glance; manual step in `README.md`
+- **THEN** the title reads as "Ricettario collaborativo" embroidered on the page in pastel thread, with visible stitches, vintage, readable at a glance; manual step in `docs/manual-steps.md`
 
 ### Requirement: Home title thread colours and assets
 The thread colours SHALL be CSS custom properties named `--thread-<name>` in `src/app.css`, used by the title instead of repeated values. No font file, `@font-face`, image file or `data:` URL SHALL be used by the title; the only images of the home are the three layers of the box drawing.
@@ -188,4 +186,5 @@ The top view SHALL keep its present frame width and cover the viewport as now; s
 
 #### Scenario: Wood and cream at the end of the zoom (manual)
 - **WHEN** the home is opened at 1280 pixels wide and the box is clicked
-- **THEN** at the end of the zoom the viewport shows a plain wood-coloured frame around a plain cream inside, without lines, and the landing on `/schedario` shows the same two colours with no flash of another colour; manual step in `README.md`
+- **THEN** at the end of the zoom the viewport shows a plain wood-coloured frame around a plain cream inside, without lines, and the landing on `/schedario` shows the same two colours with no flash of another colour; manual step in `docs/manual-steps.md`
+

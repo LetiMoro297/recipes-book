@@ -1,0 +1,41 @@
+# Content
+
+Recipes and ingredients are written by hand as YAML files in `content/`, committed in git. The files
+are the source of truth: the database is rebuilt from them by the import and is never edited by hand
+(see [ADR 0002](adr/0002-content-as-yaml-files-in-git.md)). Texts are Italian, keys are English.
+
+| Path                                                                                    | Content                               |
+| --------------------------------------------------------------------------------------- | ------------------------------------- |
+| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                            | one recipe or ingredient per file     |
+| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`        | the lists; add entries to extend them |
+| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                    | commented templates, never imported   |
+| `content/photos/recipes/<id>.<ext>`, `content/photos/ingredients/<id>.<ext>` (optional) | photo named after the id (see below)  |
+
+- **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
+  a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
+- **Add an ingredient or a recipe**: copy the template to `content/ingredients/<id>.yaml` or
+  `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
+  the recipes that use them. To extend a list, add an entry to its file. A unit may have a `plural`
+  (`spicchio` → `spicchi`), shown for quantities above 1; without it the `name` is always used.
+- **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
+  title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
+  `À` → `A`), numbers in words; otherwise the import reports an error.
+- **Groups**: an ingredient line may have an optional `group` (free text, e.g. `Impasto`), and a step may
+  be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
+  has a group, every one needs it. Line and step groups are independent (a recipe may group only its
+  steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
+  the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
+  (the file keeps the order written); step numbering continues across groups.
+- **Photos**: in git, in `content/photos/recipes/` and `content/photos/ingredients/` ([ADR 0004](adr/0004-photos-in-git.md)).
+  The photo of a recipe or ingredient is `<id>.<ext>`, with `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. The
+  import shrinks it and replaces the file with `<id>.webp`: longest side at most 1200 px, WebP quality 80, all
+  metadata (GPS included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. There is no
+  `photo` field. Name, extension or place wrong: the import reports it. The app serves a photo at
+  `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none).
+- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo, shrinks the
+  photos and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
+  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes no file or database.
+  `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
+  before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with
+  the previous data. After editing files while the server runs, run `npm run content:import`.
+  The site shows what the last import wrote, with no restart needed.

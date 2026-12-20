@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the site menu: the ☰ button in the header of every page and the side drawer it opens, with the entries "Ricette" and "Ingredienti", how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
-
 ## Requirements
-
 ### Requirement: Current page in the menu
 The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entry (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page no entry is current.
 
@@ -18,7 +16,7 @@ The entry whose link goes to the page being shown SHALL carry `aria-current="pag
 
 #### Scenario: Current entry looks different (manual)
 - **WHEN** the menu is opened on `/schedario`, then on `/ingredienti`
-- **THEN** the entry of the current page is clearly told apart from the other one; manual step in `README.md`
+- **THEN** the entry of the current page is clearly told apart from the other one; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu motion
 The drawer SHALL slide in from the left when it opens and out to the left when it closes, in about 200 milliseconds, and the dimming SHALL fade in and out with it. When the device asks for reduced motion (`prefers-reduced-motion: reduce`), the drawer and the dimming SHALL appear and disappear with no movement and no transition (ADR 0003).
@@ -29,7 +27,7 @@ The drawer SHALL slide in from the left when it opens and out to the left when i
 
 #### Scenario: Slide and reduced motion (manual)
 - **WHEN** the menu is opened and closed at 1280 pixels wide, then again with "prefers-reduced-motion: reduce" emulated in DevTools (Rendering)
-- **THEN** first the drawer slides in and out from the left in about 200 ms; then it appears and disappears at once, with no movement; manual step in `README.md`
+- **THEN** first the drawer slides in and out from the left in about 200 ms; then it appears and disappears at once, with no movement; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu without JavaScript
 The menu SHALL work without JavaScript: the menu button opens the drawer, the close button, Escape and a click outside close it, and both entries are links that can be followed. The page SHALL rely on the HTML popover attributes for this, not on a script.
@@ -40,14 +38,14 @@ The menu SHALL work without JavaScript: the menu button opens the drawer, the cl
 
 #### Scenario: JavaScript disabled (manual)
 - **WHEN** JavaScript is disabled in DevTools, a page is reloaded, ☰ is clicked, then ✕, then ☰ and "Ricette"
-- **THEN** the drawer opens and closes, and "Ricette" opens `/schedario`; manual step in `README.md`
+- **THEN** the drawer opens and closes, and "Ricette" opens `/schedario`; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu appearance
 The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the custom properties of `src/app.css`, no image file. On a desktop the drawer is a narrow column at the left edge.
 
 #### Scenario: Look (manual)
 - **WHEN** the menu is opened at 1280 pixels wide
-- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; manual step in `README.md`
+- **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu button
 Every page, including the not-found and error pages, SHALL show in its header, at the top left, a button showing "☰" (hidden from assistive technology) whose accessible name is "Menu". The button SHALL open a side drawer that comes from the left edge of the viewport, as tall as the viewport, over the page; the drawer SHALL NOT be shown until the button is used.
@@ -71,7 +69,7 @@ The menu button SHALL sit at the left edge of the screen, not of the content col
 
 #### Scenario: Button at the screen edge (manual)
 - **WHEN** a page with the site name (for example `/schedario`) and the home are opened at 360 and at 1280 pixels wide, then at 1920 pixels wide, and the menu is opened
-- **THEN** at every width ☰ is at the left edge of the screen, not above the left edge of the content column; the header bar spans the full width; the site name is centred on the screen (and so on the content column) and does not overlap ☰; the drawer comes from the left edge of the screen, as before; manual step in `README.md`
+- **THEN** at every width ☰ is at the left edge of the screen, not above the left edge of the content column; the header bar spans the full width; the site name is centred on the screen (and so on the content column) and does not overlap ☰; the drawer comes from the left edge of the screen, as before; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu and site name in the header
 On every page except the home (an error page shown at `/` included) the site name link SHALL stay centred in the header, on the screen, and the menu SHALL come before it; on the home the header has no site name link (capability `site-layout`, "Site header") and shows only the menu.
@@ -92,18 +90,19 @@ The drawer SHALL open when the menu button is activated (click, Enter or Space) 
 
 #### Scenario: Open and close with the mouse (manual)
 - **WHEN** on a page at 1280 pixels wide ☰ is clicked, then ✕; then ☰ and the dimmed page outside the drawer; then ☰ and "Ingredienti"
-- **THEN** each ☰ click opens the drawer from the left with the page dimmed behind it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed; manual step in `README.md`
+- **THEN** each ☰ click opens the drawer from the left with the page dimmed behind it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu focus
 Opening the drawer SHALL move the focus into it, on the close button; Tab and Shift+Tab move through its close button and its entries; when the focus leaves the drawer, the drawer closes; closing it with the close button, Escape or a click outside SHALL return the focus to the menu button.
 
 #### Scenario: Keyboard and focus (manual)
 - **WHEN** ☰ is reached with Tab and activated with Enter, Tab is pressed until the focus leaves the drawer, then ☰ is activated with Space and Escape is pressed
-- **THEN** after Enter the drawer is open and the focus is on ✕, and Tab reaches "Ricette" then "Ingredienti"; when the focus leaves the drawer it closes; after Escape the drawer is closed and the focus is on ☰; the accessibility pane of DevTools shows ☰ as expanded only while the drawer is open; manual step in `README.md`
+- **THEN** after Enter the drawer is open and the focus is on ✕, and Tab reaches "Ricette" then "Ingredienti"; when the focus leaves the drawer it closes; after Escape the drawer is closed and the focus is on ☰; the accessibility pane of DevTools shows ☰ as expanded only while the drawer is open; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu on the card index
 On the card index, while an index card is open, the menu button SHALL NOT be reachable (the card is modal) and the card's own closing rules are unchanged.
 
 #### Scenario: Card index (manual)
 - **WHEN** on `/schedario` the menu is opened and closed, then a card is opened and Escape is pressed
-- **THEN** the menu opens and closes as on the other pages; with the card open the menu cannot be reached, and Escape closes the card as before; manual step in `README.md`
+- **THEN** the menu opens and closes as on the other pages; with the card open the menu cannot be reached, and Escape closes the card as before; manual step in `docs/manual-steps.md`
+

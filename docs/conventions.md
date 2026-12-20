@@ -1,0 +1,38 @@
+# Conventions and checks
+
+## Coding conventions
+
+- TypeScript in strict mode; no `any` without a justifying comment.
+- Svelte 5 runes syntax; no legacy `$:` or stores in new code unless a library requires them.
+- Server-only code (database, file access, secrets) lives in `src/lib/server/` or in `*.server.ts`
+  files (e.g. `+page.server.ts`); client code never imports it. Types and pure functions shared by
+  server and client live in `src/lib/`, outside `server/`.
+- Schema changes only through the Drizzle schema plus a generated migration (`npm run db:generate`);
+  never edit an applied migration, never change the database by hand.
+- Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
+- Formatting and lint rules are enforced by the checks, not by review.
+- Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
+- Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
+- Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
+
+## Project checks
+
+CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus
+`npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
+hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
+run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failure.
+
+| Check            | Command                |
+| ---------------- | ---------------------- |
+| Lint (ESLint)    | `npm run lint`         |
+| Formatting       | `npm run format:check` |
+| Types            | `npm run check`        |
+| Unit tests       | `npm run test:unit`    |
+| End-to-end tests | `npm run test:e2e`     |
+
+`npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
+free port, picked at every run, with a throw-away database (`data/e2e.db`), send HTTP requests and spawn
+`npm start`; they need no browser.
+
+Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
+Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.
