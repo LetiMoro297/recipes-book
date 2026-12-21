@@ -1,12 +1,31 @@
 import { choicesOf } from '../../add-content/choices.ts';
 import type { Choices } from '../../add-content/choices.ts';
-import type { IngredientDraft } from '../../add-content/draft.ts';
-import { checkAnswer, ingredientFields, parseAnswer } from '../../add-content/fields.ts';
+import { addNewIngredient, emptyRecipeDraft } from '../../add-content/draft.ts';
+import type {
+	IngredientDraft,
+	LineDraft,
+	RecipeDraft,
+	StepDraft
+} from '../../add-content/draft.ts';
+import {
+	checkAnswer,
+	ingredientFields,
+	lineFields,
+	parseAnswer,
+	recipeFields,
+	stepFields
+} from '../../add-content/fields.ts';
 import type { Field, Option } from '../../add-content/fields.ts';
 import type { Io } from './terminal-io.ts';
 
 /** Options printed as a numbered list up to this many; above it the person types part of the name. */
 const LIST_LIMIT = 20;
+
+const fieldOf = (fields: Field[], key: string) => {
+	const field = fields.find((f) => f.key === key);
+	if (!field) throw new Error(`no field ${key} in the catalogue`);
+	return field;
+};
 
 /** The command was stopped before saving (end of input): nothing is written. */
 export class Aborted extends Error {
@@ -113,4 +132,105 @@ export async function askIngredient(io: Io, choices: Choices, draft: IngredientD
 		Object.assign(draft, { [field.key]: await askField(io, field, choices) });
 	}
 	return draft;
+}
+
+/** A yes or no question (`s` or `n`), asked until one of them is typed. */
+async function askYesNo(io: Io, question: string) {
+	for (;;) {
+		const answer = (await ask(io, `${question} (s/n)\n> `)).trim().toLowerCase();
+		if (isYes(answer)) return true;
+		if (answer === 'n' || answer === 'no') return false;
+		io.write('Scrivi s o n.');
+	}
+}
+
+/** Whether a typed answer is a yes: `s`, `si` or `sì`. */
+const isYes = (answer: string) => ['s', 'si', 'sì'].includes(answer.trim().toLowerCase());
+
+/** The ingredient of a line: one of the existing ones. A text matching none may become a new ingredient of the recipe. */
+async function askLineIngredient(io: Io, choices: Choices, recipe: RecipeDraft): Promise<string> {
+	const field = fieldOf(lineFields, 'ingredient');
+	const options = choicesOf(field, choices);
+	const numbered = options.length <= LIST_LIMIT;
+	for (;;) {
+		const typed = (await ask(io, promptOf(field, options, numbered))).trim();
+		if (!typed) {
+			io.write('Questa risposta è obbligatoria.');
+			continue;
+		}
+		const resolved = resolveOne(typed, options, numbered);
+		if (typeof resolved === 'object') {
+			io.write(resolved.error);
+			continue;
+		}
+		if (resolved !== undefined) return resolved;
+		if (
+			!(await askYesNo(io, `"${typed}" non è tra gli ingredienti: crearlo come nuovo ingrediente?`))
+		) {
+			continue;
+		}
+		const id = addNewIngredient(recipe, typed);
+		if (id) return id;
+		io.write('Il nome non dà un id: usa almeno una lettera o una cifra.');
+	}
+}
+
+/** A group is required: it is asked only in a grouped list, and then all the entries have one. */
+const entryField = (field: Field) => (field.key === 'group' ? { ...field, required: true } : field);
+
+/** One ingredient line: its ingredient, then the other fields; `group` only in a grouped list, `unit` only with a quantity. */
+async function askLine(io: Io, choices: Choices, recipe: RecipeDraft): Promise<LineDraft> {
+	const line: LineDraft = { ingredient: await askLineIngredient(io, choices, recipe) };
+	for (const field of lineFields) {
+		if (field.key === 'ingredient') continue;
+		if (field.key === 'group' && !recipe.lines_grouped) continue;
+		if (field.key === 'unit' && line.quantity === undefined) continue;
+		Object.assign(line, { [field.key]: await askField(io, entryField(field), choices) });
+	}
+	return line;
+}
+
+/** The lines of the recipe: at least one, then "another?" until no. */
+async function askLines(io: Io, choices: Choices, recipe: RecipeDraft): Promise<LineDraft[]> {
+	const lines: LineDraft[] = [];
+	do {
+		lines.push(await askLine(io, choices, recipe));
+	} while (await askYesNo(io, 'Un altro ingrediente?'));
+	return lines;
+}
+
+/** One step: `group` only in a grouped list. */
+async function askStep(io: Io, choices: Choices, recipe: RecipeDraft): Promise<StepDraft> {
+	const step: StepDraft = {};
+	for (const field of stepFields) {
+		if (field.key === 'group' && !recipe.steps_grouped) continue;
+		Object.assign(step, { [field.key]: await askField(io, entryField(field), choices) });
+	}
+	return step;
+}
+
+/** The steps of the recipe: at least one, then "another?" until no. */
+async function askSteps(io: Io, choices: Choices, recipe: RecipeDraft): Promise<StepDraft[]> {
+	const steps: StepDraft[] = [];
+	do {
+		steps.push(await askStep(io, choices, recipe));
+	} while (await askYesNo(io, 'Un altro passaggio?'));
+	return steps;
+}
+
+/**
+ * The recipe: the groups of its two lists first, then the fields in the core's order, then the ingredient lines and
+ * the steps.
+ */
+export async function askRecipe(io: Io, choices: Choices): Promise<RecipeDraft> {
+	const recipe = emptyRecipeDraft();
+	recipe.lines_grouped = await askYesNo(io, 'Gruppi per gli ingredienti?');
+	recipe.steps_grouped = await askYesNo(io, 'Gruppi per i passaggi?');
+	for (const field of recipeFields) {
+		if (field.key === 'ingredients' || field.key === 'steps') continue;
+		Object.assign(recipe, { [field.key]: await askField(io, field, choices) });
+	}
+	recipe.ingredients = await askLines(io, choices, recipe);
+	recipe.steps = await askSteps(io, choices, recipe);
+	return recipe;
 }

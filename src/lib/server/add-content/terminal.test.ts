@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Choices } from '../../add-content/choices.ts';
 import { lineFields, recipeFields } from '../../add-content/fields.ts';
 import type { Field } from '../../add-content/fields.ts';
-import { askField, askIngredient, askKind } from './terminal.ts';
+import { askField, askIngredient, askKind, askRecipe } from './terminal.ts';
 import type { Io } from './terminal-io.ts';
 
 /** An `Io` giving the answers in turn (`null`, the end of input, once they run out) and collecting the output. */
@@ -167,5 +167,80 @@ describe('ingredient flow', () => {
 		const draft = await askIngredient(s.io, choices, { name: 'Peperoncino' });
 		expect(s.prompts[0].split('\n')[0]).toBe('Categoria?');
 		expect(draft.name).toBe('Peperoncino');
+	});
+});
+
+describe('recipe lists and groups', () => {
+	// The eleven questions before the lists: title to tools (only the title is required).
+	const scalars = ['Sugo semplice', '', 'Veloce.', '2', '5', '', '1', 'primo', '', '', ''];
+
+	it('asks the groups first, and a group of a grouped list cannot be skipped', async () => {
+		const s = scripted([
+			'n',
+			's',
+			...scalars,
+			'pomodoro',
+			'200',
+			'g',
+			'',
+			'n',
+			'',
+			'Preparazione',
+			'Cuocere.',
+			's',
+			'Cottura',
+			'Servire.',
+			'n'
+		]);
+		const recipe = await askRecipe(s.io, choices);
+		expect(recipe.lines_grouped).toBe(false);
+		expect(recipe.steps_grouped).toBe(true);
+		expect(recipe.ingredients).toEqual([{ ingredient: 'pomodoro', quantity: 200, unit: 'g' }]);
+		expect(recipe.steps).toEqual([
+			{ group: 'Preparazione', text: 'Cuocere.' },
+			{ group: 'Cottura', text: 'Servire.' }
+		]);
+		expect(s.out).toEqual(['Questa risposta è obbligatoria.']);
+		expect(s.prompts.filter((p) => p.startsWith('Gruppo?'))).toHaveLength(3);
+	});
+
+	it('does not ask the unit of a line without a quantity', async () => {
+		const s = scripted(['n', 'n', ...scalars, 'pomodoro', '', '', 'n', 'Cuocere.', 'n']);
+		const recipe = await askRecipe(s.io, choices);
+		expect(recipe.ingredients).toEqual([{ ingredient: 'pomodoro' }]);
+		expect(s.prompts.some((p) => p.startsWith('Unità di misura?'))).toBe(false);
+	});
+
+	it('refuses an empty first line, then takes exactly one line', async () => {
+		const s = scripted(['n', 'n', ...scalars, '', 'pomodoro', '', '', 'n', 'Cuocere.', 'n']);
+		const recipe = await askRecipe(s.io, choices);
+		expect(recipe.ingredients).toHaveLength(1);
+		expect(s.out).toEqual(['Questa risposta è obbligatoria.']);
+	});
+
+	it('offers a new ingredient for a text matching none, and registers it', async () => {
+		const s = scripted(['n', 'n', ...scalars, 'Peperoncino', 's', '', '', 'n', 'Cuocere.', 'n']);
+		const recipe = await askRecipe(s.io, choices);
+		expect(recipe.ingredients).toEqual([{ ingredient: 'peperoncino' }]);
+		expect(recipe.new_ingredients).toEqual({ peperoncino: 'Peperoncino' });
+	});
+
+	it('asks the line again when the new ingredient is refused', async () => {
+		const s = scripted([
+			'n',
+			'n',
+			...scalars,
+			'Peperoncino',
+			'n',
+			'pomodoro',
+			'',
+			'',
+			'n',
+			'Cuocere.',
+			'n'
+		]);
+		const recipe = await askRecipe(s.io, choices);
+		expect(recipe.ingredients).toEqual([{ ingredient: 'pomodoro' }]);
+		expect(recipe.new_ingredients).toEqual({});
 	});
 });
