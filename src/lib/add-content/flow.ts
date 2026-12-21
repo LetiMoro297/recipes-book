@@ -37,11 +37,13 @@ export const previousScreen = (flow: Flow, screen: Screen): Screen | undefined =
 	return i > 0 ? flow.screens[i - 1] : undefined;
 };
 
-export function isDone(screen: Screen, draft: Draft, choices: Choices) {
+/** Whether a screen's answer is valid; without `choices` the options of a source are not checked. */
+export function isDone(screen: Screen, draft: Draft, choices?: Choices) {
 	switch (screen.type) {
 		case 'field': {
 			const { field } = screen;
-			return !checkAnswer(field, draft[field.key], choicesOf(field, choices));
+			const options = choices ? choicesOf(field, choices) : field.options;
+			return !checkAnswer(field, draft[field.key], options);
 		}
 		case 'summary':
 			return true;
@@ -49,7 +51,7 @@ export function isDone(screen: Screen, draft: Draft, choices: Choices) {
 }
 
 /** The first screen not done, or the summary when all are. */
-export const firstOpen = (flow: Flow, draft: Draft, choices: Choices) =>
+export const firstOpen = (flow: Flow, draft: Draft, choices?: Choices) =>
 	flow.screens.find((s) => !isDone(s, draft, choices)) ?? flow.screens[flow.screens.length - 1];
 
 /** Whether every screen before `screen` is done. */

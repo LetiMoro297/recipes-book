@@ -1,16 +1,16 @@
 import { checkAnswer } from './fields.ts';
 import type { Field } from './fields.ts';
-import { fieldsOf } from './flow.ts';
+import { addKinds, addScreenPath } from '../urls.ts';
+import { fieldsOf, firstOpen, flowOf } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
 
 /** The slot of a kind in the browser's storage, one per kind. */
-export const draftKey = (kind: FlowKind) =>
-	`ricettario:aggiungi:${kind === 'recipe' ? 'ricetta' : 'ingrediente'}`;
+export const draftKey = (kind: FlowKind) => `ricettario:aggiungi:${addKinds[kind]}`;
 const version = 1;
 
 const isString = (v: unknown) => typeof v === 'string';
 /** Whether a value has the type of its field; numbers and options are left to `checkAnswer`. */
-const rightType = (f: Field, v: unknown) =>
+export const rightType = (f: Field, v: unknown) =>
 	f.kind === 'integer' || f.kind === 'number'
 		? typeof v === 'number'
 		: f.kind === 'choices'
@@ -64,3 +64,10 @@ export function discardDraft(storage: Storage, kind: FlowKind) {
 
 export const hasDraft = (storage: Storage, kind: FlowKind) =>
 	Object.keys(loadDraft(storage, kind)).length > 0;
+
+/** The screen to resume a stored draft at (the first not done), or `undefined` when there is none. */
+export function resumePath(storage: Storage, kind: FlowKind) {
+	const draft = loadDraft(storage, kind);
+	if (!Object.keys(draft).length) return;
+	return addScreenPath(kind, firstOpen(flowOf(kind, draft), draft).id);
+}

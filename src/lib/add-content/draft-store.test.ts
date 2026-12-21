@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discardDraft, hasDraft, loadDraft, saveDraft } from './draft-store.ts';
+import { discardDraft, hasDraft, loadDraft, resumePath, saveDraft } from './draft-store.ts';
 
 /** A `Storage` over a map. */
 const fakeStorage = (items = new Map<string, string>()) =>
@@ -62,5 +62,12 @@ describe('draft store', () => {
 		expect(() => saveDraft(throwing, 'recipe', { title: 'Torta' })).not.toThrow();
 		expect(() => discardDraft(throwing, 'recipe')).not.toThrow();
 		expect(hasDraft(throwing, 'recipe')).toBe(false);
+	});
+
+	it('resumes a stored draft at its first open screen', () => {
+		const storage = fakeStorage();
+		expect(resumePath(storage, 'recipe')).toBeUndefined();
+		saveDraft(storage, 'recipe', { title: 'Torta', description: 'Buona.', servings: 6 });
+		expect(resumePath(storage, 'recipe')).toBe('/aggiungi/ricetta/prep_minutes');
 	});
 });
