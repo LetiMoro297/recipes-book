@@ -78,6 +78,44 @@ test.describe('add wizard', () => {
 		const html = main(await (await site.get('/aggiungi/ricetta/riepilogo')).text());
 		expect(html).not.toContain('name="draft"');
 		expect(html).not.toContain('Salva');
+		expect(html).toContain('Il salvataggio della ricetta non è ancora disponibile.');
+	});
+
+	test('counts 15 questions and serves the screens of the lists', async () => {
+		const title = main(await (await site.get('/aggiungi/ricetta/title')).text());
+		expect(title).toContain('Domanda 1 di 15');
+		for (const [path, question] of [
+			['lines_grouped', 'Vuoi dividere gli ingredienti in gruppi?'],
+			['ingredients', 'Ingredienti?'],
+			['steps_grouped', 'Vuoi dividere i passaggi in gruppi?'],
+			['steps', 'Passaggi?']
+		]) {
+			const response = await site.get(`/aggiungi/ricetta/${path}`);
+			expect(response.status, path).toBe(200);
+			expect(main(await response.text()), path).toContain(`>${question}</h1>`);
+		}
+	});
+
+	test('serves an entry screen with the ingredients of the database', async () => {
+		const html = main(await (await site.get('/aggiungi/ricetta/ingredients/1/ingredient')).text());
+		expect(html).toContain('>Quale ingrediente?</h1>');
+		expect(html).toMatch(/<datalist id="suggestions"><option value="Aglio">/);
+	});
+
+	test('answers the entry addresses', async () => {
+		const statuses = await Promise.all(
+			[
+				'/aggiungi/ricetta/ingredients',
+				'/aggiungi/ricetta/steps/3/text',
+				'/aggiungi/ricetta/lines_grouped',
+				'/aggiungi/ingrediente/ingredients/1/ingredient',
+				'/aggiungi/ricetta/title/1/ingredient',
+				'/aggiungi/ricetta/ingredients/1/nope',
+				'/aggiungi/ricetta/ingredients/0/ingredient',
+				'/aggiungi/ricetta/ingredients/x/ingredient'
+			].map(async (p) => (await site.get(p)).status)
+		);
+		expect(statuses).toEqual([200, 200, 200, 404, 404, 404, 404, 404]);
 	});
 
 	test('answers any host and forwarded address', async () => {

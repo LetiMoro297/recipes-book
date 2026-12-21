@@ -33,7 +33,10 @@ once, its quantities summed by unit at the chosen servings; different units are 
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
 diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. `/aggiungi` asks whether to add a recipe or an ingredient
 and opens a guided flow, one question per screen at `/aggiungi/<ricetta|ingrediente>/<screen>`, ending in a
-summary (`riepilogo`); an ingredient is saved from there, a recipe cannot be saved yet (see
+summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups question, then a list screen
+where entries are added, edited, removed and reordered, each entry written one field per screen at
+`/aggiungi/ricetta/<ingredients|steps>/<number>/<field>`. An ingredient is saved from the summary, a recipe
+cannot be saved yet (see
 [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
