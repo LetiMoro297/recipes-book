@@ -37,6 +37,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run test:e2e
 
+  content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Migrate the temporary database
+        env:
+          DATABASE_PATH: ${{ runner.temp }}/content.db
+        run: npm run db:migrate
+      - name: Import the content
+        env:
+          DATABASE_PATH: ${{ runner.temp }}/content.db
+        run: npm run content:import
+
   openspec:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -118,4 +118,4 @@ Make every test commit in a throw-away clone, never on a real branch and never c
 
 ## CI (first PR)
 
-On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
+On the first PR to `master`, the run shows the jobs `checks`, `content`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
