@@ -18,6 +18,11 @@ are the source of truth: the database is rebuilt from them by the import and is 
   `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
   the recipes that use them. To extend a list, add an entry to its file. A unit may have a `plural`
   (`spicchio` → `spicchi`), shown for quantities above 1; without it the `name` is always used.
+- **Adding content**: a core shared by the guided front ends (`src/lib/add-content/` for the drafts, the
+  questions and the id; `src/lib/server/add-content/` for the choices, the YAML and the check) only adds
+  recipes and ingredients, never edits them. The id comes from the title or name (accents folded,
+  `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error. The check runs the import's own
+  rules on the new file texts. No photo is handled: the photo goes in `data/photos/<kind>/<id>.<ext>`.
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
