@@ -1,6 +1,7 @@
 import { choicesOf } from '../../add-content/choices.ts';
 import type { Choices } from '../../add-content/choices.ts';
-import { checkAnswer, parseAnswer } from '../../add-content/fields.ts';
+import type { IngredientDraft } from '../../add-content/draft.ts';
+import { checkAnswer, ingredientFields, parseAnswer } from '../../add-content/fields.ts';
 import type { Field, Option } from '../../add-content/fields.ts';
 import type { Io } from './terminal-io.ts';
 
@@ -86,4 +87,30 @@ export async function askField(io: Io, field: Field, choices: Choices): Promise<
 		}
 		return answer.value;
 	}
+}
+
+const kindField: Field = {
+	key: 'kind',
+	kind: 'choice',
+	required: true,
+	question: 'Cosa aggiungi?',
+	hint: 'Una ricetta, oppure un ingrediente anche da solo.',
+	options: [
+		{ value: 'recipe', label: 'Ricetta' },
+		{ value: 'ingredient', label: 'Ingrediente' }
+	]
+};
+
+/** Asks whether to add a recipe or an ingredient, until one of the two is chosen. */
+export async function askKind(io: Io, choices: Choices): Promise<'recipe' | 'ingredient'> {
+	return (await askField(io, kindField, choices)) === 'recipe' ? 'recipe' : 'ingredient';
+}
+
+/** Asks the ingredient questions in the core's order; a name already set (a new ingredient of a recipe) is not asked. */
+export async function askIngredient(io: Io, choices: Choices, draft: IngredientDraft) {
+	for (const field of ingredientFields) {
+		if (field.key === 'name' && draft.name !== undefined) continue;
+		Object.assign(draft, { [field.key]: await askField(io, field, choices) });
+	}
+	return draft;
 }

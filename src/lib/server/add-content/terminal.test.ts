@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Choices } from '../../add-content/choices.ts';
 import { lineFields, recipeFields } from '../../add-content/fields.ts';
 import type { Field } from '../../add-content/fields.ts';
-import { askField } from './terminal.ts';
+import { askField, askIngredient, askKind } from './terminal.ts';
 import type { Io } from './terminal-io.ts';
 
 /** An `Io` giving the answers in turn (`null`, the end of input, once they run out) and collecting the output. */
@@ -122,5 +122,50 @@ describe('choosing', () => {
 		const s = scripted(['Ingr 3']);
 		expect(await askField(s.io, fieldOf(lineFields, 'ingredient'), many)).toBe('i3');
 		expect(s.prompts[0]).not.toContain('1. Ingr 0');
+	});
+});
+
+describe('choose what to add', () => {
+	it('refuses an answer other than 1 or 2, then starts the ingredient questions with 2', async () => {
+		const s = scripted(['x', '2']);
+		expect(await askKind(s.io, choices)).toBe('ingredient');
+		expect(s.out).toEqual(['"x" non è tra le scelte possibili.']);
+	});
+
+	it('takes a recipe with 1', async () => {
+		expect(await askKind(scripted(['1']).io, choices)).toBe('recipe');
+	});
+});
+
+describe('ingredient flow', () => {
+	it('asks the ingredient questions in the core order, with their hints', async () => {
+		const s = scripted(['Basilico', '1', 'low', 'vegan', 'Erba aromatica.', '3,4', '', '']);
+		const draft = await askIngredient(s.io, choices, {});
+		expect(s.prompts.map((p) => p.split('\n')[0])).toEqual([
+			'Nome?',
+			'Categoria?',
+			'Costo?',
+			'Dieta?',
+			'Descrizione?',
+			'Mesi di stagione?',
+			'Paesi di origine?',
+			'Allergeni?'
+		]);
+		expect(s.prompts[2]).toContain('Il costo relativo.');
+		expect(draft).toEqual({
+			name: 'Basilico',
+			category: 'verdura',
+			cost: 'low',
+			diet: 'vegan',
+			description: 'Erba aromatica.',
+			months: [3, 4]
+		});
+	});
+
+	it('does not ask again the name of a new ingredient of a recipe', async () => {
+		const s = scripted(['1', 'low', 'vegan', '', '', '', '']);
+		const draft = await askIngredient(s.io, choices, { name: 'Peperoncino' });
+		expect(s.prompts[0].split('\n')[0]).toBe('Categoria?');
+		expect(draft.name).toBe('Peperoncino');
 	});
 });
