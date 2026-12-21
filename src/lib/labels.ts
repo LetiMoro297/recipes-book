@@ -92,7 +92,41 @@ export const removeChoiceLabel = (label: string) => `Togli ${label}`;
 export const noOptionsLabel = 'Nessuna scelta disponibile.';
 export const skippedAnswer = '—';
 export const progressLabel = (index: number, total: number) => `Domanda ${index} di ${total}`;
-export const recipeNotFinishedNote =
-	'Ingredienti e passaggi non si possono ancora aggiungere: la ricetta non si può ancora salvare.';
+export const recipeNotFinishedNote = 'Il salvataggio della ricetta non è ancora disponibile.';
+export const groupsQuestions = {
+	ingredients: 'Vuoi dividere gli ingredienti in gruppi?',
+	steps: 'Vuoi dividere i passaggi in gruppi?'
+};
+export const groupsHints = {
+	ingredients: 'Ad esempio "Impasto" e "Crema". Se scegli sì, ogni ingrediente avrà un gruppo.',
+	steps: 'Ad esempio "Preparazione" e "Cottura". Se scegli sì, ogni passaggio avrà un gruppo.'
+};
+export const yesLabel = 'Sì';
+export const noLabel = 'No';
+export const chooseAnswerError = 'Scegli una risposta.';
+export const entryLabel = (list: string, number: number) =>
+	`${list === 'ingredients' ? 'Ingrediente' : 'Passaggio'} ${number}`;
+export const addEntryLabels = {
+	ingredients: 'Aggiungi un ingrediente',
+	steps: 'Aggiungi un passaggio'
+};
+export const emptyListLabels = {
+	ingredients: 'Nessun ingrediente ancora.',
+	steps: 'Nessun passaggio ancora.'
+};
+export const upLabel = 'Su';
+export const downLabel = 'Giù';
+export const removeLabel = 'Togli';
+export const confirmRemoveLabel = 'Sì, togli';
+export const cancelLabel = 'Annulla';
+export const newMark = 'Nuovo';
+export const toCompleteLabel = (question: string) => `Da completare: ${question}`;
+export const completeLabel = 'Completa';
+export const completeEntriesError = 'Completa le voci segnate.';
+export const newIngredientNote = (name: string) =>
+	`"${name}" non è tra gli ingredienti: sarà creato dopo la ricetta.`;
+export const pendingIngredientsLabel = (names: string[]) =>
+	`Ingredienti nuovi da creare dopo la ricetta: ${names.join(', ')}.`;
+export const noIdError = 'Il nome non dà un id: usa almeno una lettera o una cifra.';
 export const saveFailedLabel = "L'ingrediente non è stato salvato:";
 export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
