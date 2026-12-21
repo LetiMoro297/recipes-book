@@ -65,7 +65,7 @@
 	li button {
 		margin-left: 0.5rem;
 		min-width: 2.75rem;
-		min-height: 2.75rem;
+		padding: 0.6rem;
 		border: none;
 		background: none;
 		color: var(--color-accent);

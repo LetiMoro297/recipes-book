@@ -111,8 +111,7 @@
 		margin-top: 1.5rem;
 	}
 	button {
-		min-height: 2.75rem;
-		padding: 0.5rem 1.25rem;
+		padding: 0.6rem 1.25rem;
 		border: 1px solid var(--color-accent);
 		border-radius: 4px;
 		background: none;
