@@ -1,12 +1,14 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Choices } from '../../add-content/choices.ts';
 import { lineFields, recipeFields } from '../../add-content/fields.ts';
 import type { Field } from '../../add-content/fields.ts';
 import { importContent } from '../content/import.ts';
-import { migratedDb, project } from '../content/test-support.ts';
+import { dump, migratedDb, project } from '../content/test-support.ts';
 import type { Db } from '../db/index.ts';
+import { checkAddition } from './check.ts';
+import type { CheckResult } from './check.ts';
 import { readChoices } from './choices.ts';
 import { readExisting } from './existing.ts';
 import {
@@ -61,6 +63,12 @@ const fieldOf = (list: Field[], key: string) => {
 	if (!field) throw new Error(`no field ${key}`);
 	return field;
 };
+
+// The check is passed through, except when a test sets its result for one call.
+vi.mock('./check.ts', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('./check.ts')>();
+	return { ...actual, checkAddition: vi.fn(actual.checkAddition) };
+});
 
 const temp: string[] = [];
 const dbs: Db[] = [];
@@ -141,6 +149,34 @@ describe('errors before writing', () => {
 		expect(check.files.map((f) => f.id)).toEqual(['sugo-semplice']);
 	});
 
+	it('asks the index title again when it is not a part of the title, then saves the corrected one', async () => {
+		const { s, ctx, paths, db } = await setup([
+			'n',
+			'n',
+			'Sugo semplice',
+			'carbonara',
+			...scalars.slice(2),
+			'pomodoro',
+			'200',
+			'g',
+			'',
+			'n',
+			'Cuocere.',
+			'n',
+			'Sugo',
+			's'
+		]);
+		const recipe = await askRecipe(s.io, ctx.choices);
+		const check = await completeAddition(ctx, { recipe, ingredients: [] });
+		expect(s.out.join('\n')).toContain("'carbonara' is not a part of the title 'Sugo semplice'");
+		expect(s.prompts.filter((p) => p.startsWith('Titolo per lo schedario?'))).toHaveLength(2);
+		expect(check.files[0].text).toContain('index_title: Sugo');
+		expect(await saveAddition(s.io, { db, paths }, check)).toBe(0);
+		expect(
+			db.$client.prepare('select index_title from recipe where id = ?').pluck().get('sugo-semplice')
+		).toBe('Sugo');
+	});
+
 	it('asks the name of an ingredient again when it is already used', async () => {
 		const { s, ctx } = await setup(['Pomodoro', '1', 'low', 'vegan', '', '', '', '', 'Basilico']);
 		const ingredient = await askIngredient(s.io, ctx.choices, {});
@@ -183,10 +219,12 @@ describe('summary, confirmation and save', () => {
 
 	it('prints the files, ingredients first, and writes nothing on a no', async () => {
 		const { s, paths, db, check, before } = await checked(['n']);
+		const rows = dump(db);
 		expect(await saveAddition(s.io, { db, paths }, check)).toBe(0);
 		const text = s.out.join('\n');
 		expect(text.indexOf('peperoncino.yaml')).toBeLessThan(text.indexOf('sugo-semplice.yaml'));
 		expect(text).toContain('Nulla è stato scritto.');
+		expect(dump(db)).toEqual(rows);
 		expect(readdirSync(paths.contentPath, { recursive: true })).toEqual(before);
 	});
 
@@ -250,12 +288,75 @@ describe('the command', () => {
 		expect(s.out.join('\n')).toContain('Nulla è stato scritto.');
 	});
 
+	/** Runs the command on a recipe, with one check result refusing the addition; the content and the rows must not change. */
+	async function refusedWith(check: CheckResult) {
+		const answers = [
+			'1',
+			'n',
+			'n',
+			'Sugo semplice',
+			'',
+			'Veloce.',
+			'2',
+			'5',
+			'',
+			'1',
+			'primo',
+			'',
+			'',
+			'',
+			'pomodoro',
+			'200',
+			'g',
+			'',
+			'n',
+			'Cuocere.',
+			'n'
+		];
+		const { s, paths, db } = bare(answers);
+		await importContent(db, paths);
+		const before = [readdirSync(paths.contentPath, { recursive: true }), dump(db)];
+		vi.mocked(checkAddition).mockImplementationOnce(() => check);
+		expect(await runAddContent(s.io, { db, paths })).toBe(1);
+		expect([readdirSync(paths.contentPath, { recursive: true }), dump(db)]).toEqual(before);
+		return s.out.join('\n');
+	}
+
+	it('ends with nothing written when an error names no field of the catalogue', async () => {
+		const out = await refusedWith({
+			ok: false,
+			errors: [{ target: { kind: 'recipe', id: 'sugo-semplice' }, message: 'Errore senza campo.' }],
+			contentErrors: []
+		});
+		expect(out).toContain('Errore senza campo.');
+		expect(out).toContain('Nulla è stato scritto.');
+	});
+
+	it('ends with nothing written on a content error', async () => {
+		const out = await refusedWith({
+			ok: false,
+			errors: [],
+			contentErrors: [{ path: 'content/recipes/pasta.yaml', message: 'Errore di contenuto.' }]
+		});
+		expect(out).toContain('Errore di contenuto.');
+		expect(out).toContain('Nulla è stato scritto.');
+	});
+
 	it('ends with nothing written, and code 1, when the input ends during a question', async () => {
 		const { s, paths, db } = bare(['1']);
 		const before = readdirSync(paths.contentPath, { recursive: true });
 		expect(await runAddContent(s.io, { db, paths })).toBe(1);
 		expect(s.out.join('\n')).toContain('Interrotto: nessun file è stato scritto.');
 		expect(readdirSync(paths.contentPath, { recursive: true })).toEqual(before);
+	});
+});
+
+describe('the package', () => {
+	it('runs the command with content:add', () => {
+		const pkg = JSON.parse(
+			readFileSync(new URL('../../../../package.json', import.meta.url), 'utf8')
+		);
+		expect(pkg.scripts['content:add']).toBe('node scripts/add-content.ts');
 	});
 });
 
