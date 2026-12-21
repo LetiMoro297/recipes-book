@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `add-terminal-command` | feat | `npm run content:add`: choose recipe or ingredient, one question at a time with a hint, errors at once, summary; the recipe first, then its missing ingredients. `node:readline`, no new dependency. The photo is out: it prints where to put it. | `add-content-save` | medium |
 | `add-site-wizard-shell` | feat | "Aggiungi" menu entry and choice page (recipe or ingredient), wizard mechanism (draft in the browser, back/next, hints, errors), screens of the simple fields, the standalone ingredient path. Write pages always available, no localhost guard. | `add-content-save` | hard |
 | `add-site-wizard-lists` | feat | Repeatable screens: ingredient lines (ingredient, quantity, unit, note) and steps, with the question about groups. | `add-site-wizard-shell` | hard |
 | `add-site-wizard-finish` | feat | Summary with the import errors, the missing ingredients created one at a time after the recipe, save, import, redirect to the new recipe. | `add-site-wizard-lists` | medium |

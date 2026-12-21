@@ -58,3 +58,7 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | add-content-save | Planner | claude-sonnet-5-5 | medium | 9 | 70529 |
 | 20261220-2337 | add-content-save | Generator | claude-haiku-5-5 | high | 8.5 | 142475 |
 | 20261220-2337 | add-content-save | Evaluator | claude-sonnet-5-5 | high | 9 | 66101 |
+| 20261220-2337 | add-terminal-command | Planner | claude-sonnet-5-5 | medium | 9 | 81275 |
+| 20261220-2337 | add-terminal-command | Generator | claude-haiku-5-5 | high | 8 | 260952 |
+| 20261220-2337 | add-terminal-command | Evaluator | claude-sonnet-5-5 | high | 9 | 75265 |
+| 20261220-2337 | add-terminal-command | Evaluator | claude-sonnet-5-5 | high | 9 | 75770 |
