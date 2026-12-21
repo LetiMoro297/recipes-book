@@ -49,3 +49,58 @@ No unit test covers these scenarios. The change is YAML and docs only, and the s
 
 ### Non-blocking notes
 - `env: DATABASE_PATH` is repeated on the two steps. Setting it once on the job would match `design.md` and avoid the duplication.
+
+## Iteration 2 — 2026-12-21 — PASS
+
+### Alignment
+- The proposal, delta spec, design and tasks agree with each other.
+- The delta spec adds "Content validated". It restates "CI runs on PRs to master" and "CI documented" in full, with `content` added to the job list and the content import added to the documentation. No existing requirement is contradicted or duplicated.
+- No ADR in `docs/adr/` is affected.
+- `AGENTS.md` is unchanged, and its statements on CI are still true.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `npx openspec validate ci-content-check --strict` | valid |
+| `npx openspec validate --all --strict` | 25/25 passed |
+| `npm run lint` | passes (no output) |
+| `npm run format:check` | passes |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | exit 0 |
+| `DATABASE_PATH=$TMPDIR/content.db npm run db:migrate`, then `npm run content:import` | `Content imported: 3 recipes and 16 ingredients.`; no `data/` directory created |
+| `content:import` on an invalid copy via `CONTENT_PATH` and `PHOTOS_PATH` in `$TMPDIR` (one recipe removed, one replaced with `servings: not-a-number`) | "8 errors: the database was not changed."; exit 1 |
+| Parse `.github/workflows/ci.yml` with the `yaml` package | valid; jobs are `checks`, `content`, `openspec`, `commitlint`, `audit` |
+| `git status --short` | clean, before and after |
+
+I did not run e2e tests. No scenario of this change needs them, because the change touches only the workflow and the docs.
+
+### Completeness
+Tasks: 7/7. Requirements: 3/3 (1 added, 2 modified).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Content validated | Content job | Yes | `.github/workflows/ci.yml:40-56`: `timeout-minutes: 10`, `npm ci` at line 48, then the `db:migrate` step and the `content:import` step. Each step sets `DATABASE_PATH: ${{ runner.temp }}/content.db`. No `continue-on-error`. |
+| Content validated | Invalid content fails | Yes | Run locally on invalid content: exit 1. `scripts/import-content.ts:25` sets `process.exitCode = 1`. |
+| Content validated | Valid content passes | Yes | Both commands exit 0 on the current `content/`. |
+| CI runs on PRs to master | Trigger and permissions | Yes | `ci.yml:3-12`. Every job has `timeout-minutes`, and no `secrets.` appears. |
+| CI runs on PRs to master | Environment | Yes | `ci.yml:44-48`, same pattern as the other jobs: `setup-node` with `.nvmrc`, then `npm ci` first. |
+| CI runs on PRs to master | Official actions only | Yes | Only `actions/checkout@v7` and `actions/setup-node@v7`. |
+| CI documented | README states what CI runs | Yes | `docs/conventions.md:20-23` names the content import (`db:migrate` then `content:import` on a temporary database). The existing text still covers the other checks and says only `npm audit` warns. |
+| CI documented | Manual step for the first PR | Yes | `docs/manual-steps.md:121` lists `checks`, `content`, `openspec`, `commitlint` and `audit`. |
+| CI documented | AGENTS.md accurate | Yes | The file is not in the diff. |
+
+The scenarios are checks on the workflow file, the docs and the commands. The project has no automated test for workflow content. The planned scenarios are covered by the local runs above, and the Planner's out-of-scope list rules out adding a unit test.
+
+### Quality
+- The change matches `design.md`: a separate job, a temporary database, two steps, and no new dependency, secret or action.
+- The `env:` is set on each step instead of at job level. `design.md:4` explains why: the `runner` context is not available at job level.
+- The diff stays inside the scope: `ci.yml`, two doc lines, and the change artifacts.
+- The main spec `openspec/specs/ci-checks` is unchanged, as expected before the archive.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+- The change touches the `docs/conventions.md` "Project checks" paragraph, which reads slightly long with its chain of "plus". It is correct and readable.
+- `data:update` still only warns on invalid content, as the proposal states.
