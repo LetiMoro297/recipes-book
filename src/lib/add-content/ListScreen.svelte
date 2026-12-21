@@ -18,6 +18,7 @@
 	} from '../labels.ts';
 	import { addEntryPath } from '../urls.ts';
 	import type { EntryScreen, Screen } from './flow.ts';
+	import { maxEntries } from './limits.ts';
 	import {
 		entriesOf,
 		entryFieldsOf,
@@ -122,7 +123,9 @@
 	{:else}
 		<p class="empty">{emptyListLabels[list]}</p>
 	{/if}
-	<p><a class="add" href={addPath}>{addEntryLabels[list]}</a></p>
+	{#if entriesOf(draft, list).length < maxEntries}
+		<p><a class="add" href={addPath}>{addEntryLabels[list]}</a></p>
+	{/if}
 	{#if error}<p id="answer-error" class="error" role="alert">{error}</p>{/if}
 
 	{#if progress}

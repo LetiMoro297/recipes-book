@@ -284,3 +284,52 @@ describe('entries', () => {
 		expect(draft).toEqual({ title: 'Torta' });
 	});
 });
+
+describe('created ingredients', () => {
+	const categories: Choices = { ...noChoices, categories: [{ id: 'verdura', name: 'Verdura' }] };
+	const one: Draft = {
+		ingredients: [{ ingredient: 'peperoncino' }],
+		new_ingredients: { peperoncino: 'Peperoncino' }
+	};
+	const two: Draft = {
+		ingredients: [{ ingredient: 'zenzero' }, { ingredient: 'peperoncino' }],
+		new_ingredients: { zenzero: 'Zenzero', peperoncino: 'Peperoncino' }
+	};
+	const costOf = (draft: Draft, number: number) =>
+		entryScreen('new_ingredients', number, 'cost', draft)!;
+
+	it('keeps the answers by id, whatever the position of the ingredient', () => {
+		const before = structuredClone(one);
+		const { draft } = submit(costOf(one, 1), one, 'low', noChoices, 'next');
+		expect(draft.ingredient_drafts).toEqual({ peperoncino: { cost: 'low' } });
+		expect(one).toEqual(before);
+		const later = { ...two, ingredient_drafts: draft.ingredient_drafts };
+		expect(inputOf(costOf(later, 2), later, noChoices)).toBe('low');
+		expect(inputOf(costOf(later, 1), later, noChoices)).toBe('');
+	});
+
+	it('shows each new ingredient with its answers in words and links', () => {
+		const described: Draft = {
+			...one,
+			ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } }
+		};
+		const rows = summaryRows(flowOf('recipe', described), described, categories);
+		const created = rows.find((r) => r.screen.id === 'new_ingredients')!;
+		expect(created.label).toBe('Ingredienti nuovi da creare?');
+		expect(created.entries).toEqual([
+			expect.objectContaining({
+				number: 1,
+				text: 'Peperoncino: Verdura, Costo basso, Vegano',
+				isNew: false
+			})
+		]);
+		expect(created.entries![0].screen.id).toBe('new_ingredients/1/category');
+	});
+
+	it('counts the hub as one more question', () => {
+		const flow = flowOf('recipe', one);
+		expect(progress(flow, screenById(flow, 'new_ingredients')!)).toEqual({ index: 16, total: 16 });
+		const empty = flowOf('recipe');
+		expect(progress(empty, screenById(empty, 'steps')!).total).toBe(15);
+	});
+});

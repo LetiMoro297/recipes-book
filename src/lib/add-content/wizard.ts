@@ -2,9 +2,11 @@ import { choicesOf } from './choices.ts';
 import type { Choices } from './choices.ts';
 import { checkAnswer, parseAnswer } from './fields.ts';
 import type { Answer, Field, Option } from './fields.ts';
-import { entryScreen } from './flow.ts';
+import { createdFields, setCreatedValue } from './created.ts';
+import { entryScreen, newIngredientsId } from './flow.ts';
 import type { Draft, EntryScreen, FieldScreen, Flow, Screen } from './flow.ts';
 import {
+	answersOf,
 	entriesOf,
 	entryFieldsOf,
 	entryProblem,
@@ -13,6 +15,7 @@ import {
 	isGrouped,
 	isNewIngredient,
 	listFieldOf,
+	pendingOf,
 	registerIngredient,
 	resolveIngredient,
 	setEntryValue,
@@ -20,9 +23,11 @@ import {
 } from './lists.ts';
 import type { Entry, ListKey } from './lists.ts';
 import { formatQuantity, unitText } from '../recipe-view.ts';
+import { textLimitError } from './limits.ts';
 import {
 	chooseAnswerError,
 	groupsQuestions,
+	newIngredientsQuestion,
 	noLabel,
 	skippedAnswer,
 	summaryTitle,
@@ -45,6 +50,8 @@ export const toInput = (field: Field, value: unknown): Input =>
 /** The draft value of an input, or the core's Italian error. `options` are those of the field or its source. */
 export function readAnswer(field: Field, input: Input, options: Option[]): Answer {
 	if (typeof input === 'string') {
+		const tooLong = textLimitError(input);
+		if (tooLong) return { error: tooLong };
 		const answer = parseAnswer(field, input);
 		if (answer.error || field.kind !== 'choice' || !field.source) return answer;
 		const error = checkAnswer(field, answer.value, options);
@@ -61,6 +68,8 @@ const isIngredient = (screen: FieldScreen): screen is EntryScreen =>
 
 /** The draft value of a screen's input: `readAnswer`, or for a line's ingredient the id of the typed name. */
 export function readInput(screen: FieldScreen, input: Input, choices: Choices): Answer {
+	const tooLong = typeof input === 'string' && textLimitError(input);
+	if (tooLong) return { error: tooLong };
 	if (!isIngredient(screen) || typeof input !== 'string')
 		return readAnswer(screen.field, input, choicesOf(screen.field, choices));
 	const parsed = parseAnswer(screen.field, input);
@@ -72,7 +81,11 @@ export function readInput(screen: FieldScreen, input: Input, choices: Choices): 
 /** The input a screen opens with: the draft's or the entry's value; a line's ingredient by its name. */
 export function inputOf(screen: FieldScreen, draft: Draft, choices: Choices): Input {
 	if (!screen.entry) return toInput(screen.field, draft[screen.field.key]);
-	const value = entriesOf(draft, screen.entry.list)[screen.entry.number - 1]?.[screen.field.key];
+	const { list, number } = screen.entry;
+	const value =
+		list === newIngredientsId
+			? answersOf(draft, pendingOf(draft, choices)[number - 1]?.id ?? '')[screen.field.key]
+			: entriesOf(draft, list)[number - 1]?.[screen.field.key];
 	return isIngredient(screen) && typeof value === 'string'
 		? ingredientName(value, draft, choices)
 		: toInput(screen.field, value);
@@ -99,9 +112,13 @@ export function submit(
 	if (answer.error !== undefined)
 		return direction === 'next' ? { draft, error: answer.error } : { draft };
 	if (!screen.entry) return { draft: commit(draft, screen.field, answer.value) };
+	const { list, number } = screen.entry;
+	if (list === newIngredientsId) {
+		const id = pendingOf(draft, choices)[number - 1]?.id;
+		return { draft: id ? setCreatedValue(draft, id, screen.field.key, answer.value) : draft };
+	}
 	const name = isIngredient(screen) ? resolveIngredient(input as string, choices).name : undefined;
 	const registered = name ? registerIngredient(draft, name) : draft;
-	const { list, number } = screen.entry;
 	return {
 		draft: setEntryValue(registered, list, number, screen.field.key, answer.value) ?? draft
 	};
@@ -186,6 +203,21 @@ export type SummaryRow =
 	| { screen: Screen; label: string; text: string; entries?: undefined }
 	| { screen: Screen; label: string; entries: EntryRow[]; text?: undefined };
 
+/** The new ingredients to create, as the summary shows them: the name, then the answers in words. */
+const createdRows = (draft: Draft, choices: Choices): EntryRow[] =>
+	pendingOf(draft, choices).map(({ id, name }, i) => {
+		const answers = answersOf(draft, id);
+		const words = createdFields.flatMap((f) =>
+			answers[f.key] === undefined ? [] : [answerText(f, answers[f.key], choices)]
+		);
+		return {
+			number: i + 1,
+			text: words.length ? `${name}: ${words.join(', ')}` : name,
+			isNew: false,
+			screen: entryScreen(newIngredientsId, i + 1, createdFields[0].key, draft)!
+		};
+	});
+
 export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
 	flow.screens.flatMap((screen): SummaryRow[] => {
 		switch (screen.type) {
@@ -210,6 +242,8 @@ export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
 						entries: entryRows(screen.field.key as ListKey, draft, choices)
 					}
 				];
+			case 'create':
+				return [{ screen, label: newIngredientsQuestion, entries: createdRows(draft, choices) }];
 			case 'summary':
 				return [];
 		}
@@ -221,7 +255,9 @@ export const screenTitle = (screen: Screen) =>
 		? groupsQuestions[screen.list]
 		: screen.type === 'summary'
 			? summaryTitle
-			: screen.field.question;
+			: screen.type === 'create'
+				? newIngredientsQuestion
+				: screen.field.question;
 
 /** The position of a screen among the question screens (all but the summary), and their count. */
 export function progress(flow: Flow, screen: Screen) {

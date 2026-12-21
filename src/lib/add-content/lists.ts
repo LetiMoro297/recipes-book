@@ -7,6 +7,7 @@ import { checkAnswer, recipeFields } from './fields.ts';
 import type { Field, Option } from './fields.ts';
 import type { Draft } from './flow.ts';
 import { idFromName } from './id.ts';
+import { maxEntries } from './limits.ts';
 
 /** The lists of a recipe, by the catalogue's keys. */
 export type ListKey = 'ingredients' | 'steps';
@@ -83,13 +84,25 @@ export function listProblem(listField: Field, draft: Draft, choices?: Choices) {
 /** The core's recipe draft of a wizard draft. */
 export const recipeOf = (draft: Draft) => ({ ...emptyRecipeDraft(), ...draft }) as RecipeDraft;
 
-/** Drops the registered new ingredients no line uses. */
+/** The answers of the new ingredients, by id (`ingredient_drafts`). */
+export const draftsOf = (draft: Draft) => (draft.ingredient_drafts ?? {}) as Record<string, Draft>;
+/** The answers of a new ingredient by id, without its name; `{}` when it has none. */
+export const answersOf = (draft: Draft, id: string): Draft =>
+	Object.hasOwn(draftsOf(draft), id) ? draftsOf(draft)[id] : {};
+
+/** Drops the registered new ingredients no line uses, and the answers of those no longer registered. */
 export function pruneNewIngredients(draft: Draft): Draft {
-	if (!('new_ingredients' in draft)) return draft;
+	if (!('new_ingredients' in draft) && !('ingredient_drafts' in draft)) return draft;
 	const used = new Set(entriesOf(draft, 'ingredients').map((e) => e.ingredient));
 	const kept = Object.entries(newIngredientsOf(draft)).filter(([id]) => used.has(id));
-	const { new_ingredients: _, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
-	return kept.length ? { ...rest, new_ingredients: Object.fromEntries(kept) } : rest;
+	const keptIds = new Set(kept.map(([id]) => id));
+	const answers = Object.entries(draftsOf(draft)).filter(([id]) => keptIds.has(id));
+	const { new_ingredients: _, ingredient_drafts: __, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
+	return {
+		...rest,
+		...(kept.length ? { new_ingredients: Object.fromEntries(kept) } : {}),
+		...(answers.length ? { ingredient_drafts: Object.fromEntries(answers) } : {})
+	};
 }
 
 /** A new draft with the entries of a list (removed when empty), new ingredients pruned. */
@@ -110,7 +123,8 @@ export function setEntryValue(
 	value: unknown
 ): Draft | undefined {
 	const entries = entriesOf(draft, list);
-	if (!Number.isInteger(number) || number < 1 || number > entries.length + 1) return;
+	const cap = Math.min(entries.length + 1, maxEntries);
+	if (!Number.isInteger(number) || number < 1 || number > cap) return;
 	const { [key]: _, ...entry } = entries[number - 1] ?? {}; // eslint-disable-line @typescript-eslint/no-unused-vars
 	if (value !== undefined) entry[key] = value;
 	if (key === 'quantity' && value === undefined) delete entry.unit;
@@ -176,10 +190,9 @@ export const isNewIngredient = (id: unknown, draft: Draft, choices: Choices) =>
 	Object.hasOwn(newIngredientsOf(draft), id) &&
 	!choices.ingredients.some((c) => c.id === id);
 
-/** The new ingredients to create after the recipe, in order of first use. */
-export const pendingOf = (draft: Draft, choices: Choices) =>
-	pendingIngredients(
-		recipeOf(draft),
-		choices.ingredients.map((c) => c.id),
-		[]
-	);
+/**
+ * The new ingredients to create after the recipe, in order of first use. Without `choices` the database is not
+ * asked: the flow decides with the draft alone, the hub and the server pass the database's ingredients.
+ */
+export const pendingOf = (draft: Draft, choices?: Choices) =>
+	pendingIngredients(recipeOf(draft), choices?.ingredients.map((c) => c.id) ?? [], []);
