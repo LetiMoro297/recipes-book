@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `review-adrs` | docs | Review the remaining ADRs in `docs/adr/`: only correct, needed text stays (no outdated points, no references to text another ADR replaced). | `remove-adr-0004` | medium |
 
 ## Ideas
 
