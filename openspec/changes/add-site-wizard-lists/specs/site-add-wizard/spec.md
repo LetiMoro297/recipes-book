@@ -1,0 +1,268 @@
+## ADDED Requirements
+
+### Requirement: Groups question
+The recipe flow SHALL ask, right before each list, whether that list has groups: a screen of type `groups` (ids `lines_grouped` before the ingredients and `steps_grouped` before the steps), with the question and hint of `labels.ts`, the answers "Sì" and "No" and none preselected, stored in the draft as a boolean. A person SHALL NOT go on without answering.
+
+#### Scenario: The question
+- **WHEN** the screen `lines_grouped` is rendered with an empty draft
+- **THEN** the `h1` is "Vuoi dividere gli ingredienti in gruppi?", the hint is `Ad esempio "Impasto" e "Crema". Se scegli sì, ogni ingrediente avrà un gruppo.`, there are two radio inputs "Sì" and "No" and none is checked, the progress line reads "Domanda 12 di 15", and the buttons are "Precedente" and "Avanti"; the same for `steps_grouped` with "Vuoi dividere i passaggi in gruppi?" and "Domanda 14 di 15"
+
+#### Scenario: No answer blocks next
+- **WHEN** `submitGroups` is called next for `lines_grouped` with no answer on a draft with `title: 'Torta'`
+- **THEN** the result has the error "Scegli una risposta." and the draft is unchanged; called back with no answer it moves on and changes nothing
+
+#### Scenario: Saved as a boolean
+- **WHEN** `submitGroups` is called next for `steps_grouped` with the answer `yes`, and then for `lines_grouped` with `no`
+- **THEN** the draft has `steps_grouped: true` and `lines_grouped: false`
+
+#### Scenario: Stopping the groups removes them
+- **WHEN** `lines_grouped` goes from true to false on a draft with the lines `{ingredient: 'farina', group: 'Impasto'}` and `{ingredient: 'uovo', group: 'Crema'}`, and the steps have a group `Cottura`
+- **THEN** the lines are `{ingredient: 'farina'}` and `{ingredient: 'uovo'}` and the steps keep their group
+
+#### Scenario: Starting groups leaves the entries to complete
+- **WHEN** `lines_grouped` goes from false to true on a draft with the line `{ingredient: 'farina'}`
+- **THEN** the line is unchanged and the `ingredients` screen is not done (its first problem is the field `group`)
+
+### Requirement: List screen
+A screen of type `list` (ids `ingredients` and `steps`) SHALL show the question as its `h1` and the hint, the entries as an ordered list in order with their text (and group when the list is grouped), for each entry "Modifica", "Su", "Giù" and "Togli", a link "Aggiungi un ingrediente" or "Aggiungi un passaggio" to the first screen of the next new entry, and "Precedente" and "Avanti". An empty list SHALL say "Nessun ingrediente ancora." or "Nessun passaggio ancora.".
+
+#### Scenario: Lines
+- **WHEN** `ingredients` is rendered with the units `g` and `spicchio` (plural `spicchi`), the ingredients Farina, Aglio and Uova, and the lines `{ingredient: 'farina', quantity: 200, unit: 'g', note: 'setacciata'}`, `{ingredient: 'aglio', quantity: 2, unit: 'spicchio'}`, `{ingredient: 'uova', quantity: 0.5}` and `{ingredient: 'sale'}` (not an ingredient of the database, registered as new)
+- **THEN** the ordered list reads "200 g Farina, setacciata", "2 spicchi Aglio", "0,5 Uova" and "Sale"; the last carries the mark "Nuovo"; each has the four actions; "Aggiungi un ingrediente" links to `/aggiungi/ricetta/ingredients/5/ingredient`
+
+#### Scenario: Empty list
+- **WHEN** `ingredients` and `steps` are rendered with no entry
+- **THEN** they say "Nessun ingrediente ancora." and "Nessun passaggio ancora.", the ordered list is absent and the add links go to `/aggiungi/ricetta/ingredients/1/ingredient` and `/aggiungi/ricetta/steps/1/text`
+
+#### Scenario: Grouped steps
+- **WHEN** `steps` is rendered with `steps_grouped: true` and the steps `{group: 'Impasto', text: 'Mescola.'}` and `{group: 'Cottura', text: 'Inforna.'}`
+- **THEN** each entry shows its group and its text, and the add link goes to `/aggiungi/ricetta/steps/3/group`
+
+#### Scenario: Ends and confirmation
+- **WHEN** the list has three entries, and again with the removal of entry 2 waiting for a confirmation
+- **THEN** "Su" is disabled on the first entry and "Giù" on the last; in the second case entry 2 shows "Sì, togli" and "Annulla" instead of "Togli", and the others are unchanged
+
+#### Scenario: Next is refused (checked on the function)
+- **WHEN** the list problem is asked for `ingredients` with no entry, and with a line `{ingredient: 'farina'}` in a grouped list
+- **THEN** the results are the error "Questa risposta è obbligatoria." and the error "Completa le voci segnate."
+
+#### Scenario: An incomplete entry
+- **WHEN** `ingredients` is rendered with `lines_grouped: true` and the line `{ingredient: 'farina'}`
+- **THEN** the entry shows "Da completare: Gruppo?" and a link "Completa" to `/aggiungi/ricetta/ingredients/1/group`, and the forward button reads "Avanti"
+
+#### Scenario: Look and phone (manual)
+- **WHEN** a list screen with several long entries is opened at 360 and at 1280 pixels wide, and "Togli", "Su" and "Giù" are used
+- **THEN** it reads as part of the paper cookbook, the buttons are easy to tap, long text wraps and nothing overflows; manual step in `docs/manual-steps.md`
+
+### Requirement: Entry screens
+Adding or editing an entry SHALL be a run of `field` screens, one per field of the entry in the catalogue's order (`lineFields`, `stepFields`), with the core's question and hint, the buttons and errors of the shell, no progress bar, and above the question a line naming the entry ("Ingrediente 2", "Passaggio 1"). "Avanti" after the last field and "Precedente" on the first SHALL return to the list screen. Every move SHALL store the answer, so an entry exists from its first answer.
+
+#### Scenario: A line, field by field
+- **WHEN** `submit` is called next for `ingredient` with `aglio`, then `quantity` with `2`, `unit` with `spicchio`, `note` with a blank, on the entry 1 of a draft with `lines_grouped: false`, the known ingredient `aglio` and the unit `spicchio`
+- **THEN** the draft ends with `ingredients: [{ingredient: 'aglio', quantity: 2, unit: 'spicchio'}]`, and `entryStep` gives `quantity`, `unit`, `note`, then the list screen
+
+#### Scenario: A screen of an entry
+- **WHEN** the field `quantity` of entry 2 of the ingredients is rendered
+- **THEN** the `h1` is "Quanto?", the hint is the catalogue's, the line above reads "Ingrediente 2", there is no progress line, the input is `type="text"` with `inputmode="decimal"`, and the buttons are "Precedente" and "Salta"
+
+#### Scenario: Back keeps a valid answer
+- **WHEN** `submit` is called back for `quantity` of entry 1 with `3` on a line `{ingredient: 'aglio', quantity: 2}`, then back for `note` with a blank
+- **THEN** the line has `quantity: 3`, and neither call refuses the move
+
+#### Scenario: Abandoning a new entry
+- **WHEN** `submit` is called back for the first field of entry 3 of a list with two entries, with a blank input
+- **THEN** the draft is unchanged: no third entry exists
+
+#### Scenario: A wrong answer blocks next
+- **WHEN** `submit` is called next for `quantity` with `1/2`
+- **THEN** the error is "Scrivi un numero maggiore di 0, con il punto o la virgola (0,5, non 1/2)." and the draft is unchanged
+
+#### Scenario: Clicking through (manual)
+- **WHEN** a line and a step are written through their screens, then "Precedente" and "Avanti" are used inside an entry, and the browser's Back
+- **THEN** each screen shows the answer given, and Back and the site's back button move between the same screens; manual step in `docs/manual-steps.md`
+
+### Requirement: Unit only with a quantity
+The `unit` field of a line SHALL be asked only when the line has a quantity, and removing the quantity SHALL remove the unit, because the import refuses a unit without a quantity.
+
+#### Scenario: Unit skipped
+- **WHEN** `entryFieldsOf` is read for lines `{ingredient: 'sale'}` and `{ingredient: 'farina', quantity: 200}`, and `entryStep` is asked after `quantity` of the first
+- **THEN** the fields are `ingredient`, `quantity`, `note` for the first and `ingredient`, `quantity`, `unit`, `note` for the second, and the step after `quantity` of the first is `note`
+
+#### Scenario: Quantity cleared
+- **WHEN** `submit` is called next for `quantity` with a blank on the line `{ingredient: 'farina', quantity: 200, unit: 'g'}`
+- **THEN** the line is `{ingredient: 'farina'}`
+
+### Requirement: Groups on every entry or none
+In a grouped list the `group` field SHALL be asked for every entry, SHALL be required, and an entry without it SHALL be incomplete; in a list that is not grouped it SHALL NOT be asked. A line's group is asked last and a step's first.
+
+#### Scenario: Fields of an entry
+- **WHEN** `entryFieldsOf` is read for a line and for a step in a grouped list and in a list that is not
+- **THEN** the lines have `ingredient`, `quantity`, `note`, `group` (with `group` required) and `ingredient`, `quantity`, `note`; the steps have `group`, `text` (with `group` required) and `text`
+
+#### Scenario: Missing group
+- **WHEN** `entryProblem` is asked for the step `{text: 'Mescola.'}` in a grouped list and for `{group: '  ', text: 'Mescola.'}`
+- **THEN** both give the field `group` with the error "Questa risposta è obbligatoria."; in a list that is not grouped the first has no problem
+
+#### Scenario: Group suggestions (manual)
+- **WHEN** a second step is written in a grouped list whose first step has the group `Impasto`
+- **THEN** the group input suggests `Impasto`; manual step in `docs/manual-steps.md`
+
+### Requirement: Add, edit, remove and reorder entries
+Setting an answer of entry N, removing entry N and moving entry N one place up or down SHALL be pure functions that never mutate their input; an answer on entry `length + 1` starts an entry, any other number outside the list is refused. "Togli" SHALL ask for a confirmation before removing.
+
+#### Scenario: Add and edit
+- **WHEN** `setEntryValue` sets `quantity: 3` on entry 2 of two lines, then `ingredient: 'sale'` on entry 3, then a value on entry 5
+- **THEN** the second line has `quantity: 3` and the other keys it had, a third line `{ingredient: 'sale'}` exists, entry 5 is refused and the first draft is unchanged
+
+#### Scenario: Remove and move
+- **WHEN** entries `a`, `b`, `c` have `b` removed, then `c` moved up, then `a` moved up
+- **THEN** the order is `a`, `c`, then `c`, `a`, and moving the first up or the last down changes nothing
+
+#### Scenario: Remove, move and edit in the browser (manual)
+- **WHEN** the person removes an entry (cancelling once, confirming once), moves two entries and edits one from the list screen
+- **THEN** the list shows each change at once and a reload shows them again; manual step in `docs/manual-steps.md`
+
+### Requirement: Ingredient of a line
+The ingredient of a line SHALL be typed as a name, the database's ingredients offered as suggestions. A name whose id is an existing ingredient SHALL give that ingredient's id. Any other name that gives an id SHALL be registered in the draft as a new ingredient through the core's `addNewIngredient` and the line SHALL say it is new; a name with no id SHALL be an error. A registration no line uses SHALL be dropped. The line SHALL NOT create the ingredient.
+
+#### Scenario: An existing ingredient
+- **WHEN** `submit` is called next for `ingredient` of entry 1 with `aglio`, and with `  Aglio `, the database having the ingredient Aglio (`aglio`)
+- **THEN** both give the line `{ingredient: 'aglio'}` and `new_ingredients` stays absent or empty
+
+#### Scenario: A new ingredient
+- **WHEN** `submit` is called next for `ingredient` of entry 1 with `Peperoncino`, and `pendingOf` is read
+- **THEN** the draft has the line `{ingredient: 'peperoncino'}` and `new_ingredients: {peperoncino: 'Peperoncino'}`, `pendingOf` gives `[{id: 'peperoncino', name: 'Peperoncino'}]`, and the screen's live note reads `"Peperoncino" non è tra gli ingredienti: sarà creato dopo la ricetta.`
+
+#### Scenario: Used twice
+- **WHEN** two lines are given the name `Peperoncino`
+- **THEN** `new_ingredients` has one entry and `pendingOf` lists it once
+
+#### Scenario: A name with no id
+- **WHEN** `readInput` gets `???` for the ingredient
+- **THEN** the error is "Il nome non dà un id: usa almeno una lettera o una cifra." and a blank gives "Questa risposta è obbligatoria."
+
+#### Scenario: Renamed
+- **WHEN** the line with the new `peperoncino` is edited to `Aglio`
+- **THEN** `new_ingredients` no longer has `peperoncino` and `pendingOf` is empty
+
+#### Scenario: The input
+- **WHEN** the field `ingredient` of entry 1 is rendered with the ingredients Aglio and Farina and the line `{ingredient: 'aglio'}`
+- **THEN** it has a text input holding "Aglio" and a `<datalist>` with the options "Aglio" and "Farina"
+
+#### Scenario: Suggestions from the database (HTTP)
+- **WHEN** `GET /aggiungi/ricetta/ingredients/1/ingredient` is requested for a database with the ingredient Aglio
+- **THEN** the HTML has the `<datalist>` with "Aglio"
+
+### Requirement: Entry addresses
+The server SHALL answer 404 for an entry address of a kind with no such list, of a step that is not a list, of a field that is not an entry field of that list, or with a number that is not a positive whole number; any other SHALL be served like a screen. The browser SHALL replace an address the draft does not reach with the list screen, or with the first screen not done when the list screen is not reached.
+
+#### Scenario: Statuses
+- **WHEN** `GET` is requested for `/aggiungi/ricetta/ingredients`, `/aggiungi/ricetta/steps/3/text`, `/aggiungi/ricetta/lines_grouped`, `/aggiungi/ingrediente/ingredients/1/ingredient`, `/aggiungi/ricetta/title/1/ingredient`, `/aggiungi/ricetta/ingredients/1/nope`, `/aggiungi/ricetta/ingredients/0/ingredient` and `/aggiungi/ricetta/ingredients/x/ingredient`
+- **THEN** the answers are 200, 200, 200 and then 404 for each of the other five
+
+#### Scenario: Reach (checked on the logic)
+- **WHEN** `redirectTarget` is asked for `ingredients/1/ingredient` with an empty draft; for `ingredients/3/ingredient` and for `ingredients/1/unit` with a draft complete up to `lines_grouped: false` and the line `{ingredient: 'aglio'}` (`aglio` among the ingredients); and for `ingredients/1/unit` with the line `{ingredient: 'aglio', quantity: 2}`
+- **THEN** the targets are `/aggiungi/ricetta/title`, `/aggiungi/ricetta/ingredients`, `/aggiungi/ricetta/ingredients` and none
+
+#### Scenario: Typed address (manual)
+- **WHEN** with an empty draft `/aggiungi/ricetta/ingredients/1/ingredient` is typed in the address bar
+- **THEN** the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address; manual step in `docs/manual-steps.md`
+
+### Requirement: Lists in the summary
+The recipe summary SHALL show each list under the catalogue's question, with a link "Modifica" to its list screen and its entries as an ordered readable list, each entry with its text, its group when grouped, the mark "Nuovo" on a line whose ingredient is new, and a link "Modifica" to its first screen; an empty list shows `—`. It SHALL also name the new ingredients that remain to be created.
+
+#### Scenario: Lists
+- **WHEN** the recipe summary is rendered with the ingredient Farina and the unit `g`, `lines_grouped: false`, the lines `{ingredient: 'farina', quantity: 200, unit: 'g'}` and `{ingredient: 'peperoncino'}` (new), `steps_grouped: true` and the steps `{group: 'Impasto', text: 'Mescola.'}`
+- **THEN** it shows "Ingredienti?" with "200 g Farina" and "Peperoncino" (marked "Nuovo"), "Passaggi?" with "Mescola." under "Impasto", the links "Modifica" to `/aggiungi/ricetta/ingredients`, `/aggiungi/ricetta/ingredients/1/ingredient`, `/aggiungi/ricetta/ingredients/2/ingredient`, `/aggiungi/ricetta/steps` and `/aggiungi/ricetta/steps/1/group`, and the line "Ingredienti nuovi da creare dopo la ricetta: Peperoncino."
+
+#### Scenario: Nothing written
+- **WHEN** the recipe summary is rendered with no list entries
+- **THEN** both lists show `—` with their link, and there is no line about new ingredients
+
+#### Scenario: Linked errors (checked on the render)
+- **WHEN** the recipe summary is rendered with an error whose field is `ingredients`
+- **THEN** the message has a link "Correggi" to `/aggiungi/ricetta/ingredients`
+
+## MODIFIED Requirements
+
+### Requirement: Flow of screens
+A flow SHALL be an ordered list of screens, each with an id and a type, built by `flowOf(kind)` from the field catalogue in its order: a `field` screen per field that is not a `list` (id: the field's key), in the place of each `list` field a `groups` screen (`lines_grouped`, `steps_grouped`) then a `list` screen (the field's key), and last `riepilogo` of type `summary`. Question and hint are the catalogue's, not copied.
+
+#### Scenario: Ingredient flow
+- **WHEN** `flowOf('ingredient')` is read
+- **THEN** its screen ids are `name`, `category`, `cost`, `diet`, `description`, `months`, `origin`, `allergens`, `riepilogo`, the first eight of type `field` and the last of type `summary`
+
+#### Scenario: Recipe flow
+- **WHEN** `flowOf('recipe')` is read
+- **THEN** its screen ids are `title`, `index_title`, `description`, `servings`, `prep_minutes`, `cook_minutes`, `difficulty`, `course`, `source`, `notes`, `tools`, `lines_grouped`, `ingredients`, `steps_grouped`, `steps`, `riepilogo`, of the types `field` (the first eleven), `groups`, `list`, `groups`, `list` and `summary`
+
+#### Scenario: Same questions as the catalogue
+- **WHEN** the `field` screens of both flows and the `list` screens of the recipe flow are compared with `recipeFields` and `ingredientFields`
+- **THEN** each screen's `field` is the very catalogue entry of its key, with no question or hint written in the wizard code
+
+#### Scenario: Done and reachable across the lists
+- **WHEN** `isDone`, `firstOpen` and `reachable` are asked on a recipe draft complete up to `tools`, with `farina` among the ingredients: (a) with nothing else, (b) with `lines_grouped: true` and the line `{ingredient: 'farina'}`, (c) with that line given `group: 'Impasto'`
+- **THEN** `firstOpen` is `lines_grouped`, `ingredients` and `steps_grouped`; `isDone` of `ingredients` is false, false and true; `reachable` of `steps` is false in all three
+
+### Requirement: Screen types extend the flow
+Every screen type SHALL have exactly one component, found through one map from type to component that is typed so that a type without a component is a type error, and the step page SHALL render a screen only through that map. The types are `field`, `summary`, `groups` and `list`; a later change adds a type by adding a member of the screen type, a case in `isDone` and an entry in the map.
+
+#### Scenario: Every type has a component
+- **WHEN** the map and the screen types are read
+- **THEN** the map has exactly the keys `field`, `summary`, `groups` and `list`, each a component, and `npm run check` fails if a type is added without an entry
+
+#### Scenario: Every screen renders
+- **WHEN** the step page renders each screen of both flows with an empty draft and the options of the database
+- **THEN** each shows its question as `h1` and no screen is missing a component
+
+### Requirement: One question per screen
+A `field` screen SHALL show the question as its only `h1`, the hint under it, one input for the kind of the field, a line "Domanda N di M" with a `<progress>`, and the buttons "Precedente" and "Avanti" ("Salta" instead of "Avanti" while an optional field's answer is blank). The text of the page `<title>` is the question followed by " – Ricettario collaborativo". A field of an entry has no progress line.
+
+#### Scenario: A text screen
+- **WHEN** the screen `title` of the recipe is rendered with an empty draft
+- **THEN** the `h1` is "Titolo?", the hint is the catalogue's, there is a text input, the progress line reads "Domanda 1 di 15", and the buttons are "Precedente" and "Avanti"
+
+#### Scenario: An optional screen
+- **WHEN** the screen `cook_minutes` is rendered with no answer, and again with the answer `20`
+- **THEN** the forward button reads "Salta" the first time and "Avanti" the second
+
+#### Scenario: Look and phone (manual)
+- **WHEN** a screen is opened at 360 and at 1280 pixels wide
+- **THEN** it reads as part of the paper cookbook (palette of `src/app.css`, serif headings), the input and buttons are easy to tap, and nothing overflows; manual step in `docs/manual-steps.md`
+
+### Requirement: Progress
+The progress of a screen SHALL count the question screens (every screen but `riepilogo`, the groups and list screens included): the position of the screen and the total, shown as "Domanda N di M".
+
+#### Scenario: Counts
+- **WHEN** the progress of `name`, `allergens` of the ingredient flow and `tools`, `ingredients` and `steps` of the recipe flow is computed
+- **THEN** it is 1 of 8, 8 of 8, 11 of 15, 13 of 15 and 15 of 15
+
+### Requirement: A stored draft is not trusted
+A draft read from the browser's storage SHALL keep only values of the right type that pass `checkAnswer`: the keys of the kind's catalogue and, for a recipe, `lines_grouped`, `steps_grouped`, the list entries field by field and `new_ingredients`. Invalid JSON, another version or a missing slot give an empty draft; a storage that throws SHALL NOT break the wizard, which then keeps the draft in memory only.
+
+#### Scenario: Damaged slot
+- **WHEN** the stored value is `{`, `{"v":2,"draft":{}}`, `{"v":1,"draft":{"servings":"x","title":"Torta","extra":1,"prep_minutes":-1}}` and storage whose `getItem` throws
+- **THEN** `loadDraft` returns an empty draft for the first, second and fourth, and `{ title: 'Torta' }` for the third, and never throws
+
+#### Scenario: Damaged lists
+- **WHEN** a stored recipe draft has `lines_grouped: 'yes'`, `steps_grouped: true`, `ingredients: [{ingredient: 'aglio', quantity: 2, unit: 'spicchio'}, {quantity: -1}, {unit: 'g'}, 7, {ingredient: 'sale', extra: 1}]`, `steps: [{text: 'Mescola.'}, {}]` and `new_ingredients: {peperoncino: 'Peperoncino', altro: 'Sale', x: 3}`
+- **THEN** `loadDraft` returns `steps_grouped: true`, the lines `{ingredient: 'aglio', quantity: 2, unit: 'spicchio'}` and `{ingredient: 'sale'}`, the step `{text: 'Mescola.'}` and `new_ingredients: {peperoncino: 'Peperoncino'}`, without `lines_grouped`: an entry with no valid field and a unit without a quantity are dropped, and so is a new ingredient whose id is not the id of its name
+
+#### Scenario: Lists stored and restored
+- **WHEN** a draft with two lines, two steps, both groups answers and a new ingredient is stored with `saveDraft` and loaded again with `loadDraft`
+- **THEN** the loaded draft equals it
+
+### Requirement: Summary screen
+The `riepilogo` screen SHALL list, for every question screen that is not a list, its label and the answer written in Italian (the name of a chosen option, "Sì" or "No" for a groups answer, `—` for a skipped one) with a link "Modifica" to that screen. In the recipe flow it SHALL also show the lists and end with a note that the recipe cannot be saved yet, with no save form; in the ingredient flow it holds the save form.
+
+#### Scenario: Rows
+- **WHEN** `summaryRows` is computed for an ingredient draft with `name: 'Aglio'`, `category: 'verdura'` (name "Verdura"), `cost: 'low'`, `diet: 'vegan'`
+- **THEN** the first rows read "Nome?" "Aglio", "Categoria?" "Verdura", "Costo?" "Costo basso", "Dieta?" "Vegano" and the rest "—", each with a link to `/aggiungi/ingrediente/<screen>`
+
+#### Scenario: Groups answers
+- **WHEN** `summaryRows` is computed for a recipe draft with `lines_grouped: false` and no `steps_grouped`
+- **THEN** the rows "Vuoi dividere gli ingredienti in gruppi?" "No" and "Vuoi dividere i passaggi in gruppi?" "—" come in flow order, after "Strumenti?" and around the two lists, with links to `/aggiungi/ricetta/lines_grouped` and `/aggiungi/ricetta/steps_grouped`
+
+#### Scenario: Recipe summary has no save
+- **WHEN** `GET /aggiungi/ricetta/riepilogo` is requested
+- **THEN** the HTML has no form with the field `draft`, no button "Salva", and the note "Il salvataggio della ricetta non è ancora disponibile."
