@@ -136,4 +136,58 @@ describe('draft store', () => {
 		saveDraft(storage, 'recipe', { title: 'Torta', description: 'Buona.', servings: 6 });
 		expect(resumePath(storage, 'recipe')).toBe('/aggiungi/ricetta/prep_minutes');
 	});
+
+	it('keeps the answers of a registered new ingredient only', () => {
+		const storage = fakeStorage();
+		const stored = {
+			v: 1,
+			draft: {
+				new_ingredients: { peperoncino: 'Peperoncino' },
+				ingredient_drafts: {
+					peperoncino: {
+						category: 'verdura',
+						cost: 'free',
+						diet: 'vegan',
+						extra: 1,
+						name: 'Altro'
+					},
+					aglio: { category: 'verdura' },
+					x: 3
+				}
+			}
+		};
+		storage.setItem('ricettario:aggiungi:ricetta', JSON.stringify(stored));
+		expect(loadDraft(storage, 'recipe').ingredient_drafts).toEqual({
+			peperoncino: { category: 'verdura', diet: 'vegan' }
+		});
+	});
+
+	it('drops what is over the limits', () => {
+		const storage = fakeStorage();
+		const steps = [
+			...Array.from({ length: 101 }, () => ({ text: 'x' })),
+			{ text: 'y'.repeat(5001) }
+		];
+		storage.setItem('ricettario:aggiungi:ricetta', JSON.stringify({ v: 1, draft: { steps } }));
+		const loaded = loadDraft(storage, 'recipe').steps as { text: string }[];
+		expect(loaded).toHaveLength(100);
+		expect(loaded.some((s) => s.text.length > 5000)).toBe(false);
+	});
+
+	it('restores a draft with lists and a new ingredient as it was saved', () => {
+		const storage = fakeStorage();
+		const draft = {
+			lines_grouped: true,
+			steps_grouped: false,
+			ingredients: [
+				{ ingredient: 'farina', quantity: 200, unit: 'g', group: 'Impasto' },
+				{ ingredient: 'peperoncino', group: 'Crema' }
+			],
+			steps: [{ text: 'Mescola.' }, { text: 'Inforna.' }],
+			new_ingredients: { peperoncino: 'Peperoncino' },
+			ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } }
+		};
+		saveDraft(storage, 'recipe', draft);
+		expect(loadDraft(storage, 'recipe')).toEqual(draft);
+	});
 });

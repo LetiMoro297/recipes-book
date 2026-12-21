@@ -23,6 +23,10 @@ export type SaveResult =
 			errors?: ContentError[];
 	  };
 
+/** The folder of the photos of a kind in the photos inbox: `recipes` or `ingredients`. */
+export const photoFolderOf = (photosInboxPath: string, kind: NewFile['kind']) =>
+	join(photosInboxPath, `${kind}s`);
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const errorCode = (e: unknown) => (e instanceof Error && 'code' in e ? e.code : undefined);
 
@@ -135,7 +139,7 @@ export async function save(check: CheckResult, db: Db, paths: Paths): Promise<Sa
 			kind: f.kind,
 			id: f.id,
 			path: f.path,
-			photoFolder: join(paths.photosInboxPath, `${f.kind}s`)
+			photoFolder: photoFolderOf(paths.photosInboxPath, f.kind)
 		})),
 		imported: { recipes: result.recipes, ingredients: result.ingredients }
 	};

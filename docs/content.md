@@ -33,9 +33,12 @@ are the source of truth: the database is rebuilt from them by the import and is 
   shows a list screen; each entry is a run of one-field screens (`unit` only after a quantity, `group` only
   in a grouped list). The rules of entries are in `src/lib/add-content/lists.ts`. A line's ingredient is
   typed by name: a name that is not an ingredient yet is registered in the browser draft's
-  `new_ingredients` (pending, created after the recipe) and marked "Nuovo". The recipe has no save yet:
-  its save form, the server check of the lists and the creation of the pending ingredients are left to
-  `add-site-wizard-finish`. The write pages have **no guard** (no localhost check, no login): block them before the site is
+  `new_ingredients` (pending, created after the recipe) and marked "Nuovo". After the steps, the recipe asks the new ingredients one field at a time (a hub, then one screen
+  per field; the answers are kept in the draft's `ingredient_drafts`, by id).
+  the summary posts the draft to `?/save`, and the server parses it again (`parseRecipeDraft`: lists, groups,
+  each new ingredient, limits of 100 entries and 5000 characters), then `checkAddition` and `save` (new
+  ingredients first), and redirects to the recipe. The files stay uncommitted. The summary names the photo
+  folders (`data/photos/recipes/<id>`, `data/photos/ingredients/<id>`); nothing is copied. The write pages have **no guard** (no localhost check, no login): block them before the site is
   shared (roadmap idea "Share the app with friends through Tailscale").
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:

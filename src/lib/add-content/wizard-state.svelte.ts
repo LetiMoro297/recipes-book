@@ -3,8 +3,7 @@ import { addScreenPath } from '../urls.ts';
 import type { Choices } from './choices.ts';
 import { discardDraft, loadDraft, saveDraft } from './draft-store.ts';
 import { entryReachable, entryScreen, firstOpen, flowOf, reachable, screenById } from './flow.ts';
-import type { ListKey } from './lists.ts';
-import type { Draft, FlowKind } from './flow.ts';
+import type { Draft, EntryList, FlowKind } from './flow.ts';
 
 /** The draft of one kind while the person answers, kept in the browser's storage at every move. */
 export class WizardState {
@@ -46,12 +45,12 @@ export class WizardState {
 	 * an entry address (`entry`) whose list screen is reached, that list screen.
 	 */
 	redirectTarget(screenId: string, choices: Choices, entry?: { number: string; field: string }) {
-		const screen = screenById(this.flow, screenId);
-		if (this.saved || !screen) return;
+		if (this.saved) return;
 		const open = addScreenPath(this.kind, firstOpen(this.flow, this.draft, choices).id);
-		if (!reachable(this.flow, screen, this.draft, choices)) return open;
-		if (!entry || screen.type !== 'list') return;
-		const list = screen.id as ListKey;
+		const screen = screenById(this.flow, screenId);
+		if (!screen || !reachable(this.flow, screen, this.draft, choices)) return open;
+		if (!entry || (screen.type !== 'list' && screen.type !== 'create')) return;
+		const list = screen.id as EntryList;
 		const target = entryScreen(list, Number(entry.number), entry.field, this.draft);
 		if (target && entryReachable(this.flow, target, this.draft, choices)) return;
 		return addScreenPath(this.kind, list);

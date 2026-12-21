@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
 import type { Choices } from './choices.ts';
+import CreateScreen from './CreateScreen.svelte';
 import FieldScreen from './FieldScreen.svelte';
 import type { Draft, Flow, Screen } from './flow.ts';
 import GroupsScreen from './GroupsScreen.svelte';
@@ -23,6 +24,8 @@ export type ScreenProps = {
 	errors?: PageError[];
 	/** Called when the save succeeded, before the redirect. */
 	onsaved?: () => void;
+	/** The folders the photos of a recipe and of an ingredient are dropped in, after the save. */
+	photoFolders?: { recipe: string; ingredient: string };
 };
 
 /** The component of each screen type: a type without one is a type error. */
@@ -30,5 +33,6 @@ export const screenComponents: Record<Screen['type'], Component<ScreenProps>> = 
 	field: FieldScreen,
 	groups: GroupsScreen,
 	list: ListScreen,
+	create: CreateScreen,
 	summary: SummaryScreen
 };

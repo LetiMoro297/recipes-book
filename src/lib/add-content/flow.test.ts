@@ -182,3 +182,91 @@ describe('lists in the flow', () => {
 		expect(reach(withQuantity, 1, 'unit')).toBe(true);
 	});
 });
+
+describe('new ingredients in the flow', () => {
+	const courses: Choices = { ...noChoices, courses: [{ id: 'dolce', name: 'Dolce' }] };
+	const withNew: Choices = { ...courses, categories: [{ id: 'verdura', name: 'Verdura' }] };
+	const upToSteps: Draft = {
+		title: 'Torta',
+		description: 'Buona.',
+		servings: 2,
+		prep_minutes: 10,
+		difficulty: 3,
+		course: 'dolce',
+		lines_grouped: false,
+		steps_grouped: false,
+		ingredients: [{ ingredient: 'peperoncino' }],
+		new_ingredients: { peperoncino: 'Peperoncino' },
+		steps: [{ text: 'Cuoci.' }]
+	};
+	const described = {
+		category: 'verdura',
+		cost: 'low',
+		diet: 'vegan'
+	};
+	const hub = (d: Draft) => flowOf('recipe', d);
+
+	it('has the hub before the summary only while a pending ingredient is left', () => {
+		const ids = (d: Draft) => hub(d).screens.map((s) => s.id);
+		const line = { ingredients: [{ ingredient: 'peperoncino' }] };
+		expect(ids({ ...line, new_ingredients: { peperoncino: 'Peperoncino' } }).slice(-3)).toEqual([
+			'steps',
+			'new_ingredients',
+			'riepilogo'
+		]);
+		expect(ids({ ...line, new_ingredients: { peperoncino: 'Peperoncino' } })).toHaveLength(17);
+		expect(ids({ ...line, new_ingredients: {} })).toHaveLength(16);
+		const unused = {
+			ingredients: [{ ingredient: 'aglio' }],
+			new_ingredients: { peperoncino: 'Peperoncino' }
+		};
+		expect(ids(unused)).toHaveLength(16);
+		expect(ids({})).toHaveLength(16);
+	});
+
+	it('waits for the new ingredients before the summary', () => {
+		const flow = hub(upToSteps);
+		const riepilogo = screenById(flow, 'riepilogo')!;
+		expect(firstOpen(flow, upToSteps, withNew).id).toBe('new_ingredients');
+		expect(reachable(flow, riepilogo, upToSteps, withNew)).toBe(false);
+		const complete = { ...upToSteps, ingredient_drafts: { peperoncino: described } };
+		expect(firstOpen(flow, complete, withNew).id).toBe('riepilogo');
+		expect(reachable(flow, riepilogo, complete, withNew)).toBe(true);
+	});
+
+	it('is done when every pending ingredient is described', () => {
+		const hubScreen = screenById(hub(upToSteps), 'new_ingredients')!;
+		expect(isDone(hubScreen, upToSteps, withNew)).toBe(false);
+		const incomplete = {
+			...upToSteps,
+			ingredient_drafts: { peperoncino: { category: 'verdura' } }
+		};
+		expect(isDone(hubScreen, incomplete, withNew)).toBe(false);
+		expect(
+			isDone(hubScreen, { ...upToSteps, ingredient_drafts: { peperoncino: described } }, withNew)
+		).toBe(true);
+	});
+
+	it('reaches the entry addresses of a new ingredient', () => {
+		const d = { ...upToSteps, ingredient_drafts: { peperoncino: { category: 'verdura' } } };
+		const flow = hub(d);
+		const reach = (n: number, key: string) =>
+			entryReachable(flow, entryScreen('new_ingredients', n, key, d)!, d, withNew);
+		expect(reach(1, 'cost')).toBe(true);
+		expect(reach(2, 'category')).toBe(false);
+		expect(reach(1, 'diet')).toBe(false);
+		const empty = { ...upToSteps };
+		expect(
+			entryReachable(flow, entryScreen('new_ingredients', 1, 'cost', empty)!, empty, withNew)
+		).toBe(false);
+	});
+
+	it('steps through the answers of a new ingredient and back to the hub', () => {
+		const flow = hub(upToSteps);
+		const first = entryScreen('new_ingredients', 1, 'category', upToSteps)!;
+		expect(entryStep(flow, first, upToSteps, 'next').id).toBe('new_ingredients/1/cost');
+		const last = entryScreen('new_ingredients', 1, 'allergens', upToSteps)!;
+		expect(entryStep(flow, last, upToSteps, 'next').id).toBe('new_ingredients');
+		expect(entryStep(flow, first, upToSteps, 'back').id).toBe('new_ingredients');
+	});
+});

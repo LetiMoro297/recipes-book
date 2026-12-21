@@ -92,7 +92,6 @@ export const removeChoiceLabel = (label: string) => `Togli ${label}`;
 export const noOptionsLabel = 'Nessuna scelta disponibile.';
 export const skippedAnswer = '—';
 export const progressLabel = (index: number, total: number) => `Domanda ${index} di ${total}`;
-export const recipeNotFinishedNote = 'Il salvataggio della ricetta non è ancora disponibile.';
 export const groupsQuestions = {
 	ingredients: 'Vuoi dividere gli ingredienti in gruppi?',
 	steps: 'Vuoi dividere i passaggi in gruppi?'
@@ -105,7 +104,7 @@ export const yesLabel = 'Sì';
 export const noLabel = 'No';
 export const chooseAnswerError = 'Scegli una risposta.';
 export const entryLabel = (list: string, number: number) =>
-	`${list === 'ingredients' ? 'Ingrediente' : 'Passaggio'} ${number}`;
+	`${list === 'steps' ? 'Passaggio' : 'Ingrediente'} ${number}`;
 export const addEntryLabels = {
 	ingredients: 'Aggiungi un ingrediente',
 	steps: 'Aggiungi un passaggio'
@@ -125,8 +124,22 @@ export const completeLabel = 'Completa';
 export const completeEntriesError = 'Completa le voci segnate.';
 export const newIngredientNote = (name: string) =>
 	`"${name}" non è tra gli ingredienti: sarà creato dopo la ricetta.`;
-export const pendingIngredientsLabel = (names: string[]) =>
-	`Ingredienti nuovi da creare dopo la ricetta: ${names.join(', ')}.`;
 export const noIdError = 'Il nome non dà un id: usa almeno una lettera o una cifra.';
-export const saveFailedLabel = "L'ingrediente non è stato salvato:";
+export const saveFailedLabel = (kind: 'recipe' | 'ingredient') =>
+	kind === 'recipe' ? 'La ricetta non è stata salvata:' : "L'ingrediente non è stato salvato:";
+export const invalidDraftError = 'La bozza inviata non è valida.';
+export const wrongTypeError = 'Questa risposta non è del tipo giusto.';
+export const textTooLongError = 'Il testo è troppo lungo.';
+export const tooManyEntriesError = 'Ci sono troppe voci in questo elenco.';
+export const unitWithoutQuantityError = "Senza una quantità non si può indicare l'unità di misura.";
+export const newIngredientsQuestion = 'Ingredienti nuovi da creare?';
+export const newIngredientsHint =
+	'Gli ingredienti della ricetta che non esistono ancora: descrivili uno alla volta.';
+export const doneLabel = 'Fatto';
+export const createLabel = 'Crea';
+export const completeNewIngredientsError = 'Completa gli ingredienti segnati.';
+export const newIngredientEntryLabel = (name: string) => `Ingrediente nuovo: ${name}`;
+export const saveRecipeLabel = 'Salva la ricetta';
+export const photoHintLabel = 'Per aggiungere una foto, dopo il salvataggio copia il file in:';
+export const photoFileLabel = (path: string) => `${path}.jpg (anche .jpeg, .png, .webp)`;
 export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';

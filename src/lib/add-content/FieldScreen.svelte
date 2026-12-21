@@ -3,6 +3,7 @@
 	import {
 		chooseLabel,
 		entryLabel,
+		newIngredientEntryLabel,
 		newIngredientNote,
 		nextLabel,
 		noOptionsLabel,
@@ -13,8 +14,9 @@
 	import { addPath } from '../urls.ts';
 	import { choicesOf } from './choices.ts';
 	import ChoicesInput from './ChoicesInput.svelte';
+	import { newIngredientsId } from './flow.ts';
 	import type { FieldScreen } from './flow.ts';
-	import { entriesOf, resolveIngredient } from './lists.ts';
+	import { entriesOf, pendingOf, resolveIngredient } from './lists.ts';
 	import type { ScreenProps } from './screens.ts';
 	import { inputOf, readInput, submit } from './wizard.ts';
 	import type { Input } from './wizard.ts';
@@ -36,6 +38,12 @@
 	// The page creates a new screen for each step, so these are fixed for its life.
 	const screen = untrack(() => anyScreen as FieldScreen);
 	const { field, entry } = screen;
+	/** The name of the new ingredient an entry screen describes: the hub's order, as the draft has it. */
+	const createdName = $derived(
+		entry?.list === newIngredientsId
+			? (pendingOf(draft, choices)[entry.number - 1]?.name ?? '')
+			: ''
+	);
 	const options = untrack(() => choicesOf(field, choices));
 	/** The suggestions of a typed entry field: the database's ingredients, or the groups of the list. */
 	const suggestions = untrack(() =>
@@ -43,7 +51,7 @@
 			? undefined
 			: field.key === 'ingredient'
 				? choices.ingredients.map((c) => c.name)
-				: field.key === 'group'
+				: field.key === 'group' && entry.list !== newIngredientsId
 					? [
 							...new Set(
 								entriesOf(draft, entry.list)
@@ -84,7 +92,13 @@
 </script>
 
 <form onsubmit={next} novalidate>
-	{#if entry}<p class="entry">{entryLabel(entry.list, entry.number)}</p>{/if}
+	{#if entry}
+		<p class="entry">
+			{entry.list === newIngredientsId
+				? newIngredientEntryLabel(createdName)
+				: entryLabel(entry.list, entry.number)}
+		</p>
+	{/if}
 	<h1 id="question">{field.question}</h1>
 	<p id="hint" class="hint">{field.hint}</p>
 

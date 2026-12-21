@@ -1,11 +1,13 @@
 import { checkAnswer } from './fields.ts';
 import type { Field } from './fields.ts';
+import { createdFields } from './created.ts';
 import { addKinds, addScreenPath } from '../urls.ts';
 import { fieldsOf, firstOpen, flowOf } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
 import { idFromName } from './id.ts';
 import { groupedKey, listFieldOf } from './lists.ts';
 import type { ListKey } from './lists.ts';
+import { maxEntries, textLimitError } from './limits.ts';
 
 /** The slot of a kind in the browser's storage, one per kind. */
 export const draftKey = (kind: FlowKind) => `ricettario:aggiungi:${addKinds[kind]}`;
@@ -42,16 +44,31 @@ export function sanitizeDraft(kind: FlowKind, value: unknown): Draft {
 						return entry;
 					})
 					.filter((e) => Object.keys(e).length)
+					.slice(0, maxEntries)
 			: [];
 		if (entries.length) draft[list] = entries;
 	}
 	if (isRecord(value.new_ingredients)) {
-		const kept = Object.entries(value.new_ingredients).filter(
-			([id, name]) => typeof name === 'string' && idFromName(name) === id
-		);
+		const kept = Object.entries(value.new_ingredients)
+			.filter(
+				([id, name]) => typeof name === 'string' && !textLimitError(name) && idFromName(name) === id
+			)
+			.slice(0, maxEntries);
 		if (kept.length) draft.new_ingredients = Object.fromEntries(kept);
 	}
+	const answers = keptAnswers(draft, value.ingredient_drafts);
+	if (answers.length) draft.ingredient_drafts = Object.fromEntries(answers);
 	return draft;
+}
+
+/** The answers of the registered new ingredients, field by field (no name, no unknown key); damaged ones dropped. */
+function keptAnswers(draft: Draft, value: unknown) {
+	if (!isRecord(value)) return [];
+	const registered = (draft.new_ingredients ?? {}) as Record<string, string>;
+	return Object.entries(value)
+		.filter(([id]) => Object.hasOwn(registered, id) && isRecord(value[id]))
+		.map(([id, answers]) => [id, validAnswers(createdFields, answers)] as const)
+		.filter(([, answers]) => Object.keys(answers).length);
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -65,7 +82,8 @@ function validAnswers(fields: Field[], value: unknown): Draft {
 		if (f.kind === 'list' || !Object.hasOwn(value, f.key)) continue;
 		const v = value[f.key];
 		const blank = v === undefined || v === '' || (Array.isArray(v) && !v.length);
-		if (!blank && rightType(f, v) && !checkAnswer(f, v)) draft[f.key] = v;
+		const tooLong = typeof v === 'string' && textLimitError(v);
+		if (!blank && !tooLong && rightType(f, v) && !checkAnswer(f, v)) draft[f.key] = v;
 	}
 	return draft;
 }

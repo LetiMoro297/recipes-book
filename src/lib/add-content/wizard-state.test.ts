@@ -84,4 +84,39 @@ describe('wizard state', () => {
 			new WizardState('ingredient', fakeStorage()).redirectTarget('riepilogo', noChoices)
 		).toBe('/aggiungi/ingrediente/name');
 	});
+
+	it('reaches the entries of a new ingredient only in order and through the hub', () => {
+		const choices = {
+			...noChoices,
+			courses: [{ id: 'dolce', name: 'Dolce' }],
+			categories: [{ id: 'verdura', name: 'Verdura' }]
+		};
+		const upToSteps = {
+			title: 'Torta',
+			description: 'Buona.',
+			servings: 2,
+			prep_minutes: 10,
+			difficulty: 3,
+			course: 'dolce',
+			lines_grouped: false,
+			steps_grouped: false,
+			ingredients: [{ ingredient: 'peperoncino' }],
+			new_ingredients: { peperoncino: 'Peperoncino' },
+			steps: [{ text: 'Cuoci.' }]
+		};
+		const wizard = new WizardState('recipe', fakeStorage());
+		wizard.move({ ...upToSteps, ingredient_drafts: { peperoncino: { category: 'verdura' } } });
+		expect(
+			wizard.redirectTarget('new_ingredients', choices, { number: '1', field: 'cost' })
+		).toBeUndefined();
+		expect(
+			wizard.redirectTarget('new_ingredients', choices, { number: '2', field: 'category' })
+		).toBe('/aggiungi/ricetta/new_ingredients');
+		wizard.move(upToSteps);
+		expect(wizard.redirectTarget('new_ingredients', choices, { number: '1', field: 'cost' })).toBe(
+			'/aggiungi/ricetta/new_ingredients'
+		);
+		expect(wizard.redirectTarget('new_ingredients', choices)).toBeUndefined();
+		expect(wizard.redirectTarget('riepilogo', choices)).toBe('/aggiungi/ricetta/new_ingredients');
+	});
 });

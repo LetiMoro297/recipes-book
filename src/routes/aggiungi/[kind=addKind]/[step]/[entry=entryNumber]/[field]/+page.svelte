@@ -2,8 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { entryScreen, entryStep } from '../../../../../../lib/add-content/flow.ts';
-	import type { Draft, EntryScreen } from '../../../../../../lib/add-content/flow.ts';
-	import type { ListKey } from '../../../../../../lib/add-content/lists.ts';
+	import type { Draft, EntryList, EntryScreen } from '../../../../../../lib/add-content/flow.ts';
 	import { screenComponents } from '../../../../../../lib/add-content/screens.ts';
 	import { getWizard } from '../../../../../../lib/add-content/wizard-state.svelte.ts';
 	import { entryLabel, newRecipeLabel } from '../../../../../../lib/labels.ts';
@@ -15,7 +14,7 @@
 	// The route matchers and the load let only a list of the recipe and a field of its entries reach this page.
 	const wizard = $derived(getWizard(addKindOf(page.params.kind!)!));
 	const flow = $derived(wizard.flow);
-	const list = $derived(page.params.step as ListKey);
+	const list = $derived(page.params.step as EntryList);
 	const number = $derived(Number(page.params.entry));
 	const screen = $derived(entryScreen(list, number, page.params.field!, wizard.draft)!);
 	const Screen = screenComponents.field;

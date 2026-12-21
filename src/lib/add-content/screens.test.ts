@@ -10,6 +10,7 @@ vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
 const { default: FieldScreen } = await import('./FieldScreen.svelte');
 const { default: SummaryScreen } = await import('./SummaryScreen.svelte');
 const { default: GroupsScreen } = await import('./GroupsScreen.svelte');
+const { default: CreateScreen } = await import('./CreateScreen.svelte');
 const { default: ListScreen } = await import('./ListScreen.svelte');
 const { screenComponents } = await import('./screens.ts');
 
@@ -27,7 +28,7 @@ const clean = (html: string) =>
 		.replace(/ ?svelte-\w+/g, '')
 		.replace(/ class=""/g, '');
 const props = (kind: FlowKind, id: string, draft: Draft = {}, choices = noChoices) => {
-	const flow = flowOf(kind);
+	const flow = flowOf(kind, draft);
 	const screen = screenById(flow, id)!;
 	return { screen, flow, draft, choices, progress: progress(flow, screen), onleave: () => {} };
 };
@@ -123,16 +124,16 @@ describe('summary screen', () => {
 		expect(edits[0]).toBe('/aggiungi/ingrediente/name');
 	});
 
-	it('has the save form for an ingredient only', () => {
+	it('has the save form for the ingredient and for the recipe', () => {
 		const html = summary('ingredient', aglio, choices);
 		expect(html).toMatch(/<form method="POST" action="\?\/save"/);
 		expect(html).toContain('name="draft"');
 		expect(html).toContain('&quot;name&quot;:&quot;Aglio&quot;');
 		expect(html).toContain("Salva l'ingrediente");
 		const recipe = summary('recipe', {});
-		expect(recipe).not.toContain('<form');
-		expect(recipe).not.toContain('Salva');
-		expect(recipe).toContain('Il salvataggio della ricetta non è ancora disponibile.');
+		expect(recipe).toContain('action="?/save"');
+		expect(recipe).toContain('Salva la ricetta');
+		expect(recipe).not.toContain('non è ancora disponibile');
 	});
 
 	it('shows the errors, with a link to the screen that fixes them', () => {
@@ -152,6 +153,7 @@ describe('summary screen', () => {
 describe('lists in the summary', () => {
 	const choices: Choices = {
 		...noChoices,
+		categories: [{ id: 'verdura', name: 'Verdura' }],
 		units: [{ id: 'g', name: 'g' }],
 		ingredients: [{ id: 'farina', name: 'Farina' }]
 	};
@@ -168,6 +170,7 @@ describe('lists in the summary', () => {
 					{ ingredient: 'peperoncino' }
 				],
 				new_ingredients: { peperoncino: 'Peperoncino' },
+				ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
 				steps_grouped: true,
 				steps: [{ group: 'Impasto', text: 'Mescola.' }]
 			},
@@ -187,7 +190,9 @@ describe('lists in the summary', () => {
 				'/aggiungi/ricetta/steps/1/group'
 			])
 		);
-		expect(html).toContain('Ingredienti nuovi da creare dopo la ricetta: Peperoncino.');
+		expect(html).toContain('<dt>Ingredienti nuovi da creare?</dt>');
+		expect(html).toContain('Peperoncino: Verdura, Costo basso, Vegano');
+		expect(html).toContain('href="/aggiungi/ricetta/new_ingredients/1/category"');
 	});
 
 	it('shows a dash for an empty list', () => {
@@ -210,7 +215,13 @@ describe('lists in the summary', () => {
 });
 
 it('has one component per screen type', () => {
-	expect(Object.keys(screenComponents).sort()).toEqual(['field', 'groups', 'list', 'summary']);
+	expect(Object.keys(screenComponents).sort()).toEqual([
+		'create',
+		'field',
+		'groups',
+		'list',
+		'summary'
+	]);
 });
 
 describe('groups screen', () => {
@@ -333,6 +344,131 @@ describe('list screen', () => {
 		expect(html).toContain('Da completare: Gruppo?');
 		expect(html).toContain('<a href="/aggiungi/ricetta/ingredients/1/group">Completa</a>');
 		expect(buttons(html).at(-1)).toBe('Avanti');
+	});
+});
+
+describe('created ingredients', () => {
+	const choices: Choices = {
+		...noChoices,
+		categories: [{ id: 'verdura', name: 'Verdura' }]
+	};
+	const lines = {
+		ingredients: [{ ingredient: 'peperoncino' }, { ingredient: 'zenzero' }],
+		new_ingredients: { peperoncino: 'Peperoncino', zenzero: 'Zenzero' }
+	};
+	const described = { category: 'verdura', cost: 'low', diet: 'vegan' };
+	const hub = (draft: Draft, extra = {}) => {
+		const flow = flowOf('recipe', draft);
+		const screen = screenById(flow, 'new_ingredients')!;
+		return clean(
+			render(CreateScreen, {
+				props: {
+					screen,
+					flow,
+					draft,
+					choices,
+					progress: progress(flow, screen),
+					onleave: () => {},
+					...extra
+				}
+			}).body
+		);
+	};
+
+	it('lists the pending ingredients, the first not described as the main action', () => {
+		const html = hub({ ...lines, ingredient_drafts: { peperoncino: described } });
+		expect(html).toContain('<h1 id="question">Ingredienti nuovi da creare?</h1>');
+		expect(html).toContain('Fatto');
+		expect(html).toContain('Da completare: Categoria?');
+		expect(html).toMatch(
+			/href="\/aggiungi\/ricetta\/new_ingredients\/1\/category"[^>]*>\s*Modifica\s*<\/a>/
+		);
+		expect(html).toMatch(
+			/href="\/aggiungi\/ricetta\/new_ingredients\/2\/category"[^>]*>\s*Crea\s*<\/a>/
+		);
+		expect(html).toMatch(
+			/class="action primary"\s+href="\/aggiungi\/ricetta\/new_ingredients\/2\/category"/
+		);
+		expect(html).toContain('Domanda 16 di 16');
+		expect(buttons(html).map((b) => b.trim())).toEqual([
+			'Modifica',
+			'Crea',
+			'Precedente',
+			'Avanti'
+		]);
+	});
+
+	it('refuses Avanti while one is not described', () => {
+		const html = hub(
+			{ ...lines, ingredient_drafts: { peperoncino: described } },
+			{ touched: true }
+		);
+		expect(html).toMatch(/role="alert">Completa gli ingredienti segnati\.</);
+		const done = hub(
+			{ ...lines, ingredient_drafts: { peperoncino: described, zenzero: described } },
+			{ touched: true }
+		);
+		expect(done).not.toContain('role="alert"');
+		expect(done.match(/>Fatto</g)).toHaveLength(2);
+	});
+
+	it('names the ingredient on its entry screens, without progress', () => {
+		const draft = { ...lines, ingredient_drafts: { peperoncino: described } };
+		const flow = flowOf('recipe', draft);
+		const screen = entryScreen('new_ingredients', 1, 'cost', draft)!;
+		const html = clean(
+			render(FieldScreen, { props: { screen, flow, draft, choices, onleave: () => {} } }).body
+		);
+		expect(html).toMatch(/<p class="entry">\s*Ingrediente nuovo: Peperoncino\s*<\/p>/);
+		expect(html).toContain('<h1 id="question">Costo?</h1>');
+		expect(html).not.toContain('Domanda');
+	});
+
+	it('links the errors of a refused recipe to the screens that fix them, and hints the photos', () => {
+		const draft = {
+			title: 'Torta al limone',
+			ingredients: [
+				{ ingredient: 'farina', quantity: 1, unit: 'g' },
+				{ ingredient: 'peperoncino' }
+			],
+			new_ingredients: { peperoncino: 'Peperoncino' },
+			ingredient_drafts: { peperoncino: described }
+		};
+		const flow = flowOf('recipe', draft);
+		const html = clean(
+			render(SummaryScreen, {
+				props: {
+					screen: screenById(flow, 'riepilogo')!,
+					flow,
+					draft,
+					choices,
+					onleave: () => {},
+					photoFolders: { recipe: 'data/photos/recipes', ingredient: 'data/photos/ingredients' },
+					errors: [
+						{
+							field: 'ingredients',
+							entry: { number: 2, field: 'unit' },
+							message: 'Ingrediente 2: x.'
+						},
+						{
+							field: 'new_ingredients',
+							entry: { number: 1, field: 'category' },
+							message: 'Peperoncino: y.'
+						},
+						{ field: 'title', message: 'Z.' }
+					]
+				}
+			}).body
+		);
+		expect(html).toContain('La ricetta non è stata salvata:');
+		expect([...html.matchAll(/<a href="([^"]*)">Correggi</g)].map((m) => m[1])).toEqual([
+			'/aggiungi/ricetta/ingredients/2/unit',
+			'/aggiungi/ricetta/new_ingredients/1/category',
+			'/aggiungi/ricetta/title'
+		]);
+		expect(html).toContain('data/photos/recipes/torta-al-limone.jpg');
+		expect(html).toContain('data/photos/ingredients/peperoncino.jpg');
+		expect(html).toMatch(/<button type="submit">\s*Salva la ricetta\s*<\/button>/);
 	});
 });
 

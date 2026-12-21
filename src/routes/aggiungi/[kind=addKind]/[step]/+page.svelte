@@ -12,13 +12,14 @@
 
 	let { data, form } = $props();
 
-	// The route matcher and the load let only a known kind and screen reach this page.
+	// The route matcher and the load let only a known kind and step reach this page.
 	const wizard = $derived(getWizard(addKindOf(page.params.kind!)!));
 	const flow = $derived(wizard.flow);
-	const screen = $derived(screenById(flow, page.params.step!)!);
-	const Screen = $derived(screenComponents[screen.type]);
+	// The step can be missing from the flow (the hub of the new ingredients with none pending): the guard replaces it.
+	const screen = $derived(screenById(flow, page.params.step!));
 
 	function onleave(direction: 'next' | 'back', draft: Draft) {
+		if (!screen) return;
 		wizard.move(draft);
 		const to = direction === 'next' ? nextScreen(flow, screen) : previousScreen(flow, screen);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; the path comes from urls.ts
@@ -27,23 +28,27 @@
 </script>
 
 <svelte:head>
-	<title>{pageTitle(screenTitle(screen))}</title>
+	<title>{pageTitle(screen ? screenTitle(screen) : '')}</title>
 </svelte:head>
 
 <p class="kind">{flow.kind === 'recipe' ? newRecipeLabel : newIngredientLabel}</p>
-{#key screen.id}
-	<Screen
-		{screen}
-		{flow}
-		draft={wizard.draft}
-		choices={data.choices}
-		progress={progress(flow, screen)}
-		{onleave}
-		onchange={(draft) => wizard.move(draft)}
-		errors={form?.errors}
-		onsaved={() => wizard.discard()}
-	/>
-{/key}
+{#if screen}
+	{@const Screen = screenComponents[screen.type]}
+	{#key screen.id}
+		<Screen
+			{screen}
+			{flow}
+			draft={wizard.draft}
+			choices={data.choices}
+			progress={progress(flow, screen)}
+			{onleave}
+			onchange={(draft) => wizard.move(draft)}
+			errors={form?.errors}
+			onsaved={() => wizard.discard()}
+			photoFolders={data.photoFolders}
+		/>
+	{/key}
+{/if}
 
 <style>
 	.kind {
