@@ -20,7 +20,11 @@ test.describe('add wizard', () => {
 	const post = (path: string, draft: string) =>
 		fetch(`${site.url}${path}?/save`, {
 			method: 'POST',
-			headers: { Origin: site.url, 'Content-Type': 'application/x-www-form-urlencoded' },
+			headers: {
+				Origin: site.url,
+				Accept: 'text/html',
+				'Content-Type': 'application/x-www-form-urlencoded'
+			},
 			body: new URLSearchParams({ draft }),
 			redirect: 'manual'
 		});
