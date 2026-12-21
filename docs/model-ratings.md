@@ -41,3 +41,7 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | shorten-ingredient-page-requirement | Planner | claude-sonnet-5-5 | medium | 8.5 | 55638 |
 | 20261220-2337 | shorten-ingredient-page-requirement | Generator | claude-haiku-5-5 | high | 8 | 72792 |
 | 20261220-2337 | shorten-ingredient-page-requirement | Evaluator | claude-sonnet-5-5 | high | 9 | 55538 |
+| 20261220-2337 | ci-content-check | Planner | claude-sonnet-5-5 | medium | 9 | 50262 |
+| 20261220-2337 | ci-content-check | Generator | claude-haiku-5-5 | high | 8.5 | 87277 |
+| 20261220-2337 | ci-content-check | Evaluator | claude-sonnet-5-5 | high | 8.5 | 54918 |
+| 20261220-2337 | ci-content-check | Evaluator | claude-sonnet-5-5 | high | 9 | 56786 |
