@@ -1,6 +1,6 @@
 ## 1. Input/output and answers
 
-- [ ] 1.1 `terminal-io.ts`: `Io` type and the readline-based `Io` (`null` at the end of input); unit test with `PassThrough` streams (answer read, end of input gives `null`).
+- [x] 1.1 `terminal-io.ts`: `Io` type and the readline-based `Io` (`null` at the end of input); unit test with `PassThrough` streams (answer read, end of input gives `null`).
 - [ ] 1.2 `terminal.ts`: ask one field (question, hint, skip, `parseAnswer` + `checkAnswer`, resolution of choices by number, value, label, part of label, commas); unit tests for the "Questions from the core" and "Choosing" scenarios, with a scripted `Io` helper.
 
 ## 2. Flows
