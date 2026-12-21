@@ -13,5 +13,5 @@
 ## 3. Entry and docs
 
 - [x] 3.1 First step of `runAddContent` (import, broken content gives errors and code 1) with its test; `scripts/add-content.ts` (thin entry, exit code) and `content:add` in `package.json`.
-- [ ] 3.2 Docs: `README.md` (the command and its variables), `docs/content.md` "Adding content" (terminal front end), `docs/manual-steps.md` (manual run on a copy of the content).
+- [x] 3.2 Docs: `README.md` (the command and its variables), `docs/content.md` "Adding content" (terminal front end), `docs/manual-steps.md` (manual run on a copy of the content).
 - [ ] 3.3 Run the local checks (lint, format, types, unit tests).
