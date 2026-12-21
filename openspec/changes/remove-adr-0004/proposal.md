@@ -25,4 +25,4 @@ ADR 0004 ("Photos in git, shrunk at import") records a decision that `photo-flow
 
 ## Impact
 
-`docs/adr/0004-photos-in-git.md`, `docs/content.md`. No runtime behaviour change.
+`docs/adr/0004-photos-in-git.md`, `docs/content.md`, `src/lib/server/content/shrink-photos.ts` (comment only). No runtime behaviour change.
