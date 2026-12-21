@@ -20,12 +20,25 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 Run `npm run build && npm start` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
-- **Current entry**: on `/schedario` and on `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette", "Ingredienti" and "Aggiungi" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Current entry**: on `/schedario`, `/ingredienti` and `/aggiungi` the entry of the current page is bold with an accent bar, clearly told apart from the others.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
 - **Look and edge**: at 360, 1280 and 1920 px ☰ sits at the left edge of the screen and the site name stays centred without overlapping it. At 1280 px the button and the drawer read as part of the paper cookbook.
+
+## Aggiungi
+
+Run `npm run build && npm start` with some content imported.
+
+- **Menu entry**: ☰, then "Aggiungi" shows the choice page with the drawer closed.
+- **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
+- **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
+- **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
+- **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
+- **Ingredient save**: save an ingredient whose name exists: the error shows with "Correggi"; reload: the answers are still there. Save a new name: the new ingredient's page opens (not the first screen of an empty draft) and `/aggiungi` offers no "Riprendi" for the ingredient.
+- **Look and phone**: at 360 and 1280 px a screen reads as part of the paper cookbook (palette, serif headings), the input and buttons are easy to tap, nothing overflows.
+- **JavaScript disabled**: the choice page and the menu work; a screen shows the question and a note that JavaScript is needed.
 
 ## Back button
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { params } from '../params.ts';
 import {
+	addFlowPath,
+	addPath,
+	addScreenPath,
 	cardIndexPath,
 	cardPath,
 	ingredientPath,
@@ -27,5 +31,17 @@ describe('urls', () => {
 	it('gives nothing for an item without a photo', () => {
 		expect(photoPath('recipes', { id: 'torta', photo: null })).toBeUndefined();
 		expect(photoPath('recipes', { id: 'torta' })).toBeUndefined();
+	});
+
+	it('builds the paths of adding content', () => {
+		expect(addPath).toBe('/aggiungi');
+		expect(addFlowPath('recipe')).toBe('/aggiungi/ricetta');
+		expect(addFlowPath('ingredient')).toBe('/aggiungi/ingrediente');
+		expect(addScreenPath('recipe', 'prep_minutes')).toBe('/aggiungi/ricetta/prep_minutes');
+	});
+
+	it('matches the kind words only', () => {
+		const ok = (word: string) => !('issues' in params.addKind['~standard'].validate(word));
+		expect(['ricetta', 'ingrediente', 'recipe', ''].map(ok)).toEqual([true, true, false, false]);
 	});
 });

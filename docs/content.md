@@ -23,6 +23,14 @@ are the source of truth: the database is rebuilt from them by the import and is 
   recipes and ingredients, never edits them. The id comes from the title or name (accents folded,
   `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error. The check runs the import's own
   rules on the new file texts. `save` (`src/lib/server/add-content/save.ts`) is the only code that writes content files: it writes a checked addition (new ingredients first, never overwriting), runs the import, and removes its own files if a step fails. It makes no git commit. No photo is handled: the photo goes in `data/photos/<kind>/<id>.<ext>`. The terminal front end is `npm run content:add` (`scripts/add-content.ts`; the flow in `src/lib/server/add-content/terminal.ts`): it imports the content first, asks the core's questions one at a time, runs the check, shows the files and saves after a confirmation, through `save` only.
+- **Site wizard** (`/aggiungi`): one question per screen, the catalogue's questions and checks
+  (`src/lib/add-content/flow.ts`, `wizard.ts`). The draft lives in the browser's `localStorage`, one slot per
+  kind (`ricettario:aggiungi:ricetta`, `…:ingrediente`), written at every move and trusted only after a new
+  check; nothing reaches the server before the save. The ingredient summary posts the draft to the action
+  `?/save`, which checks it again (`src/lib/server/add-content/submit.ts`, `checkAddition`), calls `save` and
+  redirects to the new ingredient; errors link back to the screen that fixes them. The recipe has no save
+  yet. The write pages have **no guard** (no localhost check, no login): block them before the site is
+  shared (roadmap idea "Share the app with friends through Tailscale").
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.

@@ -205,7 +205,7 @@ export async function serve(
 	return {
 		...server,
 		env,
-		url: `http://127.0.0.1:${port}`,
-		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
+		url: `http://localhost:${port}`,
+		get: (path: string) => fetch(`http://localhost:${port}${path}`)
 	};
 }

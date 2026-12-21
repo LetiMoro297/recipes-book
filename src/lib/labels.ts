@@ -68,3 +68,31 @@ export const countryName = (code: CountryCode) => regions.of(code) ?? code;
 /** The flag emoji: the two regional-indicator symbols of the letters of the code. */
 export const countryFlag = (code: CountryCode) =>
 	String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
+export const addLabel = 'Aggiungi';
+export const addQuestion = 'Cosa vuoi aggiungere?';
+export const addRecipeLabel = 'Una ricetta';
+export const addIngredientLabel = 'Un ingrediente';
+export const addAloneNote = 'Un ingrediente si può aggiungere anche da solo, senza una ricetta.';
+export const newRecipeLabel = 'Nuova ricetta';
+export const newIngredientLabel = 'Nuovo ingrediente';
+export const previousLabel = 'Precedente';
+export const nextLabel = 'Avanti';
+export const skipLabel = 'Salta';
+export const editLabel = 'Modifica';
+export const fixLabel = 'Correggi';
+export const resumeRecipeLabel = 'Riprendi la ricetta iniziata';
+export const resumeIngredientLabel = "Riprendi l'ingrediente iniziato";
+export const restartLabel = 'Ricomincia';
+export const saveIngredientLabel = "Salva l'ingrediente";
+export const summaryTitle = 'Riepilogo';
+export const chooseLabel = 'Scegli…';
+export const addChoiceLabel = 'Aggiungi una scelta';
+export const removeChoiceLabel = (label: string) => `Togli ${label}`;
+export const noOptionsLabel = 'Nessuna scelta disponibile.';
+export const skippedAnswer = '—';
+export const progressLabel = (index: number, total: number) => `Domanda ${index} di ${total}`;
+export const recipeNotFinishedNote =
+	'Ingredienti e passaggi non si possono ancora aggiungere: la ricetta non si può ancora salvare.';
+export const saveFailedLabel = "L'ingrediente non è stato salvato:";
+export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
