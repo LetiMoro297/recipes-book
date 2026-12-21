@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { expect, it, vi } from 'vitest';
 import { flowOf } from '../../../../lib/add-content/flow.ts';
+import { groupsQuestions } from '../../../../lib/labels.ts';
 import { addKinds } from '../../../../lib/urls.ts';
 
 const state = vi.hoisted(() => ({ params: {} as Record<string, string> }));
@@ -31,8 +32,14 @@ it('renders every screen of both flows with an empty draft', () => {
 				props: { data: { choices }, form: null } as never,
 				context: new Map([[wizardKey, wizards]])
 			});
-			const title = screen.type === 'field' ? screen.field.question : 'Riepilogo';
+			const title =
+				screen.type === 'summary'
+					? 'Riepilogo'
+					: screen.type === 'groups'
+						? groupsQuestions[screen.list]
+						: screen.field.question;
 			expect(head, screen.id).toContain(`<title>${title} – Ricettario collaborativo</title>`);
+			expect(body, screen.id).toContain(`>${title}</h1>`);
 			expect(body).toContain(kind === 'recipe' ? 'Nuova ricetta' : 'Nuovo ingrediente');
 			if (screen.id === 'course') expect(body).toContain('>Primo<');
 			if (screen.id === 'category') expect(body).toContain('>Verdura<');

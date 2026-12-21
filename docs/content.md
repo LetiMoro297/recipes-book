@@ -28,8 +28,14 @@ are the source of truth: the database is rebuilt from them by the import and is 
   kind (`ricettario:aggiungi:ricetta`, `…:ingrediente`), written at every move and trusted only after a new
   check; nothing reaches the server before the save. The ingredient summary posts the draft to the action
   `?/save`, which checks it again (`src/lib/server/add-content/submit.ts`, `checkAddition`), calls `save` and
-  redirects to the new ingredient; errors link back to the screen that fixes them. The recipe has no save
-  yet. The write pages have **no guard** (no localhost check, no login): block them before the site is
+  redirects to the new ingredient; errors link back to the screen that fixes them. A recipe asks, right
+  before each list, whether it has groups (`lines_grouped`, `steps_grouped`; all or none per list), then
+  shows a list screen; each entry is a run of one-field screens (`unit` only after a quantity, `group` only
+  in a grouped list). The rules of entries are in `src/lib/add-content/lists.ts`. A line's ingredient is
+  typed by name: a name that is not an ingredient yet is registered in the browser draft's
+  `new_ingredients` (pending, created after the recipe) and marked "Nuovo". The recipe has no save yet:
+  its save form, the server check of the lists and the creation of the pending ingredients are left to
+  `add-site-wizard-finish`. The write pages have **no guard** (no localhost check, no login): block them before the site is
   shared (roadmap idea "Share the app with friends through Tailscale").
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:

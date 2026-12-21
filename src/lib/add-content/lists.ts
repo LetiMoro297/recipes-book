@@ -1,0 +1,185 @@
+import { completeEntriesError, noIdError } from '../labels.ts';
+import { choicesOf } from './choices.ts';
+import type { Choices } from './choices.ts';
+import { addNewIngredient, emptyRecipeDraft, pendingIngredients } from './draft.ts';
+import type { RecipeDraft } from './draft.ts';
+import { checkAnswer, recipeFields } from './fields.ts';
+import type { Field, Option } from './fields.ts';
+import type { Draft } from './flow.ts';
+import { idFromName } from './id.ts';
+
+/** The lists of a recipe, by the catalogue's keys. */
+export type ListKey = 'ingredients' | 'steps';
+/** The draft key of the groups answer of each list. */
+export const groupedKey = { ingredients: 'lines_grouped', steps: 'steps_grouped' } as const;
+export type Entry = Record<string, unknown>;
+
+export const listFieldOf = (list: ListKey) => recipeFields.find((f) => f.key === list)!;
+export const entriesOf = (draft: Draft, list: ListKey): Entry[] =>
+	Array.isArray(draft[list]) ? (draft[list] as Entry[]) : [];
+export const isGrouped = (draft: Draft, list: ListKey) => draft[groupedKey[list]] === true;
+const newIngredientsOf = (draft: Draft) => (draft.new_ingredients ?? {}) as Record<string, string>;
+
+/** The fields asked for an entry, in catalogue order: `unit` only with a quantity, `group` only grouped and then required. */
+export const entryFieldsOf = (listField: Field, entry: Entry, grouped: boolean): Field[] =>
+	listField.fields!.flatMap((f) =>
+		f.key === 'group'
+			? grouped
+				? [{ ...f, required: true }]
+				: []
+			: f.key === 'unit' && entry.quantity === undefined
+				? []
+				: [f]
+	);
+
+/** The options of an entry field: those of its source, plus the registered new ingredients for `ingredient`. */
+export const entryOptions = (
+	f: Field,
+	choices: Choices,
+	newIngredients: Record<string, string>
+): Option[] => [
+	...choicesOf(f, choices),
+	...(f.source === 'ingredients'
+		? Object.entries(newIngredients).map(([value, label]) => ({ value, label }))
+		: [])
+];
+
+/** The core's error of one field of an entry; a blank text counts as missing. Without `choices` sources are not checked. */
+export function entryFieldError(
+	f: Field,
+	entry: Entry,
+	choices?: Choices,
+	newIngredients: Record<string, string> = {}
+) {
+	const v = entry[f.key];
+	const value = typeof v === 'string' ? v.trim() : v;
+	return checkAnswer(f, value, choices ? entryOptions(f, choices, newIngredients) : f.options);
+}
+
+/** The first field of an entry missing or wrong, with its error, or `undefined` when it is complete. */
+export function entryProblem(
+	listField: Field,
+	entry: Entry,
+	grouped: boolean,
+	choices?: Choices,
+	newIngredients: Record<string, string> = {}
+) {
+	for (const field of entryFieldsOf(listField, entry, grouped)) {
+		const error = entryFieldError(field, entry, choices, newIngredients);
+		if (error) return { field, error };
+	}
+}
+
+/** Why a list screen is not done: no entry, or an incomplete one; `undefined` when done. */
+export function listProblem(listField: Field, draft: Draft, choices?: Choices) {
+	const list = listField.key as ListKey;
+	const entries = entriesOf(draft, list);
+	if (!entries.length) return checkAnswer(listField, []);
+	const problem = (e: Entry) =>
+		entryProblem(listField, e, isGrouped(draft, list), choices, newIngredientsOf(draft));
+	return entries.some(problem) ? completeEntriesError : undefined;
+}
+
+/** The core's recipe draft of a wizard draft. */
+export const recipeOf = (draft: Draft) => ({ ...emptyRecipeDraft(), ...draft }) as RecipeDraft;
+
+/** Drops the registered new ingredients no line uses. */
+export function pruneNewIngredients(draft: Draft): Draft {
+	if (!('new_ingredients' in draft)) return draft;
+	const used = new Set(entriesOf(draft, 'ingredients').map((e) => e.ingredient));
+	const kept = Object.entries(newIngredientsOf(draft)).filter(([id]) => used.has(id));
+	const { new_ingredients: _, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
+	return kept.length ? { ...rest, new_ingredients: Object.fromEntries(kept) } : rest;
+}
+
+/** A new draft with the entries of a list (removed when empty), new ingredients pruned. */
+function withList(draft: Draft, list: ListKey, entries: Entry[]): Draft {
+	const { [list]: _, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
+	return pruneNewIngredients(entries.length ? { ...rest, [list]: entries } : rest);
+}
+
+/**
+ * Sets (or with `undefined` removes) a value of entry `number`, an existing one or `length + 1` to start one;
+ * `undefined` for any other number. Removing the quantity removes the unit; an empty entry is removed.
+ */
+export function setEntryValue(
+	draft: Draft,
+	list: ListKey,
+	number: number,
+	key: string,
+	value: unknown
+): Draft | undefined {
+	const entries = entriesOf(draft, list);
+	if (!Number.isInteger(number) || number < 1 || number > entries.length + 1) return;
+	const { [key]: _, ...entry } = entries[number - 1] ?? {}; // eslint-disable-line @typescript-eslint/no-unused-vars
+	if (value !== undefined) entry[key] = value;
+	if (key === 'quantity' && value === undefined) delete entry.unit;
+	const empty = !Object.keys(entry).length;
+	if (empty && number > entries.length) return draft;
+	return withList(
+		draft,
+		list,
+		empty ? entries.toSpliced(number - 1, 1) : entries.toSpliced(number - 1, 1, entry)
+	);
+}
+
+export const removeEntry = (draft: Draft, list: ListKey, number: number) =>
+	withList(draft, list, entriesOf(draft, list).toSpliced(number - 1, 1));
+
+/** Swaps entry `number` with its neighbour up (-1) or down (1); unchanged at the ends. */
+export function moveEntry(draft: Draft, list: ListKey, number: number, by: -1 | 1): Draft {
+	const entries = entriesOf(draft, list);
+	const i = number - 1;
+	const j = i + by;
+	if (i < 0 || i >= entries.length || j < 0 || j >= entries.length) return draft;
+	return withList(draft, list, entries.with(i, entries[j]).with(j, entries[i]));
+}
+
+/** Stores the groups answer; `false` removes the groups typed in that list. */
+export function setGrouped(draft: Draft, list: ListKey, grouped: boolean): Draft {
+	const next = { ...draft, [groupedKey[list]]: grouped };
+	if (grouped) return next;
+	const entries = entriesOf(draft, list)
+		.map(({ group: _, ...e }) => e) // eslint-disable-line @typescript-eslint/no-unused-vars
+		.filter((e) => Object.keys(e).length);
+	return withList(next, list, entries);
+}
+
+/** The id of a typed ingredient name: an existing ingredient's, or a new one's with its `name`; an error without an id. */
+export function resolveIngredient(
+	text: string,
+	choices: Choices
+):
+	| { value: string; name?: string; error?: undefined }
+	| { value?: undefined; name?: undefined; error: string } {
+	const name = text.trim();
+	const id = idFromName(name);
+	if (!id) return { error: noIdError };
+	const existing = choices.ingredients.find((c) => c.id === id || idFromName(c.name) === id);
+	return existing ? { value: existing.id } : { value: id, name };
+}
+
+/** Registers a new ingredient through the core, without mutating the draft. */
+export function registerIngredient(draft: Draft, name: string): Draft {
+	const recipe = { ...recipeOf(draft), new_ingredients: { ...newIngredientsOf(draft) } };
+	addNewIngredient(recipe, name);
+	return { ...draft, new_ingredients: recipe.new_ingredients };
+}
+
+/** The name of an ingredient id: the database's, a registered new one's, or the id. */
+export const ingredientName = (id: string, draft: Draft, choices: Choices) =>
+	choices.ingredients.find((c) => c.id === id)?.name ?? newIngredientsOf(draft)[id] ?? id;
+
+/** Whether a line's ingredient is a registered new one. */
+export const isNewIngredient = (id: unknown, draft: Draft, choices: Choices) =>
+	typeof id === 'string' &&
+	Object.hasOwn(newIngredientsOf(draft), id) &&
+	!choices.ingredients.some((c) => c.id === id);
+
+/** The new ingredients to create after the recipe, in order of first use. */
+export const pendingOf = (draft: Draft, choices: Choices) =>
+	pendingIngredients(
+		recipeOf(draft),
+		choices.ingredients.map((c) => c.id),
+		[]
+	);

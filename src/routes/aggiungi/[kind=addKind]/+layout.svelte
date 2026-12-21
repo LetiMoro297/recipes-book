@@ -31,7 +31,12 @@
 		const kind = addKindOf(page.params.kind ?? '');
 		const step = page.params.step;
 		if (!ready || !kind || !step) return;
-		const target = wizards[kind].redirectTarget(step, data.choices);
+		const { entry, field } = page.params;
+		const target = wizards[kind].redirectTarget(
+			step,
+			data.choices,
+			entry && field ? { number: entry, field } : undefined
+		);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; the path comes from urls.ts
 		if (target) goto(target, { replaceState: true });
 	});

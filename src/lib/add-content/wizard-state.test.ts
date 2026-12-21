@@ -32,6 +32,35 @@ describe('wizard state', () => {
 		expect(wizard.redirectTarget('riepilogo', noChoices)).toBe('/aggiungi/ricetta/servings');
 	});
 
+	it('replaces an entry address the draft does not reach', () => {
+		const choices = {
+			...noChoices,
+			courses: [{ id: 'primo', name: 'Primo' }],
+			ingredients: [{ id: 'aglio', name: 'Aglio' }]
+		};
+		const at = (draft: Record<string, unknown>, number: string, field: string) => {
+			const wizard = new WizardState('recipe', fakeStorage());
+			wizard.move(draft);
+			return wizard.redirectTarget('ingredients', choices, { number, field });
+		};
+		const upTo = {
+			title: 'Torta',
+			description: 'Buona.',
+			servings: 4,
+			prep_minutes: 10,
+			difficulty: 2,
+			course: 'primo',
+			lines_grouped: false
+		};
+		const one = { ...upTo, ingredients: [{ ingredient: 'aglio' }] };
+		expect(at({}, '1', 'ingredient')).toBe('/aggiungi/ricetta/title');
+		expect(at(one, '3', 'ingredient')).toBe('/aggiungi/ricetta/ingredients');
+		expect(at(one, '1', 'unit')).toBe('/aggiungi/ricetta/ingredients');
+		expect(
+			at({ ...upTo, ingredients: [{ ingredient: 'aglio', quantity: 2 }] }, '1', 'unit')
+		).toBeUndefined();
+	});
+
 	it('keeps working when the storage is not available', () => {
 		const wizard = new WizardState('ingredient', {} as Storage);
 		wizard.restore();

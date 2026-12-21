@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Choices } from './choices.ts';
-import { flowOf, screenById } from './flow.ts';
+import { entryScreen, flowOf, screenById } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
 import type { PageError } from './page-error.ts';
 import { progress } from './wizard.ts';
@@ -9,6 +9,8 @@ import { progress } from './wizard.ts';
 vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
 const { default: FieldScreen } = await import('./FieldScreen.svelte');
 const { default: SummaryScreen } = await import('./SummaryScreen.svelte');
+const { default: GroupsScreen } = await import('./GroupsScreen.svelte');
+const { default: ListScreen } = await import('./ListScreen.svelte');
 const { screenComponents } = await import('./screens.ts');
 
 const noChoices: Choices = { courses: [], categories: [], units: [], tools: [], ingredients: [] };
@@ -20,7 +22,10 @@ const courses = {
 	]
 };
 const clean = (html: string) =>
-	html.replace(/<!--.*?-->/g, '').replace(/ ?class="svelte-\w+"/g, '');
+	html
+		.replace(/<!--.*?-->/g, '')
+		.replace(/ ?svelte-\w+/g, '')
+		.replace(/ class=""/g, '');
 const props = (kind: FlowKind, id: string, draft: Draft = {}, choices = noChoices) => {
 	const flow = flowOf(kind);
 	const screen = screenById(flow, id)!;
@@ -43,8 +48,8 @@ describe('field screen', () => {
 		expect(html.match(/<h1[^>]*>([^<]*)</g)).toEqual(['<h1 id="question">Titolo?<']);
 		expect(html).toContain('Deve iniziare con una lettera');
 		expect(html).toMatch(/<input id="answer" type="text"/);
-		expect(html).toContain('Domanda 1 di 11');
-		expect(html).toMatch(/<progress value="1" max="11">/);
+		expect(html).toContain('Domanda 1 di 15');
+		expect(html).toMatch(/<progress value="1" max="15">/);
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		expect(html).toContain('href="/aggiungi"');
 	});
@@ -127,7 +132,7 @@ describe('summary screen', () => {
 		const recipe = summary('recipe', {});
 		expect(recipe).not.toContain('<form');
 		expect(recipe).not.toContain('Salva');
-		expect(recipe).toContain('Ingredienti e passaggi non si possono ancora aggiungere');
+		expect(recipe).toContain('Il salvataggio della ricetta non è ancora disponibile.');
 	});
 
 	it('shows the errors, with a link to the screen that fixes them', () => {
@@ -144,6 +149,245 @@ describe('summary screen', () => {
 	});
 });
 
+describe('lists in the summary', () => {
+	const choices: Choices = {
+		...noChoices,
+		units: [{ id: 'g', name: 'g' }],
+		ingredients: [{ id: 'farina', name: 'Farina' }]
+	};
+	const edits = (html: string) =>
+		[...html.matchAll(/<a href="([^"]*)">Modifica</g)].map((m) => m[1]);
+
+	it('shows the entries with their links and the new ingredients', () => {
+		const html = summary(
+			'recipe',
+			{
+				lines_grouped: false,
+				ingredients: [
+					{ ingredient: 'farina', quantity: 200, unit: 'g' },
+					{ ingredient: 'peperoncino' }
+				],
+				new_ingredients: { peperoncino: 'Peperoncino' },
+				steps_grouped: true,
+				steps: [{ group: 'Impasto', text: 'Mescola.' }]
+			},
+			choices
+		);
+		expect(html).toContain('<dt>Ingredienti?</dt>');
+		expect(html).toContain('<dt>Passaggi?</dt>');
+		expect(html).toMatch(/200 g Farina\s*<\/span>/);
+		expect(html).toMatch(/Peperoncino\s*<span class="mark">Nuovo<\/span>/);
+		expect(html).toMatch(/<span class="group">Impasto<\/span>\s*Mescola\./);
+		expect(edits(html)).toEqual(
+			expect.arrayContaining([
+				'/aggiungi/ricetta/ingredients',
+				'/aggiungi/ricetta/ingredients/1/ingredient',
+				'/aggiungi/ricetta/ingredients/2/ingredient',
+				'/aggiungi/ricetta/steps',
+				'/aggiungi/ricetta/steps/1/group'
+			])
+		);
+		expect(html).toContain('Ingredienti nuovi da creare dopo la ricetta: Peperoncino.');
+	});
+
+	it('shows a dash for an empty list', () => {
+		const html = summary('recipe', {}, choices);
+		expect(html).toMatch(
+			/<dt>Ingredienti\?<\/dt> <dd><span class="answer">—<\/span> <a href="\/aggiungi\/ricetta\/ingredients">/
+		);
+		expect(html).toMatch(
+			/<dt>Passaggi\?<\/dt> <dd><span class="answer">—<\/span> <a href="\/aggiungi\/ricetta\/steps">/
+		);
+		expect(html).not.toContain('Ingredienti nuovi');
+	});
+
+	it('links an error of a list to its screen', () => {
+		const html = summary('recipe', {}, choices, [{ field: 'ingredients', message: 'Manca.' }]);
+		expect([...html.matchAll(/<a href="([^"]*)">Correggi</g)].map((m) => m[1])).toEqual([
+			'/aggiungi/ricetta/ingredients'
+		]);
+	});
+});
+
 it('has one component per screen type', () => {
-	expect(Object.keys(screenComponents).sort()).toEqual(['field', 'summary']);
+	expect(Object.keys(screenComponents).sort()).toEqual(['field', 'groups', 'list', 'summary']);
+});
+
+describe('groups screen', () => {
+	const groups = (id: string, draft: Draft = {}, extra = {}) =>
+		clean(render(GroupsScreen, { props: { ...props('recipe', id, draft), ...extra } }).body);
+
+	it('asks the question with nothing checked', () => {
+		const html = groups('lines_grouped');
+		expect(html).toContain('<h1 id="question">Vuoi dividere gli ingredienti in gruppi?</h1>');
+		expect(html).toContain(
+			'Ad esempio "Impasto" e "Crema". Se scegli sì, ogni ingrediente avrà un gruppo.'
+		);
+		expect(html.match(/type="radio"/g)).toHaveLength(2);
+		expect(html).toMatch(/value="yes"[^>]*\/>Sì/);
+		expect(html).toMatch(/value="no"[^>]*\/>No/);
+		expect(html).not.toContain('checked');
+		expect(html).toContain('Domanda 12 di 15');
+		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
+		const steps = groups('steps_grouped');
+		expect(steps).toContain('Vuoi dividere i passaggi in gruppi?');
+		expect(steps).toContain('Domanda 14 di 15');
+	});
+
+	it('checks a stored answer and shows the error', () => {
+		expect(groups('steps_grouped', { steps_grouped: false })).toMatch(
+			/checked[^>]*value="no"|value="no"[^>]*checked/
+		);
+		const html = groups('lines_grouped', {}, { touched: true });
+		expect(html).toMatch(/role="alert">Scegli una risposta\.</);
+	});
+});
+
+describe('list screen', () => {
+	const choices: Choices = {
+		...noChoices,
+		units: [
+			{ id: 'g', name: 'g' },
+			{ id: 'spicchio', name: 'spicchio', plural: 'spicchi' }
+		],
+		ingredients: [
+			{ id: 'farina', name: 'Farina' },
+			{ id: 'aglio', name: 'Aglio' },
+			{ id: 'uova', name: 'Uova' }
+		]
+	};
+	const listHtml = (id: string, draft: Draft = {}, extra = {}) =>
+		clean(render(ListScreen, { props: { ...props('recipe', id, draft, choices), ...extra } }).body);
+	const items = (html: string) => [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+	const text = (item: string) => item.match(/<span class="text">([^<]*)</)![1];
+
+	it('shows the lines with their actions', () => {
+		const html = listHtml('ingredients', {
+			ingredients: [
+				{ ingredient: 'farina', quantity: 200, unit: 'g', note: 'setacciata' },
+				{ ingredient: 'aglio', quantity: 2, unit: 'spicchio' },
+				{ ingredient: 'uova', quantity: 0.5 },
+				{ ingredient: 'sale' }
+			],
+			new_ingredients: { sale: 'Sale' }
+		});
+		expect(html).toContain('<h1 id="question">Ingredienti?</h1>');
+		const lines = items(html);
+		expect(lines.map(text)).toEqual([
+			'200 g Farina, setacciata',
+			'2 spicchi Aglio',
+			'0,5 Uova',
+			'Sale'
+		]);
+		expect(lines.map((l) => l.includes('Nuovo'))).toEqual([false, false, false, true]);
+		for (const l of lines)
+			expect(buttons(l)).toEqual(expect.arrayContaining(['Modifica', 'Su', 'Giù', 'Togli']));
+		expect(html).toContain(
+			'<a class="add" href="/aggiungi/ricetta/ingredients/5/ingredient">Aggiungi un ingrediente</a>'
+		);
+		expect(buttons(html).slice(-2)).toEqual(['Precedente', 'Avanti']);
+	});
+
+	it('says an empty list is empty', () => {
+		const lines = listHtml('ingredients');
+		expect(lines).toContain('Nessun ingrediente ancora.');
+		expect(lines).not.toContain('<ol');
+		expect(lines).toContain('href="/aggiungi/ricetta/ingredients/1/ingredient"');
+		const steps = listHtml('steps');
+		expect(steps).toContain('Nessun passaggio ancora.');
+		expect(steps).toContain('href="/aggiungi/ricetta/steps/1/text"');
+	});
+
+	it('shows the groups of grouped steps', () => {
+		const html = listHtml('steps', {
+			steps_grouped: true,
+			steps: [
+				{ group: 'Impasto', text: 'Mescola.' },
+				{ group: 'Cottura', text: 'Inforna.' }
+			]
+		});
+		expect(items(html).map((i) => [i.match(/class="group">([^<]*)/)![1], text(i)])).toEqual([
+			['Impasto', 'Mescola.'],
+			['Cottura', 'Inforna.']
+		]);
+		expect(html).toContain('href="/aggiungi/ricetta/steps/3/group"');
+	});
+
+	it('disables the ends and confirms a removal', () => {
+		const draft = { steps: [{ text: 'a' }, { text: 'b' }, { text: 'c' }] };
+		const disabled = (item: string) =>
+			[...item.matchAll(/<button[^>]*disabled[^>]*>([^<]*)</g)].map((m) => m[1]);
+		const plain = items(listHtml('steps', draft));
+		expect(plain.map(disabled)).toEqual([['Su'], [], ['Giù']]);
+		const waiting = items(listHtml('steps', draft, { confirming: 2 }));
+		expect(buttons(waiting[1])).toEqual(['Modifica', 'Su', 'Giù', 'Sì, togli', 'Annulla']);
+		expect(waiting[0]).toBe(plain[0]);
+		expect(waiting[2]).toBe(plain[2]);
+	});
+
+	it('marks an incomplete entry', () => {
+		const html = listHtml('ingredients', {
+			lines_grouped: true,
+			ingredients: [{ ingredient: 'farina' }]
+		});
+		expect(html).toContain('Da completare: Gruppo?');
+		expect(html).toContain('<a href="/aggiungi/ricetta/ingredients/1/group">Completa</a>');
+		expect(buttons(html).at(-1)).toBe('Avanti');
+	});
+});
+
+describe('entry screens', () => {
+	const choices: Choices = {
+		...noChoices,
+		ingredients: [
+			{ id: 'aglio', name: 'Aglio' },
+			{ id: 'farina', name: 'Farina' }
+		]
+	};
+	const entry = (
+		list: 'ingredients' | 'steps',
+		n: number,
+		key: string,
+		draft: Draft = {},
+		extra = {}
+	) => {
+		const flow = flowOf('recipe');
+		const screen = entryScreen(list, n, key, draft)!;
+		return clean(
+			render(FieldScreen, { props: { screen, flow, draft, choices, onleave: () => {}, ...extra } })
+				.body
+		);
+	};
+
+	it('shows one field of an entry without progress', () => {
+		const html = entry('ingredients', 2, 'quantity');
+		expect(html).toContain('<p class="entry">Ingrediente 2</p>');
+		expect(html).toContain('<h1 id="question">Quanto?</h1>');
+		expect(html).toContain('Lascia vuoto per "q.b."');
+		expect(html).not.toContain('Domanda');
+		expect(html).not.toContain('<progress');
+		expect(html).toMatch(/<input id="answer" type="text" inputmode="decimal"/);
+		expect(buttons(html)).toEqual(['Precedente', 'Salta']);
+		expect(html).not.toContain('href="/aggiungi"');
+	});
+
+	it('offers the ingredients of the database and notes a new one', () => {
+		const html = entry('ingredients', 1, 'ingredient', { ingredients: [{ ingredient: 'aglio' }] });
+		expect(html).toMatch(/<input id="answer" type="text" list="suggestions"[^>]*value="Aglio"/);
+		expect(options(html.slice(html.indexOf('<datalist')))).toEqual([
+			['Aglio', ''],
+			['Farina', '']
+		]);
+		const fresh = entry('ingredients', 1, 'ingredient', {}, { input: 'Peperoncino' });
+		expect(fresh).toContain(
+			'<p class="note" role="status">"Peperoncino" non è tra gli ingredienti: sarà creato dopo la ricetta.</p>'
+		);
+	});
+
+	it('suggests the groups already used in the list', () => {
+		const draft = { steps_grouped: true, steps: [{ group: 'Impasto', text: 'Mescola.' }] };
+		const html = entry('steps', 2, 'group', draft);
+		expect(html).toContain('<p class="entry">Passaggio 2</p>');
+		expect(options(html)).toEqual([['Impasto', '']]);
+	});
 });

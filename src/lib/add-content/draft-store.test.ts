@@ -46,6 +46,72 @@ describe('draft store', () => {
 		expect(loadDraft(fakeStorage(), 'recipe')).toEqual({});
 	});
 
+	it('keeps only the valid parts of damaged lists', () => {
+		const storage = fakeStorage();
+		saveDraft(storage, 'recipe', {
+			lines_grouped: 'yes',
+			steps_grouped: true,
+			ingredients: [
+				{ ingredient: 'aglio', quantity: 2, unit: 'spicchio' },
+				{ quantity: -1 },
+				{ unit: 'g' },
+				7,
+				{ ingredient: 'sale', extra: 1 }
+			],
+			steps: [{ text: 'Mescola.' }, {}],
+			new_ingredients: { peperoncino: 'Peperoncino', altro: 'Sale', x: 3 }
+		});
+		expect(loadDraft(storage, 'recipe')).toEqual({
+			steps_grouped: true,
+			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'spicchio' }, { ingredient: 'sale' }],
+			steps: [{ text: 'Mescola.' }],
+			new_ingredients: { peperoncino: 'Peperoncino' }
+		});
+	});
+
+	it('refuses hostile list values', () => {
+		const load = (draft: unknown) => {
+			const storage = fakeStorage();
+			saveDraft(storage, 'recipe', draft as Record<string, unknown>);
+			return loadDraft(storage, 'recipe');
+		};
+		expect(load({ ingredients: 'x', steps: { 0: { text: 'a' } }, new_ingredients: [] })).toEqual(
+			{}
+		);
+		expect(
+			load({
+				ingredients: [
+					null,
+					[],
+					{ ingredient: 3, quantity: '2', note: ['a'] },
+					{ quantity: Infinity }
+				],
+				steps: [{ text: 5, group: null }],
+				new_ingredients: null
+			})
+		).toEqual({});
+		expect(load({ ingredients: [{ quantity: 1e300 }] })).toEqual({
+			ingredients: [{ quantity: 1e300 }]
+		});
+	});
+
+	it('round-trips the lists of a recipe', () => {
+		const storage = fakeStorage();
+		const draft = {
+			title: 'Torta',
+			lines_grouped: true,
+			steps_grouped: false,
+			ingredients: [
+				{ ingredient: 'farina', quantity: 200, unit: 'g', group: 'Impasto' },
+				{ ingredient: 'peperoncino', group: 'Crema' }
+			],
+			steps: [{ text: 'Mescola.' }, { text: 'Inforna.' }],
+			new_ingredients: { peperoncino: 'Peperoncino' }
+		};
+		saveDraft(storage, 'recipe', draft);
+		expect(loadDraft(storage, 'recipe')).toEqual(draft);
+	});
+
 	it('checks the fixed options of an ingredient', () => {
 		const storage = fakeStorage();
 		saveDraft(storage, 'ingredient', {
