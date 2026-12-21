@@ -66,3 +66,65 @@ Tasks: 15/15. Requirements: all implemented, but the ingredient-save flow has a 
 - The manual scenarios (typing, Back and forward, reload, closed tab, 360/1280 px look, "Riprendi" and "Ricomincia") need a browser and were not run. They are covered by the manual steps in `docs/manual-steps.md`.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-21 — PASS
+
+### Alignment
+The proposal, design, tasks and the three delta specs agree with each other. `site-menu` and `site-urls` modify or add requirements without contradicting the main specs. The `package.json` `ORIGIN` change and the `e2e/support.ts` switch to `localhost` are in `design.md` ("Decisions to know") and in the README variable table. No ADR is contradicted.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `npx openspec validate add-site-wizard-shell --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings (1101 files) |
+| `npm run test:unit` | 63 files, 647 tests passed |
+| `npm run test:e2e -- e2e/add-wizard.spec.ts e2e/site-menu.spec.ts` | 9 of 9 passed |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 15/15 ticked and confirmed in code, tests and docs. Requirements: 20/20 implemented, covering the `site-add-wizard` requirements, the `site-menu` requirements the change modifies and `site-urls` "Paths of adding content".
+
+### Scenarios
+Every non-manual scenario has code and a test. The manual ones are in `docs/manual-steps.md`, section "Aggiungi".
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Choice page | Page over HTTP | yes | `src/routes/aggiungi/+page.svelte`; `e2e/add-wizard.spec.ts:33` |
+| Write pages always available | No guard | yes | no address or credential check in the routes; `e2e/add-wizard.spec.ts:83` |
+| Flow of screens | Ingredient flow, recipe flow, same questions | yes | `flow.ts:25`; `flow.test.ts` |
+| Navigation through the flow | Next/previous, reachable/first open, value outside the choices | yes | `flow.ts:33-59`; `flow.test.ts` |
+| Screen types extend the flow | Every type has a component | yes | `screens.ts`; `screens.test.ts` |
+| Routes of the flow | Redirect and screens, options from the database | yes | `[step]/+page.server.ts:16`; `e2e/add-wizard.spec.ts:49,64`; `save.test.ts:98` |
+| One question per screen | Text screen, optional screen | yes | `FieldScreen.svelte`; `screens.test.ts` |
+| Inputs by kind | Choice, several choices, numbers, no options | yes | `FieldScreen.svelte:71-123`, `ChoicesInput.svelte`; `screens.test.ts` |
+| Answers read with the core's rules | Typed values, choice outside the options | yes | `wizard.ts:23`; `wizard.test.ts` |
+| A wrong answer is shown and blocks next | Next refused, error shown | yes | `wizard.ts:46`, `FieldScreen.svelte:124`; `wizard.test.ts`, `screens.test.ts` |
+| Optional answers can be skipped | Skip | yes | `wizard.ts:37-56`; `wizard.test.ts` |
+| Back keeps the answers | Valid and wrong answer | yes | `wizard.ts:54-56`; `wizard.test.ts` |
+| Progress | Counts | yes | `wizard.ts:78`; `wizard.test.ts` |
+| Draft in the browser | Store round trip | yes | `draft-store.ts`; `draft-store.test.ts` |
+| A stored draft is not trusted | Damaged slot | yes | `draft-store.ts:26-46`; `draft-store.test.ts` |
+| Resume or restart | Resume target | yes | `draft-store.ts:69`, `aggiungi/+page.svelte`; `draft-store.test.ts`, `wizard-state.test.ts` |
+| Summary screen | Rows, recipe has no save | yes | `SummaryScreen.svelte`; `wizard.test.ts`, `screens.test.ts`, `e2e/add-wizard.spec.ts:77` |
+| Ingredient save | Saved, same id, draft not valid, wrong place | yes | `[step]/+page.server.ts:21-40`, `submit.ts`; `save.test.ts`, `submit.test.ts`, `e2e/add-wizard.spec.ts:92` |
+| Errors link to the screen | Error with a link | yes | `SummaryScreen.svelte:43-56`; `screens.test.ts` |
+| One write seam | No file writes | yes | `save.test.ts:113` |
+| Texts defined once | One definition | yes | a grep finds the flow texts only in `labels.ts` and in tests |
+| `site-menu` and `site-urls` | Current entry, drawer content, paths, matcher | yes | `site-menu.ts`, `urls.ts`, `params.ts`; `site-menu.test.ts`, `urls.test.ts`, `e2e/site-menu.spec.ts` |
+
+### Quality
+- The code follows `design.md`: browser-safe pure modules, one component per screen type through a typed map, and a single save action.
+- The server never trusts the form: `Object.hasOwn`, catalogue keys only, and `checkAnswer` on every value with the options of the database.
+- There are no new runtime dependencies, no dead code and no changes outside the scope.
+- The save redirect fix from the previous round holds: `WizardState.saved` stops the screen guard from redirecting after `discard()`.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+- "Nothing sent before the end" has no automated test; it holds by reading the routes and components, which fetch nothing.
+- The "Browser" behaviours (restore after reload, error while typing, focus, look at 360 and 1280 px) are covered only by the manual steps, as the proposal says.
+
+Temporary files: none left
