@@ -40,7 +40,7 @@ describe('templates', () => {
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
 	});
 
-	it('name the photo place in content/photos, never data/photos', () => {
+	it('name the photo place in data/photos, never content/photos', () => {
 		const texts = [
 			[templates.recipe, 'recipes'],
 			[templates.ingredient, 'ingredients'],
@@ -48,8 +48,8 @@ describe('templates', () => {
 			[read('content/ingredients/olio.yaml'), 'ingredients']
 		] as const;
 		for (const [text, kind] of texts) {
-			expect(text).toContain(`content/photos/${kind}/<id>.`);
-			expect(text).not.toContain('data/photos');
+			expect(text).toContain(`data/photos/${kind}/<id>.`);
+			expect(text).not.toContain('content/photos');
 		}
 	});
 

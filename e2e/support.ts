@@ -25,7 +25,8 @@ export const tempDir = () => {
 
 /** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
 export function start(env: Record<string, string>, args = ['start']) {
-	const base = { ...process.env };
+	// An empty inbox by default: the developer's own data/photos must not change the tests.
+	const base: NodeJS.ProcessEnv = { ...process.env, PHOTOS_INBOX_PATH: tempDir() };
 	delete base.HOST;
 	const child = spawn('npm', args, {
 		env: { ...base, ...env },
@@ -174,16 +175,31 @@ export function content(
 	return dir;
 }
 
-/** Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`). */
-export async function serve(contentPath: string, photos: Record<string, Buffer> = {}) {
+/**
+ * Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`), in the photos
+ * folder, `inbox` the same for the photo inbox.
+ */
+export async function serve(
+	contentPath: string,
+	photos: Record<string, Buffer> = {},
+	inbox: Record<string, Buffer> = {}
+) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
+	const inboxPath = `${root}/inbox`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
 	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
+	mkdirSync(`${inboxPath}/recipes`, { recursive: true });
+	mkdirSync(`${inboxPath}/ingredients`, { recursive: true });
 	for (const [file, bytes] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, bytes);
+	for (const [file, bytes] of Object.entries(inbox)) writeFileSync(`${inboxPath}/${file}`, bytes);
 	writeFileSync(`${root}/secret.txt`, 'secret');
 	const port = await freePort();
-	const env = { DATABASE_PATH: `${root}/app.db`, PHOTOS_PATH: photosPath };
+	const env = {
+		DATABASE_PATH: `${root}/app.db`,
+		PHOTOS_PATH: photosPath,
+		PHOTOS_INBOX_PATH: inboxPath
+	};
 	const server = start({ ...env, PORT: String(port), CONTENT_PATH: contentPath });
 	await waitUntilReachable('127.0.0.1', port);
 	return {
