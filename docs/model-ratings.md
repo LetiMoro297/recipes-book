@@ -68,3 +68,6 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | add-site-wizard-shell | Evaluator | claude-sonnet-5-5 | high | 9 | 99216 |
 | 20261220-2337 | add-site-wizard-shell | Evaluator | claude-sonnet-5-5 | high | 9 | 118872 |
 | 20261220-2337 | add-site-wizard-shell | Evaluator | claude-sonnet-5-5 | high | 9 | 105544 |
+| 20261220-2337 | add-site-wizard-lists | Planner | claude-sonnet-5-5 | high | 9 | 182108 |
+| 20261220-2337 | add-site-wizard-lists | Generator | claude-opus-5-5 | low | 8.5 | 196583 |
+| 20261220-2337 | add-site-wizard-lists | Evaluator | claude-sonnet-5-5 | high | 9 | 102660 |

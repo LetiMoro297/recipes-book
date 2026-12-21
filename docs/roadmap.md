@@ -9,8 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `add-site-wizard-lists` | feat | Repeatable screens: ingredient lines (ingredient, quantity, unit, note) and steps, with the question about groups. | `add-site-wizard-shell` (integrated) | hard |
-| `add-site-wizard-finish` | feat | Summary with the import errors, the missing ingredients created one at a time after the recipe, save, import, redirect to the new recipe. | `add-site-wizard-lists` | medium |
+| `add-site-wizard-finish` | feat | Summary with the import errors, the missing ingredients created one at a time after the recipe, save, import, redirect to the new recipe. | `add-site-wizard-lists` (integrated) | medium |
 
 ## Ideas
 
