@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `add-content-core` | feat | Core shared by the terminal command and the site wizard, for adding a recipe or an ingredient: draft model, field catalogue (question, hint, choices), id from the name, YAML serialization, check with the import rules on a recipe and its new ingredients together. Choices are read from the database. Add only: no editing of existing files. | — | hard |
 | `add-content-save` | feat | The single `save` function (the seam for a later cloud move): writes the new ingredients first, then the recipe, as YAML files; refuses an existing id; undoes everything on failure; then runs the import. No git commit: the files stay uncommitted. | `add-content-core` | medium |
 | `add-terminal-command` | feat | `npm run content:add`: choose recipe or ingredient, one question at a time with a hint, errors at once, summary; the recipe first, then its missing ingredients. `node:readline`, no new dependency. The photo is out: it prints where to put it. | `add-content-save` | medium |
 | `add-site-wizard-shell` | feat | "Aggiungi" menu entry and choice page (recipe or ingredient), wizard mechanism (draft in the browser, back/next, hints, errors), screens of the simple fields, the standalone ingredient path. Write pages always available, no localhost guard. | `add-content-save` | hard |

@@ -52,3 +52,6 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | review-adrs | Planner | claude-sonnet-5-5 | medium | 9 | 63881 |
 | 20261220-2337 | review-adrs | Generator | claude-haiku-5-5 | high | 9 | 55117 |
 | 20261220-2337 | review-adrs | Evaluator | claude-sonnet-5-5 | high | 9 | 51397 |
+| 20261220-2337 | add-content-core | Planner | claude-sonnet-5-5 | high | 9 | 110800 |
+| 20261220-2337 | add-content-core | Generator | claude-opus-5-5 | low | 8.5 | 117794 |
+| 20261220-2337 | add-content-core | Evaluator | claude-sonnet-5-5 | high | 9 | 74022 |
