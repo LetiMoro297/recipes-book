@@ -28,8 +28,7 @@ are the source of truth: the database is rebuilt from them by the import and is 
   the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
   (the file keeps the order written); step numbering continues across groups.
 - **Photos**: drop the photo in `data/photos/recipes/` or `data/photos/ingredients/` as `<id>.<ext>`, with `<ext>`
-  one of `jpg`, `jpeg`, `png`, `webp`. The import shrinks it into `content/photos/<kind>/<id>.webp`, in git
-  ([ADR 0004](adr/0004-photos-in-git.md)): longest side at most 1200 px, WebP quality 80, all metadata (GPS
+  one of `jpg`, `jpeg`, `png`, `webp`. The import shrinks it into `content/photos/<kind>/<id>.webp`, in git: longest side at most 1200 px, WebP quality 80, all metadata (GPS
   included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. The original is never
   changed or deleted; a photo already imported is skipped, and a newer original replaces its WebP. A photo already
   in `content/photos/` is shrunk in place, as before. There is no `photo` field. Name, extension or place wrong:

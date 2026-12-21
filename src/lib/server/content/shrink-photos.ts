@@ -5,7 +5,7 @@ import sharp, { type Metadata } from 'sharp';
 import type { ContentError } from './errors.ts';
 import type { PhotoFile } from './types.ts';
 
-/** The form every photo takes in the import (ADR 0004). */
+/** The form every photo takes in the import (see the `content-import` spec). */
 export const maxSide = 1200;
 export const quality = 80;
 export const maxBytes = 400_000;
