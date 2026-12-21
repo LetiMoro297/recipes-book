@@ -5,6 +5,8 @@ const pages = [
 	'/',
 	'/schedario',
 	'/ingredienti',
+	'/aggiungi',
+	'/aggiungi/ricetta/title',
 	'/ingredienti/aglio',
 	'/ricette/pasta-aglio-olio',
 	'/no-such-page'
@@ -34,6 +36,7 @@ test.describe('site menu', () => {
 		'<button type="button" aria-label="Chiudi il menu" popovertarget="site-menu" popovertargetaction="hide"><span aria-hidden="true">✕</span></button>',
 		'<a href="/schedario">Ricette</a>',
 		'<a href="/ingredienti">Ingredienti</a>',
+		'<a href="/aggiungi">Aggiungi</a>',
 		'</nav>'
 	];
 	const inOrder = (path: string, parts: string[]) => {
@@ -62,7 +65,13 @@ test.describe('site menu', () => {
 	test('marks the entry of the current page only', () => {
 		expect(current(htmls['/schedario'])).toEqual(['Ricette']);
 		expect(current(htmls['/ingredienti'])).toEqual(['Ingredienti']);
-		for (const path of ['/', '/ingredienti/aglio', '/ricette/pasta-aglio-olio'])
+		expect(current(htmls['/aggiungi'])).toEqual(['Aggiungi']);
+		for (const path of [
+			'/',
+			'/ingredienti/aglio',
+			'/ricette/pasta-aglio-olio',
+			'/aggiungi/ricetta/title'
+		])
 			expect(htmls[path], path).not.toContain('aria-current');
 	});
 });

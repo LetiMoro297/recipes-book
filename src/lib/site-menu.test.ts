@@ -5,6 +5,13 @@ it('finds the current entry from the path', () => {
 	const current = (path: string) => currentEntry(path)?.label;
 	expect(current('/schedario')).toBe('Ricette');
 	expect(current('/ingredienti')).toBe('Ingredienti');
-	for (const path of ['/', '/ingredienti/aglio', '/ricette/pasta-aglio-olio', '/schedario/x'])
+	expect(current('/aggiungi')).toBe('Aggiungi');
+	for (const path of [
+		'/',
+		'/ingredienti/aglio',
+		'/ricette/pasta-aglio-olio',
+		'/schedario/x',
+		'/aggiungi/ricetta'
+	])
 		expect(current(path), path).toBeUndefined();
 });

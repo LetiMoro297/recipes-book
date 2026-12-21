@@ -1,7 +1,7 @@
 ## 1. Paths, texts and menu entry
 
-- [ ] 1.1 `src/lib/urls.ts`: `addPath`, `addFlowPath(kind)`, `addScreenPath(kind, screen)` and the kind words in one object; matcher `addKind` in `src/params.ts`; the Italian texts of the flow in `src/lib/labels.ts` (menu entry "Aggiungi", choice page, buttons, progress line, notes, "Salva l'ingrediente"). Unit tests: paths, matcher (`urls.test.ts`). Spec: `site-urls` "Paths of adding content"; `site-add-wizard` "Texts defined once"
-- [ ] 1.2 `src/lib/site-menu.ts`: third entry "Aggiungi" → `addPath`. Update `site-menu.test.ts`, `SiteMenu.test.ts` and `e2e/site-menu.spec.ts` (the menu markup of every page, the current entry on `/aggiungi` only, none on `/aggiungi/ricetta/title`; add the pages to its list). Grep the other tests that write the menu markup. Spec: `site-menu` (all modified requirements)
+- [x] 1.1 `src/lib/urls.ts`: `addPath`, `addFlowPath(kind)`, `addScreenPath(kind, screen)` and the kind words in one object; matcher `addKind` in `src/params.ts`; the Italian texts of the flow in `src/lib/labels.ts` (menu entry "Aggiungi", choice page, buttons, progress line, notes, "Salva l'ingrediente"). Unit tests: paths, matcher (`urls.test.ts`). Spec: `site-urls` "Paths of adding content"; `site-add-wizard` "Texts defined once"
+- [x] 1.2 `src/lib/site-menu.ts`: third entry "Aggiungi" → `addPath`. Update `site-menu.test.ts`, `SiteMenu.test.ts` and `e2e/site-menu.spec.ts` (the menu markup of every page, the current entry on `/aggiungi` only, none on `/aggiungi/ricetta/title`; add the pages to its list). Grep the other tests that write the menu markup. Spec: `site-menu` (all modified requirements)
 
 ## 2. Flow and answer logic (pure, `src/lib/add-content/`)
 
