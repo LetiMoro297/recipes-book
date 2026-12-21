@@ -45,3 +45,7 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | ci-content-check | Generator | claude-haiku-5-5 | high | 8.5 | 87277 |
 | 20261220-2337 | ci-content-check | Evaluator | claude-sonnet-5-5 | high | 8.5 | 54918 |
 | 20261220-2337 | ci-content-check | Evaluator | claude-sonnet-5-5 | high | 9 | 56786 |
+| 20261220-2337 | remove-adr-0004 | Planner | claude-sonnet-5-5 | medium | 8.5 | 58633 |
+| 20261220-2337 | remove-adr-0004 | Generator | claude-haiku-5-5 | high | 8.5 | 68505 |
+| 20261220-2337 | remove-adr-0004 | Evaluator | claude-sonnet-5-5 | high | 9 | 49790 |
+| 20261220-2337 | remove-adr-0004 | Evaluator | claude-sonnet-5-5 | high | 9 | 50783 |
