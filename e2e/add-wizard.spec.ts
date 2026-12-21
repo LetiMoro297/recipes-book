@@ -29,6 +29,7 @@ test.describe('add wizard', () => {
 			redirect: 'manual'
 		});
 	const ingredients = () => readdirSync(`${dir}/ingredients`).sort();
+	const recipes = () => readdirSync(`${dir}/recipes`).sort();
 
 	test('serves the choice page with its two links and the menu entry', async () => {
 		const response = await site.get('/aggiungi');
@@ -74,11 +75,11 @@ test.describe('add wizard', () => {
 		]);
 	});
 
-	test('has no save form in the recipe summary', async () => {
+	test('has the save form in the recipe summary', async () => {
 		const html = main(await (await site.get('/aggiungi/ricetta/riepilogo')).text());
-		expect(html).not.toContain('name="draft"');
-		expect(html).not.toContain('Salva');
-		expect(html).toContain('Il salvataggio della ricetta non è ancora disponibile.');
+		expect(html).toContain('name="draft"');
+		expect(html).toContain('Salva la ricetta');
+		expect(html).not.toContain('non è ancora disponibile');
 	});
 
 	test('counts 15 questions and serves the screens of the lists', async () => {
@@ -127,6 +128,54 @@ test.describe('add wizard', () => {
 		}
 	});
 
+	test('answers the addresses of a new ingredient', async () => {
+		const statuses = await Promise.all(
+			[
+				'/aggiungi/ricetta/new_ingredients',
+				'/aggiungi/ricetta/new_ingredients/2/cost',
+				'/aggiungi/ricetta/new_ingredients/1/name',
+				'/aggiungi/ingrediente/new_ingredients'
+			].map(async (p) => (await site.get(p)).status)
+		);
+		expect(statuses).toEqual([200, 200, 404, 404]);
+	});
+
+	test('saves a recipe with a new ingredient, then refuses it again and a tampered draft', async () => {
+		const draft = {
+			title: 'Torta al limone',
+			description: 'Buona.',
+			servings: 6,
+			prep_minutes: 20,
+			difficulty: 2,
+			course: 'dolce',
+			lines_grouped: false,
+			steps_grouped: false,
+			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
+			steps: [{ text: 'Cuoci.' }],
+			new_ingredients: { peperoncino: 'Peperoncino' },
+			ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } }
+		};
+		const saved = await post('/aggiungi/ricetta/riepilogo', JSON.stringify(draft));
+		expect(saved.status).toBe(303);
+		expect(saved.headers.get('location')).toBe('/ricette/torta-al-limone');
+		expect(readFileSync(`${dir}/ingredients/peperoncino.yaml`, 'utf8')).toContain(
+			'name: Peperoncino'
+		);
+		expect((await site.get('/ricette/torta-al-limone')).status).toBe(200);
+		expect((await site.get('/ingredienti/peperoncino')).status).toBe(200);
+
+		const before = [recipes(), ingredients()];
+		const again = await post('/aggiungi/ricetta/riepilogo', JSON.stringify(draft));
+		expect(again.status).toBe(422);
+		const tampered = {
+			...draft,
+			title: 'Torta bis',
+			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'zzz' }]
+		};
+		expect((await post('/aggiungi/ricetta/riepilogo', JSON.stringify(tampered))).status).toBe(400);
+		expect([recipes(), ingredients()]).toEqual(before);
+	});
+
 	test('saves an ingredient, then refuses the same id and a broken draft', async () => {
 		const draft = JSON.stringify({
 			name: 'Zenzero',
@@ -146,7 +195,7 @@ test.describe('add wizard', () => {
 		expect(await again.text()).toContain('esiste già');
 		for (const broken of ['{', JSON.stringify({ name: 'Nuovo', cost: 'free' })])
 			expect((await post('/aggiungi/ingrediente/riepilogo', broken)).status).toBe(400);
-		expect((await post('/aggiungi/ricetta/riepilogo', draft)).status).toBe(404);
+		expect((await post('/aggiungi/ricetta/title', draft)).status).toBe(404);
 		expect(ingredients()).toEqual(before);
 		expect(existsSync(`${dir}/ingredients/nuovo.yaml`)).toBe(false);
 	});

@@ -35,9 +35,9 @@ diet, cost, season, origin, allergens and the recipes using it; its back link "â
 and opens a guided flow, one question per screen at `/aggiungi/<ricetta|ingrediente>/<screen>`, ending in a
 summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups question, then a list screen
 where entries are added, edited, removed and reordered, each entry written one field per screen at
-`/aggiungi/ricetta/<ingredients|steps>/<number>/<field>`. An ingredient is saved from the summary, a recipe
-cannot be saved yet (see
-[Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+`/aggiungi/ricetta/<ingredients|steps>/<number>/<field>`. A recipe's ingredients that do not exist yet are
+described one field at a time on a screen after the steps. The summary saves the ingredient or the recipe,
+redirects to the new page and says where each photo goes (see [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
