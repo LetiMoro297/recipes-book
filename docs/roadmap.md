@@ -9,8 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `add-site-wizard-shell` | feat | "Aggiungi" menu entry and choice page (recipe or ingredient), wizard mechanism (draft in the browser, back/next, hints, errors), screens of the simple fields, the standalone ingredient path. Write pages always available, no localhost guard. | `add-content-save` | hard |
-| `add-site-wizard-lists` | feat | Repeatable screens: ingredient lines (ingredient, quantity, unit, note) and steps, with the question about groups. | `add-site-wizard-shell` | hard |
+| `add-site-wizard-lists` | feat | Repeatable screens: ingredient lines (ingredient, quantity, unit, note) and steps, with the question about groups. | `add-site-wizard-shell` (integrated) | hard |
 | `add-site-wizard-finish` | feat | Summary with the import errors, the missing ingredients created one at a time after the recipe, save, import, redirect to the new recipe. | `add-site-wizard-lists` | medium |
 
 ## Ideas
@@ -26,6 +25,7 @@ urgency, then impact.
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
 | `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
 | Photo inbox leftovers (from the `photo-flow` evaluation): the photo comment in the two templates and in `pasta.yaml` / `olio.yaml` still says the import "replaces" the photo (the original is now kept); a tracked `<id>.WEBP` (uppercase) next to an inbox photo gives "two photos"; no import-level test for an ingredient photo from the inbox; the `docs/content.md` table rows are not aligned. | low | low |
+| Small leftovers of the add core (`checkAnswer`/`parseAnswer`, from the terminal and wizard evaluations): `months` and `origin` lists accept duplicates (`['IT','IT']`); a typo in a numeric option list (months) reads `"NaN" non è tra le scelte possibili.`; a non-string value for a `choice` field reads `"[object Object]" non è tra le scelte possibili.` (only hand-built requests); the server action does not trim string values (the wizard does); two Italian messages in `submit.ts` are not in `labels.ts`; "nothing sent before the end" has no automated test. | low | low |
 
 ### Frontend
 
