@@ -131,50 +131,50 @@ Temporary files: none left
 
 ## Iteration 3 — 2026-12-21 — FAIL
 
-Non rieseguo la sonda: dici che serve l'approvazione dell'umano e non ce l'ho. Ho già l'evidenza dalla prova fatta prima del tuo primo messaggio. Il merge `4c8c127` resta corretto (vedi sotto), ma conto la difesa su `ORIGIN` come finding bloccante.
+I am not re-running the probe: you say it needs the human's approval and I do not have it. I already have the evidence from the run made before your first message. Merge `4c8c127` stays correct (see below), but I count the `ORIGIN` defence as a blocking finding.
 
 ### Alignment
-`design.md` ("Decisions to know", ultimo punto) dice che il controllo di origine resta attivo e che "the site is opened at `localhost`, as the README and `npm run site` do". Il README e `docs/content.md` descrivono il salvataggio dell'ingrediente come funzionante. `scripts/site.ts` però non rispetta questa premessa (vedi il finding). Gli altri artefatti sono coerenti tra loro e con le spec principali.
+`design.md` ("Decisions to know", last point) says the origin check stays on and that "the site is opened at `localhost`, as the README and `npm run site` do". The README and `docs/content.md` describe the ingredient save as working. `scripts/site.ts` does not meet that premise (see the finding). The other artifacts agree with each other and with the main specs.
 
 ### Merge `4c8c127`
-- **Padre della change contro il merge** (`3f6f353`..`4c8c127`): restano solo le 19 modifiche della sessione.
-- **Padre della sessione contro il merge** (`a060f3a`..`4c8c127`): restano solo i file della change. Non manca nulla.
-- **Conflitto su `docs/content.md`**: risolto tenendo entrambi i lati. La frase sul terminale `content:add` e il punto "Site wizard" sono entrambi presenti.
-- **`README.md`, `docs/manual-steps.md`, `package.json`**: tengono la modifica della sessione e quella della change.
-- **Contenuto estraneo**: nel merge non c'è nulla oltre a ciò che serviva a risolvere il conflitto.
+- **Change parent against the merge** (`3f6f353`..`4c8c127`): only the 19 session changes remain.
+- **Session parent against the merge** (`a060f3a`..`4c8c127`): only the change's files remain. Nothing is missing.
+- **Conflict in `docs/content.md`**: resolved by keeping both sides. The sentence on the `content:add` terminal and the "Site wizard" point are both present.
+- **`README.md`, `docs/manual-steps.md`, `package.json`**: keep the session's edit and the change's edit.
+- **Foreign content**: the merge has nothing beyond what was needed to resolve the conflict.
 
 ### Checks run
 | Command | Result |
 |---|---|
-| `npm run lint` | passa |
-| `npm run format:check` | passa |
-| `npm run check` | 0 errori, 0 avvisi |
-| `npm run test:unit` | 65 file, 684 test passati |
-| `npm run test:e2e -- e2e/add-wizard.spec.ts e2e/site-menu.spec.ts` | 9 passati |
-| `openspec validate add-site-wizard-shell --strict` | valida |
-| `openspec validate --all --strict` | 28 passati, 0 falliti |
+| `npm run lint` | passes |
+| `npm run format:check` | passes |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 65 files, 684 tests passed |
+| `npm run test:e2e -- e2e/add-wizard.spec.ts e2e/site-menu.spec.ts` | 9 passed |
+| `openspec validate add-site-wizard-shell --strict` | valid |
+| `openspec validate --all --strict` | 28 passed, 0 failed |
 
 ### Completeness
-Tasks: 15/15 spuntati. Requirements: implementati, ma il salvataggio dell'ingrediente non funziona nel percorso con cui l'umano apre il sito (vedi il finding).
+Tasks: 15/15 checked. Requirements: implemented, but the ingredient save does not work on the path the human uses to open the site (see the finding).
 
 ### Scenarios
-Gli scenari di `site-add-wizard`, `site-menu` e `site-urls` sono soddisfatti e hanno un test. Lo scenario "Saved" del requisito "Ingredient save" passa negli e2e, che avviano il sito con `npm start` (`ORIGIN` impostato). Non passa con `npm run site`.
+The scenarios of `site-add-wizard`, `site-menu` and `site-urls` are satisfied and have a test. The "Saved" scenario of the "Ingredient save" requirement passes in the e2e tests, which start the site with `npm start` (`ORIGIN` set). It does not pass with `npm run site`.
 
 ### Quality
-Il codice segue `design.md` e le convenzioni. Non ci sono testi italiani nei componenti, né `node:fs` sotto `src/routes/aggiungi/` e `src/lib/add-content/`.
+The code follows `design.md` and the conventions. There are no Italian texts in the components, and no `node:fs` under `src/routes/aggiungi/` and `src/lib/add-content/`.
 
 ### Blocking findings
-1. **[behaviour]** `scripts/site.ts:25-28` — Lo script avvia `node build` con `env: { ...process.env, HOST: host }` e senza `ORIGIN`. Il default `ORIGIN=http://localhost:<PORT>` sta solo nello script `start` di `package.json`, che `npm run site` non esegue. Senza `ORIGIN`, SvelteKit rifiuta ogni POST di form su http. Il salvataggio dell'ingrediente non funziona quindi nel percorso `npm run site`, quello con cui il README dice di aprire il sito e con cui lo apre l'umano. Mi aspettavo che funzionasse come descrivono `design.md`, il README e `docs/content.md`.
-   - **Come riprodurre:** `npm run build`, poi `HOST=127.0.0.1 PORT=<p> node build` con `DATABASE_PATH`, `CONTENT_PATH`, `PHOTOS_PATH` e `PHOTOS_INBOX_PATH` in `$TMPDIR`. Poi un POST con `Origin: http://localhost:<p>` a `/aggiungi/ingrediente/riepilogo?/save`, con il campo `draft`.
-   - **Evidenza:** l'ho eseguita una volta, prima del tuo primo messaggio. Risposta: HTTP 403 "Cross-site POST form submissions are forbidden".
-   - **Cosa non ho verificato:** con `ORIGIN` impostato la mia seconda prova ha dato 400. Il database era vuoto, quindi `category: verdura` non esisteva. Non ho quindi confermato il 303 a mano. Quel percorso è coperto dagli e2e, che passano.
-   - **Correzione possibile:** passare `ORIGIN` (stesso default di `npm start`) nell'`env` di `scripts/site.ts`. Aggiornare allora anche il README, dove dice che `npm run site` usa "same `HOST` and `PORT` as `npm start`". Aggiungerei un test su `scripts/site.ts` o su `site-command.ts` (`site-command.test.ts`, se esiste).
+1. **[behaviour]** `scripts/site.ts:25-28` — The script starts `node build` with `env: { ...process.env, HOST: host }` and without `ORIGIN`. The default `ORIGIN=http://localhost:<PORT>` is only in the `start` script of `package.json`, which `npm run site` does not run. Without `ORIGIN`, SvelteKit refuses every form POST over http. So the ingredient save does not work on the `npm run site` path, the one the README says to open the site with and the one the human uses. I expected it to work as `design.md`, the README and `docs/content.md` describe.
+   - **How to reproduce:** `npm run build`, then `HOST=127.0.0.1 PORT=<p> node build` with `DATABASE_PATH`, `CONTENT_PATH`, `PHOTOS_PATH` and `PHOTOS_INBOX_PATH` in `$TMPDIR`. Then a POST with `Origin: http://localhost:<p>` to `/aggiungi/ingrediente/riepilogo?/save`, with the `draft` field.
+   - **Evidence:** I ran it once, before your first message. Response: HTTP 403 "Cross-site POST form submissions are forbidden".
+   - **What I did not verify:** with `ORIGIN` set, my second probe gave 400. The database was empty, so `category: verdura` did not exist. So I did not confirm the 303 by hand. That path is covered by the e2e tests, which pass.
+   - **Possible fix:** pass `ORIGIN` (same default as `npm start`) in the `env` of `scripts/site.ts`. Then also update the README, where it says `npm run site` uses "same `HOST` and `PORT` as `npm start`". I would add a test on `scripts/site.ts` or on `site-command.ts` (`site-command.test.ts`, if it exists).
 
 ### Non-blocking notes
-1. Il server accetta duplicati in `months` o `origin` (`['IT','IT']`). Dipende da `checkAnswer` del core, fuori da questa change.
-2. Per un campo `choice` con opzioni, un valore non stringa come `{}` dà il messaggio `"[object Object]" non è tra le scelte possibili.`. È solo estetico e riguarda una richiesta costruita a mano.
+1. The server accepts duplicates in `months` or `origin` (`['IT','IT']`). This comes from the core's `checkAnswer`, outside this change.
+2. For a `choice` field with options, a non-string value such as `{}` gives the message `"[object Object]" non è tra le scelte possibili.`. It is cosmetic and concerns only a hand-built request.
 
 ### Cleanup
-Non ho avviato altri server né creato altri file dopo il tuo ultimo messaggio. Prima avevo avviato due volte `node build` su porte diverse. Il primo l'ho fermato con `pkill -f "node build"`, che non seleziona per PID e potrebbe aver toccato altri server `node build` della macchina. Il secondo l'ho fermato con `kill $(lsof -ti :3918)`. Tutti i miei file in `$TMPDIR` sono cancellati: `probe-site`, `probe.ts` e `checks.txt`. Il `git status` è pulito. Restano solo le cartelle `playwright-*` e le cache degli strumenti, create dall'esecuzione e2e.
+I did not start other servers or create other files after your last message. Earlier I had started `node build` twice on different ports. I stopped the first with `pkill -f "node build"`, which does not select by PID and may have touched other `node build` servers on the machine. I stopped the second with `kill $(lsof -ti :3918)`. All my files in `$TMPDIR` are deleted: `probe-site`, `probe.ts` and `checks.txt`. `git status` is clean. Only the `playwright-*` folders and the tools' caches remain, created by the e2e run.
 
-Temporary files: none left (restano solo le cartelle `playwright-*` e le cache degli strumenti in `$TMPDIR`, create dall'esecuzione e2e)
+Temporary files: none left (only the `playwright-*` folders and the tools' caches remain in `$TMPDIR`, created by the e2e run)
