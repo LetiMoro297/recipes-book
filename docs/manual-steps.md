@@ -108,6 +108,29 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Service worker**: run `npm run build && npm start`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
 - **Install**: Chromium's address bar shows the install icon. Installing opens the app in its own window, and the install prompt and the installed app show the chest icon (not a white disc on green). Installing from the iPhone home screen needs HTTPS and is not supported yet.
 
+## Adding content
+
+Run the command on a copy of the content, so that the real `content/` and `data/` stay as they are. From the
+repository root, with a copy in `$TMPDIR` (outside the repository):
+
+```sh
+cp -R content "$TMPDIR/content-copy"
+CONTENT_PATH="$TMPDIR/content-copy" PHOTOS_PATH="$TMPDIR/content-copy/photos" \
+  PHOTOS_INBOX_PATH="$TMPDIR/inbox" DATABASE_PATH="$TMPDIR/recipes.db" npm run content:add
+```
+
+- **Questions**: `1` is a recipe and `2` an ingredient; a wrong answer is refused at once with its message and
+  asked again; a list is chosen by its number, its name or part of it; Invio skips an optional question.
+- **Broken content**: put an invalid file (for example `name: x`) in `$TMPDIR/content-copy/ingredients/`: the
+  errors are printed, no question is asked, the exit code is 1.
+- **New ingredient**: in a recipe, name an ingredient that does not exist and answer `s` to "crearlo come nuovo
+  ingrediente?". After the recipe its questions come; the summary lists `ingredients/<id>.yaml` before
+  `recipes/<id>.yaml`. A `s` saves both and the import shows them.
+- **Declined and stopped**: `n` at "Salvo?" writes nothing and exits with 0; Ctrl+D at any question says that
+  nothing was written and exits with 1.
+- **Photo and commit**: after a save the command names the folder of each photo and says that the files are not
+  committed. `git status` of the repository is unchanged by the run.
+
 ## Repository
 
 - **Caches**: after `npm ci`, `npm config get cache` and `npm config get devdir` point under `.cache/`, and `git status` is clean.
