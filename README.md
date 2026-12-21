@@ -85,6 +85,12 @@ that is not installed gives a warning and the site opens in the system default b
 `npm run dev` applies the migrations and imports the content, then starts the Vite dev server. In both
 (and in `npm start`) an import error is printed and the previous data is kept.
 
+`npm run content:add` adds a recipe or an ingredient from the terminal: it asks the questions, checks the
+addition and, after a confirmation, writes its YAML files in `CONTENT_PATH` and imports them. Ctrl+D or
+Ctrl+C stops it with nothing written. It uses the variables of the table above and writes no photo: drop
+it in `PHOTOS_INBOX_PATH/recipes/` or `PHOTOS_INBOX_PATH/ingredients/` as `<id>.<ext>`, then run
+`npm run content:import`. It commits nothing: the files are committed by hand.
+
 `npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 
 ## Documentation
