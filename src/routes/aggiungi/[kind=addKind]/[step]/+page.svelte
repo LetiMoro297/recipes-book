@@ -5,8 +5,8 @@
 	import type { Draft } from '../../../../lib/add-content/flow.ts';
 	import { screenComponents } from '../../../../lib/add-content/screens.ts';
 	import { getWizard } from '../../../../lib/add-content/wizard-state.svelte.ts';
-	import { progress } from '../../../../lib/add-content/wizard.ts';
-	import { newIngredientLabel, newRecipeLabel, summaryTitle } from '../../../../lib/labels.ts';
+	import { progress, screenTitle } from '../../../../lib/add-content/wizard.ts';
+	import { newIngredientLabel, newRecipeLabel } from '../../../../lib/labels.ts';
 	import { pageTitle } from '../../../../lib/site.ts';
 	import { addKindOf, addScreenPath } from '../../../../lib/urls.ts';
 
@@ -27,7 +27,7 @@
 </script>
 
 <svelte:head>
-	<title>{pageTitle(screen.type === 'field' ? screen.field.question : summaryTitle)}</title>
+	<title>{pageTitle(screenTitle(screen))}</title>
 </svelte:head>
 
 <p class="kind">{flow.kind === 'recipe' ? newRecipeLabel : newIngredientLabel}</p>
@@ -39,6 +39,7 @@
 		choices={data.choices}
 		progress={progress(flow, screen)}
 		{onleave}
+		onchange={(draft) => wizard.move(draft)}
 		errors={form?.errors}
 		onsaved={() => wizard.discard()}
 	/>

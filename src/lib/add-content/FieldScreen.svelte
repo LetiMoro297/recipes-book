@@ -2,6 +2,8 @@
 	import { untrack } from 'svelte';
 	import {
 		chooseLabel,
+		entryLabel,
+		newIngredientNote,
 		nextLabel,
 		noOptionsLabel,
 		previousLabel,
@@ -11,13 +13,14 @@
 	import { addPath } from '../urls.ts';
 	import { choicesOf } from './choices.ts';
 	import ChoicesInput from './ChoicesInput.svelte';
-	import type { Screen } from './flow.ts';
+	import type { FieldScreen } from './flow.ts';
+	import { entriesOf, resolveIngredient } from './lists.ts';
 	import type { ScreenProps } from './screens.ts';
-	import { readAnswer, submit, toInput } from './wizard.ts';
+	import { inputOf, readInput, submit } from './wizard.ts';
 	import type { Input } from './wizard.ts';
 
 	let {
-		screen,
+		screen: anyScreen,
 		draft,
 		choices,
 		progress,
@@ -31,44 +34,81 @@
 	} = $props();
 
 	// The page creates a new screen for each step, so these are fixed for its life.
-	const field = untrack(() => (screen as Extract<Screen, { type: 'field' }>).field);
+	const screen = untrack(() => anyScreen as FieldScreen);
+	const { field, entry } = screen;
 	const options = untrack(() => choicesOf(field, choices));
-	let input = $state(untrack(() => initial.input ?? toInput(field, draft[field.key])));
+	/** The suggestions of a typed entry field: the database's ingredients, or the groups of the list. */
+	const suggestions = untrack(() =>
+		!entry
+			? undefined
+			: field.key === 'ingredient'
+				? choices.ingredients.map((c) => c.name)
+				: field.key === 'group'
+					? [
+							...new Set(
+								entriesOf(draft, entry.list)
+									.map((e) => e.group)
+									.filter((g): g is string => typeof g === 'string')
+							)
+						]
+					: undefined
+	);
+	let input = $state(untrack(() => initial.input ?? inputOf(screen, draft, choices)));
 	let touched = $state(untrack(() => initial.touched ?? false));
 	let control = $state<HTMLElement>();
 
-	const error = $derived(touched ? readAnswer(field, input, options).error : undefined);
+	const error = $derived(touched ? readInput(screen, input, choices).error : undefined);
 	const blank = $derived(typeof input === 'string' ? !input.trim() : !input.length);
 	const describedby = $derived(error ? 'hint answer-error' : 'hint');
-	const first = $derived(progress.index === 1);
-	const choosable = field.kind !== 'choice' && field.kind !== 'choices' ? true : options.length > 0;
+	const first = $derived(progress?.index === 1);
+	const choosable =
+		suggestions || (field.kind !== 'choice' && field.kind !== 'choices')
+			? true
+			: options.length > 0;
+	/** The name of a new ingredient being typed, for the live note. */
+	const newName = $derived(
+		entry && field.key === 'ingredient' && typeof input === 'string'
+			? resolveIngredient(input, choices).name
+			: undefined
+	);
 
 	function next(e: SubmitEvent) {
 		e.preventDefault();
 		touched = true;
-		const result = submit(
-			screen as Extract<Screen, { type: 'field' }>,
-			draft,
-			input,
-			choices,
-			'next'
-		);
+		const result = submit(screen, draft, input, choices, 'next');
 		if (result.error) control?.focus();
 		else onleave('next', result.draft);
 	}
-	const back = () =>
-		onleave(
-			'back',
-			submit(screen as Extract<Screen, { type: 'field' }>, draft, input, choices, 'back').draft
-		);
+	const back = () => onleave('back', submit(screen, draft, input, choices, 'back').draft);
 	const touch = () => (touched = true);
 </script>
 
 <form onsubmit={next} novalidate>
+	{#if entry}<p class="entry">{entryLabel(entry.list, entry.number)}</p>{/if}
 	<h1 id="question">{field.question}</h1>
 	<p id="hint" class="hint">{field.hint}</p>
 
-	{#if !choosable}
+	{#if suggestions}
+		<input
+			id="answer"
+			type="text"
+			list="suggestions"
+			autocomplete="off"
+			bind:this={control}
+			bind:value={input}
+			aria-labelledby="question"
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={describedby}
+			oninput={touch}
+		/>
+		<datalist id="suggestions">
+			{#each suggestions as s (s)}<option value={s}></option>{/each}
+		</datalist>
+		{#if field.key === 'ingredient'}
+			<!-- Always present, so screen readers announce the note when it appears. -->
+			<p class="note" role="status">{newName ? newIngredientNote(newName) : ''}</p>
+		{/if}
+	{:else if !choosable}
 		<p>{noOptionsLabel}</p>
 	{:else if field.kind === 'choices'}
 		<ChoicesInput
@@ -123,10 +163,12 @@
 	{/if}
 	{#if error}<p id="answer-error" class="error" role="alert">{error}</p>{/if}
 
-	<p class="progress">
-		{progressLabel(progress.index, progress.total)}
-		<progress value={progress.index} max={progress.total}></progress>
-	</p>
+	{#if progress}
+		<p class="progress">
+			{progressLabel(progress.index, progress.total)}
+			<progress value={progress.index} max={progress.total}></progress>
+		</p>
+	{/if}
 	<div class="buttons">
 		{#if first}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
@@ -139,6 +181,10 @@
 </form>
 
 <style>
+	.entry {
+		margin-bottom: -0.5rem;
+		font-weight: 600;
+	}
 	.hint {
 		margin-top: -0.5rem;
 	}

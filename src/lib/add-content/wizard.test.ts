@@ -141,7 +141,7 @@ describe('summary and progress', () => {
 
 	it('writes the groups answers in flow order', () => {
 		const rows = summaryRows(recipe, { lines_grouped: false }, noChoices);
-		expect(rows.slice(10).map((r) => [r.label, 'text' in r ? r.text : r.entries.length])).toEqual([
+		expect(rows.slice(10).map((r) => [r.label, r.text ?? r.entries.length])).toEqual([
 			['Strumenti?', '—'],
 			['Vuoi dividere gli ingredienti in gruppi?', 'No'],
 			['Ingredienti?', 0],
@@ -174,8 +174,8 @@ describe('summary and progress', () => {
 			steps_grouped: true,
 			steps: [{ group: 'Impasto', text: 'Mescola.' }]
 		};
-		const lists = summaryRows(recipe, draft, choices).filter((r) => 'entries' in r);
-		const [lines, steps] = lists.map((r) => ('entries' in r ? r.entries : []));
+		const lists = summaryRows(recipe, draft, choices).filter((r) => r.entries);
+		const [lines, steps] = lists.map((r) => r.entries ?? []);
 		expect(lines.map((e) => [e.text, e.isNew])).toEqual([
 			['200 g Farina, setacciata', false],
 			['2 spicchi Aglio', false],

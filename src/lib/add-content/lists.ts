@@ -149,7 +149,9 @@ export function setGrouped(draft: Draft, list: ListKey, grouped: boolean): Draft
 export function resolveIngredient(
 	text: string,
 	choices: Choices
-): { value: string; name?: string; error?: undefined } | { error: string } {
+):
+	| { value: string; name?: string; error?: undefined }
+	| { value?: undefined; name?: undefined; error: string } {
 	const name = text.trim();
 	const id = idFromName(name);
 	if (!id) return { error: noIdError };

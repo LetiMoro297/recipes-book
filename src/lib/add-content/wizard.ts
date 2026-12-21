@@ -20,7 +20,14 @@ import {
 } from './lists.ts';
 import type { Entry, ListKey } from './lists.ts';
 import { formatQuantity, unitText } from '../recipe-view.ts';
-import { chooseAnswerError, groupsQuestions, noLabel, skippedAnswer, yesLabel } from '../labels.ts';
+import {
+	chooseAnswerError,
+	groupsQuestions,
+	noLabel,
+	skippedAnswer,
+	summaryTitle,
+	yesLabel
+} from '../labels.ts';
 
 /** What an input holds: the typed text, or the values chosen in order. */
 export type Input = string | string[];
@@ -175,8 +182,12 @@ export function entryRows(list: ListKey, draft: Draft, choices: Choices): EntryR
 }
 
 /** One item per question screen, in flow order: a row with its answer, or a list with its entries. */
+export type SummaryRow =
+	| { screen: Screen; label: string; text: string; entries?: undefined }
+	| { screen: Screen; label: string; entries: EntryRow[]; text?: undefined };
+
 export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
-	flow.screens.flatMap((screen) => {
+	flow.screens.flatMap((screen): SummaryRow[] => {
 		switch (screen.type) {
 			case 'field':
 				return [
@@ -203,6 +214,14 @@ export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
 				return [];
 		}
 	});
+
+/** The question of a screen, for the page title. */
+export const screenTitle = (screen: Screen) =>
+	screen.type === 'groups'
+		? groupsQuestions[screen.list]
+		: screen.type === 'summary'
+			? summaryTitle
+			: screen.field.question;
 
 /** The position of a screen among the question screens (all but the summary), and their count. */
 export function progress(flow: Flow, screen: Screen) {

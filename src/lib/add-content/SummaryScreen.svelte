@@ -2,6 +2,9 @@
 	import { enhance } from '$app/forms';
 	import {
 		editLabel,
+		newMark,
+		pendingIngredientsLabel,
+		skippedAnswer,
 		fixLabel,
 		previousLabel,
 		recipeNotFinishedNote,
@@ -9,7 +12,8 @@
 		saveIngredientLabel,
 		summaryTitle
 	} from '../labels.ts';
-	import { addScreenPath } from '../urls.ts';
+	import { addEntryPath, addScreenPath } from '../urls.ts';
+	import { pendingOf } from './lists.ts';
 	import { screenById } from './flow.ts';
 	import type { ScreenProps } from './screens.ts';
 	import { summaryRows } from './wizard.ts';
@@ -17,6 +21,7 @@
 	let { flow, draft, choices, onleave, errors = [], onsaved }: ScreenProps = $props();
 
 	const rows = $derived(summaryRows(flow, draft, choices));
+	const pending = $derived(flow.kind === 'recipe' ? pendingOf(draft, choices) : []);
 	const fixable = (field?: string) => (field && screenById(flow, field) ? field : undefined);
 </script>
 
@@ -27,33 +32,64 @@
 		<div>
 			<dt>{row.label}</dt>
 			<dd>
-				<span class="answer">{row.text}</span>
+				{#if row.entries}
+					{#if row.entries.length}
+						<ol class="answer">
+							{#each row.entries as e (e.number)}
+								<li>
+									<span>
+										{#if e.group}<span class="group">{e.group}</span>{/if}
+										{e.text}
+										{#if e.isNew}<span class="mark">{newMark}</span>{/if}
+									</span>
+									<a
+										href={addEntryPath(
+											flow.kind,
+											e.screen.entry.list,
+											e.number,
+											e.screen.field.key
+										)}
+									>
+										{editLabel}
+									</a>
+								</li>
+							{/each}
+						</ol>
+					{:else}
+						<span class="answer">{skippedAnswer}</span>
+					{/if}
+				{:else}
+					<span class="answer">{row.text}</span>
+				{/if}
 				<a href={addScreenPath(flow.kind, row.screen.id)}>{editLabel}</a>
 			</dd>
 		</div>
 	{/each}
 </dl>
+{#if pending.length}
+	<p>{pendingIngredientsLabel(pending.map((p) => p.name))}</p>
+{/if}
 
+{#if errors.length}
+	<div class="errors" role="alert">
+		<p>{saveFailedLabel}</p>
+		<ul>
+			{#each errors as e, i (i)}
+				{@const field = fixable(e.field)}
+				<li>
+					<span class="message">{e.message}</span>
+					{#if field}<a href={addScreenPath(flow.kind, field)}>{fixLabel}</a>{/if}
+				</li>
+			{/each}
+		</ul>
+	</div>
+{/if}
 {#if flow.kind === 'recipe'}
 	<p class="note">{recipeNotFinishedNote}</p>
 	<div class="buttons">
 		<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
 	</div>
 {:else}
-	{#if errors.length}
-		<div class="errors" role="alert">
-			<p>{saveFailedLabel}</p>
-			<ul>
-				{#each errors as e, i (i)}
-					{@const field = fixable(e.field)}
-					<li>
-						<span class="message">{e.message}</span>
-						{#if field}<a href={addScreenPath(flow.kind, field)}>{fixLabel}</a>{/if}
-					</li>
-				{/each}
-			</ul>
-		</div>
-	{/if}
 	<form
 		method="POST"
 		action="?/save"
@@ -84,6 +120,27 @@
 		justify-content: space-between;
 		gap: 1rem;
 		margin: 0;
+	}
+	ol.answer {
+		flex: 1;
+		margin: 0;
+		padding-left: 1.5rem;
+	}
+	ol.answer li {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.group {
+		display: block;
+		font-weight: 600;
+	}
+	.mark {
+		margin-left: 0.5rem;
+		padding: 0 0.4rem;
+		border: 1px solid var(--color-accent);
+		border-radius: 4px;
+		font-size: 0.85rem;
 	}
 	.answer,
 	.message {
