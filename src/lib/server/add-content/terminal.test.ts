@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Choices } from '../../add-content/choices.ts';
 import { lineFields, recipeFields } from '../../add-content/fields.ts';
 import type { Field } from '../../add-content/fields.ts';
-import { askField, askIngredient, askKind, askRecipe } from './terminal.ts';
+import { importContent } from '../content/import.ts';
+import { migratedDb, project } from '../content/test-support.ts';
+import type { Db } from '../db/index.ts';
+import { readChoices } from './choices.ts';
+import { readExisting } from './existing.ts';
+import { askField, askIngredient, askKind, askRecipe, completeAddition } from './terminal.ts';
+import type { Context } from './terminal.ts';
 import type { Io } from './terminal-io.ts';
 
 /** An `Io` giving the answers in turn (`null`, the end of input, once they run out) and collecting the output. */
@@ -44,6 +52,94 @@ const fieldOf = (list: Field[], key: string) => {
 	if (!field) throw new Error(`no field ${key}`);
 	return field;
 };
+
+const temp: string[] = [];
+const dbs: Db[] = [];
+afterEach(() => {
+	for (const db of dbs.splice(0)) db.$client.close();
+	for (const path of temp.splice(0)) rmSync(path, { recursive: true, force: true });
+});
+
+/** A temporary project (`project()` with `files`), imported into a migrated database, and the flow's context over it. */
+async function setup(answers: (string | null)[], files: Parameters<typeof project>[0] = {}) {
+	const s = scripted(answers);
+	const paths = project(files);
+	const db = migratedDb();
+	temp.push(paths.root, dirname(db.$client.name));
+	dbs.push(db);
+	expect((await importContent(db, paths)).ok).toBe(true);
+	const ctx: Context = {
+		io: s.io,
+		choices: readChoices(db),
+		existing: readExisting(paths.contentPath)
+	};
+	return { s, ctx, paths };
+}
+
+describe('errors before writing', () => {
+	// The eleven questions before the lists: title to tools.
+	const scalars = ['Sugo semplice', '', 'Veloce.', '2', '5', '', '1', 'primo', '', '', ''];
+
+	it('asks the new ingredient after the whole recipe, which comes first in the files', async () => {
+		const { s, ctx, paths } = await setup([
+			'n',
+			'n',
+			...scalars,
+			'Peperoncino',
+			's',
+			'',
+			'',
+			'n',
+			'Cuocere.',
+			'n',
+			'1',
+			'low',
+			'vegan',
+			'',
+			'',
+			'',
+			''
+		]);
+		const recipe = await askRecipe(s.io, ctx.choices);
+		const check = await completeAddition(ctx, { recipe, ingredients: [] });
+		expect(check.files.map((f) => f.path)).toEqual([
+			join(paths.contentPath, 'ingredients/peperoncino.yaml'),
+			join(paths.contentPath, 'recipes/sugo-semplice.yaml')
+		]);
+		const asked = s.prompts.map((p) => p.split('\n')[0]);
+		expect(asked.indexOf('Categoria?')).toBeGreaterThan(
+			asked.findIndex((p) => p.startsWith('Un altro passaggio?'))
+		);
+	});
+
+	it('prints an id already used and asks the title again', async () => {
+		const { s, ctx } = await setup([
+			'n',
+			'n',
+			'Pasta',
+			...scalars.slice(1),
+			'pomodoro',
+			'',
+			'',
+			'n',
+			'Cuocere.',
+			'n',
+			'Sugo semplice'
+		]);
+		const recipe = await askRecipe(s.io, ctx.choices);
+		const check = await completeAddition(ctx, { recipe, ingredients: [] });
+		expect(s.out.join('\n')).toContain('esiste già');
+		expect(check.files.map((f) => f.id)).toEqual(['sugo-semplice']);
+	});
+
+	it('asks the name of an ingredient again when it is already used', async () => {
+		const { s, ctx } = await setup(['Pomodoro', '1', 'low', 'vegan', '', '', '', '', 'Basilico']);
+		const ingredient = await askIngredient(s.io, ctx.choices, {});
+		const check = await completeAddition(ctx, { ingredients: [ingredient] });
+		expect(check.files.map((f) => f.id)).toEqual(['basilico']);
+		expect(s.out.join('\n')).toContain('esiste già');
+	});
+});
 
 describe('questions from the core', () => {
 	it('asks a wrong answer again with the core message', async () => {

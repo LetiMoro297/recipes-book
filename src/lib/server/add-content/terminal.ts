@@ -1,6 +1,6 @@
 import { choicesOf } from '../../add-content/choices.ts';
 import type { Choices } from '../../add-content/choices.ts';
-import { addNewIngredient, emptyRecipeDraft } from '../../add-content/draft.ts';
+import { addNewIngredient, draftId, emptyRecipeDraft } from '../../add-content/draft.ts';
 import type {
 	IngredientDraft,
 	LineDraft,
@@ -16,6 +16,10 @@ import {
 	stepFields
 } from '../../add-content/fields.ts';
 import type { Field, Option } from '../../add-content/fields.ts';
+import { formatErrors } from '../content/errors.ts';
+import { checkAddition } from './check.ts';
+import type { Addition, CheckError, CheckResult, Target } from './check.ts';
+import type { Existing } from './existing.ts';
 import type { Io } from './terminal-io.ts';
 
 /** Options printed as a numbered list up to this many; above it the person types part of the name. */
@@ -233,4 +237,76 @@ export async function askRecipe(io: Io, choices: Choices): Promise<RecipeDraft> 
 	recipe.ingredients = await askLines(io, choices, recipe);
 	recipe.steps = await askSteps(io, choices, recipe);
 	return recipe;
+}
+
+/** What the flow reads once: the io, the choices of the database and the existing files. */
+export type Context = { io: Io; choices: Choices; existing: Existing };
+type Ok = Extract<CheckResult, { ok: true }>;
+
+const NOTHING_WRITTEN = 'Nulla è stato scritto.';
+
+/** The catalogue field an error names, if it names one. */
+function errorField(e: CheckError) {
+	if (e.field === undefined) return undefined;
+	const fields = e.target.kind === 'recipe' ? recipeFields : ingredientFields;
+	return fields.find((f) => f.key === e.field);
+}
+
+/** The draft of an error: the recipe, or the ingredient with the id. */
+const ownerOf = (addition: Addition, target: Target) =>
+	target.kind === 'recipe'
+		? addition.recipe
+		: addition.ingredients.find((d) => draftId(d) === target.id);
+
+/** Asks again one field of a draft; a list of the recipe is asked whole. */
+async function reask({ io, choices }: Context, owner: RecipeDraft | IngredientDraft, field: Field) {
+	if ('steps' in owner && field.key === 'ingredients') {
+		owner.ingredients = await askLines(io, choices, owner);
+	} else if ('steps' in owner && field.key === 'steps') {
+		owner.steps = await askSteps(io, choices, owner);
+	} else {
+		Object.assign(owner, { [field.key]: await askField(io, field, choices) });
+	}
+}
+
+/**
+ * Checks the addition. Its errors are printed and the fields they name are asked again, until it is ok. An error
+ * naming no field of the catalogue, or a content error, ends the command with nothing written.
+ */
+async function checkAndFix(ctx: Context, addition: Addition): Promise<Ok> {
+	for (;;) {
+		const check = checkAddition(addition, ctx.existing);
+		if (check.ok) return check;
+		for (const e of check.errors) {
+			const line = e.line ? `:${e.line}` : '';
+			ctx.io.write(`${e.target.kind}s/${e.target.id}.yaml${line}: ${e.message}`);
+		}
+		if (check.contentErrors.length) {
+			ctx.io.write(formatErrors(check.contentErrors));
+			throw new Aborted(NOTHING_WRITTEN);
+		}
+		// One question per field, even when several errors name it.
+		const asks = new Map<string, () => Promise<void>>();
+		for (const e of check.errors) {
+			const field = errorField(e);
+			const owner = ownerOf(addition, e.target);
+			if (!field || !owner) throw new Aborted(NOTHING_WRITTEN);
+			const key = `${e.target.kind}:${e.target.id}:${field.key}`;
+			if (!asks.has(key)) asks.set(key, () => reask(ctx, owner, field));
+		}
+		for (const again of asks.values()) await again();
+	}
+}
+
+/**
+ * Completes an addition: checks it, then asks the new ingredients of the recipe one at a time, in their order,
+ * checking the addition after each. Gives the ok check.
+ */
+export async function completeAddition(ctx: Context, addition: Addition): Promise<Ok> {
+	for (;;) {
+		const check = await checkAndFix(ctx, addition);
+		const [next] = check.pending;
+		if (!next) return check;
+		addition.ingredients.push(await askIngredient(ctx.io, ctx.choices, { name: next.name }));
+	}
 }

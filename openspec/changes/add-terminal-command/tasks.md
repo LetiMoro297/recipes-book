@@ -7,7 +7,7 @@
 
 - [x] 2.1 Choose recipe/ingredient and the ingredient flow; tests for "Choose what to add" and "Ingredient asked in order".
 - [x] 2.2 Recipe flow: upfront group questions, lines and steps loops, unit skipped without quantity, new ingredient offer; tests for "Recipe lists and groups".
-- [ ] 2.3 Pending ingredients after the recipe and the check/fix loop; tests for "New ingredients after the recipe" and "Errors before writing".
+- [x] 2.3 Pending ingredients after the recipe and the check/fix loop; tests for "New ingredients after the recipe" and "Errors before writing".
 - [ ] 2.4 Summary, confirmation, `save`, final messages, failure and abort paths; tests for "Summary and confirmation", "Save and final message" (temporary `project()` and `migratedDb()`, import first) and "One write seam" (sources import no `node:fs`).
 
 ## 3. Entry and docs
