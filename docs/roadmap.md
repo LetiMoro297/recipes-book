@@ -9,6 +9,12 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Change | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `add-content-core` | feat | Core shared by the terminal command and the site wizard, for adding a recipe or an ingredient: draft model, field catalogue (question, hint, choices), id from the name, YAML serialization, check with the import rules on a recipe and its new ingredients together. Choices are read from the database. Add only: no editing of existing files. | — | hard |
+| `add-content-save` | feat | The single `save` function (the seam for a later cloud move): writes the new ingredients first, then the recipe, as YAML files; refuses an existing id; undoes everything on failure; then runs the import. No git commit: the files stay uncommitted. | `add-content-core` | medium |
+| `add-terminal-command` | feat | `npm run content:add`: choose recipe or ingredient, one question at a time with a hint, errors at once, summary; the recipe first, then its missing ingredients. `node:readline`, no new dependency. The photo is out: it prints where to put it. | `add-content-save` | medium |
+| `add-site-wizard-shell` | feat | "Aggiungi" menu entry and choice page (recipe or ingredient), wizard mechanism (draft in the browser, back/next, hints, errors), screens of the simple fields, the standalone ingredient path. Write pages always available, no localhost guard. | `add-content-save` | hard |
+| `add-site-wizard-lists` | feat | Repeatable screens: ingredient lines (ingredient, quantity, unit, note) and steps, with the question about groups. | `add-site-wizard-shell` | hard |
+| `add-site-wizard-finish` | feat | Summary with the import errors, the missing ingredients created one at a time after the recipe, save, import, redirect to the new recipe. | `add-site-wizard-lists` | medium |
 
 ## Ideas
 
@@ -38,8 +44,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Add recipes from the site, guided by questions. Shares one core with the terminal command (Tooling): a shared script with a single "save this recipe" function, which today writes the YAML file to disk, so a later move to the cloud changes only that function. Explore after the six changes above, in the same session. | high | low |
-| Share the app with friends through Tailscale (private network, HTTPS). | mid | low |
+| Share the app with friends through Tailscale (private network, HTTPS). Before opening the site, block the pages that write content (the "Aggiungi" wizard has no guard and no login). | mid | low |
 | Host the site on Cloudflare (Pages). | mid | low |
 | Long term: the cloud database (e.g. Cloudflare D1) as the single source of truth, written from the site, with a periodic one-way export to YAML in git as a backup; no local edits flowing back. Needs a new adapter, photos in object storage (R2), and a change to ADR 0002. Check the free-tier limits before deciding. | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
@@ -50,6 +55,5 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
-| Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs `content:import`. Sits on the shared script of "Add recipes from the site" (Features). | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
