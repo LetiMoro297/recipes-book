@@ -127,6 +127,8 @@ export const newIngredientNote = (name: string) =>
 export const noIdError = 'Il nome non dà un id: usa almeno una lettera o una cifra.';
 export const saveFailedLabel = (kind: 'recipe' | 'ingredient') =>
 	kind === 'recipe' ? 'La ricetta non è stata salvata:' : "L'ingrediente non è stato salvato:";
+export const invalidDraftError = 'La bozza inviata non è valida.';
+export const wrongTypeError = 'Questa risposta non è del tipo giusto.';
 export const textTooLongError = 'Il testo è troppo lungo.';
 export const tooManyEntriesError = 'Ci sono troppe voci in questo elenco.';
 export const unitWithoutQuantityError = "Senza una quantità non si può indicare l'unità di misura.";

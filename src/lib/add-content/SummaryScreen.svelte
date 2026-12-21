@@ -2,27 +2,42 @@
 	import { enhance } from '$app/forms';
 	import {
 		editLabel,
-		newMark,
-		pendingIngredientsLabel,
-		skippedAnswer,
 		fixLabel,
+		newMark,
+		photoFileLabel,
+		photoHintLabel,
 		previousLabel,
-		recipeNotFinishedNote,
 		saveFailedLabel,
 		saveIngredientLabel,
+		saveRecipeLabel,
+		skippedAnswer,
 		summaryTitle
 	} from '../labels.ts';
 	import { addEntryPath, addScreenPath } from '../urls.ts';
+	import { entryScreen, isEntryList, screenById } from './flow.ts';
 	import { pendingOf } from './lists.ts';
-	import { screenById } from './flow.ts';
+	import type { PageError } from './page-error.ts';
 	import type { ScreenProps } from './screens.ts';
+	import { idFromName } from './id.ts';
 	import { summaryRows } from './wizard.ts';
 
-	let { flow, draft, choices, onleave, errors = [], onsaved }: ScreenProps = $props();
+	let { flow, draft, choices, onleave, errors = [], onsaved, photoFolders }: ScreenProps = $props();
 
 	const rows = $derived(summaryRows(flow, draft, choices));
 	const pending = $derived(flow.kind === 'recipe' ? pendingOf(draft, choices) : []);
-	const fixable = (field?: string) => (field && screenById(flow, field) ? field : undefined);
+	const title = $derived(idFromName(String(draft.title ?? '')));
+
+	/** The screen that fixes an error: its entry's own screen when it names one, else the screen of its field. */
+	function fixPath(e: PageError) {
+		if (!e.field) return;
+		if (
+			e.entry &&
+			isEntryList(e.field) &&
+			entryScreen(e.field, e.entry.number, e.entry.field, draft)
+		)
+			return addEntryPath(flow.kind, e.field, e.entry.number, e.entry.field);
+		if (screenById(flow, e.field)) return addScreenPath(flow.kind, e.field);
+	}
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- no base path; the paths come from urls.ts -->
@@ -66,46 +81,51 @@
 		</div>
 	{/each}
 </dl>
-{#if pending.length}
-	<p>{pendingIngredientsLabel(pending.map((p) => p.name))}</p>
+
+{#if photoFolders && flow.kind === 'recipe'}
+	<section class="photos">
+		<p>{photoHintLabel}</p>
+		<ul>
+			<li>{photoFileLabel(`${photoFolders.recipe}/${title}`)}</li>
+			{#each pending as p (p.id)}
+				<li>{photoFileLabel(`${photoFolders.ingredient}/${p.id}`)}</li>
+			{/each}
+		</ul>
+	</section>
 {/if}
 
 {#if errors.length}
 	<div class="errors" role="alert">
-		<p>{saveFailedLabel}</p>
+		<p>{saveFailedLabel(flow.kind)}</p>
 		<ul>
 			{#each errors as e, i (i)}
-				{@const field = fixable(e.field)}
+				{@const path = fixPath(e)}
 				<li>
 					<span class="message">{e.message}</span>
-					{#if field}<a href={addScreenPath(flow.kind, field)}>{fixLabel}</a>{/if}
+					{#if path}<a href={path}>{fixLabel}</a>{/if}
 				</li>
 			{/each}
 		</ul>
 	</div>
 {/if}
-{#if flow.kind === 'recipe'}
-	<p class="note">{recipeNotFinishedNote}</p>
+
+<form
+	method="POST"
+	action="?/save"
+	use:enhance={() =>
+		async ({ result, update }) => {
+			if (result.type === 'redirect') onsaved?.();
+			await update();
+		}}
+>
+	<input type="hidden" name="draft" value={JSON.stringify(draft)} />
 	<div class="buttons">
 		<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
+		<button type="submit">
+			{flow.kind === 'recipe' ? saveRecipeLabel : saveIngredientLabel}
+		</button>
 	</div>
-{:else}
-	<form
-		method="POST"
-		action="?/save"
-		use:enhance={() =>
-			async ({ result, update }) => {
-				if (result.type === 'redirect') onsaved?.();
-				await update();
-			}}
-	>
-		<input type="hidden" name="draft" value={JSON.stringify(draft)} />
-		<div class="buttons">
-			<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
-			<button type="submit">{saveIngredientLabel}</button>
-		</div>
-	</form>
-{/if}
+</form>
 
 <style>
 	dl div {
@@ -145,6 +165,10 @@
 	.answer,
 	.message {
 		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.photos {
+		margin-top: 1.5rem;
 		overflow-wrap: anywhere;
 	}
 	a {
