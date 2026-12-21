@@ -50,7 +50,7 @@ export function saveDraft(storage: Storage, kind: FlowKind, draft: Draft) {
 	try {
 		storage.setItem(draftKey(kind), JSON.stringify({ v: version, draft }));
 	} catch {
-		// simplification: nothing persists; the wizard keeps working in memory.
+		// nothing persists; the wizard keeps working in memory
 	}
 }
 

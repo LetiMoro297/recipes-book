@@ -36,7 +36,7 @@ Run `npm run build && npm start` with some content imported.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
 - **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
-- **Ingredient save**: save an ingredient whose name exists: the error shows with "Correggi"; reload: the answers are still there. Save a new name: the ingredient page opens and `/aggiungi` offers no "Riprendi" for the ingredient.
+- **Ingredient save**: save an ingredient whose name exists: the error shows with "Correggi"; reload: the answers are still there. Save a new name: the new ingredient's page opens (not the first screen of an empty draft) and `/aggiungi` offers no "Riprendi" for the ingredient.
 - **Look and phone**: at 360 and 1280 px a screen reads as part of the paper cookbook (palette, serif headings), the input and buttons are easy to tap, nothing overflows.
 - **JavaScript disabled**: the choice page and the menu work; a screen shows the question and a note that JavaScript is needed.
 

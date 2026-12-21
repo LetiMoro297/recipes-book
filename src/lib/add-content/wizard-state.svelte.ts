@@ -30,7 +30,12 @@ export class WizardState {
 		saveDraft(this.storage, this.kind, draft);
 	}
 
+	/** Whether the draft was saved: the page is leaving for the saved content, so no screen redirect applies. */
+	saved = false;
+
+	/** Discards the saved draft from the storage, and marks it saved so the guard leaves the save's redirect alone. */
 	discard() {
+		this.saved = true;
 		this.draft = {};
 		discardDraft(this.storage, this.kind);
 	}
@@ -38,7 +43,7 @@ export class WizardState {
 	/** The path of the first open screen when `screenId` cannot be reached with the draft, else `undefined`. */
 	redirectTarget(screenId: string, choices: Choices) {
 		const screen = screenById(this.flow, screenId);
-		if (!screen || reachable(this.flow, screen, this.draft, choices)) return;
+		if (this.saved || !screen || reachable(this.flow, screen, this.draft, choices)) return;
 		return addScreenPath(this.kind, firstOpen(this.flow, this.draft, choices).id);
 	}
 }

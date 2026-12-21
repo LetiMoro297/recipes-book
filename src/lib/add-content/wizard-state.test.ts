@@ -38,4 +38,21 @@ describe('wizard state', () => {
 		wizard.move({ name: 'Aglio' });
 		expect(wizard.draft).toEqual({ name: 'Aglio' });
 	});
+
+	it('leaves the redirect of a successful save alone', () => {
+		const wizard = new WizardState('ingredient', fakeStorage());
+		wizard.move({ name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' });
+		expect(
+			wizard.redirectTarget('riepilogo', {
+				...noChoices,
+				categories: [{ id: 'verdura', name: 'Verdura' }]
+			})
+		).toBeUndefined();
+		wizard.discard();
+		expect(wizard.draft).toEqual({});
+		expect(wizard.redirectTarget('riepilogo', noChoices)).toBeUndefined();
+		expect(
+			new WizardState('ingredient', fakeStorage()).redirectTarget('riepilogo', noChoices)
+		).toBe('/aggiungi/ingrediente/name');
+	});
 });
