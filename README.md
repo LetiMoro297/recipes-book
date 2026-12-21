@@ -80,7 +80,7 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `PHOTOS_INBOX_PATH` | `data/photos`             | Folder where the photos are dropped, shrunk by the import (see [Content](docs/content.md))                                                                            |
 
 `npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
-content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
+content (`npm run data:update`), builds, starts the server (same `HOST`, `PORT` and `ORIGIN` as `npm start`) and,
 once the server answers, opens the site in a browser. The browser is the optional argument, written
 without `--`: `chrome` (default), `firefox`, `safari`, `edge` or `brave`. An unknown name or a browser
 that is not installed gives a warning and the site opens in the system default browser. It needs macOS
