@@ -2,12 +2,28 @@ import { choicesOf } from './choices.ts';
 import type { Choices } from './choices.ts';
 import { checkAnswer, parseAnswer } from './fields.ts';
 import type { Answer, Field, Option } from './fields.ts';
-import type { Draft, Flow, Screen } from './flow.ts';
-import { skippedAnswer } from '../labels.ts';
+import { entryScreen } from './flow.ts';
+import type { Draft, EntryScreen, FieldScreen, Flow, Screen } from './flow.ts';
+import {
+	entriesOf,
+	entryFieldsOf,
+	entryProblem,
+	groupedKey,
+	ingredientName,
+	isGrouped,
+	isNewIngredient,
+	listFieldOf,
+	registerIngredient,
+	resolveIngredient,
+	setEntryValue,
+	setGrouped
+} from './lists.ts';
+import type { Entry, ListKey } from './lists.ts';
+import { formatQuantity, unitText } from '../recipe-view.ts';
+import { chooseAnswerError, groupsQuestions, noLabel, skippedAnswer, yesLabel } from '../labels.ts';
 
 /** What an input holds: the typed text, or the values chosen in order. */
 export type Input = string | string[];
-type FieldScreen = Extract<Screen, { type: 'field' }>;
 
 /** The input showing a draft value. */
 export const toInput = (field: Field, value: unknown): Input =>
@@ -33,6 +49,28 @@ export function readAnswer(field: Field, input: Input, options: Option[]): Answe
 	return error ? { error } : { value: value.length ? value : undefined };
 }
 
+const isIngredient = (screen: FieldScreen): screen is EntryScreen =>
+	!!screen.entry && screen.field.key === 'ingredient';
+
+/** The draft value of a screen's input: `readAnswer`, or for a line's ingredient the id of the typed name. */
+export function readInput(screen: FieldScreen, input: Input, choices: Choices): Answer {
+	if (!isIngredient(screen) || typeof input !== 'string')
+		return readAnswer(screen.field, input, choicesOf(screen.field, choices));
+	const parsed = parseAnswer(screen.field, input);
+	if (parsed.error) return parsed;
+	const resolved = resolveIngredient(input, choices);
+	return resolved.error === undefined ? { value: resolved.value } : { error: resolved.error };
+}
+
+/** The input a screen opens with: the draft's or the entry's value; a line's ingredient by its name. */
+export function inputOf(screen: FieldScreen, draft: Draft, choices: Choices): Input {
+	if (!screen.entry) return toInput(screen.field, draft[screen.field.key]);
+	const value = entriesOf(draft, screen.entry.list)[screen.entry.number - 1]?.[screen.field.key];
+	return isIngredient(screen) && typeof value === 'string'
+		? ingredientName(value, draft, choices)
+		: toInput(screen.field, value);
+}
+
 /** A new draft with `key` set, or removed when `value` is undefined. */
 export function commit(draft: Draft, field: Field, value: unknown): Draft {
 	const { [field.key]: _old, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -41,7 +79,7 @@ export function commit(draft: Draft, field: Field, value: unknown): Draft {
 
 /**
  * Leaves a field screen. `next`: a wrong input keeps the draft and gives the error. `back`: a valid input is
- * committed, a wrong one dropped; never refused.
+ * committed, a wrong one dropped; never refused. An entry's value goes to its entry; a new ingredient is registered.
  */
 export function submit(
 	screen: FieldScreen,
@@ -50,10 +88,28 @@ export function submit(
 	choices: Choices,
 	direction: 'next' | 'back'
 ): { draft: Draft; error?: string } {
-	const answer = readAnswer(screen.field, input, choicesOf(screen.field, choices));
+	const answer = readInput(screen, input, choices);
 	if (answer.error !== undefined)
 		return direction === 'next' ? { draft, error: answer.error } : { draft };
-	return { draft: commit(draft, screen.field, answer.value) };
+	if (!screen.entry) return { draft: commit(draft, screen.field, answer.value) };
+	const name = isIngredient(screen) ? resolveIngredient(input as string, choices).name : undefined;
+	const registered = name ? registerIngredient(draft, name) : draft;
+	const { list, number } = screen.entry;
+	return {
+		draft: setEntryValue(registered, list, number, screen.field.key, answer.value) ?? draft
+	};
+}
+
+/** Leaves a groups screen: `next` needs an answer; a changed answer goes through `setGrouped`. */
+export function submitGroups(
+	list: ListKey,
+	draft: Draft,
+	answer: 'yes' | 'no' | undefined,
+	direction: 'next' | 'back'
+): { draft: Draft; error?: string } {
+	if (!answer) return direction === 'next' ? { draft, error: chooseAnswerError } : { draft };
+	const grouped = answer === 'yes';
+	return { draft: draft[groupedKey[list]] === grouped ? draft : setGrouped(draft, list, grouped) };
 }
 
 /** The answer written in Italian: option labels, the value, or a dash when skipped. */
@@ -64,18 +120,92 @@ function answerText(field: Field, value: unknown, choices: Choices) {
 	return [value].flat().map(label).join(', ');
 }
 
-/** One row per field screen: its question, the answer, the screen. */
-export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
-	flow.screens
-		.filter((s): s is FieldScreen => s.type === 'field')
-		.map((screen) => ({
-			screen,
-			label: screen.field.question,
-			text: answerText(screen.field, draft[screen.field.key], choices)
-		}));
+/** An entry as the recipe page writes it: quantity as typed, unit, ingredient and note; a step's text. */
+function entryText(list: ListKey, e: Entry, draft: Draft, choices: Choices) {
+	if (list === 'steps') return String(e.text ?? '');
+	const quantity = typeof e.quantity === 'number' ? e.quantity : undefined;
+	const unit = choices.units.find((u) => u.id === e.unit);
+	const name = typeof e.ingredient === 'string' ? ingredientName(e.ingredient, draft, choices) : '';
+	const text = [
+		quantity !== undefined && formatQuantity(quantity),
+		quantity !== undefined &&
+			unit &&
+			unitText({ name: unit.name, plural: unit.plural ?? null }, quantity),
+		name
+	]
+		.filter(Boolean)
+		.join(' ');
+	return e.note ? `${text}, ${e.note}` : text;
+}
 
-/** The position of a screen among the question screens, and their count. */
+export type EntryRow = {
+	number: number;
+	group?: string;
+	text: string;
+	isNew: boolean;
+	/** The entry's first screen. */
+	screen: EntryScreen;
+	/** The first field missing or wrong, with its screen. */
+	problem?: { question: string; screen: EntryScreen };
+};
+
+/** The entries of a list as the list screen and the summary show them. */
+export function entryRows(list: ListKey, draft: Draft, choices: Choices): EntryRow[] {
+	const listField = listFieldOf(list);
+	const grouped = isGrouped(draft, list);
+	const newIngredients = (draft.new_ingredients ?? {}) as Record<string, string>;
+	return entriesOf(draft, list).map((e, i) => {
+		const number = i + 1;
+		const fields = entryFieldsOf(listField, e, grouped);
+		const problem = entryProblem(listField, e, grouped, choices, newIngredients);
+		return {
+			number,
+			...(grouped && typeof e.group === 'string' && { group: e.group }),
+			text: entryText(list, e, draft, choices),
+			isNew: list === 'ingredients' && isNewIngredient(e.ingredient, draft, choices),
+			screen: entryScreen(list, number, fields[0].key, draft)!,
+			...(problem && {
+				problem: {
+					question: problem.field.question,
+					screen: entryScreen(list, number, problem.field.key, draft)!
+				}
+			})
+		};
+	});
+}
+
+/** One item per question screen, in flow order: a row with its answer, or a list with its entries. */
+export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
+	flow.screens.flatMap((screen) => {
+		switch (screen.type) {
+			case 'field':
+				return [
+					{
+						screen,
+						label: screen.field.question,
+						text: answerText(screen.field, draft[screen.field.key], choices)
+					}
+				];
+			case 'groups': {
+				const value = draft[screen.id];
+				const text = value === undefined ? skippedAnswer : value ? yesLabel : noLabel;
+				return [{ screen, label: groupsQuestions[screen.list], text }];
+			}
+			case 'list':
+				return [
+					{
+						screen,
+						label: screen.field.question,
+						entries: entryRows(screen.field.key as ListKey, draft, choices)
+					}
+				];
+			case 'summary':
+				return [];
+		}
+	});
+
+/** The position of a screen among the question screens (all but the summary), and their count. */
 export function progress(flow: Flow, screen: Screen) {
-	const questions = flow.screens.filter((s) => s.type === 'field');
+	const questions = flow.screens.filter((s) => s.type !== 'summary');
 	return { index: questions.findIndex((s) => s.id === screen.id) + 1, total: questions.length };
 }
