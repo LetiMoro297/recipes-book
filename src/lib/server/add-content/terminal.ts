@@ -17,6 +17,9 @@ import {
 } from '../../add-content/fields.ts';
 import type { Field, Option } from '../../add-content/fields.ts';
 import { formatErrors } from '../content/errors.ts';
+import type { Db } from '../db/index.ts';
+import { save } from './save.ts';
+import type { Paths } from './save.ts';
 import { checkAddition } from './check.ts';
 import type { Addition, CheckError, CheckResult, Target } from './check.ts';
 import type { Existing } from './existing.ts';
@@ -241,7 +244,7 @@ export async function askRecipe(io: Io, choices: Choices): Promise<RecipeDraft> 
 
 /** What the flow reads once: the io, the choices of the database and the existing files. */
 export type Context = { io: Io; choices: Choices; existing: Existing };
-type Ok = Extract<CheckResult, { ok: true }>;
+export type Ok = Extract<CheckResult, { ok: true }>;
 
 const NOTHING_WRITTEN = 'Nulla è stato scritto.';
 
@@ -296,6 +299,35 @@ async function checkAndFix(ctx: Context, addition: Addition): Promise<Ok> {
 		}
 		for (const again of asks.values()) await again();
 	}
+}
+
+/** The database and the paths the addition is saved with. */
+export type Deps = { db: Db; paths: Paths };
+
+/**
+ * Prints the files to write (ingredients first, recipe last), then asks for the confirmation. Only a yes saves:
+ * any other answer writes nothing. Gives the exit code.
+ */
+export async function saveAddition(io: Io, { db, paths }: Deps, check: Ok): Promise<number> {
+	io.write('Riepilogo dei file da scrivere:');
+	for (const file of check.files) io.write(`\n--- ${file.path}\n${file.text}`);
+	if (!isYes(await ask(io, 'Salvo? (s/n)\n> '))) {
+		io.write('Nulla è stato scritto.');
+		return 0;
+	}
+	const result = await save(check, db, paths);
+	if (!result.ok) {
+		io.error(result.message);
+		if (result.errors) io.error(formatErrors(result.errors));
+		return 1;
+	}
+	for (const saved of result.saved) {
+		io.write(
+			`Salvato ${saved.path}. La foto, se c'è, va in ${saved.photoFolder} come ${saved.id}.<estensione>.`
+		);
+	}
+	io.write('I file non sono committati: committali tu.');
+	return 0;
 }
 
 /**

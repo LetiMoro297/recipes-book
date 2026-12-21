@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Choices } from '../../add-content/choices.ts';
@@ -9,7 +9,15 @@ import { migratedDb, project } from '../content/test-support.ts';
 import type { Db } from '../db/index.ts';
 import { readChoices } from './choices.ts';
 import { readExisting } from './existing.ts';
-import { askField, askIngredient, askKind, askRecipe, completeAddition } from './terminal.ts';
+import {
+	Aborted,
+	askField,
+	askIngredient,
+	askKind,
+	askRecipe,
+	completeAddition,
+	saveAddition
+} from './terminal.ts';
 import type { Context } from './terminal.ts';
 import type { Io } from './terminal-io.ts';
 
@@ -73,7 +81,7 @@ async function setup(answers: (string | null)[], files: Parameters<typeof projec
 		choices: readChoices(db),
 		existing: readExisting(paths.contentPath)
 	};
-	return { s, ctx, paths };
+	return { s, ctx, paths, db };
 }
 
 describe('errors before writing', () => {
@@ -138,6 +146,90 @@ describe('errors before writing', () => {
 		const check = await completeAddition(ctx, { ingredients: [ingredient] });
 		expect(check.files.map((f) => f.id)).toEqual(['basilico']);
 		expect(s.out.join('\n')).toContain('esiste già');
+	});
+});
+
+describe('summary, confirmation and save', () => {
+	const scalars = ['Sugo semplice', '', 'Veloce.', '2', '5', '', '1', 'primo', '', '', ''];
+	// A recipe with the new ingredient `peperoncino`, then the questions of that ingredient.
+	const answers = [
+		'n',
+		'n',
+		...scalars,
+		'Peperoncino',
+		's',
+		'',
+		'',
+		'n',
+		'Cuocere.',
+		'n',
+		'1',
+		'low',
+		'vegan',
+		'',
+		'',
+		'',
+		''
+	];
+
+	/** The checked addition of the recipe above, asked over `extra` answers that follow it. */
+	async function checked(extra: (string | null)[]) {
+		const set = await setup([...answers, ...extra]);
+		const recipe = await askRecipe(set.s.io, set.ctx.choices);
+		const check = await completeAddition(set.ctx, { recipe, ingredients: [] });
+		return { ...set, check, before: readdirSync(set.paths.contentPath, { recursive: true }) };
+	}
+
+	it('prints the files, ingredients first, and writes nothing on a no', async () => {
+		const { s, paths, db, check, before } = await checked(['n']);
+		expect(await saveAddition(s.io, { db, paths }, check)).toBe(0);
+		const text = s.out.join('\n');
+		expect(text.indexOf('peperoncino.yaml')).toBeLessThan(text.indexOf('sugo-semplice.yaml'));
+		expect(text).toContain('Nulla è stato scritto.');
+		expect(readdirSync(paths.contentPath, { recursive: true })).toEqual(before);
+	});
+
+	it('stops at the confirmation when the input ends, with nothing written', async () => {
+		const { s, paths, db, check, before } = await checked([]);
+		await expect(saveAddition(s.io, { db, paths }, check)).rejects.toBeInstanceOf(Aborted);
+		expect(readdirSync(paths.contentPath, { recursive: true })).toEqual(before);
+	});
+
+	it('saves the text of the summary, names the photo folders, and imports the rows', async () => {
+		const { s, paths, db, check } = await checked(['s']);
+		expect(await saveAddition(s.io, { db, paths }, check)).toBe(0);
+		for (const file of check.files) expect(readFileSync(file.path, 'utf8')).toBe(file.text);
+		const text = s.out.join('\n');
+		expect(text).toContain(join(paths.photosInboxPath, 'ingredients'));
+		expect(text).toContain(join(paths.photosInboxPath, 'recipes'));
+		expect(text).toContain('non sono committati');
+		expect(db.$client.prepare('select id from recipe').pluck().all()).toContain('sugo-semplice');
+		expect(db.$client.prepare('select id from ingredient').pluck().all()).toContain('peperoncino');
+	});
+
+	it('fails when a file with an id appears after the summary, keeping the hand-made file', async () => {
+		const { s, paths, db, check } = await checked(['s']);
+		const handMade = join(paths.contentPath, 'ingredients/peperoncino.yaml');
+		const io: Io = {
+			...s.io,
+			ask: (prompt) => {
+				if (prompt.startsWith('Salvo?')) writeFileSync(handMade, 'name: A mano\n');
+				return s.io.ask(prompt);
+			}
+		};
+		expect(await saveAddition(io, { db, paths }, check)).toBe(1);
+		expect(s.err.join('\n')).toContain('esiste già');
+		expect(readFileSync(handMade, 'utf8')).toBe('name: A mano\n');
+		expect(existsSync(join(paths.contentPath, 'recipes/sugo-semplice.yaml'))).toBe(false);
+	});
+});
+
+describe('one write seam', () => {
+	it('imports no file-system module in the terminal sources', () => {
+		for (const name of ['terminal.ts', 'terminal-io.ts']) {
+			const source = readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
+			expect(source).not.toMatch(/from ['"](node:)?fs(\/promises)?['"]/);
+		}
 	});
 });
 
