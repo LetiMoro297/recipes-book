@@ -178,3 +178,54 @@ The code follows `design.md` and the conventions. There are no Italian texts in 
 I did not start other servers or create other files after your last message. Earlier I had started `node build` twice on different ports. I stopped the first with `pkill -f "node build"`, which does not select by PID and may have touched other `node build` servers on the machine. I stopped the second with `kill $(lsof -ti :3918)`. All my files in `$TMPDIR` are deleted: `probe-site`, `probe.ts` and `checks.txt`. `git status` is clean. Only the `playwright-*` folders and the tools' caches remain, created by the e2e run.
 
 Temporary files: none left (only the `playwright-*` folders and the tools' caches remain in `$TMPDIR`, created by the e2e run)
+
+## Iteration 4 — 2026-12-21 — PASS
+
+### Alignment
+The proposal, delta specs (`site-add-wizard`, `site-menu`, `site-urls`), design and tasks agree with each other. The change adds no duplicate requirements. The `site-menu` modifications keep the existing requirements and add the third entry "Aggiungi". The `ORIGIN` decision in `design.md` matches `package.json`, `scripts/site.ts`, `siteOrigin` and the README table. `e2e/support.ts` now uses `localhost` so the origin check passes. No ADR is contradicted.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `npx openspec validate add-site-wizard-shell --strict` | valid |
+| `npm run lint` | 0 errors, 0 warnings |
+| `npm run format:check` | all files formatted |
+| `npm run check` | 0 errors, 0 warnings (1106 files) |
+| `npm run test:unit` | 65 files, 685 tests passed |
+| `npm run test:e2e -- e2e/add-wizard.spec.ts e2e/site-menu.spec.ts` | 9 passed |
+| `git status` | clean |
+
+### Completeness
+Tasks: 15/15. Requirements: 20/20 (the 20 requirements of `site-add-wizard`, plus the modified `site-menu` ones and the added `site-urls` one).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| Choice page, No guard | page over HTTP, any Host/forwarded header | Yes | `src/routes/aggiungi/+page.svelte`; e2e `add-wizard.spec.ts` (choice page, "answers any host") |
+| Flow, Navigation | ingredient and recipe flows, same catalogue entries, next/previous, reachable/firstOpen, out-of-choices value | Yes | `flow.ts:20-59`; `flow.test.ts` |
+| Screen types extend | map keys equal types | Yes | `screens.ts:24` (`Record<Screen['type'], …>`); `screens.test.ts` |
+| Routes | 307, 200, 404, options from the database | Yes | e2e redirect, 404 and options tests; `+layout.server.ts` |
+| One question per screen, Inputs by kind | text, optional Salta/Avanti, choice, ordered choices, numbers, no options | Yes | `FieldScreen.svelte`, `ChoicesInput.svelte`; `page.test.ts`, `screens.test.ts` |
+| Answers, Wrong answer, Skip, Back, Progress | typed values, errors, submit next/back, counts 1/8, 8/8, 11/11 | Yes | `wizard.ts:23-81`; `wizard.test.ts` |
+| Draft in the browser, Stored draft not trusted, Resume | round trip, damaged slots, resume target | Yes | `draft-store.ts`; `draft-store.test.ts`, `wizard-state.test.ts` |
+| Summary | rows, recipe summary without a save form | Yes | `SummaryScreen.svelte`; e2e "no save form in the recipe summary" |
+| Ingredient save | saved (303, file on disk, page 200), same id refused, invalid draft 400, wrong place 404 | Yes | `[step]/+page.server.ts:21-41`, `submit.ts`; `save.test.ts`, e2e save test |
+| Errors link to the screen | "Correggi" link only where the field has a screen | Yes | `SummaryScreen.svelte:43-56` |
+| One write seam | no `node:fs` in the source | Yes | no `node:fs` import in the route or flow source; the only matches are in `save.test.ts` and `fields.test.ts`, and `save.test.ts` checks the source files |
+| Texts defined once | texts in `labels.ts` only | Yes | `labels.ts:72-98`; the components import them |
+| Menu and URLs | third entry, current entry on `/aggiungi` only, paths and matcher | Yes | `site-menu.ts`, `urls.ts`, `params.ts`; `site-menu.test.ts`, `urls.test.ts`, e2e `site-menu.spec.ts` |
+| Manual scenarios | — | Not run | The sandbox has no browser. Each is listed in `docs/manual-steps.md` ("Aggiungi"), as the design says. |
+
+### Quality
+- The code follows `design.md`: the pure `flow`, `wizard` and `draft-store` modules, the component map, and the browser draft kept out of the routes.
+- The server revalidates the draft and writes only through `save`. There is no new dependency and no dead code.
+- Docs (README, `docs/content.md`, `docs/manual-steps.md`) are updated and consistent.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `src/lib/server/add-content/submit.ts:26,36` — the two Italian messages "La bozza inviata non è valida." and "Questa risposta non è del tipo giusto." are literals in the server module, not in `labels.ts`. The spec's "Texts defined once" list does not name them, so this is only a tidiness point.
+2. The server action does not trim string values (`submit.ts:35`). `checkAnswer` accepts `"  Zenzero "`, because the wizard trims in `parseAnswer` and the server does not. Only a hand-built request can send such a value. An all-blank name gives an empty id, which `check.ts:56` refuses.
+
+Temporary files: none left
