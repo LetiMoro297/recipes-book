@@ -22,7 +22,7 @@ are the source of truth: the database is rebuilt from them by the import and is 
   questions and the id; `src/lib/server/add-content/` for the choices, the YAML and the check) only adds
   recipes and ingredients, never edits them. The id comes from the title or name (accents folded,
   `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error. The check runs the import's own
-  rules on the new file texts. No photo is handled: the photo goes in `data/photos/<kind>/<id>.<ext>`.
+  rules on the new file texts. `save` (`src/lib/server/add-content/save.ts`) is the only code that writes content files: it writes a checked addition (new ingredients first, never overwriting), runs the import, and removes its own files if a step fails. It makes no git commit. No photo is handled: the photo goes in `data/photos/<kind>/<id>.<ext>`.
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
