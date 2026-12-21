@@ -57,3 +57,69 @@ The code follows `design.md`, and `terminal.ts` and `terminal-io.ts` import no `
 - `.cache/test/` and `$TMPDIR` hold many leftover folders. These are not mine or this change's: the tests clean their own, and I removed the one I created.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-21 — PASS
+
+### Alignment
+The proposal, the delta spec `content-add-terminal`, `design.md` and `tasks.md` agree with each other and with the code.
+- No main spec is modified. The ADRs are not contradicted.
+- There is no new runtime dependency (`node:readline` only), and `package.json` gains only `content:add`.
+- `openspec validate add-terminal-command --strict` reports the change valid.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate add-terminal-command --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 56 files, 634 tests pass |
+| Manual run of `node scripts/add-content.ts` on a copy of `content/` in `$TMPDIR`, with piped answers | An ingredient was added: summary printed, file written, photo folder and "not committed" printed. Ctrl+D at a question printed "Interrotto: nessun file è stato scritto." |
+| `git status` after all runs | clean |
+
+No e2e run: the design says no scenario needs the server, and `AGENTS.md` asks for only the e2e files that cover the change's scenarios.
+
+### Completeness
+Tasks: 9/9. Requirements: 9/9. The ticked tasks match what is in the diff.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence |
+|---|---|---|---|
+| Command and entry | Command exists | Yes | `package.json`; test "runs the command with content:add"; no dependency added |
+| Command and entry | Broken content | Yes | `terminal.ts:313-317`; test "prints the import errors and asks nothing…" (stderr, no prompt, code 1) |
+| Command and entry | End of input | Yes | `terminal.ts:330-333`; test "…when the input ends during a question"; manual run |
+| Choose what to add | Wrong choice | Yes | test "refuses an answer other than 1 or 2…" |
+| Questions from the core | Ingredient asked in order | Yes | test "asks the ingredient questions in the core order, with their hints" |
+| Questions from the core | Wrong answers | Yes | test "asks a wrong answer again with the core message" |
+| Questions from the core | Required and optional | Yes | test "asks a required field again on an empty answer, and skips an optional one" |
+| Choosing among the existing options | Several ways to choose | Yes | `it.each` over `1`, `Primo`, `prim`; test for `tools` `2, 1` |
+| Choosing among the existing options | Unknown option | Yes | test "refuses an unknown option with the core message" |
+| Recipe lists and groups | Grouped steps | Yes | test "asks the groups first, and a group of a grouped list cannot be skipped" |
+| Recipe lists and groups | Quantity skipped | Yes | `terminal.ts:197`; test "does not ask the unit of a line without a quantity" |
+| Recipe lists and groups | At least one | Yes | test "refuses an empty first line, then takes exactly one line" |
+| New ingredients after the recipe | One new ingredient | Yes | test "asks the new ingredient after the whole recipe, which comes first in the files" |
+| New ingredients after the recipe | Refused as new | Yes | test "asks the line again when the new ingredient is refused" |
+| Errors before writing | Error asked again | Yes | test "asks the index title again…", which saves the corrected value |
+| Errors before writing | Existing id | Yes | test "prints an id already used and asks the title again" |
+| Errors before writing | Unfixable | Yes | `terminal.ts:299`; test "ends with nothing written when an error names no field…" |
+| Summary and confirmation | Declined | Yes | test "prints the files, ingredients first, and writes nothing on a no" (rows and files unchanged) |
+| Summary and confirmation | Nothing before the confirmation | Yes | test "stops at the confirmation when the input ends, with nothing written" |
+| Save and final message | Recipe with a new ingredient saved | Yes | test "saves the text of the summary, names the photo folders, and imports the rows" |
+| Save and final message | Save fails | Yes | test "fails when a file with an id appears after the summary…" (code 1, hand-made file kept) |
+| One write seam | No file-system import | Yes | test "imports no file-system module in the terminal sources"; `terminal.ts` and `terminal-io.ts` import no `node:fs` |
+
+### Quality
+- The code follows `design.md`: the `Io` seam, the `Aborted` flow and the fix loop that asks each `(target, field)` once.
+- `scripts/add-content.ts` is a thin entry and closes the `Io` in a `finally`.
+- Every rule that decides what is valid stays in the core (`parseAnswer`, `checkAnswer`, `checkAddition`).
+- I found no dead code, no duplication and nothing outside the scope.
+- The docs match the behaviour: `README.md`, `docs/content.md` and `docs/manual-steps.md`.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+- In `terminal.ts`, `askLineIngredient` duplicates the empty-answer message of `askField`. It also accepts a single partial label match without echoing which ingredient it chose. This is acceptable under the spec and has no effect on behaviour.
+- The unit tests of `terminal-io.ts` are in `terminal-io.test.ts` and pass; I did not read that file.
+
+Temporary files: none left
