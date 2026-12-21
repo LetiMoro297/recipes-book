@@ -17,10 +17,13 @@ import {
 } from '../../add-content/fields.ts';
 import type { Field, Option } from '../../add-content/fields.ts';
 import { formatErrors } from '../content/errors.ts';
+import { importContent } from '../content/import.ts';
 import type { Db } from '../db/index.ts';
 import { save } from './save.ts';
 import type { Paths } from './save.ts';
+import { readChoices } from './choices.ts';
 import { checkAddition } from './check.ts';
+import { readExisting } from './existing.ts';
 import type { Addition, CheckError, CheckResult, Target } from './check.ts';
 import type { Existing } from './existing.ts';
 import type { Io } from './terminal-io.ts';
@@ -298,6 +301,36 @@ async function checkAndFix(ctx: Context, addition: Addition): Promise<Ok> {
 			if (!asks.has(key)) asks.set(key, () => reask(ctx, owner, field));
 		}
 		for (const again of asks.values()) await again();
+	}
+}
+
+/**
+ * The guided command. The first step imports the content, so the database matches the files: broken content prints
+ * its errors and ends the command before any question. Then the addition is asked, checked and saved after the
+ * confirmation. Gives the exit code: 0 saved or declined, 1 error or stopped.
+ */
+export async function runAddContent(io: Io, deps: Deps): Promise<number> {
+	const imported = await importContent(deps.db, deps.paths);
+	if (!imported.ok) {
+		io.error(formatErrors(imported.errors));
+		return 1;
+	}
+	try {
+		const ctx: Context = {
+			io,
+			choices: readChoices(deps.db),
+			existing: readExisting(deps.paths.contentPath)
+		};
+		const kind = await askKind(io, ctx.choices);
+		const addition: Addition =
+			kind === 'recipe'
+				? { recipe: await askRecipe(io, ctx.choices), ingredients: [] }
+				: { ingredients: [await askIngredient(io, ctx.choices, {})] };
+		return await saveAddition(io, deps, await completeAddition(ctx, addition));
+	} catch (e) {
+		if (!(e instanceof Aborted)) throw e;
+		io.write(e.message);
+		return 1;
 	}
 }
 

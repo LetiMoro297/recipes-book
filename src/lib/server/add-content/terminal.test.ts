@@ -16,6 +16,7 @@ import {
 	askKind,
 	askRecipe,
 	completeAddition,
+	runAddContent,
 	saveAddition
 } from './terminal.ts';
 import type { Context } from './terminal.ts';
@@ -221,6 +222,40 @@ describe('summary, confirmation and save', () => {
 		expect(s.err.join('\n')).toContain('esiste già');
 		expect(readFileSync(handMade, 'utf8')).toBe('name: A mano\n');
 		expect(existsSync(join(paths.contentPath, 'recipes/sugo-semplice.yaml'))).toBe(false);
+	});
+});
+
+describe('the command', () => {
+	/** A project in a migrated database that is not imported yet: the command imports it first. */
+	function bare(answers: (string | null)[], files: Parameters<typeof project>[0] = {}) {
+		const s = scripted(answers);
+		const paths = project(files);
+		const db = migratedDb();
+		temp.push(paths.root, dirname(db.$client.name));
+		dbs.push(db);
+		return { s, paths, db };
+	}
+
+	it('prints the import errors and asks nothing when the content is broken', async () => {
+		const { s, paths, db } = bare([], { 'content/ingredients/rotto.yaml': 'name: Rotto\n' });
+		expect(await runAddContent(s.io, { db, paths })).toBe(1);
+		expect(s.prompts).toEqual([]);
+		expect(s.err.join('\n')).toContain('rotto.yaml');
+	});
+
+	it('imports the content first, then asks the addition', async () => {
+		const { s, paths, db } = bare(['2', 'Basilico', '1', 'low', 'vegan', '', '', '', '', 'n']);
+		expect(await runAddContent(s.io, { db, paths })).toBe(0);
+		expect(db.$client.prepare('select id from ingredient').pluck().all()).toContain('pomodoro');
+		expect(s.out.join('\n')).toContain('Nulla è stato scritto.');
+	});
+
+	it('ends with nothing written, and code 1, when the input ends during a question', async () => {
+		const { s, paths, db } = bare(['1']);
+		const before = readdirSync(paths.contentPath, { recursive: true });
+		expect(await runAddContent(s.io, { db, paths })).toBe(1);
+		expect(s.out.join('\n')).toContain('Interrotto: nessun file è stato scritto.');
+		expect(readdirSync(paths.contentPath, { recursive: true })).toEqual(before);
 	});
 });
 
