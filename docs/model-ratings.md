@@ -91,3 +91,9 @@ Reasoning `—`: not recorded.
 | 20261222-1030 | recipe-title-case | Evaluator | claude-sonnet-5-6 | medium | 9.5 | 101273 |
 | 20261222-1030 | recipe-title-case | Evaluator | claude-sonnet-5-6 | medium | 9 | 103451 |
 | 20261222-1030 | recipe-title-case | Evaluator | claude-sonnet-5-6 | medium | 9 | 89532 |
+| 20261222-1030 | home-add-button | Planner | claude-sonnet-5-6 | medium | 8 | 161271 |
+| 20261222-1030 | home-add-button | Generator | claude-sonnet-5-6 | low | 8.5 | 166331 |
+| 20261222-1030 | home-add-button | Evaluator | claude-sonnet-5-6 | medium | 9 | 103466 |
+| 20261222-1030 | home-add-button | Evaluator | claude-sonnet-5-6 | medium | 9 | 93734 |
+| 20261222-1030 | home-add-button | Evaluator | claude-sonnet-5-6 | medium | 9 | 105372 |
+| 20261222-1030 | home-add-button | Evaluator | claude-sonnet-5-6 | medium | 9 | 126002 |

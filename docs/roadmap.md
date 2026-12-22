@@ -9,8 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `home-add-button` | feat | Move "Aggiungi" from the side drawer menu to a "+ Aggiungi" button at the bottom left of the home. | — | easy |
-
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or

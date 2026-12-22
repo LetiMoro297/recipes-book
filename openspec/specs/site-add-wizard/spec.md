@@ -3,17 +3,6 @@
 ## Purpose
 Defines the guided add of content on the site, under `/aggiungi`: the choice page (recipe or ingredient), the wizard mechanism (one question per screen, hints, back and next, errors, progress), the groups question and the list screens (ingredient lines and steps), the draft kept in the browser until the end, the summary, and the save of an ingredient or of a recipe (with the new ingredients it needs, created after the recipe) through the single write seam.
 ## Requirements
-### Requirement: Choice page
-The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "Cosa vuoi aggiungere?", a link "Una ricetta" to `/aggiungi/ricetta` and a link "Un ingrediente" to `/aggiungi/ingrediente`, and a line saying an ingredient can also be added alone. It SHALL be rendered by the server and work without JavaScript.
-
-#### Scenario: Page over HTTP
-- **WHEN** `GET /aggiungi` is requested
-- **THEN** the answer is HTTP 200, the `<title>` is "Aggiungi – Ricettario collaborativo", the page has exactly one `h1` "Cosa vuoi aggiungere?" and exactly two links in `main`: "Una ricetta" with `href="/aggiungi/ricetta"` and "Un ingrediente" with `href="/aggiungi/ingrediente"`
-
-#### Scenario: Menu entry leads to it (manual)
-- **WHEN** ☰ is opened on any page and "Aggiungi" is chosen
-- **THEN** the choice page is shown with the drawer closed; manual step in `docs/manual-steps.md`
-
 ### Requirement: Write pages always available
 The pages of the flow and their save action SHALL answer every request that reaches the site: no localhost check, no login, no token. This is the human's accepted choice; the idea "Share the app with friends through Tailscale" in `docs/roadmap.md` blocks them before the site is opened.
 
@@ -675,4 +664,15 @@ When "Avanti" is pressed on a valid title for which the core suggests a lower ca
 #### Scenario: No suggestion (manual)
 - **WHEN** `torta al limone` is typed and "Avanti" is pressed
 - **THEN** the next screen opens at once and the summary shows "Torta al limone"
+
+### Requirement: Add choice page
+The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "Cosa vuoi aggiungere?", a link "Una ricetta" to `/aggiungi/ricetta` and a link "Un ingrediente" to `/aggiungi/ingrediente`, and a line saying an ingredient can also be added alone. It SHALL be rendered by the server and work without JavaScript.
+
+#### Scenario: Page over HTTP
+- **WHEN** `GET /aggiungi` is requested
+- **THEN** the answer is HTTP 200, the `<title>` is "Aggiungi – Ricettario collaborativo", the page has exactly one `h1` "Cosa vuoi aggiungere?" and exactly two links in `main`: "Una ricetta" with `href="/aggiungi/ricetta"` and "Un ingrediente" with `href="/aggiungi/ingrediente"`
+
+#### Scenario: Home button leads to it (manual)
+- **WHEN** "+ Aggiungi" is clicked on the home
+- **THEN** the choice page is shown; manual step in `docs/manual-steps.md`
 
