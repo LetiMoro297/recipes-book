@@ -67,6 +67,34 @@ export const getIngredient = (db: Db, id: string) => {
 	};
 };
 
+/** What the ingredient card shows of the given ingredients. */
+export const listIngredientCards = (db: Db, ids: string[]) => {
+	const allergens = db
+		.select()
+		.from(ingredientAllergen)
+		.where(inArray(ingredientAllergen.ingredientId, ids))
+		.all();
+	return db
+		.select({
+			id: ingredient.id,
+			name: ingredient.name,
+			categoryName: ingredientCategory.name,
+			diet: ingredient.diet,
+			cost: ingredient.cost,
+			photo: ingredient.photo
+		})
+		.from(ingredient)
+		.innerJoin(ingredientCategory, eq(ingredient.categoryId, ingredientCategory.id))
+		.where(inArray(ingredient.id, ids))
+		.all()
+		.map((i) => ({
+			...i,
+			allergens: allergens.filter((a) => a.ingredientId === i.id).map((a) => a.allergen)
+		}));
+};
+
+export type IngredientCardData = ReturnType<typeof listIngredientCards>[number];
+
 /** One recipe with its course name, tools, lines and steps in written order, the allergens of its ingredients and its derived diet; `undefined` when unknown. */
 export const getRecipe = (db: Db, id: string) => {
 	const row = db
