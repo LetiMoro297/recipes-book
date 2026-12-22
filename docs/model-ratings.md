@@ -98,3 +98,7 @@ Reasoning `—`: not recorded.
 | 20261222-1030 | home-add-button | Evaluator | claude-sonnet-5-6 | medium | 9 | 105372 |
 | 20261222-1030 | home-add-button | Evaluator | claude-sonnet-5-6 | medium | 9 | 126002 |
 | 20261222-1030 | — | Orchestrator | claude-sonnet-5-6 | low | 9 | 409486 |
+| 20261222-1442 | back-up-one-level | Planner | claude-sonnet-5-6 | medium | 8.5 | 128239 |
+| 20261222-1442 | back-up-one-level | Generator | claude-sonnet-5-6 | medium | 9 | 111111 |
+| 20261222-1442 | back-up-one-level | Evaluator | claude-sonnet-5-6 | medium | 9 | 95178 |
+| 20261222-1442 | back-up-one-level | Evaluator | claude-sonnet-5-6 | medium | 9 | 107193 |

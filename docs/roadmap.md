@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `back-up-one-level` | feat | One way back: the bottom-right arrow goes up one level, never through history: recipe page → `/schedario` (card closed), ingredient page → `/ingredienti`, any "Aggiungi" wizard step → `/aggiungi` (draft kept), `/schedario`, `/ingredienti`, `/aggiungi` and error pages → home. `← Scheda ricetta` and `← Ingredienti` are removed. With a card open in `/schedario` the arrow is faded and does nothing (the card closes by click outside or Esc). Unchanged: the wizard's `Precedente`, the browser's Back. | — | medium |
 | `ingredient-side-card` | feat | Desktop only: clicking an ingredient, on the `/schedario` recipe card or on the recipe page, opens an ingredient card in the empty space on the right, styled like the recipe card: photo if any, name, category, diet, cost, allergens, link to the full ingredient page (no description, no season, no recipe list). Another ingredient replaces its content. Click outside or Esc closes the ingredient card first, then the recipe card. While it is open the arrow is faded and does nothing, on the recipe page too (not dimmed). On phones, and wherever there is no room on the right, the ingredient name is a plain link to the full page. | `back-up-one-level` | medium |
 
 ## Ideas
