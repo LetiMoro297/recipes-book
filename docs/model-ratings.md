@@ -102,3 +102,7 @@ Reasoning `—`: not recorded.
 | 20261222-1442 | back-up-one-level | Generator | claude-sonnet-5-6 | medium | 9 | 111111 |
 | 20261222-1442 | back-up-one-level | Evaluator | claude-sonnet-5-6 | medium | 9 | 95178 |
 | 20261222-1442 | back-up-one-level | Evaluator | claude-sonnet-5-6 | medium | 9 | 107193 |
+| 20261222-1442 | ingredient-side-card | Planner | claude-sonnet-5-6 | medium | 8 | 123752 |
+| 20261222-1442 | ingredient-side-card | Generator | claude-sonnet-5-6 | medium | 8.5 | 141808 |
+| 20261222-1442 | ingredient-side-card | Evaluator | claude-sonnet-5-6 | medium | 9 | 135668 |
+| 20261222-1442 | ingredient-side-card | Evaluator | claude-sonnet-5-6 | medium | 9 | 109519 |

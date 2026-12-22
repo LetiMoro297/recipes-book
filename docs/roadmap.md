@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `ingredient-side-card` | feat | Desktop only: clicking an ingredient, on the `/schedario` recipe card or on the recipe page, opens an ingredient card in the empty space on the right, styled like the recipe card: photo if any, name, category, diet, cost, allergens, link to the full ingredient page (no description, no season, no recipe list). Another ingredient replaces its content. Click outside or Esc closes the ingredient card first, then the recipe card. While it is open the arrow is faded and does nothing, on the recipe page too (not dimmed). On phones, and wherever there is no room on the right, the ingredient name is a plain link to the full page. | `back-up-one-level` | medium |
 
 ## Ideas
 
