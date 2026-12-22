@@ -8,15 +8,15 @@
 
 ## 3. Upload on the server
 
-- [ ] 3.1 Add the shared pure module for the entry names, the control labels and the total size check, with the Italian texts in `src/lib/labels.ts`. Tests: names, labels, size boundary.
-- [ ] 3.2 Add `src/lib/server/add-content/photos.ts`: from form data and the items being created to shrunk photos or errors. Tests: missing, empty unselected, empty but named, text, GIF and SVG entries, entries for other items ignored, all errors reported together.
-- [ ] 3.3 Use it in the save action for both kinds, answer 413 when the body cannot be read, and drop `photoFolders` from the load. Tests in `src/routes/aggiungi/save.test.ts`: the scenarios of "Photos saved with the content", "Unreadable photo refused" and "Body refused by the server"; replace the `photoFolders` load test.
+- [x] 3.1 Add the shared pure module for the entry names, the control labels and the total size check, with the Italian texts in `src/lib/labels.ts`. Tests: names, labels, size boundary.
+- [x] 3.2 Add `src/lib/server/add-content/photos.ts`: from form data and the items being created to shrunk photos or errors. Tests: missing, empty unselected, empty but named, text, GIF and SVG entries, entries for other items ignored, all errors reported together.
+- [x] 3.3 Use it in the save action for both kinds, answer 413 when the body cannot be read, and drop `photoFolders` from the load. Tests in `src/routes/aggiungi/save.test.ts`: the scenarios of "Photos saved with the content", "Unreadable photo refused" and "Body refused by the server"; replace the `photoFolders` load test.
 
 ## 4. Summary
 
-- [ ] 4.1 Keep the chosen files in `WizardState`, apart from the draft: set, remove, the entries that apply to the current draft, cleared by `discard`. Tests: the state scenarios of "Chosen photos kept in memory".
-- [ ] 4.2 Add `PhotosSection.svelte` and place it in `SummaryScreen.svelte` instead of the folder instructions; remove the `photoFolders` prop and the unused labels. Render tests: recipe with a new ingredient, ingredient alone, chosen file with "Togli", no `data/photos` text.
-- [ ] 4.3 Make the form multipart, append the photos on submit, refuse a total over the limit, and show the upload error on the page when no valid answer arrives. Tests: form encoding in the render; submit logic that can be a pure function is tested as one.
+- [x] 4.1 Keep the chosen files in `WizardState`, apart from the draft: set, remove, the entries that apply to the current draft, cleared by `discard`. Tests: the state scenarios of "Chosen photos kept in memory".
+- [x] 4.2 Add `PhotosSection.svelte` and place it in `SummaryScreen.svelte` instead of the folder instructions; remove the `photoFolders` prop and the unused labels. Render tests: recipe with a new ingredient, ingredient alone, chosen file with "Togli", no `data/photos` text.
+- [x] 4.3 Make the form multipart, append the photos on submit, refuse a total over the limit, and show the upload error on the page when no valid answer arrives. Tests: form encoding in the render; submit logic that can be a pure function is tested as one.
 
 ## 5. Body limit
 
