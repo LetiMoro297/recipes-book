@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { expect, it, vi } from 'vitest';
 
@@ -18,9 +19,9 @@ it('has one h1 read as the site name, with the drawing hidden', () => {
 	).toBe('Ricettario collaborativo');
 });
 
-it('has one link to the card index, named and without visible text', () => {
+it('has the box link, named and without visible text, as the first of two links', () => {
 	const links = body.match(/<a\b[^>]*>[\s\S]*?<\/a>/g)!;
-	expect(links).toHaveLength(1);
+	expect(links).toHaveLength(2);
 	expect(links[0]).toMatch(/href="\/schedario"/);
 	expect(links[0]).toMatch(/aria-label="Apri lo schedario"/);
 	const images = links[0].match(/<img\b[^>]*>/g)!;
@@ -37,6 +38,32 @@ it('has one link to the card index, named and without visible text', () => {
 		expect(image).toMatch(/height="900"/);
 	}
 	expect(links[0].replace(/<[^>]*>/g, '').trim()).toBe('');
+});
+
+it('has the add button after the box link, named "Aggiungi"', () => {
+	const add = body.match(/<a\b[^>]*>[\s\S]*?<\/a>/g)![1].replace(/<!--.*?-->/g, '');
+	expect(add).toMatch(/href="\/aggiungi"/);
+	expect(add).not.toContain('aria-label');
+	expect(add).toMatch(/<span aria-hidden="true"[^>]*>\+<\/span> Aggiungi<\/a>$/);
+});
+
+it('fixes the add button at the bottom left, in the palette', () => {
+	const source = readFileSync(new URL('./+page.svelte', import.meta.url), 'utf8');
+	const rules = source.match(/\.add(:focus-visible)? \{[^}]*\}/g)!;
+	expect(rules).toHaveLength(2);
+	const [base, focus] = rules;
+	for (const declaration of [
+		'position: fixed;',
+		'left: 1rem;',
+		'bottom: 1rem;',
+		'min-height: 3.5rem;',
+		'background: var(--color-paper);',
+		'color: var(--color-ink);'
+	])
+		expect(base).toContain(declaration);
+	expect(base).not.toContain('z-index');
+	expect(focus).toContain('outline: 2px solid var(--color-accent);');
+	expect(rules.join()).not.toMatch(/#[0-9a-f]{3}|rgba?\(|hsla?\(/i);
 });
 
 it('has no image outside the box link, and no data URL', () => {

@@ -4,9 +4,9 @@
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
 	import { boxClick, lidMs, lidPhases, zoomMs, zoomTarget } from '../lib/home-box.ts';
-	import { openBoxLabel } from '../lib/labels.ts';
+	import { addLabel, openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
-	import { cardIndexPath } from '../lib/urls.ts';
+	import { addPath, cardIndexPath } from '../lib/urls.ts';
 
 	let box: HTMLAnchorElement;
 	let lid: HTMLImageElement;
@@ -129,6 +129,8 @@
 	</div>
 </a>
 <div class="top-view" aria-hidden="true" bind:this={topView}></div>
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+<a class="add" href={addPath}><span aria-hidden="true">+</span> {addLabel}</a>
 
 <style>
 	.title {
@@ -199,6 +201,28 @@
 	}
 	.box:hover .stack {
 		filter: brightness(0.9);
+	}
+
+	/* The look of the back button, mirrored; no z-index, so the zoom layers paint over it. */
+	.add {
+		position: fixed;
+		left: 1rem;
+		bottom: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3.5rem;
+		padding-inline: 1rem;
+		border: 1px solid var(--color-ink);
+		border-radius: 0.5rem;
+		background: var(--color-paper);
+		color: var(--color-ink);
+		text-decoration: none;
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 15%, transparent);
+	}
+	.add:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	/* The open box seen from above: the same plain wood frame and cream inside as the card index box; shown only by the zoom. */
