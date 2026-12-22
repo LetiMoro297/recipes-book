@@ -93,6 +93,63 @@ async function setup(answers: (string | null)[], files: Parameters<typeof projec
 	return { s, ctx, paths, db };
 }
 
+describe('title casing', () => {
+	const title = fieldOf(recipeFields, 'title');
+
+	it.each([
+		['s', 'torta al Cioccolato', 'Torta al cioccolato'],
+		['n', 'torta Sacher', 'Torta Sacher']
+	])('answers %s to the suggestion for %s', async (confirmation, typed, stored) => {
+		const s = scripted([typed, confirmation]);
+		expect(await askField(s.io, title, choices)).toBe(stored);
+		expect(s.prompts[1]).toContain('(s/n)');
+	});
+
+	it('words the confirmation with both titles', async () => {
+		const s = scripted(['torta al Cioccolato', 's']);
+		await askField(s.io, title, choices);
+		expect(s.prompts[1]).toBe(
+			'Scrivere «Torta al cioccolato» invece di «Torta al Cioccolato»? (s/n)\n> '
+		);
+	});
+
+	it('asks nothing when there is no suggestion', async () => {
+		const s = scripted(['torta al limone']);
+		expect(await askField(s.io, title, choices)).toBe('Torta al limone');
+		expect(s.prompts).toHaveLength(1);
+	});
+
+	it('confirms a title asked again after an error', async () => {
+		const { s, ctx } = await setup([
+			'n',
+			'n',
+			'Pasta',
+			'',
+			'Veloce.',
+			'2',
+			'5',
+			'',
+			'1',
+			'primo',
+			'',
+			'',
+			'',
+			'pomodoro',
+			'',
+			'',
+			'n',
+			'Cuocere.',
+			'n',
+			'torta Bis',
+			's'
+		]);
+		const recipe = await askRecipe(s.io, ctx.choices);
+		const check = await completeAddition(ctx, { recipe, ingredients: [] });
+		expect(s.out.join('\n')).toContain('esiste già');
+		expect(check.files[0].text).toContain('title: Torta bis');
+	});
+});
+
 describe('errors before writing', () => {
 	// The eleven questions before the lists: title to tools.
 	const scalars = ['Sugo semplice', '', 'Veloce.', '2', '5', '', '1', 'primo', '', '', ''];

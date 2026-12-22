@@ -86,3 +86,8 @@ Reasoning `—`: not recorded.
 | 20261222-1030 | home-chest-3d | Generator | claude-opus-5-6 | low | 9 | 93316 |
 | 20261222-1030 | home-chest-3d | Evaluator | claude-sonnet-5-6 | medium | 9 | 90311 |
 | 20261222-1030 | home-chest-3d | Evaluator | claude-sonnet-5-6 | medium | 9 | 86838 |
+| 20261222-1030 | recipe-title-case | Planner | claude-sonnet-5-6 | medium | 8.5 | 119441 |
+| 20261222-1030 | recipe-title-case | Generator | claude-sonnet-5-6 | low | 9 | 99338 |
+| 20261222-1030 | recipe-title-case | Evaluator | claude-sonnet-5-6 | medium | 9.5 | 101273 |
+| 20261222-1030 | recipe-title-case | Evaluator | claude-sonnet-5-6 | medium | 9 | 103451 |
+| 20261222-1030 | recipe-title-case | Evaluator | claude-sonnet-5-6 | medium | 9 | 89532 |
