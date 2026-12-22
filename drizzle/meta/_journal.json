@@ -43,6 +43,13 @@
       "when": 1797720872795,
       "tag": "0005_add_recipe_group_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797965360048,
+      "tag": "0006_add_photo_tables",
+      "breakpoints": true
     }
   ]
 }

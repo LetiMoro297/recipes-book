@@ -1,11 +1,11 @@
 ## 1. Schema
 
-- [ ] 1.1 Add `recipe_photo` and `ingredient_photo` to `src/lib/server/db/schema.ts` and generate the migration; test the scenarios of "Photo bytes tables" in `schema.test.ts`
+- [x] 1.1 Add `recipe_photo` and `ingredient_photo` to `src/lib/server/db/schema.ts` and generate the migration; test the scenarios of "Photo bytes tables" in `schema.test.ts`
 
 ## 2. First load
 
-- [ ] 2.1 Make the content reader provide the photo bytes and report a photo over 400 000 bytes; adapt `types.ts`, `test-support.ts`, and test the limit (400 000 and 400 001) in `read.test.ts` / `validate.test.ts`
-- [ ] 2.2 Write the photo rows in the import's batch and add the tables to `contentTables`; test stored bytes, absence of rows, all-or-nothing and the repository content in `import.test.ts` / `write.test.ts`
+- [x] 2.1 Make the content reader provide the photo bytes and report a photo over 400 000 bytes; adapt `types.ts`, `test-support.ts`, and test the limit (400 000 and 400 001) in `read.test.ts` / `validate.test.ts`
+- [x] 2.2 Write the photo rows in the import's batch and add the tables to `contentTables`; test stored bytes, absence of rows, all-or-nothing and the repository content in `import.test.ts` / `write.test.ts`
 
 ## 3. Serving
 
