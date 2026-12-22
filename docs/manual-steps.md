@@ -20,8 +20,8 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 Run `npm run build && npm start` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette", "Ingredienti" and "Aggiungi" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
-- **Current entry**: on `/schedario`, `/ingredienti` and `/aggiungi` the entry of the current page is bold with an accent bar, clearly told apart from the others.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Current entry**: on `/schedario` and `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
@@ -31,7 +31,10 @@ Run `npm run build && npm start` with some content imported.
 
 Run `npm run build && npm start` with some content imported.
 
-- **Menu entry**: ☰, then "Aggiungi" shows the choice page with the drawer closed.
+- **Home button**: on the home, "+ Aggiungi" shows the choice page.
+- **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
+- **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
+- **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
 - **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
@@ -100,6 +103,11 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 - **Open and land**: the lid turns on its back hinge in one continuous 3D motion of about 1 s: the front edge rises well above the dome while the inside of the lid comes into view below it, then the lid leans back and stands open. It looks like one solid lid, never squashed, missing, doubled or mirrored (to slow it down: Chrome DevTools, Animations panel, 10%). The view then zooms into the opening, blurred, while a plain wood-coloured frame around a plain cream inside fades in (about 2.2 s in all from the click), and `/schedario` appears with no animation or colour change of its own. Repeat on a phone-sized viewport: the zoom stays smooth.
 - **Second click**: a click while the box is opening changes nothing; a single Back returns to the home, which shows the box closed and at rest.
 - **Modified click**: Cmd or Ctrl with a click, or the middle button, opens `/schedario` in a new tab and the box does not move.
+- **Add button during the opening**: click the box and, while the lid is opening, "+ Aggiungi"; then the same with the network throttled in DevTools, so that `/aggiungi` takes more than 2 seconds: `/aggiungi` opens and stays, `/schedario` never shows, and one Back returns to the home with the box closed and at rest.
+- **Other ways of leaving**: click the box and, during the opening, choose "Ingredienti" from the menu; again with "Ricette"; then, on a home reached from `/ingredienti`, click the box and press the browser's Back during the opening: the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none changes by itself afterwards.
+- **Box click while a link is loading**: with the network throttled so that `/aggiungi` and `/ingredienti` take more than 2 seconds, click "+ Aggiungi" and then the box; then the same choosing "Ingredienti" from the menu before the box: each time the box opens with its lid movement and zoom, `/schedario` shows, the page chosen first never does, and one Back returns to the home with the box closed and at rest.
+- **Leaving again during that opening**: with the same throttling, click "+ Aggiungi", then the box, and during the opening choose "Ingredienti" from the menu: `/ingredienti` shows and stays; neither `/aggiungi` nor `/schedario` shows.
+- **Box click while Back is loading**: on a home reached from `/ingredienti`, with the same throttling, press the browser's Back and then click the box: `/schedario` opens with no animation, and Back from it does not skip or repeat a page other than the home.
 - **Reduced motion**: with `prefers-reduced-motion: reduce`, a click opens `/schedario` at once, with no movement on the home.
 
 ## Card index

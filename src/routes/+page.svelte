@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { navigating } from '$app/state';
 	import boxImage from '../lib/assets/home/box.png?no-inline';
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
@@ -12,9 +13,9 @@
 		zoomMs,
 		zoomTarget
 	} from '../lib/home-box.ts';
-	import { openBoxLabel } from '../lib/labels.ts';
+	import { addLabel, openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
-	import { cardIndexPath } from '../lib/urls.ts';
+	import { addPath, cardIndexPath } from '../lib/urls.ts';
 
 	let box: HTMLAnchorElement;
 	let lid: HTMLImageElement;
@@ -26,9 +27,15 @@
 	const reset = () => {
 		opening = false;
 		for (const animation of document.getAnimations()) animation.cancel();
-		box.removeAttribute('style');
+		// Optional: the unit test calls this with no element bound.
+		box?.removeAttribute('style');
 		document.documentElement.style.overflow = '';
 	};
+
+	// Leaving cancels the opening before its goto; that goto itself must not flash the closed box.
+	beforeNavigate(({ type }) => {
+		if (type !== 'goto') reset();
+	});
 
 	$effect(() => () => {
 		document.documentElement.style.overflow = '';
@@ -36,6 +43,17 @@
 
 	const open = async () => {
 		opening = true;
+		if (navigating.to) {
+			// Nothing cancels a navigation, but a newer one aborts it; and until it ends SvelteKit runs no
+			// beforeNavigate, so leaving could not cancel the opening. `/` loads no data: this is immediate.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative
+			await goto('/', { replace: true, reset: false });
+			// It also resolves when superseded in turn: then the person has left again.
+			if (navigating.to || location.pathname !== '/') {
+				opening = false;
+				return;
+			}
+		}
 		document.documentElement.style.overflow = 'hidden';
 		// The lid turns on its back hinge: its outside and its inside follow the same angles.
 		const size = box.getBoundingClientRect();
@@ -82,7 +100,11 @@
 
 	const onclick = (event: MouseEvent) => {
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const decision = boxClick(event, { reducedMotion, opening });
+		const decision = boxClick(event, {
+			reducedMotion,
+			opening,
+			backPending: navigating.type === 'popstate'
+		});
 		if (decision === 'follow') return;
 		event.preventDefault();
 		// A reset cancels the animations, which rejects their `finished`: nothing more to do then.
@@ -134,6 +156,8 @@
 	</div>
 </a>
 <div class="top-view" aria-hidden="true" bind:this={topView}></div>
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+<a class="add" href={addPath}><span aria-hidden="true">+</span> {addLabel}</a>
 
 <style>
 	.title {
@@ -201,6 +225,28 @@
 	}
 	.box:hover .stack {
 		filter: brightness(0.9);
+	}
+
+	/* The look of the back button, mirrored; no z-index, so the zoom layers paint over it. */
+	.add {
+		position: fixed;
+		left: 1rem;
+		bottom: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3.5rem;
+		padding-inline: 1rem;
+		border: 1px solid var(--color-ink);
+		border-radius: 0.5rem;
+		background: var(--color-paper);
+		color: var(--color-ink);
+		text-decoration: none;
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 15%, transparent);
+	}
+	.add:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	/* The open box seen from above: the same plain wood frame and cream inside as the card index box; shown only by the zoom. */

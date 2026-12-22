@@ -24,12 +24,12 @@ test('the home header has no link to the home and no site name', async ({ reques
 	expect(header).not.toContain('Ricettario collaborativo');
 });
 
-test('the box is one plain link to the card index, served, with no visible text', async ({
+test('the box is a plain link to the card index, served, with no visible text', async ({
 	request
 }) => {
 	const main = mainOf(await (await request.get('/')).text());
 	const links = [...main.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
-	expect(links).toHaveLength(1);
+	expect(links).toHaveLength(2);
 	const [, attributes, content] = links[0];
 	expect(attributes).toContain('href="/schedario"');
 	expect(attributes).toContain('aria-label="Apri lo schedario"');
@@ -54,6 +54,26 @@ test('the box is one plain link to the card index, served, with no visible text'
 	const card = await request.get('/schedario');
 	expect(card.status()).toBe(200);
 	expect(await card.text()).toContain('<title>Schedario – Ricettario collaborativo</title>');
+});
+
+const addLinks = (html: string) =>
+	[...html.matchAll(/<a\b[^>]*href="\/aggiungi"[^>]*>([\s\S]*?)<\/a>/g)]
+		.map(([link, content]) => [link, content.replace(/<!--.*?-->|<[^>]*>/g, '').trim()])
+		.filter(([, text]) => text.startsWith('+'));
+
+test('the home has the add button after the box, named "Aggiungi"', async ({ request }) => {
+	const main = mainOf(await (await request.get('/')).text());
+	const links = addLinks(main);
+	expect(links).toHaveLength(1);
+	const link = links[0][0].replace(/<!--.*?-->/g, '');
+	expect(link).not.toContain('aria-label');
+	expect(link).toMatch(/<span aria-hidden="true"[^>]*>\+<\/span> Aggiungi<\/a>$/);
+	expect(main.indexOf('href="/schedario"')).toBeLessThan(main.indexOf('href="/aggiungi"'));
+});
+
+test('no other page has the add button', async ({ request }) => {
+	for (const path of ['/schedario', '/ingredienti', '/aggiungi', '/no-such-page'])
+		expect(addLinks(await (await request.get(path)).text()), path).toEqual([]);
 });
 
 test('unknown route is a 404 page with the header and a link to the home', async ({ request }) => {
