@@ -18,7 +18,7 @@ lid, open lid): a click opens the lid, zooms into the box and lands on the card 
 reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
 (1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
 `src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
-(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry (`lidTopY`, the dome's top, and `hingeY` also appear in the CSS of `src/routes/+page.svelte`), then run
+(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry, then run
 `npm run home-box:compress -- <folder>` (add `--lossless` to keep every colour). It writes the three files
 into `src/lib/assets/home/`; always compress from the originals, never twice.
 The card index `/schedario` is a box of
