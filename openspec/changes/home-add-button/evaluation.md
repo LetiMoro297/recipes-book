@@ -192,3 +192,78 @@ The change follows `design.md` and the conventions. It adds no dependency, and I
 - The "Leaving" requirement says it overrides "Box opening click" but does not modify that requirement's text, so the main spec will hold the exception only in the new one.
 
 Temporary files: none left
+## Iteration 4 — 2026-12-22 — FAIL
+
+### Alignment
+- Proposal, design, tasks and delta specs agree with each other.
+- One main requirement, "Box click decision", is now wrong and no delta modifies it (blocking finding 2).
+- I found no conflict with the ADRs. `openspec validate --strict` passes.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate home-add-button --strict` | pass |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | pass, 0 errors, 0 warnings |
+| `npm run test:unit` | pass, 813/813 |
+| `npm run test:e2e -- e2e/home.spec.ts e2e/site-menu.spec.ts e2e/add-wizard.spec.ts` | pass, 25/25 |
+| Headless Chrome script for the pending-navigation cases | **not run**: Chrome does not start in the sandbox |
+| `git status --short` | clean |
+
+I did not retry Chrome outside the sandbox, because it writes to the user's Chrome profile folder. Finding 1 comes from tracing the app and SvelteKit 3.5.0 router code, not from a browser run. None of the manual scenarios was run.
+
+### Completeness
+Tasks: 13/13. Requirements: 11/12 added or modified; "Box click while a page is loading" is only partly met. The removed "Choice page" is replaced by "Add choice page".
+
+### Scenarios
+"Manual" means a step exists in `docs/manual-steps.md` and I checked the scenario by reading the code only.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Add button on the home | Markup | yes | `+page.svelte` add link; `e2e/home.spec.ts:64`, `page.test.ts` |
+| | Only on the home | yes | `e2e/home.spec.ts:74` |
+| | Without JavaScript and by keyboard | by reading | plain `<a href>`; manual |
+| Position and look | Rule in the home | yes | `.add` rules in `+page.svelte`; `page.test.ts` |
+| | Look | not verified | manual |
+| Under the box zoom | Zoom covers the button | by reading | no `z-index` on `.add`; manual |
+| Leaving while the box opens | Add button during the opening | by reading | `+page.svelte:36-38`; manual, reset tested in `page.test.ts` |
+| | Other ways of leaving | by reading | same |
+| Box click while loading | While a link is loading | by reading | `+page.svelte:46-55`; manual |
+| | Leaving again during that opening | by reading | `+page.svelte:36-38`; manual |
+| | While Back is loading | **no, on a second click** | finding 1 |
+| Home route | Page served, No lists, Empty database | yes | `e2e/home.spec.ts` |
+| Recipe box link markup | Link markup, Label defined once | yes | `e2e/home.spec.ts:27`, `page.test.ts` |
+| Add choice page | Page over HTTP | yes | `e2e/add-wizard.spec.ts:48` |
+| | Home button leads to it | by reading | manual |
+| Current page in the menu | Current entry, from the path | yes | `site-menu.ts:4-7`; `e2e/site-menu.spec.ts:65`, `site-menu.test.ts` |
+| | Looks different | not verified | manual |
+| Menu button, drawer content | On every page | yes | `e2e/site-menu.spec.ts:52` |
+| Menu shared component and texts | One definition | yes | `site-menu.ts`, `labels.ts` |
+
+### Quality
+The code follows `design.md`, adds no dependency and stays in scope. The `min-height` exception in `src/app.css.test.ts` is justified by the button.
+
+### Blocking findings
+1. **[behaviour]** `src/routes/+page.svelte:106` (with `:46-50`): a second box click while Back is loading rewrites the history.
+   - **How to reproduce:** with a throttled network, open a home reached from `/ingredienti`, press the browser's Back, then click the box twice.
+   - **What happens:**
+     - The first click returns `follow`. SvelteKit starts a `link` navigation to `/schedario`, and the home stays on screen while it loads.
+     - On the second click `navigating.type` is `'link'`, so `backPending` is false and the box animates.
+     - The address is still `/ingredienti`, because Back already changed it. `goto('/', { replace: true })` therefore overwrites that entry (SvelteKit `client.js:2125` uses `history.replaceState`).
+     - The history ends as `/`, `/schedario`, and `/ingredienti` is lost.
+   - **Also affected:** Back, then "+ Aggiungi", then the box takes the same path.
+   - **Expected:** the spec says that with a pending Back, `/schedario` opens with no animation and the history is left intact. `design.md` rules out replacing the entry for the same reason.
+   - **Possible fix:** treat a pending navigation as not supersedable whenever `location.pathname !== '/'`, instead of looking only at the latest navigation's type. Add a unit test for this and a second click to the manual step.
+
+2. **[spec]** `openspec/specs/cookbook-home/spec.md:95`, "Box click decision": the delta does not modify it.
+   - **What happens:** it says the decision comes from the button, the modifier keys, reduced motion and whether the box is already opening. `src/lib/home-box.ts:15-24` now also takes `backPending`. A plain primary click with all the listed inputs off can return `follow`, while the requirement's scenario says `animate`.
+   - **Expected:** a MODIFIED delta that includes the pending-Back input and its result. "Box opening click" could mention the same exception.
+   - **How to reproduce:** compare the requirement with `src/lib/home-box.test.ts`, test "follows the link, with no opening, while a Back is pending".
+
+### Non-blocking notes
+- No automated test covers the superseding branch of `open()` (`+page.svelte:46-55`) or how `onclick` computes `backPending`. Both can be tested with mocks for `goto` and `navigating`.
+- `+page.svelte:30-31`: the `box?.` and its comment change production code only for the unit test.
+- The fixed button may overlap the box on a short screen (`design.md`, Risks). This needs the manual check.
+
+Temporary files: none left
