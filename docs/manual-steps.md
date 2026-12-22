@@ -20,8 +20,8 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 Run `npm run build && npm start` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette", "Ingredienti" and "Aggiungi" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
-- **Current entry**: on `/schedario`, `/ingredienti` and `/aggiungi` the entry of the current page is bold with an accent bar, clearly told apart from the others.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Current entry**: on `/schedario` and `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
@@ -31,7 +31,10 @@ Run `npm run build && npm start` with some content imported.
 
 Run `npm run build && npm start` with some content imported.
 
-- **Menu entry**: ☰, then "Aggiungi" shows the choice page with the drawer closed.
+- **Home button**: on the home, "+ Aggiungi" shows the choice page.
+- **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box.
+- **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
+- **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
 - **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).

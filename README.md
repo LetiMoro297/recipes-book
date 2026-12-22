@@ -10,12 +10,13 @@ The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run ic
 PNG files in `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
 
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
-Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`),
-"Ingredienti" (`/ingredienti`) and "Aggiungi" (`/aggiungi`); the menu works without JavaScript (HTML popover). Every page except the
+Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
+and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
 home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
-reduced motion; without JavaScript it is a plain link). The layers are in `src/lib/assets/home/`
+reduced motion; without JavaScript it is a plain link). At its bottom left a "+ Aggiungi" button, a plain link, opens
+`/aggiungi`. The layers are in `src/lib/assets/home/`
 (1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
 `src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
 (e.g. `.cache/home-box/original/`, git-ignored), follow the geometry (`lidTopY`, the dome's top, and `hingeY` also appear in the CSS of `src/routes/+page.svelte`), then run
