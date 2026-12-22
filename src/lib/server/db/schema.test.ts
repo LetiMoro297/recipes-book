@@ -423,8 +423,32 @@ describe('deletion', () => {
 	});
 });
 
+describe('users, sessions and invites', () => {
+	const user = make('user', { id: 1, google_id: 'g1', email: 'a@b.it', name: 'A', created_at: 1 });
+	const session = make('session', { token_hash: 'h1', user_id: 1, expires_at: 1 });
+	const invite = make('invite', { token_hash: 'h1', recipient: 'Zia', expires_at: 1 });
+
+	it('has unique Google ids and token hashes, not emails', () => {
+		user.ok();
+		user.rejected({ id: 2 });
+		user.ok({ id: 2, google_id: 'g2' });
+		session.ok();
+		session.rejected();
+		invite.ok();
+		invite.rejected();
+	});
+
+	it('deletes the sessions of a deleted user, and needs a user for a session', () => {
+		session.rejected();
+		user.ok();
+		session.ok();
+		run('DELETE FROM user');
+		expect(count('session')).toBe(0);
+	});
+});
+
 describe('migration', () => {
-	it('creates the twelve tables, with no foreign key violation', () => {
+	it('creates the fifteen tables, with no foreign key violation', () => {
 		const names = (
 			all(
 				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '%drizzle%' AND name NOT LIKE 'sqlite_%'"
@@ -438,12 +462,15 @@ describe('migration', () => {
 				'ingredient_category',
 				'ingredient_month',
 				'ingredient_origin',
+				'invite',
 				'recipe',
 				'recipe_ingredient',
 				'recipe_step',
 				'recipe_tool',
+				'session',
 				'tool',
-				'unit'
+				'unit',
+				'user'
 			].sort()
 		);
 		expect(all('PRAGMA foreign_key_check')).toEqual([]);
