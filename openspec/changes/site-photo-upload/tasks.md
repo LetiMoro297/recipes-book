@@ -4,7 +4,7 @@
 
 ## 2. Save
 
-- [ ] 2.1 Extend `save` with the optional photos: refusals, exclusive writing after the YAML files, folders, undo. Update its header comment. Tests: every scenario of "Photos written with the content" and the modified "Single write seam".
+- [x] 2.1 Extend `save` with the optional photos: refusals, exclusive writing after the YAML files, folders, undo. Update its header comment. Tests: every scenario of "Photos written with the content" and the modified "Single write seam".
 
 ## 3. Upload on the server
 
