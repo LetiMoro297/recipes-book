@@ -33,15 +33,18 @@ Fix every blocking finding of the report in your prompt, run
 
 - Start from a clean worktree: if `git status --porcelain` is not empty, stop
   and tell the Orchestrator.
-- Change only files in `content/`, never the templates.
+- Change only files in `content/` (never the templates), apart from your
+  photos in `data/photos/`.
 - A list entry the recipe needs (unit, course, tool, ingredient category) and
   that does not exist: add it, consistent with the existing entries.
 - A required value the source does not give (e.g. difficulty): estimate it.
   An optional one: leave it out.
 - Stop and ask the Orchestrator if a source is unreadable or ambiguous, or the
   recipe needs something the content format cannot express.
-- Photos: add only those the human gave, in `content/photos/` as
-  `docs/content.md` says.
+- Photos: add only those the human gave, in `data/photos/recipes/` and
+  `data/photos/ingredients/` (git-ignored); copy there those your prompt gives
+  as file paths. Name each `<id>.<ext>` and run the import: commit the shrunk
+  copy it writes in `content/photos/` (`docs/content.md`).
 
 ## Hand-over
 

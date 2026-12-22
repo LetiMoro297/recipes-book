@@ -26,7 +26,7 @@ that the session follows until it closes.
   ```
   Then move this thread there (bb's `update_environment_directory`) and end
   the turn; from the next turn on, follow the session worktree's documents. If
-  your model is not `claude-opus-5-5`, tell the human (do not stop).
+  your model is not `claude-opus-5-6`, tell the human (do not stop).
 - **One topic**: a session changes the process (`AGENTS.md`, `docs/agents/`,
   `.claude/`), the product or the content (`content/`), never more than one.
   Another topic needs its own session: tell the human and add it to the
@@ -52,11 +52,11 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 
 | Role | Model | Reasoning |
 |---|---|---|
-| Orchestrator | chosen by the human (expected `claude-opus-5-5`) | low; medium only while scoping with the human |
-| Planner | `claude-sonnet-5-5` | medium; high for a hard change |
+| Orchestrator | chosen by the human (expected `claude-opus-5-6`) | low; medium only while scoping with the human |
+| Planner | `claude-sonnet-5-6` | medium; high for a hard change |
 | Generator, easy or medium change | `claude-haiku-5-5` | high |
-| Generator, hard change | `claude-opus-5-5` | low |
-| Evaluator | `claude-sonnet-5-5` | high |
+| Generator, hard change | `claude-opus-5-6` | low |
+| Evaluator | `claude-sonnet-5-6` | high |
 | Resolver | `claude-haiku-5-5` | high |
 | Chef | `claude-haiku-5-5` | medium |
 
@@ -92,7 +92,7 @@ Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
 git worktree add <repo>/.worktrees/<change-id> -b <type>/<change-id> session/<ts>
 (cd <repo>/.worktrees/<change-id> && npm ci --silent)
 bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
-  --provider claude-code --model claude-sonnet-5-5 --reasoning-level high \
+  --provider claude-code --model claude-sonnet-5-6 --reasoning-level high \
   --permission-mode auto \
   --environment <repo>/.worktrees/<change-id> \
   --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
@@ -296,8 +296,11 @@ worktree in `.worktrees/<batch-id>`. Batches run one at a time, so two of them
 never write the same new ingredient.
 
 1. Agree the batch with the human: the sources and what to take from each.
-2. Create the worktree and spawn the Chef (§2) with the batch id, the branch
-   and the sources.
+2. Create the worktree. The human gives the photos, under any name, in one of
+   two ways: pasted in the chat, or dropped into its `data/photos/recipes/` and
+   `data/photos/ingredients/` (give them the command that creates the folders,
+   and wait). Then spawn the Chef (§2) with the batch id, the branch, the
+   sources, what each photo shows and the file path of each pasted one.
 3. Note the branch head and spawn a **new** Evaluator for every round
    (`docs/agents/evaluator.md`, "Content batch") with the batch id, the branch,
    the base branch, the iteration number and the same sources: never the
@@ -307,8 +310,9 @@ never write the same new ingredient.
    §5.
 5. PASS: `git merge --no-ff content/<batch-id>` from the session worktree, then
    tell the human in a few lines: recipes and ingredients added, new list
-   entries, values the Chef estimated. Photos are in git, in `content/photos/`
-   (`docs/content.md`): list the recipes and ingredients still without one.
+   entries, values the Chef estimated, recipes and ingredients still without a
+   photo. The originals in `data/photos/` disappear with the worktree; the
+   shrunk copies in `content/photos/` stay in git (`docs/content.md`).
 
 Close the session as in §4.8.
 
