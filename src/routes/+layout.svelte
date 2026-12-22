@@ -4,6 +4,7 @@
 	import BackButton from '../lib/BackButton.svelte';
 	import SiteMenu from '../lib/SiteMenu.svelte';
 	import { siteName } from '../lib/site.ts';
+	import { parentPath } from '../lib/urls.ts';
 
 	let { children } = $props();
 </script>
@@ -19,7 +20,9 @@
 <main class="page">
 	{@render children()}
 </main>
-{#if page.route.id !== '/' || page.error}<BackButton />{/if}
+{#if page.route.id !== '/' || page.error}
+	<BackButton href={page.error ? '/' : parentPath(page.url.pathname)} />
+{/if}
 
 <style>
 	/* The header spans the screen, so the menu button sits at its left edge. The spacer is as wide as the menu button, so the site name stays centred. */

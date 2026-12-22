@@ -1,5 +1,4 @@
 <script lang="ts">
-	import BackLink from '../../../lib/BackLink.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import {
 		costLevel,
@@ -12,11 +11,10 @@
 		costLabels,
 		countryFlag,
 		countryName,
-		dietLabel,
-		ingredientsLabel
+		dietLabel
 	} from '../../../lib/labels.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { ingredientsPath, photoPath, recipePath } from '../../../lib/urls.ts';
+	import { photoPath, recipePath } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const ingredient = $derived(data.ingredient);
@@ -28,8 +26,6 @@
 <svelte:head>
 	<title>{pageTitle(ingredient.name)}</title>
 </svelte:head>
-
-<BackLink href={ingredientsPath} label={ingredientsLabel} />
 
 <article data-diet={ingredient.diet}>
 	<PhotoFrame src={photo} alt={ingredient.name} ratio="1 / 1" />

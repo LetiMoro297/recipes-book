@@ -1,11 +1,9 @@
 <script lang="ts">
-	import BackLink from '../../../lib/BackLink.svelte';
 	import Difficulty from '../../../lib/Difficulty.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
 	import {
 		allergenLabels,
-		cardLinkLabel,
 		closeShoppingListLabel,
 		dietLabel,
 		shoppingListLabel
@@ -23,7 +21,7 @@
 	} from '../../../lib/recipe-view.ts';
 	import { shoppingList } from '../../../lib/shopping-list.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { cardPath, ingredientPath, photoPath } from '../../../lib/urls.ts';
+	import { ingredientPath, photoPath } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const recipe = $derived(data.recipe);
@@ -59,8 +57,6 @@
 <svelte:head>
 	<title>{pageTitle(recipe.title)}</title>
 </svelte:head>
-
-<BackLink href={cardPath(recipe.id)} label={cardLinkLabel} />
 
 <article data-diet={recipe.diet}>
 	<PhotoFrame src={photoPath('recipes', recipe)} alt={recipe.title} ratio="4 / 3" />
