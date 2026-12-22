@@ -1,7 +1,7 @@
 # content-add-save Specification
 
 ## Purpose
-Defines `save`, the only code that writes content when a recipe or an ingredient is added: it writes the checked files (ingredients first, recipe last) without overwriting, undoes everything on failure, runs the import and tells where to drop the photo. It does no git and handles no photo.
+Defines `save`, the only code that writes content when a recipe or an ingredient is added: it writes the checked files (ingredients first, recipe last) without overwriting, undoes everything on failure, runs the import and tells where a photo can be dropped later. It also writes the shrunk photos given with the addition, and undoes them on failure. It does no git.
 ## Requirements
 ### Requirement: Single write seam
 `save(check, db, paths)` SHALL be the only code that creates content files. It takes an `ok` result of `checkAddition`, writes its files and runs the import, and returns a `SaveResult`. No other module writes under the content folder, and `save` performs no git operation.
