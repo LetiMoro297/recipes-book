@@ -16,3 +16,18 @@ export const photoPath = (section: Section, item: { id: string; photo?: string |
 export const cardIndexPath = '/schedario';
 export const cardPath = (id: string) => `${cardIndexPath}#${id}`;
 export const ingredientsPath = `/${sections.ingredients}`;
+
+export type AddKind = 'recipe' | 'ingredient';
+
+/** The Italian path word of each kind of content that can be added. */
+export const addKinds = { recipe: 'ricetta', ingredient: 'ingrediente' } as const;
+
+export const addPath = '/aggiungi';
+export const addFlowPath = (kind: AddKind) => `${addPath}/${addKinds[kind]}`;
+export const addScreenPath = (kind: AddKind, screen: string) => `${addFlowPath(kind)}/${screen}`;
+/** The screen of field `field` of entry `number` (from 1) of the list `list`. */
+export const addEntryPath = (kind: AddKind, list: string, number: number, field: string) =>
+	`${addScreenPath(kind, list)}/${number}/${field}`;
+/** The kind of an Italian path word, or `undefined`. */
+export const addKindOf = (word: string) =>
+	(Object.keys(addKinds) as AddKind[]).find((k) => addKinds[k] === word);

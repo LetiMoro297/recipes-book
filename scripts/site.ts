@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { connect } from 'node:net';
-import { resolveBrowser, siteUrl } from '../src/lib/server/site-command.ts';
+import { resolveBrowser, siteOrigin, siteUrl } from '../src/lib/server/site-command.ts';
 
 const browser = resolveBrowser(process.argv[2]);
 if ('warning' in browser) console.warn(`Warning: ${browser.warning}`);
@@ -23,7 +23,7 @@ if (portInUse) {
 }
 
 const server = spawn('node', ['build'], {
-	env: { ...process.env, HOST: host },
+	env: { ...process.env, HOST: host, ORIGIN: siteOrigin(process.env) },
 	stdio: 'inherit'
 });
 let ready = false;

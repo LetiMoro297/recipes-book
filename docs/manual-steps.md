@@ -20,12 +20,39 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 Run `npm run build && npm start` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
-- **Current entry**: on `/schedario` and on `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette", "Ingredienti" and "Aggiungi" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Current entry**: on `/schedario`, `/ingredienti` and `/aggiungi` the entry of the current page is bold with an accent bar, clearly told apart from the others.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
 - **Look and edge**: at 360, 1280 and 1920 px ☰ sits at the left edge of the screen and the site name stays centred without overlapping it. At 1280 px the button and the drawer read as part of the paper cookbook.
+
+## Aggiungi
+
+Run `npm run build && npm start` with some content imported.
+
+- **Menu entry**: ☰, then "Aggiungi" shows the choice page with the drawer closed.
+- **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
+- **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
+- **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
+- **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
+- **Ingredient save**: save an ingredient whose name exists: the error shows with "Correggi"; reload: the answers are still there. Save a new name: the new ingredient's page opens (not the first screen of an empty draft) and `/aggiungi` offers no "Riprendi" for the ingredient.
+- **Groups question**: on "Vuoi dividere gli ingredienti in gruppi?" "Avanti" with no answer shows "Scegli una risposta."; "No" leads to the list with no group asked; going back and choosing "Sì" marks every line "Da completare: Gruppo?" and "Avanti" on the list shows "Completa le voci segnate." until each has its group; choosing "No" again removes the groups.
+- **A line and a step**: "Aggiungi un ingrediente", answer each field ("Unità di misura?" appears only after a quantity) and return to the list showing the line; the same for a step. Inside an entry "Precedente" and "Avanti" and the browser's Back show each answer given; "Precedente" on the first field returns to the list.
+- **Edit, remove, move**: "Modifica" opens the entry's first field with its answers; "Togli" asks "Sì, togli" / "Annulla" (cancel once, confirm once); "Su" and "Giù" move entries, disabled at the ends. Each change shows at once and again after a reload.
+- **Incomplete entry**: start a line and leave it after the ingredient in a grouped list: the list marks it "Da completare" with "Completa", and "Avanti" does not move.
+- **New ingredient**: type a name not in the database: the note `"<nome>" non è tra gli ingredienti: sarà creato dopo la ricetta.` appears while typing; the line shows "Nuovo"; the summary marks it and lists it under "Ingredienti nuovi da creare?" with its answers. Renaming the line to an existing ingredient removes it from that line.
+- **Suggestions**: the ingredient input suggests the database's ingredients; a second step of a grouped list suggests the group of the first.
+- **Lists after reload and closed tab**: with two lines, two steps and a new ingredient, reload and close/reopen the tab: everything is restored, "Riprendi la ricetta iniziata" goes to the first screen not done.
+- **Entry address typed**: with an empty draft, type `/aggiungi/ricetta/ingredients/1/ingredient`: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address; with the list reached, `/aggiungi/ricetta/ingredients/9/ingredient` ends on the list screen.
+- **Save a recipe**: answer a recipe to the end, with no new ingredient, and press "Salva la ricetta": the new recipe's page opens, and `/aggiungi` offers no "Riprendi" for it.
+- **New ingredients, one at a time**: write a recipe whose lines name two new ingredients. After the steps the hub lists them in order of first use, "Crea" opens the first field with "Ingrediente nuovo: <nome>" and no progress line. "Avanti" on the hub is refused with "Completa gli ingredienti segnati." until both are described. Inside an ingredient, "Precedente" and the browser's Back show each answer; after its last field the hub offers the next one. Then "Avanti" goes to the summary, which shows both with their answers.
+- **Rename a line**: with a new ingredient described, change its line to another name: that ingredient disappears from the hub, and its answers with it.
+- **Refused save**: save a recipe whose title exists: "La ricetta non è stata salvata:" shows the error with "Correggi" to the title; reload: the answers are still there. An error on an entry (for example a unit that is not a unit) shows "Correggi" to that entry's own screen.
+- **Photo hint**: the summary names `data/photos/recipes/<id>` and `data/photos/ingredients/<id>` with `.jpg`, `.jpeg`, `.png` or `.webp`, and the saved recipe's page opens after the save.
+- **Look and phone** for the new screens: at 360 and 1280 px the hub, an ingredient's entry screen and the recipe summary with errors and the photo hint read as part of the paper cookbook, nothing overflows, and the buttons are easy to tap.
+- **Look and phone**: at 360 and 1280 px a screen (also the groups, list and entry screens with several long entries) reads as part of the paper cookbook (palette, serif headings), the input and buttons are easy to tap, nothing overflows.
+- **JavaScript disabled**: the choice page and the menu work; a screen shows the question and a note that JavaScript is needed.
 
 ## Back button
 
@@ -95,6 +122,29 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Service worker**: run `npm run build && npm start`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
 - **Install**: Chromium's address bar shows the install icon. Installing opens the app in its own window, and the install prompt and the installed app show the chest icon (not a white disc on green). Installing from the iPhone home screen needs HTTPS and is not supported yet.
 
+## Adding content
+
+Run the command on a copy of the content, so that the real `content/` and `data/` stay as they are. From the
+repository root, with a copy in `$TMPDIR` (outside the repository):
+
+```sh
+cp -R content "$TMPDIR/content-copy"
+CONTENT_PATH="$TMPDIR/content-copy" PHOTOS_PATH="$TMPDIR/content-copy/photos" \
+  PHOTOS_INBOX_PATH="$TMPDIR/inbox" DATABASE_PATH="$TMPDIR/recipes.db" npm run content:add
+```
+
+- **Questions**: `1` is a recipe and `2` an ingredient; a wrong answer is refused at once with its message and
+  asked again; a list is chosen by its number, its name or part of it; Invio skips an optional question.
+- **Broken content**: put an invalid file (for example `name: x`) in `$TMPDIR/content-copy/ingredients/`: the
+  errors are printed, no question is asked, the exit code is 1.
+- **New ingredient**: in a recipe, name an ingredient that does not exist and answer `s` to "crearlo come nuovo
+  ingrediente?". After the recipe its questions come; the summary lists `ingredients/<id>.yaml` before
+  `recipes/<id>.yaml`. A `s` saves both and the import shows them.
+- **Declined and stopped**: `n` at "Salvo?" writes nothing and exits with 0; Ctrl+D at any question says that
+  nothing was written and exits with 1.
+- **Photo and commit**: after a save the command names the folder of each photo and says that the files are not
+  committed. `git status` of the repository is unchanged by the run.
+
 ## Repository
 
 - **Caches**: after `npm ci`, `npm config get cache` and `npm config get devdir` point under `.cache/`, and `git status` is clean.
@@ -118,4 +168,4 @@ Make every test commit in a throw-away clone, never on a real branch and never c
 
 ## CI (first PR)
 
-On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
+On the first PR to `master`, the run shows the jobs `checks`, `content`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.

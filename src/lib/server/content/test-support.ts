@@ -75,6 +75,7 @@ type Overrides = {
 	recipes?: Record<string, string>;
 	ingredients?: Record<string, string>;
 	photos?: { recipes?: string[]; ingredients?: string[] };
+	inbox?: { recipes?: string[]; ingredients?: string[] };
 };
 
 const lists = {
@@ -99,9 +100,14 @@ export function snap(o: Overrides = {}): Snapshot {
 		recipes: sources('recipes', o.recipes ?? { pasta: recipeWith() }),
 		ingredients: sources('ingredients', o.ingredients ?? { pomodoro: ingredientWith() }),
 		photos: {
-			dir: 'data/photos',
+			dir: 'content/photos',
 			recipes: o.photos?.recipes ?? [],
 			ingredients: o.photos?.ingredients ?? []
+		},
+		inbox: {
+			dir: 'data/photos',
+			recipes: o.inbox?.recipes ?? [],
+			ingredients: o.inbox?.ingredients ?? []
 		}
 	};
 }
@@ -135,7 +141,12 @@ export function project(files: Record<string, string | Buffer | null> = {}) {
 		mkdirSync(dirname(join(root, path)), { recursive: true });
 		if (text !== null) writeFileSync(join(root, path), text);
 	}
-	return { root, contentPath: join(root, 'content'), photosPath: join(root, 'photos') };
+	return {
+		root,
+		contentPath: join(root, 'content'),
+		photosPath: join(root, 'photos'),
+		photosInboxPath: join(root, 'inbox')
+	};
 }
 
 /** The validated content of `snap(overrides)`. */

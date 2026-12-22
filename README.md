@@ -10,8 +10,8 @@ The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run ic
 PNG files in `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
 
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
-Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
-and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
+Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`),
+"Ingredienti" (`/ingredienti`) and "Aggiungi" (`/aggiungi`); the menu works without JavaScript (HTML popover). Every page except the
 home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
@@ -31,7 +31,13 @@ difficulty, times, source, allergens, ingredients (sorted by name, inside each g
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
 once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
-diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. `/aggiungi` asks whether to add a recipe or an ingredient
+and opens a guided flow, one question per screen at `/aggiungi/<ricetta|ingrediente>/<screen>`, ending in a
+summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups question, then a list screen
+where entries are added, edited, removed and reordered, each entry written one field per screen at
+`/aggiungi/ricetta/<ingredients|steps>/<number>/<field>`. A recipe's ingredients that do not exist yet are
+described one field at a time on a screen after the steps. The summary saves the ingredient or the recipe,
+redirects to the new page and says where each photo goes (see [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
@@ -66,16 +72,18 @@ The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged)
 checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
 The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)). Their manual test steps are in [`docs/manual-steps.md`](docs/manual-steps.md#git-hooks).
 
-| Variable        | Default           | Meaning                                                              |
-| --------------- | ----------------- | -------------------------------------------------------------------- |
-| `DATABASE_PATH` | `data/recipes.db` | SQLite file (its directory is created if missing)                    |
-| `HOST`          | `127.0.0.1`       | Interface to listen on. The app has no login: change it deliberately |
-| `PORT`          | `3000`            | Port to listen on                                                    |
-| `CONTENT_PATH`  | `content`         | Folder of the content files (see [Content](docs/content.md))         |
-| `PHOTOS_PATH`   | `content/photos`  | Folder of the photos (see [Content](docs/content.md))                |
+| Variable            | Default                   | Meaning                                                                                                                                                               |
+| ------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_PATH`     | `data/recipes.db`         | SQLite file (its directory is created if missing)                                                                                                                     |
+| `HOST`              | `127.0.0.1`               | Interface to listen on. The app has no login: change it deliberately                                                                                                  |
+| `PORT`              | `3000`                    | Port to listen on                                                                                                                                                     |
+| `ORIGIN`            | `http://localhost:<PORT>` | The address the site is opened at; a form post from another address (e.g. `127.0.0.1`) is refused. Set it when the site is opened elsewhere, e.g. when `HOST` changes |
+| `CONTENT_PATH`      | `content`                 | Folder of the content files (see [Content](docs/content.md))                                                                                                          |
+| `PHOTOS_PATH`       | `content/photos`          | Folder of the shrunk photos (see [Content](docs/content.md))                                                                                                          |
+| `PHOTOS_INBOX_PATH` | `data/photos`             | Folder where the photos are dropped, shrunk by the import (see [Content](docs/content.md))                                                                            |
 
 `npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
-content (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
+content (`npm run data:update`), builds, starts the server (same `HOST`, `PORT` and `ORIGIN` as `npm start`) and,
 once the server answers, opens the site in a browser. The browser is the optional argument, written
 without `--`: `chrome` (default), `firefox`, `safari`, `edge` or `brave`. An unknown name or a browser
 that is not installed gives a warning and the site opens in the system default browser. It needs macOS
@@ -83,6 +91,12 @@ that is not installed gives a warning and the site opens in the system default b
 
 `npm run dev` applies the migrations and imports the content, then starts the Vite dev server. In both
 (and in `npm start`) an import error is printed and the previous data is kept.
+
+`npm run content:add` adds a recipe or an ingredient from the terminal: it asks the questions, checks the
+addition and, after a confirmation, writes its YAML files in `CONTENT_PATH` and imports them. Ctrl+D or
+Ctrl+C stops it with nothing written. It uses the variables of the table above and writes no photo: drop
+it in `PHOTOS_INBOX_PATH/recipes/` or `PHOTOS_INBOX_PATH/ingredients/` as `<id>.<ext>`, then run
+`npm run content:import`. It commits nothing: the files are committed by hand.
 
 `npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 

@@ -27,6 +27,11 @@ it('keeps the photos in git: no ignore rule matches content/photos', () => {
 	expect(status).toBe(1);
 });
 
+it('git-ignores the photo inbox, data/photos', () => {
+	const { status } = spawnSync('git', ['check-ignore', '-q', 'data/photos/recipes/lasagne.jpg']);
+	expect(status).toBe(0);
+});
+
 it('keeps the README sections and indexes the documents that hold the rest', () => {
 	const readme = read('README.md');
 	for (const heading of ['Description', 'Stack', 'Setup and run', 'Documentation']) {

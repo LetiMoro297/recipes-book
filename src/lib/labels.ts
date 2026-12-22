@@ -68,3 +68,78 @@ export const countryName = (code: CountryCode) => regions.of(code) ?? code;
 /** The flag emoji: the two regional-indicator symbols of the letters of the code. */
 export const countryFlag = (code: CountryCode) =>
 	String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
+export const addLabel = 'Aggiungi';
+export const addQuestion = 'Cosa vuoi aggiungere?';
+export const addRecipeLabel = 'Una ricetta';
+export const addIngredientLabel = 'Un ingrediente';
+export const addAloneNote = 'Un ingrediente si può aggiungere anche da solo, senza una ricetta.';
+export const newRecipeLabel = 'Nuova ricetta';
+export const newIngredientLabel = 'Nuovo ingrediente';
+export const previousLabel = 'Precedente';
+export const nextLabel = 'Avanti';
+export const skipLabel = 'Salta';
+export const editLabel = 'Modifica';
+export const fixLabel = 'Correggi';
+export const resumeRecipeLabel = 'Riprendi la ricetta iniziata';
+export const resumeIngredientLabel = "Riprendi l'ingrediente iniziato";
+export const restartLabel = 'Ricomincia';
+export const saveIngredientLabel = "Salva l'ingrediente";
+export const summaryTitle = 'Riepilogo';
+export const chooseLabel = 'Scegli…';
+export const addChoiceLabel = 'Aggiungi una scelta';
+export const removeChoiceLabel = (label: string) => `Togli ${label}`;
+export const noOptionsLabel = 'Nessuna scelta disponibile.';
+export const skippedAnswer = '—';
+export const progressLabel = (index: number, total: number) => `Domanda ${index} di ${total}`;
+export const groupsQuestions = {
+	ingredients: 'Vuoi dividere gli ingredienti in gruppi?',
+	steps: 'Vuoi dividere i passaggi in gruppi?'
+};
+export const groupsHints = {
+	ingredients: 'Ad esempio "Impasto" e "Crema". Se scegli sì, ogni ingrediente avrà un gruppo.',
+	steps: 'Ad esempio "Preparazione" e "Cottura". Se scegli sì, ogni passaggio avrà un gruppo.'
+};
+export const yesLabel = 'Sì';
+export const noLabel = 'No';
+export const chooseAnswerError = 'Scegli una risposta.';
+export const entryLabel = (list: string, number: number) =>
+	`${list === 'steps' ? 'Passaggio' : 'Ingrediente'} ${number}`;
+export const addEntryLabels = {
+	ingredients: 'Aggiungi un ingrediente',
+	steps: 'Aggiungi un passaggio'
+};
+export const emptyListLabels = {
+	ingredients: 'Nessun ingrediente ancora.',
+	steps: 'Nessun passaggio ancora.'
+};
+export const upLabel = 'Su';
+export const downLabel = 'Giù';
+export const removeLabel = 'Togli';
+export const confirmRemoveLabel = 'Sì, togli';
+export const cancelLabel = 'Annulla';
+export const newMark = 'Nuovo';
+export const toCompleteLabel = (question: string) => `Da completare: ${question}`;
+export const completeLabel = 'Completa';
+export const completeEntriesError = 'Completa le voci segnate.';
+export const newIngredientNote = (name: string) =>
+	`"${name}" non è tra gli ingredienti: sarà creato dopo la ricetta.`;
+export const noIdError = 'Il nome non dà un id: usa almeno una lettera o una cifra.';
+export const saveFailedLabel = (kind: 'recipe' | 'ingredient') =>
+	kind === 'recipe' ? 'La ricetta non è stata salvata:' : "L'ingrediente non è stato salvato:";
+export const invalidDraftError = 'La bozza inviata non è valida.';
+export const wrongTypeError = 'Questa risposta non è del tipo giusto.';
+export const textTooLongError = 'Il testo è troppo lungo.';
+export const tooManyEntriesError = 'Ci sono troppe voci in questo elenco.';
+export const unitWithoutQuantityError = "Senza una quantità non si può indicare l'unità di misura.";
+export const newIngredientsQuestion = 'Ingredienti nuovi da creare?';
+export const newIngredientsHint =
+	'Gli ingredienti della ricetta che non esistono ancora: descrivili uno alla volta.';
+export const doneLabel = 'Fatto';
+export const createLabel = 'Crea';
+export const completeNewIngredientsError = 'Completa gli ingredienti segnati.';
+export const newIngredientEntryLabel = (name: string) => `Ingrediente nuovo: ${name}`;
+export const saveRecipeLabel = 'Salva la ricetta';
+export const photoHintLabel = 'Per aggiungere una foto, dopo il salvataggio copia il file in:';
+export const photoFileLabel = (path: string) => `${path}.jpg (anche .jpeg, .png, .webp)`;
+export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
