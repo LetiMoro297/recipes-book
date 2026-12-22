@@ -333,3 +333,20 @@ describe('created ingredients', () => {
 		expect(progress(empty, screenById(empty, 'steps')!).total).toBe(15);
 	});
 });
+
+describe('title initial', () => {
+	it('capitalises the title, forwards and backwards', () => {
+		for (const direction of ['next', 'back'] as const)
+			expect(
+				submit(recipeScreen('title'), {}, 'torta al limone', noChoices, direction).draft
+			).toEqual({ title: 'Torta al limone' });
+	});
+
+	it('keeps an ingredient name as typed', () => {
+		const flow = flowOf('ingredient', {});
+		const screen = screenById(flow, 'name') as Extract<Screen, { type: 'field' }>;
+		expect(submit(screen, {}, 'aglio Rosso', noChoices, 'next').draft).toEqual({
+			name: 'aglio Rosso'
+		});
+	});
+});

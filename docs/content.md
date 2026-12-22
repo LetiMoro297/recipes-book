@@ -43,6 +43,10 @@ are the source of truth: the database is rebuilt from them by the import and is 
   (100 MB in total), shrunk by `src/lib/server/add-content/photos.ts` and written by `save`; the uploaded original
   is not kept. The write pages have **no guard** (no localhost check, no login): block them before the site is
   shared (roadmap idea "Share the app with friends through Tailscale").
+- **Title casing**: a recipe title has only its first letter upper case, except proper names (`Torta Sacher`).
+  On add, both front ends capitalise the first letter and, when the title has other capitals, suggest the lower
+  case title: the person takes it or keeps their own (`src/lib/add-content/title-case.ts`). The import does not
+  check it.
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.

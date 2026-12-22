@@ -79,6 +79,8 @@ export const newIngredientLabel = 'Nuovo ingrediente';
 export const previousLabel = 'Precedente';
 export const nextLabel = 'Avanti';
 export const skipLabel = 'Salta';
+export const useTitleLabel = (title: string) => `Usa «${title}»`;
+export const keepTitleLabel = (title: string) => `Tieni «${title}»`;
 export const editLabel = 'Modifica';
 export const fixLabel = 'Correggi';
 export const resumeRecipeLabel = 'Riprendi la ricetta iniziata';
