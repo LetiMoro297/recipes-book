@@ -1,0 +1,67 @@
+## Iteration 1 — 2026-12-22 — FAIL
+
+One blocking finding, a documentation sentence in `README.md`. I found no behaviour defect, but I checked the interaction behaviour by reading the code, not in a browser (see the notes).
+
+### Alignment
+- Proposal, delta specs, design and tasks agree with each other and with ADR 0003.
+- The delta specs do not contradict or duplicate the main specs. The modified requirements in `card-index` and `back-button` extend the existing ones; see the note on dropped wording.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate ingredient-side-card --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 839/839 pass (73 files) |
+| `npm run test:e2e -- recipe-page card-index back-button ingredient-page` | 41/41 pass |
+
+### Completeness
+Tasks: 8/8. Requirements: 9/9.
+
+### Scenarios
+"Code" means satisfied according to the code, with no automated test because the spec makes it a manual step. All those manual steps are in `docs/manual-steps.md`.
+
+Short names: `state` is `src/lib/ingredient-card-state.svelte.ts`, `schedario` is `src/routes/schedario/+page.svelte`, `recipe` is `src/routes/ricette/[id]/+page.svelte`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Opening | From the card index | code | `state:30-36`, `schedario:154-159` |
+| Opening | From the recipe page | code | `recipe:191-197`; focus uses `preventScroll` |
+| Opening | Modified click | code | `state:31-32` |
+| Opening | Plain links in the server HTML | yes | `page.test.ts` of the recipe page; `e2e/recipe-page.spec.ts:306` |
+| Room | Pure function | yes | `state:8-9`; `ingredient-card-state.test.ts` |
+| Room | Narrow screen | code | `state:32` |
+| Room | Window narrowed while open | code | `state:47-49`, `recipe:48-51` |
+| Content | Full ingredient | yes | `IngredientCard.svelte`; `IngredientCard.test.ts:23` |
+| Content | Parts without data | yes | `IngredientCard.test.ts:51` |
+| Content | Link to the full page | code | the card is component state, so Back returns without it |
+| Look | Look | code | `src/app.css:110-168`; placement and height clear the recipe card, column and arrow by calculation |
+| Replace | Replace | code | a single `id` in `state` |
+| Closing | Click and Escape on a recipe page | code | `recipe:52-60`, `state:43-46` |
+| Closing | Back with both cards open | code | `schedario:31-33`, `:254-257` |
+| Accessibility | Keyboard | code | `state:36`, `:38-41` |
+| Back button faded | Pressed with a card open | code | unchanged `<BackButton />` in the dialog |
+| Back button faded | Ingredient card on a recipe page | code | `src/routes/+layout.svelte`, `state:44` |
+| Card closing | Click outside and Escape | code | `schedario:91-102` |
+| Card closing | Ingredient card first | code | `schedario:91-102` |
+
+### Quality
+- The code follows `design.md` and the conventions.
+- No new dependency, no server code in the client (only a type import), no out-of-scope change.
+- Cost signs and card styles are shared rather than duplicated.
+
+### Blocking findings
+1. [quality] `README.md:29` — The new sentence about the ingredient card was inserted just before "The card slides out of its tab and back into it (0.45 s, with the dimming)".
+   - **What happens:** "The card" now reads as the ingredient card. That is false, since it appears at once (`proposal.md`, "Out of scope": no animation).
+   - **Expected:** the existing description of the recipe card stays unambiguous. Move the new sentence after the animation and reduced-motion sentence, or write "The recipe card slides…".
+   - **How to reproduce:** read `README.md`, lines 29-30.
+
+### Non-blocking notes
+- **Not run in a browser:** Playwright's bundled browser is not installed, and the installed Chrome failed to start inside the sandbox (`ProcessSingleton`). I did not bypass the sandbox. Clicks, keys, focus, placement and look still need the manual steps.
+- **Dropped spec wording:** the `card-index` delta leaves out "so Forward reopens it and Back from the box does not" from the main requirement. Archiving would remove that sentence; consider keeping it.
+- **Drag selection:** selecting text from inside the ingredient card and releasing outside probably counts as a click outside, because the click target becomes the common ancestor. The card would then close.
+- **Repeated ids:** `src/routes/schedario/+page.server.ts` passes one id per ingredient of every card, repeats included, so the bound parameters grow with the number of recipes. A `new Set` would limit them to the number of ingredients.
+- **Duplicated widths:** 32rem and 42rem are written in the pages' script and again in the CSS (`IndexCard.svelte`, `.card-slot`, `.page`). Changing one would silently break the room rule.
+
+Temporary files: none left. I removed the two empty folders from my browser launch attempt; shared tool caches in `$TMPDIR` are untouched.
