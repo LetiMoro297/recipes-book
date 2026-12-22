@@ -2,6 +2,8 @@
 
 - [x] 1.1 Add `src/lib/add-content/title-case.ts` with tests for the scenarios of "Recipe title casing"
 
+- [ ] 1.2 In `title-case.ts`, capitalise the first letter rather than the first character, with tests for the scenario "Title not starting with a letter"
+
 ## 2. Terminal
 
 - [x] 2.1 Capitalise and confirm the title in `askField` (`terminal.ts`), with tests for the scenarios of "Title casing confirmation"
