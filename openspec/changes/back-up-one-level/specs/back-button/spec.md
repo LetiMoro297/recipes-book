@@ -35,6 +35,13 @@ While an index card is open on `/schedario`, the button SHALL be faded and do no
 
 ## MODIFIED Requirements
 
+### Requirement: Back button defined once
+The text "Indietro" SHALL be defined once, in `src/lib/labels.ts` (`backLabel`), and the button SHALL be rendered by one shared component, `src/lib/BackButton.svelte`, used by the shared layout (`src/routes/+layout.svelte`) under the same condition as the site-name link of the header (capability `site-layout`), not by each page.
+
+#### Scenario: One definition
+- **WHEN** `src/lib/labels.ts`, the shared layout and the pages are read
+- **THEN** "Indietro" is defined in `src/lib/labels.ts` and written nowhere else in `src/` outside the tests, the layout renders `BackButton.svelte`, and no page under `src/routes/` other than the layout and the card index (see "Back button inside the card dialog") renders it
+
 ### Requirement: Back button on pages
 Every page except the home SHALL show a back button: a link to its parent page (see "Back button parent page") with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="<parent>" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`.
 
