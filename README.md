@@ -84,6 +84,7 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 
 The content is loaded only into an empty database: after that the files are not read again. To start again
 from the files, stop the server and delete the folder `data/d1`: **everything in the local database is lost**.
+A database loaded before photos were stored in it has none (they answer 404): load it again the same way.
 
 `npm start` serves the build in the Workers runtime (`vite preview`), one at a time for each checkout.
 

@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { content, serve } from './support.ts';
 
@@ -41,31 +42,28 @@ test('the home is served with an empty database', async () => {
 
 test.describe('photos', () => {
 	let site: Awaited<ReturnType<typeof serve>>;
+	// Not in the repository, so not there when the site was built; as big as a photo may be.
+	const pasta = randomBytes(400_000);
+	const aglio = randomBytes(1000);
 
-	// The site serves the photos of the repository, so the items with one have the ids of real photos.
 	test.beforeAll(async () => {
 		site = await serve(
-			content(
-				{ 'pasta-aglio-olio': 'Pasta', torta: 'Torta', aglio: 'Aglio', pasta: 'Pasta corta' },
-				{ aglio: 'Aglio' }
-			),
+			content({ pasta: 'Pasta', torta: 'Torta', aglio: 'Aglio' }, { aglio: 'Aglio' }),
 			[
-				'recipes/pasta-aglio-olio.webp',
-				'recipes/aglio.webp',
-				'recipes/pasta.webp',
-				'ingredients/aglio.webp'
+				['recipes/pasta.webp', pasta],
+				['ingredients/aglio.webp', aglio]
 			]
 		);
 	});
 	test.afterAll(() => site.stop());
 
-	test('serves the bytes of the build with their headers, by section', async () => {
-		for (const [path, file] of [
-			['/foto/ricette/pasta-aglio-olio', 'recipes/pasta-aglio-olio.webp'],
-			['/foto/ingredienti/aglio', 'ingredients/aglio.webp']
-		]) {
+	test('serves the loaded bytes with their headers, by section, also without their files', async () => {
+		rmSync(site.photosPath, { recursive: true });
+		for (const [path, bytes] of [
+			['/foto/ricette/pasta', pasta],
+			['/foto/ingredienti/aglio', aglio]
+		] as const) {
 			const response = await site.get(path);
-			const bytes = readFileSync(`content/photos/${file}`);
 			expect(response.status, path).toBe(200);
 			expect(response.headers.get('content-type')).toBe('image/webp');
 			expect(response.headers.get('x-content-type-options')).toBe('nosniff');
@@ -74,12 +72,11 @@ test.describe('photos', () => {
 		}
 	});
 
-	test('answers 404 for unknown ids, items without photo, photos not in the build and other sections', async () => {
+	test('answers 404 for unknown ids, items without photo and other sections', async () => {
 		for (const path of [
 			'/foto/ricette/nope',
 			'/foto/ricette/torta',
-			// In the database but not in the build: the second is there only as the photo of an ingredient.
-			'/foto/ricette/pasta',
+			// Only the ingredient of this id has a photo.
 			'/foto/ricette/aglio',
 			'/foto/recipes/pasta',
 			'/foto/ricette',

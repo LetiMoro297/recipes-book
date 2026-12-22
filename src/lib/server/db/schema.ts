@@ -216,3 +216,20 @@ export const recipeStep = sqliteTable(
 		check('recipe_step_group_name_check', groupCheck(t.group))
 	]
 );
+
+// Photo bytes, apart from their owners so that queries of whole rows do not load them.
+export const recipePhoto = sqliteTable('recipe_photo', {
+	recipeId: text('recipe_id')
+		.primaryKey()
+		.references(() => recipe.id, { onDelete: 'cascade' }),
+	/** Base64. */
+	data: text().notNull()
+});
+
+export const ingredientPhoto = sqliteTable('ingredient_photo', {
+	ingredientId: text('ingredient_id')
+		.primaryKey()
+		.references(() => ingredient.id, { onDelete: 'cascade' }),
+	/** Base64. */
+	data: text().notNull()
+});

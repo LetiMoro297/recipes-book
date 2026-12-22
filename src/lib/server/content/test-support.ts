@@ -8,7 +8,7 @@ import { runMigrations } from '../db/migrate.ts';
 import { tempDir } from '../db/temp-dir.ts';
 import { byLocation } from './errors.ts';
 import type { ContentError } from './errors.ts';
-import type { ListName, Snapshot } from './types.ts';
+import type { ListName, PhotoFile, Snapshot } from './types.ts';
 import { validate } from './validate.ts';
 import { contentTables } from './write.ts';
 
@@ -58,8 +58,12 @@ type Overrides = {
 	lists?: Partial<Record<ListName, string>>;
 	recipes?: Record<string, string>;
 	ingredients?: Record<string, string>;
-	photos?: { recipes?: string[]; ingredients?: string[] };
+	/** By name, or with its bytes (the name itself otherwise). */
+	photos?: { recipes?: (string | PhotoFile)[]; ingredients?: (string | PhotoFile)[] };
 };
+
+const photoFiles = (files: (string | PhotoFile)[] = []) =>
+	files.map((f) => (typeof f === 'string' ? { name: f, bytes: Buffer.from(f) } : f));
 
 const lists = {
 	categories: 'ingredient-categories',
@@ -84,8 +88,8 @@ export function snap(o: Overrides = {}): Snapshot {
 		ingredients: sources('ingredients', o.ingredients ?? { pomodoro: ingredientWith() }),
 		photos: {
 			dir: 'content/photos',
-			recipes: o.photos?.recipes ?? [],
-			ingredients: o.photos?.ingredients ?? []
+			recipes: photoFiles(o.photos?.recipes),
+			ingredients: photoFiles(o.photos?.ingredients)
 		}
 	};
 }

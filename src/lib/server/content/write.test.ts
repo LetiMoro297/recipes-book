@@ -103,7 +103,7 @@ describe('writeContent', () => {
 		]);
 	});
 
-	it('sets the photo columns', async () => {
+	it('sets the photo columns and stores the bytes of those photos only', async () => {
 		const content = validContent({
 			...full,
 			photos: { recipes: ['pasta.webp'], ingredients: ['pomodoro.webp'] }
@@ -116,6 +116,14 @@ describe('writeContent', () => {
 		expect(await rows('select id, photo from ingredient order by id')).toEqual([
 			{ id: 'basilico', photo: null },
 			{ id: 'pomodoro', photo: 'pomodoro.webp' }
+		]);
+		// The test support gives a photo its name as bytes.
+		const data = (name: string) => Buffer.from(name).toString('base64');
+		expect(await rows('select * from recipe_photo')).toEqual([
+			{ recipe_id: 'pasta', data: data('pasta.webp') }
+		]);
+		expect(await rows('select * from ingredient_photo')).toEqual([
+			{ ingredient_id: 'pomodoro', data: data('pomodoro.webp') }
 		]);
 	});
 

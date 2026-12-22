@@ -192,14 +192,17 @@ export function content(
 
 /**
  * Starts a server on a fresh database with the content of `contentPath`. `photos` are the photos the import finds, as
- * `<section>/<id>.webp`: the site serves those of `content/photos/`, so only the ids of real photos have one.
+ * `<section>/<id>.webp`, with their bytes (empty when only the name is given).
  */
-export async function serve(contentPath: string, photos: string[] = []) {
+export async function serve(contentPath: string, photos: (string | [string, Buffer])[] = []) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
 	mkdirSync(`${photosPath}/ingredients`);
-	for (const file of photos) writeFileSync(`${photosPath}/${file}`, '');
+	for (const photo of photos) {
+		const [file, bytes] = typeof photo === 'string' ? [photo, ''] : photo;
+		writeFileSync(`${photosPath}/${file}`, bytes);
+	}
 	const port = await freePort();
 	const statePath = `${root}/d1`;
 	const server = start({
@@ -212,6 +215,7 @@ export async function serve(contentPath: string, photos: string[] = []) {
 	return {
 		...server,
 		statePath,
+		photosPath,
 		url: `http://127.0.0.1:${port}`,
 		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
 	};

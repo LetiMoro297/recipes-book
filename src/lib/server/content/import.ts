@@ -10,7 +10,7 @@ export type ImportResult =
 	| { ok: false; errors: ContentError[] };
 
 /**
- * Loads the content and the photo names into an empty database, only when there is no error at all. A database
+ * Loads the content and the photos into an empty database, only when there is no error at all. A database
  * that already has content is left alone, without reading any file.
  */
 export async function importContent(
