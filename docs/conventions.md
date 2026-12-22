@@ -9,6 +9,10 @@
   server and client live in `src/lib/`, outside `server/`.
 - Schema changes only through the Drizzle schema plus a generated migration (`npm run db:generate`);
   never edit an applied migration, never change the database by hand.
+- The site gets the database from `getDb()` (`src/lib/server/db/site.ts`); scripts and unit tests from
+  `openLocalDb()` (`src/lib/server/db/local.ts`), which they must close.
+- D1 limits: at most 5 calls per page (one `batch()` is one call) and 100 parameters per statement. In a
+  `batch()`, two selected columns with the same name need an alias.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
@@ -18,7 +22,7 @@
 ## Project checks
 
 CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus the
-content import (`npm run db:migrate` then `npm run content:import` on a temporary database), plus
+content import (`npm run db:migrate` then `npm run content:import` on a temporary `D1_STATE_PATH`), plus
 `npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
 hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
 run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failure.
@@ -32,8 +36,9 @@ run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failu
 | End-to-end tests | `npm run test:e2e`     |
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
-free port, picked at every run, with a throw-away database (`data/e2e.db`), send HTTP requests and spawn
-`npm start`; they need no browser.
+free port, picked at every run, with a throw-away database (`data/e2e-d1`), send HTTP requests and spawn
+`npm start`; they need no browser. They run one at a time: servers that start together clash on the debug port.
+Stop a running `npm start` of the same checkout first, or the tests of `npm run site` fail.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
 Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.

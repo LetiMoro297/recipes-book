@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { content, picture, serve, tempDir } from './support.ts';
+import { content, query, serve } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -53,7 +53,7 @@ test.describe('ingredient page', () => {
 					sale: 'Sale'
 				}
 			),
-			{ 'ingredients/aglio.png': await picture('png') }
+			['ingredients/aglio.webp']
 		);
 	});
 	test.afterAll(() => site.stop());
@@ -227,18 +227,13 @@ test.describe('ingredient page', () => {
 	});
 });
 
-test('the page reflects a re-import without a restart', async () => {
-	const site = await serve(content({}, { aglio: 'Aglio' }));
+test('the page shows the database at every request, not the YAML files', async () => {
+	const folder = content({}, { aglio: 'Aglio' });
+	const site = await serve(folder);
 	try {
+		writeFileSync(`${folder}/ingredients/aglio.yaml`, 'name: Dal file\n');
 		expect(await (await site.get('/ingredienti/aglio')).text()).toContain('>Aglio<');
-		execFileSync('node', ['scripts/import-content.ts'], {
-			env: {
-				...process.env,
-				...site.env,
-				PHOTOS_PATH: tempDir(),
-				CONTENT_PATH: content({}, { aglio: 'Aglio rosso' })
-			}
-		});
+		await query(site.statePath, "update ingredient set name = 'Aglio rosso' where id = 'aglio'");
 		expect(await (await site.get('/ingredienti/aglio')).text()).toContain('>Aglio rosso<');
 	} finally {
 		site.stop();

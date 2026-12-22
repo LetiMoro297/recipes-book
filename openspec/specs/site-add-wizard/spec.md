@@ -1,7 +1,7 @@
 # site-add-wizard Specification
 
 ## Purpose
-Defines the guided add of content on the site, under `/aggiungi`: the choice page (recipe or ingredient), the wizard mechanism (one question per screen, hints, back and next, errors, progress), the groups question and the list screens (ingredient lines and steps), the draft kept in the browser until the end, the summary, and the save of an ingredient or of a recipe (with the new ingredients it needs, created after the recipe) through the single write seam.
+Defines the guided add of content on the site, under `/aggiungi`: the choice page (recipe or ingredient), the wizard mechanism (one question per screen, hints, back and next, errors, progress), the groups question and the list screens (ingredient lines and steps), the draft kept in the browser until the end, the summary, and the save, suspended for now: it is refused and the draft stays in the browser.
 ## Requirements
 ### Requirement: Write pages always available
 The pages of the flow and their save action SHALL answer every request that reaches the site: no localhost check, no login, no token. This is the human's accepted choice; the idea "Share the app with friends through Tailscale" in `docs/roadmap.md` blocks them before the site is opened.

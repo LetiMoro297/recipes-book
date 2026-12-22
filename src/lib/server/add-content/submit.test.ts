@@ -48,7 +48,7 @@ describe('parseIngredientDraft', () => {
 });
 
 describe('pageErrors', () => {
-	it('lists the errors of a check and of a save', () => {
+	it('lists the errors of a check', () => {
 		const target = { kind: 'ingredient' as const, id: 'zenzero' };
 		expect(
 			pageErrors({
@@ -60,7 +60,6 @@ describe('pageErrors', () => {
 			{ field: 'name', message: 'Esiste.' },
 			{ message: 'content/x.yaml:2: bad\n1 error: the database was not changed.' }
 		]);
-		expect(pageErrors({ ok: false, step: 'write', message: 'No.' })).toEqual([{ message: 'No.' }]);
 	});
 
 	it('links an error of a pending ingredient to its entry', () => {

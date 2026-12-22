@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { connect } from 'node:net';
-import { resolveBrowser, siteOrigin, siteUrl } from '../src/lib/server/site-command.ts';
+import { resolveBrowser, siteUrl } from '../src/lib/server/site-command.ts';
 
 const browser = resolveBrowser(process.argv[2]);
 if ('warning' in browser) console.warn(`Warning: ${browser.warning}`);
@@ -22,16 +22,12 @@ if (portInUse) {
 	process.exit(1);
 }
 
-const server = spawn('node', ['build'], {
-	env: {
-		...process.env,
-		HOST: host,
-		ORIGIN: siteOrigin(process.env),
-		// As `npm start` does: room for the photos of the add wizard.
-		BODY_SIZE_LIMIT: process.env.BODY_SIZE_LIMIT || '100M'
-	},
-	stdio: 'inherit'
-});
+// As `npm start` does.
+const server = spawn(
+	'node_modules/.bin/vite',
+	['preview', '--host', host, '--port', PORT, '--strictPort'],
+	{ stdio: 'inherit' }
+);
 let ready = false;
 let failed = false;
 let interrupted = false;

@@ -21,7 +21,6 @@ import {
 } from '../../labels.ts';
 import { formatErrors } from '../content/errors.ts';
 import type { CheckError, CheckResult } from './check.ts';
-import type { SaveResult } from './save.ts';
 
 type Refused = { ok: false; errors: PageError[] };
 type FieldError = { field: string; message: string };
@@ -249,20 +248,15 @@ function fileError(
 }
 
 /**
- * The errors of a refused check or save, as the page shows them; the import's errors as `formatErrors` prints them.
+ * The errors of a refused check, as the page shows them; the import's errors as `formatErrors` prints them.
  * `pending` are the recipe's ingredients to create, in order: an error on one of their files links to its entry.
  */
 export function pageErrors(
-	result: Extract<CheckResult, { ok: false }> | Extract<SaveResult, { ok: false }>,
+	result: Extract<CheckResult, { ok: false }>,
 	pending: { id: string; name: string }[] = []
 ): PageError[] {
-	if ('contentErrors' in result)
-		return [
-			...result.errors.map((e) => fileError(e, pending)),
-			...(result.contentErrors.length ? [{ message: formatErrors(result.contentErrors) }] : [])
-		];
 	return [
-		{ message: result.message },
-		...(result.errors?.length ? [{ message: formatErrors(result.errors) }] : [])
+		...result.errors.map((e) => fileError(e, pending)),
+		...(result.contentErrors.length ? [{ message: formatErrors(result.contentErrors) }] : [])
 	];
 }

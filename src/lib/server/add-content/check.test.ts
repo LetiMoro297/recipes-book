@@ -3,16 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { addNewIngredient, emptyRecipeDraft } from '../../add-content/draft.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
-import { importContent } from '../content/import.ts';
 import { readContent } from '../content/read.ts';
-import {
-	dump,
-	image,
-	ingredientWith,
-	migratedDb,
-	project,
-	recipeWith
-} from '../content/test-support.ts';
+import { ingredientWith, project, recipeWith } from '../content/test-support.ts';
 import { validate } from '../content/validate.ts';
 import { checkAddition } from './check.ts';
 import type { CheckResult } from './check.ts';
@@ -84,7 +76,7 @@ describe('checkAddition', () => {
 		});
 		const { contentPath, result } = check({ recipe: draft, ingredients: [] });
 		const path = join(contentPath, 'recipes/sugo-semplice.yaml');
-		const snapshot = readContent(contentPath, '', '').snapshot;
+		const snapshot = readContent(contentPath, '').snapshot;
 		snapshot.recipes.push({ id: 'sugo-semplice', path, text: recipeToYaml(draft) });
 		const expected = validate(snapshot).errors;
 		expect(expected).toHaveLength(3);
@@ -140,7 +132,7 @@ describe('checkAddition', () => {
 	it('ignores the photos', () => {
 		const { result } = check(
 			{ recipe: recipe(), ingredients: [] },
-			{ 'photos/recipes/nessuno.png': 'x', 'inbox/recipes/pasta.txt': 'x' }
+			{ 'photos/recipes/nessuno.png': 'x' }
 		);
 		expect(result.ok).toBe(true);
 	});
@@ -243,11 +235,9 @@ const files = (dir: string): Record<string, string> =>
 			.map((p) => [p, readFileSync(join(dir, p)).toString('base64')])
 	);
 
-it('writes nothing, ok or not', async () => {
-	const dirs = project({ 'inbox/recipes/pasta.png': await image() });
-	const db = migratedDb();
-	expect(await importContent(db, dirs)).toMatchObject({ ok: true });
-	const before = { files: files(dirs.root), db: dump(db) };
+it('writes nothing, ok or not', () => {
+	const dirs = project({ 'photos/recipes/pasta.webp': 'x' });
+	const before = files(dirs.root);
 	const existing = readExisting(dirs.contentPath);
 	expect(
 		checkAddition({ recipe: withPeperoncino(), ingredients: [ingredient()] }, existing).ok
@@ -255,10 +245,10 @@ it('writes nothing, ok or not', async () => {
 	expect(
 		checkAddition({ recipe: recipe({ course: 'nessuno' }), ingredients: [] }, existing).ok
 	).toBe(false);
-	expect({ files: files(dirs.root), db: dump(db) }).toEqual(before);
+	expect(files(dirs.root)).toEqual(before);
 });
 
-it('gives files that import once written', async () => {
+it('gives files that import once written', () => {
 	const dirs = project();
 	const copy = project({ 'content/recipes/pasta.yaml': null });
 	cpSync(dirs.contentPath, copy.contentPath, { recursive: true });
@@ -269,5 +259,8 @@ it('gives files that import once written', async () => {
 	if (!result.ok) throw new Error(JSON.stringify(result));
 	for (const f of result.files)
 		writeFileSync(f.path.replace(dirs.contentPath, copy.contentPath), f.text);
-	expect(await importContent(migratedDb(), copy)).toEqual({ ok: true, recipes: 2, ingredients: 2 });
+	const { snapshot, errors } = readContent(copy.contentPath, copy.photosPath);
+	const checked = validate(snapshot);
+	expect([...errors, ...checked.errors]).toEqual([]);
+	expect([checked.content!.recipes.length, checked.content!.ingredients.length]).toEqual([2, 2]);
 });

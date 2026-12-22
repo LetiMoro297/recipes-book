@@ -48,11 +48,11 @@ jobs:
       - run: npm ci
       - name: Migrate the temporary database
         env:
-          DATABASE_PATH: ${{ runner.temp }}/content.db
+          D1_STATE_PATH: ${{ runner.temp }}/d1
         run: npm run db:migrate
       - name: Import the content
         env:
-          DATABASE_PATH: ${{ runner.temp }}/content.db
+          D1_STATE_PATH: ${{ runner.temp }}/d1
         run: npm run content:import
 
   openspec:

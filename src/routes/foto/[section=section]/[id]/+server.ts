@@ -1,23 +1,22 @@
+import { read } from '$app/server';
 import { error } from '@sveltejs/kit';
-import { defaultPhotosPath } from '../../../../lib/server/content/paths.ts';
-import { getDb } from '../../../../lib/server/db/index.ts';
-import { readPhoto, sectionOf } from '../../../../lib/server/photos.ts';
+import { getDb } from '../../../../lib/server/db/site.ts';
+import { findPhoto, sectionOf } from '../../../../lib/server/photos.ts';
 import type { RequestHandler } from './$types';
 
+/** The photos in the repository when the site was built. */
+const files = import.meta.glob<string>('/content/photos/{recipes,ingredients}/*.webp', {
+	query: '?url',
+	import: 'default',
+	eager: true
+});
+
 export const GET: RequestHandler = async ({ params }) => {
-	const photo = await readPhoto(
-		getDb(),
-		defaultPhotosPath(),
-		sectionOf(params.section)!,
-		params.id
-	);
-	if (!photo) error(404);
-	return new Response(photo.bytes, {
-		headers: {
-			'Content-Type': photo.contentType,
-			'Content-Length': String(photo.bytes.length),
-			'Cache-Control': 'no-cache',
-			'X-Content-Type-Options': 'nosniff'
-		}
-	});
+	const asset = await findPhoto(getDb(), files, sectionOf(params.section)!, params.id);
+	if (!asset) error(404);
+	const photo = read(asset);
+	photo.headers.set('Content-Type', 'image/webp');
+	photo.headers.set('Cache-Control', 'no-cache');
+	photo.headers.set('X-Content-Type-Options', 'nosniff');
+	return photo;
 };

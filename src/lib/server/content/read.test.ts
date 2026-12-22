@@ -5,14 +5,8 @@ import { readContent } from './read.ts';
 import { expectErrors, project } from './test-support.ts';
 
 const read = (files: Parameters<typeof project>[0] = {}) => {
-	const { contentPath, photosPath, photosInboxPath, root } = project(files);
-	return {
-		...readContent(contentPath, photosPath, photosInboxPath),
-		contentPath,
-		photosPath,
-		photosInboxPath,
-		root
-	};
+	const { contentPath, photosPath, root } = project(files);
+	return { ...readContent(contentPath, photosPath), contentPath, photosPath, root };
 };
 
 describe('readContent', () => {
@@ -70,16 +64,16 @@ describe('readContent', () => {
 	it('reports a folder in recipes/', () => {
 		const { errors, contentPath } = read();
 		mkdirSync(join(contentPath, 'recipes/bozze'));
-		const again = readContent(contentPath, join(contentPath, 'no-photos'), join(contentPath, 'no-inbox'));
+		const again = readContent(contentPath, join(contentPath, 'no-photos'));
 		expectErrors(again.errors, [join(contentPath, 'recipes/bozze'), undefined, 'not a file']);
 		expect(errors).toEqual([]);
 	});
 
 	it('accepts missing recipes/ and ingredients/ folders', () => {
-		const { contentPath, photosPath, photosInboxPath } = project();
+		const { contentPath, photosPath } = project();
 		rmSync(join(contentPath, 'recipes'), { recursive: true });
 		rmSync(join(contentPath, 'ingredients'), { recursive: true });
-		const { errors, snapshot } = readContent(contentPath, photosPath, photosInboxPath);
+		const { errors, snapshot } = readContent(contentPath, photosPath);
 		expect(errors).toEqual([]);
 		expect([snapshot.recipes, snapshot.ingredients]).toEqual([[], []]);
 	});
@@ -87,7 +81,7 @@ describe('readContent', () => {
 	it('reports a missing content folder, and nothing else', () => {
 		const { root } = project();
 		const missing = join(root, 'nope');
-		expectErrors(readContent(missing, join(root, 'photos'), join(root, 'inbox')).errors, [
+		expectErrors(readContent(missing, join(root, 'photos')).errors, [
 			missing,
 			undefined,
 			'not found'
@@ -117,35 +111,6 @@ describe('readContent', () => {
 	it('reports a folder inside a photo folder', () => {
 		const { errors, photosPath } = read({ 'photos/recipes/album/a.jpg': '' });
 		expectErrors(errors, [join(photosPath, 'recipes/album'), undefined, 'folders are not allowed']);
-	});
-
-	it('lists the inbox photos apart from the photos folder', () => {
-		const { snapshot, errors } = read({
-			'inbox/recipes/pasta.JPG': '',
-			'inbox/ingredients/pomodoro.png': ''
-		});
-		expect(errors).toEqual([]);
-		expect(snapshot.inbox.recipes).toEqual(['pasta.JPG']);
-		expect(snapshot.inbox.ingredients).toEqual(['pomodoro.png']);
-		expect(snapshot.photos.recipes).toEqual([]);
-	});
-
-	it('treats a missing inbox as no photo', () => {
-		const { errors, snapshot } = read();
-		expect(errors).toEqual([]);
-		expect(snapshot.inbox.recipes).toEqual([]);
-	});
-
-	it('reports a folder inside the inbox and an entry directly in it', () => {
-		const { errors, photosInboxPath } = read({
-			'inbox/recipes/album/a.jpg': '',
-			'inbox/lasagne.jpg': ''
-		});
-		expectErrors(
-			errors,
-			[join(photosInboxPath, 'lasagne.jpg'), undefined, 'recipes/ or ingredients/'],
-			[join(photosInboxPath, 'recipes/album'), undefined, 'folders are not allowed']
-		);
 	});
 
 	it('reports an entry directly in the photos folder', () => {

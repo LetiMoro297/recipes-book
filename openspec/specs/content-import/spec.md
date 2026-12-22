@@ -1,7 +1,7 @@
 # content-import Specification
 
 ## Purpose
-Defines the import that validates the content files and photos, reports every error with file and line, and replaces the database content all or nothing, on command and at start.
+Defines the first load of the content: it validates the content files and photos, reports every error with file and line, and writes the content all or nothing into an empty database, on command and at start. A database that has content is never touched.
 
 ## Requirements
 

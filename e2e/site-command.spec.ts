@@ -1,154 +1,40 @@
-import Database from 'better-sqlite3';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import sharp from 'sharp';
-import {
-	content,
-	freePort,
-	picture,
-	reachable,
-	serve,
-	start,
-	tempDir,
-	waitUntilReachable
-} from './support.ts';
+import { content, freePort, reachable, start, tempDir, waitUntilReachable } from './support.ts';
 
-const valid = () =>
-	content({ pasta: { title: 'Pasta', ingredients: ['aglio'] } }, { aglio: 'Aglio' });
-const invalid = () =>
-	content(
-		{ pasta: { title: 'Pasta', course: 'primi', ingredients: ['aglio'] } },
-		{ aglio: 'Aglio' }
-	);
-
-const recipes = (databasePath: string) => {
-	const db = new Database(databasePath, { readonly: true });
-	try {
-		return db.prepare('select id from recipe').all();
-	} finally {
-		db.close();
-	}
+const dev = async (env: Record<string, string>) => {
+	const port = await freePort();
+	const args = ['run', 'dev', '--', '--port', String(port), '--strictPort', '--bypass-lock'];
+	const run = start(env, args);
+	await waitUntilReachable('localhost', port);
+	return { ...run, get: (path: string) => fetch(`http://localhost:${port}${path}`) };
 };
-
-const dataUpdate = (env: Record<string, string>) => {
-	const run = spawnSync('npm', ['run', 'data:update'], {
-		env: { ...process.env, PHOTOS_PATH: tempDir(), PHOTOS_INBOX_PATH: tempDir(), ...env },
-		encoding: 'utf8'
-	});
-	return { status: run.status, output: run.stdout + run.stderr };
-};
-
-test.describe('data update', () => {
-	test('valid content is imported', () => {
-		const databasePath = `${tempDir()}/app.db`;
-		const run = dataUpdate({ DATABASE_PATH: databasePath, CONTENT_PATH: valid() });
-		expect(run.status).toBe(0);
-		expect(recipes(databasePath)).toEqual([{ id: 'pasta' }]);
-	});
-
-	test('invalid content is reported and the previous data is kept', () => {
-		const databasePath = `${tempDir()}/app.db`;
-		dataUpdate({ DATABASE_PATH: databasePath, CONTENT_PATH: valid() });
-		const run = dataUpdate({ DATABASE_PATH: databasePath, CONTENT_PATH: invalid() });
-		expect(run.status).toBe(0);
-		expect(run.output).toContain("course has unknown id 'primi'");
-		expect(run.output).toContain('previous data');
-		expect(recipes(databasePath)).toEqual([{ id: 'pasta' }]);
-	});
-
-	test('a failing migration stops before the import', () => {
-		const databasePath = `${tempDir()}/broken.db`;
-		writeFileSync(
-			databasePath,
-			'this is not a SQLite database, at all, not even close to one'.repeat(5)
-		);
-		const run = dataUpdate({ DATABASE_PATH: databasePath, CONTENT_PATH: valid() });
-		expect(run.status).not.toBe(0);
-		expect(run.output).not.toContain('Content imported');
-	});
-});
-
-test.describe('photo inbox', () => {
-	test('a photo of the inbox becomes a WebP in the photos folder, and the original is kept', async () => {
-		const inbox = tempDir();
-		mkdirSync(`${inbox}/recipes`);
-		const original = await picture('jpeg', 4000, 3000);
-		writeFileSync(`${inbox}/recipes/pasta.jpg`, original);
-		const photos = tempDir();
-		const run = dataUpdate({
-			DATABASE_PATH: `${tempDir()}/app.db`,
-			CONTENT_PATH: valid(),
-			PHOTOS_PATH: photos,
-			PHOTOS_INBOX_PATH: inbox
-		});
-		expect(run.status).toBe(0);
-		const webp = await sharp(`${photos}/recipes/pasta.webp`).metadata();
-		expect([webp.format, webp.width, webp.height]).toEqual(['webp', 1200, 900]);
-		expect(readFileSync(`${inbox}/recipes/pasta.jpg`)).toEqual(original);
-	});
-
-	test('an error in the inbox is printed with its file, and the import exits with 1', () => {
-		const inbox = tempDir();
-		mkdirSync(`${inbox}/recipes`);
-		writeFileSync(`${inbox}/recipes/pasta.jpg`, '');
-		const run = spawnSync('node', ['scripts/import-content.ts'], {
-			encoding: 'utf8',
-			env: {
-				...process.env,
-				DATABASE_PATH: `${tempDir()}/app.db`,
-				CONTENT_PATH: valid(),
-				PHOTOS_PATH: tempDir(),
-				PHOTOS_INBOX_PATH: inbox
-			}
-		});
-		expect(run.status).toBe(1);
-		expect(run.stderr).toContain(`${inbox}/recipes/pasta.jpg: not a readable image`);
-	});
-
-	test('the site serves the photo of the inbox, shrunk', async () => {
-		const site = await serve(
-			valid(),
-			{},
-			{ 'recipes/pasta.jpg': await picture('jpeg', 4000, 3000) }
-		);
-		try {
-			const response = await site.get('/foto/ricette/pasta');
-			expect(response.status).toBe(200);
-			const served = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
-			expect([served.format, served.width]).toEqual(['webp', 1200]);
-		} finally {
-			site.stop();
-		}
-	});
-});
 
 test.describe('npm run dev', () => {
-	const dev = async (contentPath: string, databasePath: string) => {
-		const port = await freePort();
-		const run = start(
-			{ DATABASE_PATH: databasePath, CONTENT_PATH: contentPath, PHOTOS_PATH: tempDir() },
-			['run', 'dev', '--', '--port', String(port), '--strictPort']
-		);
-		await waitUntilReachable('localhost', port);
-		return { ...run, get: (path: string) => fetch(`http://localhost:${port}${path}`) };
-	};
-
-	test('serves /schedario on a database with no migration applied', async () => {
-		const databasePath = `${tempDir()}/app.db`;
-		const { stop, get } = await dev(valid(), databasePath);
+	test('serves a new database with the recipes, and the photos of the repository', async () => {
+		const { stop, get } = await dev({ D1_STATE_PATH: `${tempDir()}/new/d1` });
 		try {
-			expect((await get('/schedario')).status).toBe(200);
-			expect(recipes(databasePath)).toEqual([{ id: 'pasta' }]);
+			const cards = await get('/schedario');
+			expect(cards.status).toBe(200);
+			expect(await cards.text()).toContain('/schedario#pasta-aglio-olio"');
+			const photo = await get('/foto/ricette/pasta-aglio-olio');
+			expect(photo.status).toBe(200);
+			const bytes = readFileSync('content/photos/recipes/pasta-aglio-olio.webp');
+			expect(Buffer.from(await photo.arrayBuffer()).equals(bytes)).toBe(true);
 		} finally {
 			stop();
 		}
 	});
 
 	test('invalid content is reported and the dev server answers', async () => {
-		const { stop, get, output } = await dev(invalid(), `${tempDir()}/app.db`);
+		const { stop, get, output } = await dev({
+			D1_STATE_PATH: `${tempDir()}/d1`,
+			CONTENT_PATH: content({ pasta: { title: 'Pasta', course: 'primi' } }, { aglio: 'Aglio' }),
+			PHOTOS_PATH: tempDir()
+		});
 		try {
 			expect(output()).toContain("course has unknown id 'primi'");
 			expect((await get('/')).status).toBe(200);
@@ -156,6 +42,32 @@ test.describe('npm run dev', () => {
 			stop();
 		}
 	});
+});
+
+test('the commands, the production build and the dev server share the database', async () => {
+	const env = { D1_STATE_PATH: `${tempDir()}/d1`, PHOTOS_PATH: tempDir() };
+	const update = spawnSync('npm', ['run', 'data:update'], {
+		env: { ...process.env, ...env, CONTENT_PATH: content({ pasta: 'Pasta' }, { aglio: 'Aglio' }) }
+	});
+	expect(update.status).toBe(0);
+	// Both start without content files: what they show can only come from the database.
+	const later = { ...env, CONTENT_PATH: `${tempDir()}/nope` };
+	const port = await freePort();
+	const production = start({ ...later, PORT: String(port) });
+	try {
+		await waitUntilReachable('127.0.0.1', port);
+		const html = await (await fetch(`http://127.0.0.1:${port}/schedario`)).text();
+		expect(html).toContain('/schedario#pasta"');
+	} finally {
+		production.stop();
+	}
+	await production.exited;
+	const { stop, get } = await dev(later);
+	try {
+		expect(await (await get('/schedario')).text()).toContain('/schedario#pasta"');
+	} finally {
+		stop();
+	}
 });
 
 test.describe('site command', () => {
@@ -176,14 +88,14 @@ test.describe('site command', () => {
 		);
 		chmodSync(fake, 0o755);
 		port ??= await freePort();
-		const databasePath = `${dir}/app.db`;
+		const statePath = `${dir}/d1`;
 		spawnSync('node', ['scripts/migrate.ts'], {
-			env: { ...process.env, DATABASE_PATH: databasePath }
+			env: { ...process.env, D1_STATE_PATH: statePath }
 		});
 		const child = spawn('node', ['scripts/site.ts', ...args], {
 			env: {
 				...process.env,
-				DATABASE_PATH: databasePath,
+				D1_STATE_PATH: statePath,
 				PATH: `${dir}:${process.env.PATH}`,
 				PORT: String(port),
 				...env

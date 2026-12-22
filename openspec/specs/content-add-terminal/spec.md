@@ -1,7 +1,7 @@
 # content-add-terminal Specification
 
 ## Purpose
-Defines `npm run content:add`, the terminal front end for adding a recipe or an ingredient: it asks the core's questions one at a time, shows the errors at once, creates the missing ingredients after the recipe, prints a summary and, once confirmed, calls `save`. It writes no file itself and handles no photo.
+Defines `npm run content:add`, the terminal command for adding a recipe or an ingredient: it is suspended and only says so.
 ## Requirements
 ### Requirement: Command and entry
 `npm run content:add` SHALL start the guided command: a thin `scripts/add-content.ts` that opens the database, applies the migrations and runs the flow, whose first step imports the content so the database matches the files. If the import fails it SHALL print the import's errors and exit with code 1 before asking anything. The flow SHALL be driven through an input/output interface, so it runs without a terminal.

@@ -1,7 +1,7 @@
 # content-files Specification
 
 ## Purpose
-Defines the content files: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. The files are the source of truth (ADR 0002).
+Defines the content files, the format of the first load of the database: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. Once loaded, the database is the source of truth (ADR 0005).
 ## Requirements
 ### Requirement: Ids
 The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml` extension. The `id` of an entry of a list file is its `id` field. Every id SHALL be made only of lowercase letters `a`–`z`, digits and hyphens (no spaces, no accents, no uppercase, not empty). Ids are Italian words (`verdura`, `primo`, `spaghetti-aglio-olio-peperoncino`); the codes fixed by the code stay English (`low`, `vegan`, `gluten`).

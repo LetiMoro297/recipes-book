@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { content, serve, tempDir } from './support.ts';
+import { content, query, serve } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -11,15 +10,6 @@ const links = (html: string) =>
 			/<a href="(\/ingredienti\/[^"]*)">([^<]*)<\/a>/g
 		)
 	].map((m) => [m[1], m[2]]);
-const reimport = (site: Site, ingredients: Record<string, string>) =>
-	execFileSync('node', ['scripts/import-content.ts'], {
-		env: {
-			...process.env,
-			...site.env,
-			PHOTOS_PATH: tempDir(),
-			CONTENT_PATH: content({}, ingredients)
-		}
-	});
 
 test.describe('ingredient list', () => {
 	let site: Site;
@@ -53,19 +43,21 @@ test.describe('ingredient list', () => {
 		}
 	});
 
-	test('reflects a re-import without a restart, names as text, in Italian order', async () => {
-		reimport(site, {
-			zucca: 'Zucca',
-			banana: 'banana',
-			aglio: 'Aglio',
-			acini: 'àcini',
-			pepe: 'Sale & <pepe>'
-		});
+	test('shows the database at every request, names as text, in Italian order', async () => {
+		await query(
+			site.statePath,
+			`insert into ingredient (id, name, category_id, cost, diet) values
+				('zucca', 'Zucca', 'verdura', 'low', 'vegan'),
+				('banana', 'banana', 'verdura', 'low', 'vegan'),
+				('acini', 'àcini', 'verdura', 'low', 'vegan'),
+				('pepe', 'Sale & <pepe>', 'verdura', 'low', 'vegan')`
+		);
 		const html = await (await site.get('/ingredienti')).text();
 		expect(links(html).map(([, name]) => name)).toEqual([
 			'àcini',
 			'Aglio',
 			'banana',
+			'Olio',
 			'Sale &amp; &lt;pepe>',
 			'Zucca'
 		]);
@@ -73,7 +65,7 @@ test.describe('ingredient list', () => {
 	});
 
 	test('empty database: the message and no link', async () => {
-		reimport(site, {});
+		await query(site.statePath, 'delete from ingredient');
 		const response = await site.get('/ingredienti');
 		expect(response.status).toBe(200);
 		const html = await response.text();

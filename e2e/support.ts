@@ -2,13 +2,8 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
-import sharp from 'sharp';
-
-/** A real picture file, as the import needs (it decodes the photos): `width` × `height` pixels in `format`. */
-export const picture = (format: 'jpeg' | 'png' | 'webp' = 'png', width = 800, height = 600) =>
-	sharp({ create: { width, height, channels: 3, background: '#c33' } })
-		[format]()
-		.toBuffer();
+import { sql } from 'drizzle-orm';
+import { openLocalDb } from '../src/lib/server/db/local.ts';
 
 export const freePort = () =>
 	new Promise<number>((resolve) => {
@@ -23,12 +18,32 @@ export const tempDir = () => {
 	return mkdtempSync('.cache/test/e2e-');
 };
 
-/** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
-export function start(env: Record<string, string>, args = ['start']) {
-	// An empty inbox by default: the developer's own data/photos must not change the tests.
-	const base: NodeJS.ProcessEnv = { ...process.env, PHOTOS_INBOX_PATH: tempDir() };
+/** Runs a query on the database of a state folder, also while a server is using it. */
+export async function query(statePath: string, text: string) {
+	const { db, close } = await openLocalDb(statePath);
+	try {
+		return await db.all<Record<string, unknown>>(sql.raw(text));
+	} finally {
+		await close();
+	}
+}
+
+/**
+ * Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is
+ * stdout and stderr. Vite allows one server per project: `--bypass-lock` lets the tests run several, each on its own
+ * database.
+ */
+export function start(
+	env: Record<string, string>,
+	args = ['start', '--', '--bypass-lock'],
+	cwd = process.cwd()
+) {
+	const base = { ...process.env };
 	delete base.HOST;
+	// Playwright forces colours, which would split the addresses of the output.
+	delete base.FORCE_COLOR;
 	const child = spawn('npm', args, {
+		cwd,
 		env: { ...base, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		detached: true
@@ -176,37 +191,28 @@ export function content(
 }
 
 /**
- * Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`), in the photos
- * folder, `inbox` the same for the photo inbox; `extra` are more environment variables.
+ * Starts a server on a fresh database with the content of `contentPath`. `photos` are the photos the import finds, as
+ * `<section>/<id>.webp`: the site serves those of `content/photos/`, so only the ids of real photos have one.
  */
-export async function serve(
-	contentPath: string,
-	photos: Record<string, Buffer> = {},
-	inbox: Record<string, Buffer> = {},
-	extra: Record<string, string> = {}
-) {
+export async function serve(contentPath: string, photos: string[] = []) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
-	const inboxPath = `${root}/inbox`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
-	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
-	mkdirSync(`${inboxPath}/recipes`, { recursive: true });
-	mkdirSync(`${inboxPath}/ingredients`, { recursive: true });
-	for (const [file, bytes] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, bytes);
-	for (const [file, bytes] of Object.entries(inbox)) writeFileSync(`${inboxPath}/${file}`, bytes);
-	writeFileSync(`${root}/secret.txt`, 'secret');
+	mkdirSync(`${photosPath}/ingredients`);
+	for (const file of photos) writeFileSync(`${photosPath}/${file}`, '');
 	const port = await freePort();
-	const env = {
-		DATABASE_PATH: `${root}/app.db`,
+	const statePath = `${root}/d1`;
+	const server = start({
+		D1_STATE_PATH: statePath,
 		PHOTOS_PATH: photosPath,
-		PHOTOS_INBOX_PATH: inboxPath
-	};
-	const server = start({ ...extra, ...env, PORT: String(port), CONTENT_PATH: contentPath });
+		CONTENT_PATH: contentPath,
+		PORT: String(port)
+	});
 	await waitUntilReachable('127.0.0.1', port);
 	return {
 		...server,
-		env,
-		url: `http://localhost:${port}`,
-		get: (path: string) => fetch(`http://localhost:${port}${path}`)
+		statePath,
+		url: `http://127.0.0.1:${port}`,
+		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
 	};
 }

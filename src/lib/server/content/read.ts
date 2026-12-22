@@ -47,14 +47,13 @@ function readPhotos(folder: PhotoFolder, errors: ContentError[]) {
 }
 
 /** The only code that reads the content and photo folders. Reports structural problems. */
-export function readContent(contentPath: string, photosPath: string, inboxPath: string) {
+export function readContent(contentPath: string, photosPath: string) {
 	const errors: ContentError[] = [];
 	const snapshot: Snapshot = {
 		lists: {},
 		recipes: [],
 		ingredients: [],
-		photos: { dir: photosPath, recipes: [], ingredients: [] },
-		inbox: { dir: inboxPath, recipes: [], ingredients: [] }
+		photos: { dir: photosPath, recipes: [], ingredients: [] }
 	};
 	if (!stat(contentPath)?.isDirectory()) {
 		errors.push({ path: contentPath, message: 'content folder not found' });
@@ -82,6 +81,5 @@ export function readContent(contentPath: string, photosPath: string, inboxPath: 
 	}
 
 	readPhotos(snapshot.photos, errors);
-	readPhotos(snapshot.inbox, errors);
 	return { snapshot, errors };
 }

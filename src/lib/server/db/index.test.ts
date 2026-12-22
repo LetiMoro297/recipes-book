@@ -1,38 +1,35 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { createDb, defaultDatabasePath, type Db } from './index.ts';
+import { afterEach, expect, it, vi } from 'vitest';
+import { recipeStep } from './schema.ts';
+import { defaultStatePath } from './local-state.ts';
+import { openLocalDb } from './local.ts';
+import { runMigrations } from './migrate.ts';
 import { tempDir } from './temp-dir.ts';
 
-let db: Db | undefined;
-afterEach(() => db?.$client.close());
+afterEach(() => vi.unstubAllEnvs());
 
-describe('createDb', () => {
-	it('creates the file and its missing directory', () => {
-		const path = join(tempDir(), 'nested/dir/test.db');
-		db = createDb(path);
+it('opens the local D1 in a missing folder, with foreign keys enforced', async () => {
+	const path = join(tempDir(), 'nested/d1');
+	vi.stubEnv('D1_STATE_PATH', path);
+	const { db, close } = await openLocalDb();
+	try {
+		await runMigrations(db);
 		expect(existsSync(path)).toBe(true);
-	});
-
-	it('enables foreign keys and WAL', () => {
-		db = createDb(join(tempDir(), 'test.db'));
-		expect(db.$client.pragma('foreign_keys', { simple: true })).toBe(1);
-		expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal');
-	});
+		const orphan = db.insert(recipeStep).values({ recipeId: 'nope', position: 0, text: 'x' });
+		await expect(orphan).rejects.toMatchObject({
+			cause: { message: expect.stringContaining('FOREIGN KEY') }
+		});
+	} finally {
+		await close();
+	}
 });
 
-describe('defaultDatabasePath', () => {
-	it('is data/recipes.db unless DATABASE_PATH is set, and that default is git-ignored', () => {
-		const saved = process.env.DATABASE_PATH;
-		delete process.env.DATABASE_PATH;
-		expect(defaultDatabasePath()).toBe('data/recipes.db');
-		process.env.DATABASE_PATH = 'custom.db';
-		expect(defaultDatabasePath()).toBe('custom.db');
-		if (saved === undefined) delete process.env.DATABASE_PATH;
-		else process.env.DATABASE_PATH = saved;
-		expect(execFileSync('git', ['check-ignore', 'data/recipes.db']).toString().trim()).toBe(
-			'data/recipes.db'
-		);
-	});
+it('is in data/d1 unless D1_STATE_PATH is set, and that default is git-ignored', () => {
+	vi.stubEnv('D1_STATE_PATH', undefined);
+	expect(defaultStatePath()).toBe('data/d1');
+	vi.stubEnv('D1_STATE_PATH', 'custom');
+	expect(defaultStatePath()).toBe('custom');
+	expect(execFileSync('git', ['check-ignore', 'data/d1']).toString().trim()).toBe('data/d1');
 });
