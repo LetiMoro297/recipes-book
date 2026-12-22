@@ -1,6 +1,6 @@
 ## 1. Photo rules
 
-- [ ] 1.1 In `src/lib/server/content/shrink-photos.ts`, make side and quality parameters of the encoding step, with the import's behaviour unchanged (existing tests pass untouched), and add the function that shrinks further until the photo fits. Tests: ordinary photo gives the import's bytes, orientation and metadata, noise fits with its proportions while the import still refuses it, a final WebP is unchanged, unreadable input.
+- [x] 1.1 In `src/lib/server/content/shrink-photos.ts`, make side and quality parameters of the encoding step, with the import's behaviour unchanged (existing tests pass untouched), and add the function that shrinks further until the photo fits. Tests: ordinary photo gives the import's bytes, orientation and metadata, noise fits with its proportions while the import still refuses it, a final WebP is unchanged, unreadable input.
 
 ## 2. Save
 
