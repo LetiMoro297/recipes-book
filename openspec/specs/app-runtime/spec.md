@@ -1,7 +1,7 @@
 # app-runtime Specification
 
 ## Purpose
-Defines how the recipes book is built and run: a single-user web app served by a Node server on the owner's own machine, with no login.
+Defines how the recipes book is built and run: a web app built for Cloudflare Workers, served for now only on the owner's own machine, in the local Workers runtime, with no login.
 ## Requirements
 ### Requirement: Production build served by a Node server
 The system SHALL build into a standalone Node server and start it with npm scripts. The server SHALL serve the site home page, titled "Ricettario collaborativo".

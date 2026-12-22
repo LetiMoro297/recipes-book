@@ -1,7 +1,7 @@
 # database Specification
 
 ## Purpose
-Defines the app's persistence foundation: a server-side SQLite database in a local file and a migration mechanism that later features use to add tables. The domain tables are defined by the `recipe-schema` capability.
+Defines the app's persistence foundation: a Cloudflare D1 database, emulated locally, read only by server-side code within D1's limits, and a migration mechanism that later features use to add tables. The domain tables are defined by the `recipe-schema` capability.
 ## Requirements
 ### Requirement: Server-side SQLite database file
 The system SHALL open a SQLite database from server-side code only. The DB file path SHALL come from the `DATABASE_PATH` environment variable and default to `data/recipes.db` relative to the project root. The directory of the DB file SHALL be created if missing. The default `data/` directory SHALL be git-ignored.

@@ -1,7 +1,7 @@
 # site-photos Specification
 
 ## Purpose
-Defines how the app serves the photos of recipes and ingredients from the photos folder, safely, and how pages get the URL of a photo.
+Defines how the app serves the photos of recipes and ingredients that were in the repository when the site was built, safely, and how pages get the URL of a photo.
 
 ## Requirements
 
