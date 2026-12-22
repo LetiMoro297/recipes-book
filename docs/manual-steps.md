@@ -13,7 +13,6 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Photo frames**: photos fill a square on ingredient pages and a 4:3 frame on recipe pages, cropped; the frame grows with the window height; a placeholder has the same size and place.
 - **Short and long pages**: a short page (`/no-such-page`, an ingredient with few parts) fills the viewport with no scrolling; a long recipe ends right after its content.
 - **404 and header**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
-- **Back link**: "← Ingredienti" on an ingredient page and "← Scheda ricetta" on a recipe page sit at the top of the content column and read as links in the cookbook palette. The home, the card index, the ingredient list and the 404 show neither.
 
 ## Menu
 
@@ -35,7 +34,7 @@ Run `npm run build && npm start` with some content imported.
 - **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
 - **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
 - **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
-- **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
+- **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back moves between the same screens.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
 - **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
@@ -68,8 +67,9 @@ Run `npm run build && npm start` with some content imported.
 Run `npm run build && npm start` with some content imported.
 
 - **Look**: on a long recipe, at 360 and 1280 px, a rounded cream-and-brown button with a drawn return arrow stays at the bottom right and hides no control.
-- **Ways back**: through the site it goes back page by page, as the browser's Back does; on a page opened directly in a new tab, and with JavaScript disabled, it goes to the home.
-- **Card**: on `/schedario` it closes an open card first, whether the card was opened from a tab or from the address; the next press goes back. It shows above the dimming, and Tab reaches it.
+- **Ways back**: open an ingredient, then one of its recipes, and press the button twice: `/schedario` shows with no card open, then the home. Open a recipe in a new tab, press the button and then the browser's Back: `/schedario`, then the recipe again. With JavaScript disabled, reload an ingredient page and click the button: the ingredient list shows.
+- **Draft**: answer three screens of a recipe, press the button on the fourth: `/aggiungi` shows, and "Riprendi la ricetta iniziata" opens the fourth screen with the three answers kept.
+- **Card**: open a card from a tab, and from `/schedario#<id>` in a new tab: the button shows above the dimming at the bottom right, visibly fainter than on the box, at 360 and 1280 px; clicking it does nothing and Tab does not reach it. After Esc it is in full colour and goes to the home.
 
 ## Ingredient list
 
@@ -117,7 +117,7 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Open and close**: a click on a tab makes the card rise from its tab and grow over the box while the dimming fades in. Back shrinks the card into its tab, and Forward slides it out again; the box does not move.
 - **Click inside, outside and Escape**: a click inside keeps the card open; a click outside or Escape slides it back into its tab. Back then leaves the card index: no card reopens.
 - **Turned round**: pressing Escape while the card is still sliding out sends it back into its tab from where it is, with no jump.
-- **Direct address**: `/schedario#<id>` in a new tab, and "← Scheda ricetta" on a recipe page, show the card at rest at once; closing it slides it back towards its tab.
+- **Direct address**: `/schedario#<id>` in a new tab shows the card at rest at once; closing it slides it back towards its tab.
 - **Leaving the page**: "Vai alla ricetta" opens the recipe page at once, with no movement of the card.
 - **Reduced motion**: the card and the dimming appear and disappear at once, with no movement or fade.
 - **Unknown id**: `/schedario#nope` shows the box with no card open.

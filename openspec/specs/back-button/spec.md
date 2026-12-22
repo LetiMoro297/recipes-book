@@ -1,7 +1,7 @@
 # back-button Specification
 
 ## Purpose
-Defines the back button fixed at the bottom right of every page but the home: its look, its behaviour like the browser's Back, and how it closes an open card in the card index.
+Defines the back button fixed at the bottom right of every page but the home: its look, how it goes up one level, and how it is faded while a card is open in the card index.
 ## Requirements
 ### Requirement: Back button on pages
 Every page except the home SHALL show a back button: a link to `/` with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="/" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`.

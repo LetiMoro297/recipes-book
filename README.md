@@ -12,7 +12,7 @@ PNG files in `static/icons/` from it. The maskable chest must stay inside the ce
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
-home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
+home also has the site name in the header, linking to the home, and a back button at the bottom right: it always goes up one level, whatever the history (a recipe to the card index, an ingredient to the ingredient list, an "Aggiungi" step to `/aggiungi`, everything else to the home), and it is faded and does nothing while a card is open. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). At its bottom left a "+ Aggiungi" button, a plain link, opens
@@ -30,9 +30,9 @@ recipe page. The card slides out of its tab and back into it (0.45 s, with the d
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
-once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
+once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
-diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. `/aggiungi` asks whether to add a recipe or an ingredient
+diet, cost, season, origin, allergens and the recipes using it. `/aggiungi` asks whether to add a recipe or an ingredient
 and opens a guided flow, one question per screen at `/aggiungi/<ricetta|ingrediente>/<screen>`, ending in a
 summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups question, then a list screen
 where entries are added, edited, removed and reordered, each entry written one field per screen at
