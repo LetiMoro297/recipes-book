@@ -1,0 +1,15 @@
+## 1. Home button
+
+- [ ] 1.1 Add the "+ Aggiungi" button to `src/routes/+page.svelte` (design.md); update `src/routes/page.test.ts` (two links, button markup, style rules of the scenario "Rule in the home")
+- [ ] 1.2 Update `e2e/home.spec.ts`: two links in `main`, box first; button markup; no "+" link on the other pages
+
+## 2. Menu
+
+- [ ] 2.1 Remove the "Aggiungi" entry from `src/lib/site-menu.ts`; update `src/lib/site-menu.test.ts` and `src/lib/SiteMenu.test.ts`
+- [ ] 2.2 Update `e2e/site-menu.spec.ts` and the menu assertion of the choice page in `e2e/add-wizard.spec.ts` (no entry, none current)
+
+## 3. Docs and checks
+
+- [ ] 3.1 `README.md`: the menu has two entries; the home has the "+ Aggiungi" button
+- [ ] 3.2 `docs/manual-steps.md`: update "Menu" (keyboard, current entry); in "Aggiungi" replace "Menu entry" with the home button and add its look, keyboard, no-JavaScript and zoom checks
+- [ ] 3.3 Run the local checks and `npm run test:e2e -- e2e/home.spec.ts e2e/site-menu.spec.ts e2e/add-wizard.spec.ts`

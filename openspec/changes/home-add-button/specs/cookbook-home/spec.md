@@ -1,0 +1,62 @@
+## ADDED Requirements
+
+### Requirement: Add button on the home
+The home SHALL show a plain link to `/aggiungi` (`addPath`) after the box link, reading "+ Aggiungi", with the accessible name "Aggiungi": the "+" is hidden from assistive technology. "Aggiungi" comes from `src/lib/labels.ts` (`addLabel`). No other page shows this button, the error page shown at `/` included.
+
+#### Scenario: Markup
+- **WHEN** `GET /` is requested over HTTP
+- **THEN** the page content has, after the box link, one `a` with `href="/aggiungi"` holding "+" in an element with `aria-hidden="true"` followed by the text "Aggiungi", with no `aria-label`
+
+#### Scenario: Only on the home
+- **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /aggiungi` and `GET /no-such-page` are requested over HTTP
+- **THEN** none of the HTML has a link to `/aggiungi` whose content starts with "+"
+
+#### Scenario: Without JavaScript and by keyboard (manual)
+- **WHEN** Tab is pressed on the home until the button has focus, then Enter is pressed; then the same click is made with JavaScript disabled
+- **THEN** the focus reaches it after the box, with a visible indicator, and both times `/aggiungi` opens; manual step in `docs/manual-steps.md`
+
+### Requirement: Add button position and look
+The button SHALL be fixed at the bottom left of the viewport, about 1 rem from the left and bottom edges, at least 3.5 rem tall, in the paper and ink colours (`--color-paper` background, `--color-ink` text and border, no colour literal, no image; ADR 0003), with a visible `--color-accent` outline on keyboard focus.
+
+#### Scenario: Rule in the home
+- **WHEN** the style of `src/routes/+page.svelte` is read
+- **THEN** the button's rules have `position: fixed` with `left` and `bottom` of 1rem, a minimum height of at least 3.5rem, `var(--color-paper)` as background, `var(--color-ink)` as colour, a `:focus-visible` outline using `var(--color-accent)`, and no colour literal
+
+#### Scenario: Look (manual)
+- **WHEN** the home is opened at 360 and at 1280 pixels wide
+- **THEN** "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; manual step in `docs/manual-steps.md`
+
+### Requirement: Add button under the box zoom
+The button SHALL NOT stay on top of the box opening: the zoom and its top view cover it, so that at the end of the zoom only the top view is visible.
+
+#### Scenario: Zoom covers the button (manual)
+- **WHEN** the box is clicked on the home, and after `/schedario` has shown, Back is pressed
+- **THEN** during the zoom the button disappears under the box and the top view; on return it is at the bottom left again; manual step in `docs/manual-steps.md`
+
+## MODIFIED Requirements
+
+### Requirement: Home route
+The site SHALL serve the home at `/`: at the top the embroidered title, below it the recipe box, then the add button ("Add button on the home"), and nothing else in the page content (no list, no link to `/ricette/` or `/ingredienti/`, no back link). The `<title>` is the site name (capability `site-layout`). The page reads nothing from the database, so it is the same whatever was imported.
+
+#### Scenario: Page served
+- **WHEN** `GET /` is requested over HTTP
+- **THEN** the answer is HTTP 200, the `<title>` is "Ricettario collaborativo", and the page content has exactly one `h1` followed by the box link and the add button
+
+#### Scenario: No lists
+- **WHEN** the database holds the recipe `torta` ("Torta") and the ingredient `aglio` ("Aglio"), and `GET /` is requested
+- **THEN** the HTML contains neither "Torta" nor "Aglio", no link to `/ricette/` or `/ingredienti/`, and none of "Nessuna ricetta." and "Nessun ingrediente."
+
+#### Scenario: Empty database
+- **WHEN** the database holds no recipe and no ingredient, and `GET /` is requested
+- **THEN** the answer is HTTP 200 with the same title, box and button
+
+### Requirement: Recipe box link markup
+Below the title the home SHALL show the recipe box, the drawing of "Box drawing layers" (three stacked images, decorative: `alt=""`), with no inline SVG and no `data:` URL. The box SHALL be one plain link to `/schedario` (`cardIndexPath`) with the accessible name "Apri lo schedario" (defined once in `src/lib/labels.ts`) and no visible text; its drawing is hidden from assistive technology.
+
+#### Scenario: Link markup
+- **WHEN** `GET /` is requested over HTTP
+- **THEN** the page content has exactly two links, the first with `href="/schedario"` and `aria-label="Apri lo schedario"`, whose content is only the three images of "Box drawing layers", hidden from assistive technology (no visible text)
+
+#### Scenario: Label defined once
+- **WHEN** `src/lib/labels.ts` and the home are read
+- **THEN** "Apri lo schedario" is defined in `src/lib/labels.ts` and not written in the home
