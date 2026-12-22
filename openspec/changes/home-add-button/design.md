@@ -4,7 +4,7 @@ The menu entries are one list, `menuEntries` (`src/lib/site-menu.ts`), which als
 
 ## Goals / Non-Goals
 
-**Goals:** the button on the home, two menu entries.
+**Goals:** the button on the home, two menu entries, no navigation to the card index after the person has left.
 
 **Non-Goals:** a shared button component, or any change to `BackButton.svelte`.
 
@@ -15,6 +15,8 @@ The menu entries are one list, `menuEntries` (`src/lib/site-menu.ts`), which als
 - **Same look as the back button** (paper, ink, border, radius, shadow, accent focus), mirrored to the left. The few CSS rules are repeated rather than extracted: one has an icon and a fixed size, the other has text.
 - **No positive `z-index` on the button**: the zoom layers then paint over it, with no script.
 - **The menu entry is removed from `menuEntries`**; `addLabel` and `addPath` stay, used by the button and the choice page.
+- **Leaving resets the box**: the home listens to SvelteKit's `beforeNavigate` and runs its existing `reset()`. Cancelling the animations rejects their `finished`, so the opening stops before its `goto`, with no new state. It must act when the navigation starts: on unmount would be too late for a slow page, and the animations of removed elements still finish.
+- **The opening's own `goto` is ignored** (navigation type `goto`): resetting then would flash the closed box before the card index.
 
 ## Risks / Trade-offs
 

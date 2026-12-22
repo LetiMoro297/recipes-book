@@ -33,6 +33,17 @@ The button SHALL NOT stay on top of the box opening: the zoom and its top view c
 - **WHEN** the box is clicked on the home, and after `/schedario` has shown, Back is pressed
 - **THEN** during the zoom the button disappears under the box and the top view; on return it is at the bottom left again; manual step in `docs/manual-steps.md`
 
+### Requirement: Leaving the home while the box opens
+Leaving the home in the same tab while the box is opening (the add button, a menu link, the browser's Back) SHALL cancel the pending navigation to `/schedario`: the person stays where they went, also when that page takes longer to load than the animation. This overrides the final navigation of "Box opening click".
+
+#### Scenario: Add button during the opening (manual)
+- **WHEN** on the home the box is clicked and, while the lid is opening, "+ Aggiungi" is clicked; then the same with the network throttled in DevTools, so that `/aggiungi` takes more than 2 seconds
+- **THEN** `/aggiungi` opens and stays: `/schedario` never shows, and one Back returns to the home with the box closed and at rest; manual step in `docs/manual-steps.md`
+
+#### Scenario: Other ways of leaving (manual)
+- **WHEN** the box is clicked and, while it is opening, "Ingredienti" is chosen from the menu; then again with "Ricette"; then, on a home reached from `/ingredienti`, the box is clicked and the browser's Back is pressed during the opening
+- **THEN** the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none of them changes by itself afterwards; manual step in `docs/manual-steps.md`
+
 ## MODIFIED Requirements
 
 ### Requirement: Home route

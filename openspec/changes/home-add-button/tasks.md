@@ -13,3 +13,9 @@
 - [x] 3.1 `README.md`: the menu has two entries; the home has the "+ Aggiungi" button
 - [x] 3.2 `docs/manual-steps.md`: update "Menu" (keyboard, current entry); in "Aggiungi" replace "Menu entry" with the home button and add its look, keyboard, no-JavaScript and zoom checks
 - [x] 3.3 Run the local checks and `npm run test:e2e -- e2e/home.spec.ts e2e/site-menu.spec.ts e2e/add-wizard.spec.ts`
+
+## 4. Leaving while the box opens
+
+- [ ] 4.1 In `src/routes/+page.svelte`, cancel the opening when the home is left (design.md); add `beforeNavigate` to the `$app/navigation` mock of `src/routes/page.test.ts`, with a test that a `link` navigation resets the box and a `goto` one does not, as far as it can be checked without a browser
+- [ ] 4.2 `docs/manual-steps.md`: add the checks of "Leaving the home while the box opens"
+- [ ] 4.3 Run the local checks and `npm run test:e2e -- e2e/home.spec.ts`
