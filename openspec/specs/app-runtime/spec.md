@@ -3,17 +3,6 @@
 ## Purpose
 Defines how the recipes book is built and run: a web app built for Cloudflare Workers, served for now only on the owner's own machine, in the local Workers runtime, with no login.
 ## Requirements
-### Requirement: Production build served by a Node server
-The system SHALL build into a standalone Node server and start it with npm scripts. The server SHALL serve the site home page, titled "Ricettario collaborativo".
-
-#### Scenario: Build and start
-- **WHEN** `npm run build` and then `npm start` are run on a clean install with `PORT` set to a free port
-- **THEN** `GET /` on that port answers HTTP 200 with an HTML page whose `<title>` contains "Ricettario collaborativo"
-
-#### Scenario: Unknown route
-- **WHEN** a request is made for a path that does not exist
-- **THEN** the server answers HTTP 404
-
 ### Requirement: Loopback-only by default
 The server SHALL listen only on the loopback interface unless the `HOST` environment variable says otherwise, because the app has no authentication.
 
@@ -22,8 +11,12 @@ The server SHALL listen only on the loopback interface unless the `HOST` environ
 - **THEN** the server accepts connections on `127.0.0.1` and does not accept them on the machine's non-loopback addresses
 
 #### Scenario: Explicit host
-- **WHEN** `npm start` is run with `HOST=0.0.0.0`
-- **THEN** the listening address reported by the server at start-up is `0.0.0.0` (all interfaces), checked from that report and without any inbound connection from the network
+- **WHEN** `npm start` is run with `HOST=0.0.0.0` on a machine with a network address
+- **THEN** the start-up report of the server lists a network address with the port, checked from that report and without any inbound connection from the network
+
+#### Scenario: Port already in use
+- **WHEN** `npm start` is run with a `PORT` on which another process is listening
+- **THEN** it exits non-zero and does not serve on another port
 
 ### Requirement: Single user, no login
 The system SHALL NOT require any login, account or session to use any page.
@@ -58,7 +51,7 @@ In step (1), `npm run site` SHALL run the migrations, then the content import. A
 The browser SHALL be the optional first argument of `npm run site`, written without `--` and matched ignoring case against: `chrome` (the default when no argument is given), `firefox`, `safari`, `edge`, `brave`. A name that is not in the list, or a browser that is not installed, SHALL give a warning naming it, and the site SHALL then open in the system default browser.
 
 #### Scenario: Default browser
-- **WHEN** `node scripts/site.ts` is run with no argument on a built site, a free `PORT`, a throw-away `DATABASE_PATH` and a fake `open` command first on `PATH`
+- **WHEN** `node scripts/site.ts` is run with no argument on a built site, a free `PORT`, a throw-away `D1_STATE_PATH` and a fake `open` command first on `PATH`
 - **THEN** `open` is called exactly once, with `-a`, `Google Chrome` and `http://localhost:<PORT>`, and no warning is printed
 
 #### Scenario: Named browser
@@ -101,18 +94,22 @@ If the port is already in use, or the server exits or does not answer within 30 
 - **WHEN** another process is listening on the `PORT` given
 - **THEN** the command exits non-zero with a message naming the port, and `open` is never called
 
-### Requirement: Request size limit
-The server started by `npm start` and by `npm run site` SHALL accept request bodies up to 100 MB (`100M`) unless the `BODY_SIZE_LIMIT` environment variable gives another limit.
+### Requirement: Production build served by the Workers runtime
+The system SHALL build into a Cloudflare Worker, and `npm start` SHALL serve that build on the owner's computer in the Workers runtime. No npm script SHALL publish the site or need a Cloudflare account.
 
-#### Scenario: Large body accepted by default
-- **WHEN** `npm start` runs without `BODY_SIZE_LIMIT` and a valid ingredient draft is posted to its save with a 5 MB photo
-- **THEN** the answer is 303 to the new ingredient's page
+#### Scenario: Build and start
+- **WHEN** `npm run build` and then `npm start` are run on a clean install with `PORT` set to a free port
+- **THEN** `GET /` on that port answers HTTP 200 with an HTML page whose `<title>` contains "Ricettario collaborativo"
 
-#### Scenario: Limit given
-- **WHEN** `npm start` runs with `BODY_SIZE_LIMIT=1K` and a valid ingredient draft is posted with a photo of 2 KB
-- **THEN** the save is refused with HTTP 413 and no file is written
+#### Scenario: Same pages as before
+- **WHEN** the repository's content is loaded and `/schedario`, `/ingredienti`, the page of every recipe and the page of every ingredient are requested on the production build
+- **THEN** each answers HTTP 200, and `/schedario` and `/ingredienti` list every recipe and every ingredient of `content/`
 
-#### Scenario: Same default in both commands
-- **WHEN** the `start` script and `scripts/site.ts` are read
-- **THEN** both give the server `BODY_SIZE_LIMIT` with the default `100M` and keep a value already set; checked in a unit test
+#### Scenario: Unknown route
+- **WHEN** a request is made for a path that does not exist
+- **THEN** the server answers HTTP 404
+
+#### Scenario: Nothing is published
+- **WHEN** the scripts of `package.json` are read
+- **THEN** none deploys, logs in to Cloudflare or uses a remote database
 

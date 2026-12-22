@@ -208,27 +208,8 @@ On the choice page a kind that has a stored draft SHALL show "Riprendi" (to the 
 - **WHEN** with an empty draft `/aggiungi/ricetta/servings` is typed in the address bar
 - **THEN** the page ends up on `/aggiungi/ricetta/title` and Back does not return to the typed address; manual step in `docs/manual-steps.md`
 
-### Requirement: Ingredient save
-The summary of an ingredient SHALL have a form with the draft in one hidden field and the button "Salva l'ingrediente". The server action SHALL treat the draft as untrusted: keep only the ingredient catalogue's keys, run `checkAnswer` on each value with the options of the database, run `checkAddition` and then `save`, and on success redirect (303) to the new ingredient's page. It SHALL write nothing when any step fails.
-
-#### Scenario: Saved
-- **WHEN** a complete ingredient draft `{name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan'}` is posted to the action `?/save` of `/aggiungi/ingrediente/riepilogo`
-- **THEN** the answer is 303 to `/ingredienti/zenzero`, `ingredients/zenzero.yaml` exists in the (temporary) content folder with the text of `ingredientToYaml`, and `GET /ingredienti/zenzero` answers 200
-
-#### Scenario: Same id again
-- **WHEN** the same draft is posted a second time
-- **THEN** the answer is a failure with the error `L'id "zenzero" esiste già: scegli un altro nome.` for the field `name`, and the content folder is unchanged
-
-#### Scenario: Draft not valid
-- **WHEN** a draft with `cost: 'free'`, one with a missing `name` and one that is not JSON are posted
-- **THEN** each answer is HTTP 400 with Italian errors per field (or one general error for the last), and no file is written
-
-#### Scenario: Wrong place
-- **WHEN** the action `?/save` is posted at `/aggiungi/ricetta/name` and at `/aggiungi/ingrediente/name`
-- **THEN** both answer HTTP 404 and nothing is written
-
 ### Requirement: Errors link to the screen
-The summary SHALL show the errors of a refused save in Italian, above the form and in a `role="alert"` region under the heading "L'ingrediente non è stato salvato:" or "La ricetta non è stata salvata:", each error whose screen exists with a link "Correggi" to it (to the entry's own screen when the error names one), and the import's own errors as `formatErrors` prints them. The stored draft SHALL be discarded only when the save succeeded.
+The summary SHALL show the errors of a refused save in Italian, above the form and in a `role="alert"` region under the heading "L'ingrediente non è stato salvato:" or "La ricetta non è stata salvata:", each error whose screen exists with a link "Correggi" to it (to the entry's own screen when the error names one). The stored draft SHALL be discarded only when the save succeeded.
 
 #### Scenario: Error with a link
 - **WHEN** the ingredient summary is rendered with the failure `{ errors: [{ field: 'name', message: 'L\'id "zenzero" esiste già: scegli un altro nome.' }] }`
@@ -239,15 +220,15 @@ The summary SHALL show the errors of a refused save in Italian, above the form a
 - **THEN** the heading is "La ricetta non è stata salvata:" and the links "Correggi" go to `/aggiungi/ricetta/ingredients/2/unit`, `/aggiungi/ricetta/new_ingredients/1/category` and `/aggiungi/ricetta/title`
 
 #### Scenario: Draft kept on failure (manual)
-- **WHEN** a recipe whose title exists is saved, then the tab is reloaded
-- **THEN** the answers are still there; after a title that does not exist is saved the page shows the recipe and `/aggiungi` offers no "Riprendi" for the recipe; manual step in `docs/manual-steps.md`
+- **WHEN** a complete recipe is saved, the refusal is shown and the tab is reloaded
+- **THEN** the answers are still there, and `/aggiungi` offers "Riprendi" for the recipe; manual step in `docs/manual-steps.md`
 
 ### Requirement: One write seam
-The pages and the action of the flow SHALL reach the content only through the core (`readChoices`, `readExisting`, `checkAddition`) and `save`: no module under `src/routes/` or `src/lib/add-content/` writes a file.
+The pages and the action of the flow SHALL write nothing: no module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
 
 #### Scenario: No file writes
 - **WHEN** the source files under `src/routes/aggiungi/` and `src/lib/add-content/` are read
-- **THEN** none imports `node:fs` or `fs`, and the action calls `save` for every write; checked in a unit test
+- **THEN** none imports `node:fs` or `fs`, and none inserts, updates or deletes in the database; checked in a unit test
 
 ### Requirement: Texts defined once
 The Italian texts of the flow that are not the catalogue's ("Aggiungi", "Cosa vuoi aggiungere?", "Una ricetta", "Un ingrediente", "Precedente", "Avanti", "Salta", "Modifica", "Correggi", "Riprendi", "Ricomincia", "Salva l'ingrediente", the progress line and the notes) SHALL be defined once in `src/lib/labels.ts`.
@@ -492,43 +473,20 @@ A created ingredient SHALL be described one field at a time, with the ingredient
 - **WHEN** the only line naming `peperoncino` is removed from a draft that has answers for it
 - **THEN** `new_ingredients` and `ingredient_drafts` hold nothing of `peperoncino`
 
-### Requirement: Recipe save
-The summary of a recipe SHALL have a form with the draft in one hidden field and the button "Salva la ricetta". The server action SHALL run `parseRecipeDraft`, then `checkAddition` with the recipe and the drafts of its pending ingredients, then `save` (new ingredients first, the recipe last), and on success redirect (303) to the new recipe's page; it SHALL write nothing when any step fails, leave the files uncommitted, and refuse an id that exists.
-
-#### Scenario: Recipe with existing ingredients
-- **WHEN** a complete recipe draft whose lines all name ingredients of the database is posted to `?/save` of `/aggiungi/ricetta/riepilogo`
-- **THEN** the answer is 303 to `/ricette/<id>`, `recipes/<id>.yaml` exists in the (temporary) content folder with the text of `recipeToYaml`, no other file is written, and `GET /ricette/<id>` answers 200
-
-#### Scenario: One and two new ingredients
-- **WHEN** a complete draft with the new ingredient `peperoncino` (with its answers) is posted, and another with `peperoncino` and `zenzero`
-- **THEN** each answers 303 to the recipe, the files of the new ingredients and the recipe exist with the texts of `ingredientToYaml` (name from `new_ingredients`) and `recipeToYaml`, the ingredients were written before the recipe, and the pages of the recipe and the new ingredients answer 200
-
-#### Scenario: Id that exists
-- **WHEN** the same recipe is posted a second time, and a draft whose new ingredient already exists in the database
-- **THEN** the first is a failure with `L'id "<id>" esiste già: scegli un altro nome.` for the field `title`; the second saves the recipe with the existing ingredient and writes no file for it; the content folder is otherwise unchanged
-
-#### Scenario: Import refuses
-- **WHEN** a recipe draft passes `parseRecipeDraft` but its files fail `checkAddition` (the check says so)
-- **THEN** the answer is HTTP 422 with the errors and the folder is unchanged; if the import itself fails after writing, `save` removes its files and the answer is HTTP 500 with the errors
-
-#### Scenario: Wrong place
-- **WHEN** the action `?/save` is posted at `/aggiungi/ricetta/title` and at `/aggiungi/piatto/riepilogo`
-- **THEN** both answer HTTP 404 and nothing is written
-
 ### Requirement: The recipe draft is validated again on the server
-The server SHALL keep only the catalogue's keys of the posted recipe draft, each of the right type and passing `checkAnswer` with the database's options; require both groups answers; check every list entry with `entryProblem`; accept a new ingredient only if its id is the id of its name, and each pending one only with its required answers valid. It SHALL refuse an invalid draft with Italian errors and write nothing.
+The server code SHALL have a parser of the untrusted recipe draft that keeps only the catalogue's keys, each of the right type and passing `checkAnswer` with the database's options; requires both groups answers; checks every list entry with `entryProblem`; accepts a new ingredient only if its id is the id of its name, and each pending one only with its required answers valid. It SHALL answer an invalid draft with Italian errors and never throw.
 
 #### Scenario: Tampered lists
-- **WHEN** drafts are posted that, each from a valid one, change: line 2 to `{ingredient: 'aglio', unit: 'g'}` (unit without quantity), line 2 to a unit `zzz`, line 1 to an ingredient neither in the database nor registered, a group on the first line only of a grouped list, `lines_grouped` removed, a step with no text, an empty `steps`
-- **THEN** each answers HTTP 400 with an Italian error for that entry or field, for entries prefixed by its name ("Ingrediente 2: …") and with its `entry` set, and no file is written
+- **WHEN** the parser gets drafts that, each from a valid one, change: line 2 to `{ingredient: 'aglio', unit: 'g'}` (unit without quantity), line 2 to a unit `zzz`, line 1 to an ingredient neither in the database nor registered, a group on the first line only of a grouped list, `lines_grouped` removed, a step with no text, an empty `steps`
+- **THEN** each is refused with an Italian error for that entry or field, for entries prefixed by its name ("Ingrediente 2: …") and with its `entry` set
 
 #### Scenario: Tampered new ingredients
-- **WHEN** drafts are posted that change `new_ingredients` to `{peperoncino: 'Zenzero'}`, drop `ingredient_drafts`, give `peperoncino` the `category: 'zzz'`, or remove its `cost`
-- **THEN** the first answers 400 "La bozza inviata non è valida.", the others answer 400 with errors for `new_ingredients` and the entry position and field of that ingredient, and no file is written
+- **WHEN** the parser gets drafts that change `new_ingredients` to `{peperoncino: 'Zenzero'}`, drop `ingredient_drafts`, give `peperoncino` the `category: 'zzz'`, or remove its `cost`
+- **THEN** the first is refused with "La bozza inviata non è valida.", the others with errors for `new_ingredients` and the entry position and field of that ingredient
 
 #### Scenario: Not a draft
-- **WHEN** a text that is not JSON, `[]`, `null` and an object with `__proto__` keys are posted
-- **THEN** each answers HTTP 400 with "La bozza inviata non è valida." or the errors of the missing answers, and no file is written
+- **WHEN** the parser gets a text that is not JSON, `[]`, `null` and an object with `__proto__` keys
+- **THEN** each is refused with "La bozza inviata non è valida." or the errors of the missing answers
 
 ### Requirement: Limits on the draft
 A list SHALL have at most 100 entries and a text value at most 5000 characters. The wizard SHALL refuse an over-long text with an Italian error and add no entry beyond the limit, the stored draft SHALL drop what is over, and the server SHALL refuse a draft that is over.
@@ -575,53 +533,8 @@ A chosen photo SHALL be shown by its file name with a button "Togli" that remove
 - **WHEN** the recipe summary with a long file name, two new ingredients and errors is opened at 360 and at 1280 pixels wide
 - **THEN** nothing overflows and the controls are easy to tap; manual step in `docs/manual-steps.md`
 
-### Requirement: Photos saved with the content
-The save action SHALL accept, with the draft, an optional photo for the item and for each ingredient it creates, and store each as `<photosPath>/<kind>s/<id>.webp`, `<id>` being the id of the saved item. An absent or unselected photo saves the item without one. A photo for anything else, an existing ingredient included, SHALL be ignored. Nothing SHALL be written to the photos inbox.
-
-#### Scenario: Recipe and new ingredient with photos
-- **WHEN** a valid recipe draft "Torta al limone" with the new ingredient "Peperoncino" is posted with a 4000×3000 JPEG for each
-- **THEN** the answer is 303 to `/ricette/torta-al-limone`, `recipes/torta-al-limone.webp` and `ingredients/peperoncino.webp` are 1200×900 WebP files in the photos folder, `/foto/ricette/torta-al-limone` and `/foto/ingredienti/peperoncino` answer 200, and the inbox is unchanged
-
-#### Scenario: Ingredient alone with a photo
-- **WHEN** the ingredient draft "Zenzero" is posted with a PNG
-- **THEN** the answer is 303 to `/ingredienti/zenzero` and `ingredients/zenzero.webp` exists in the photos folder
-
-#### Scenario: No photo
-- **WHEN** a valid draft is posted with no photo entry, and another with the empty entry a browser sends for an unselected file
-- **THEN** both are saved and no photo file is created
-
-#### Scenario: Photo of an existing ingredient
-- **WHEN** a recipe draft is posted with a photo for `pomodoro`, an ingredient of the database
-- **THEN** the recipe is saved and no photo is created or changed for `pomodoro`
-
-#### Scenario: Second import
-- **WHEN** the content is imported again after the save
-- **THEN** the bytes of the saved photos are unchanged
-
-### Requirement: Uploaded photos shrunk to fit
-An uploaded photo SHALL be shrunk with the rules of "Photo shrinking" and "Photo already shrunk" (capability `content-import`). When the result is over 400 000 bytes it SHALL be encoded again from the uploaded picture with lower quality, then with smaller sides, until it is at most 400 000 bytes: its weight is never an error. The import's own size limit does not change.
-
-#### Scenario: Ordinary photo
-- **WHEN** a 4000×3000 JPEG with GPS data and EXIF orientation 6 is uploaded, light enough at quality 80
-- **THEN** the stored photo is an upright 900×1200 WebP with no metadata, with the same bytes the import makes from that file
-
-#### Scenario: Heavy photo
-- **WHEN** a 1200×900 PNG of random noise, over 400 000 bytes as WebP quality 80, is uploaded
-- **THEN** it is saved as a WebP of at most 400 000 bytes with the proportions 4:3 (within one pixel) and no metadata, while the import still refuses the same file
-
-### Requirement: Unreadable photo refused
-A photo that is empty but named, corrupted, or not JPEG, PNG or WebP by its content SHALL refuse the whole save with HTTP 422 and one Italian error per such photo, shown with the other errors of the summary: `<label>: il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.`, `<label>` being the label of its control. Nothing SHALL be written.
-
-#### Scenario: Text named as an image
-- **WHEN** a valid recipe draft with the new ingredient "Peperoncino" is posted with a text file `a.jpg` for both photos
-- **THEN** the answer is HTTP 422 with the two errors, starting with "Foto della ricetta" and `Foto di "Peperoncino"`, and the content folder, photos folder and database are unchanged
-
-#### Scenario: Other image format
-- **WHEN** a GIF or an SVG named `a.png` is uploaded
-- **THEN** the answer is HTTP 422 with that error and nothing is written
-
 ### Requirement: Upload too large
-The summary SHALL refuse to send photos over 100 000 000 bytes in total, with "Le foto pesano troppo: al massimo 100 MB in tutto.". A request whose body the server cannot read SHALL be answered with HTTP 413 and "L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto)."; the summary SHALL show that text also when no valid answer arrives, staying on the page with the answers and the photos kept.
+The summary SHALL refuse to send photos over 100 000 000 bytes in total, with "Le foto pesano troppo: al massimo 100 MB in tutto.". When no valid answer arrives, the summary SHALL show "L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto).", staying on the page with the answers and the photos kept.
 
 #### Scenario: Total size (checked on the function)
 - **WHEN** the size check gets photos of 60 000 000 and 40 000 000 bytes, then of 60 000 000 and 40 000 001
@@ -629,11 +542,11 @@ The summary SHALL refuse to send photos over 100 000 000 bytes in total, with "L
 
 #### Scenario: Body refused by the server
 - **WHEN** the action gets a request whose body fails while it is read
-- **THEN** the answer is HTTP 413 with that Italian error, and nothing is written
+- **THEN** the answer is the 503 of "Saving is suspended", since the body is never read
 
 #### Scenario: Server stopped (manual)
 - **WHEN** the server is stopped and "Salva la ricetta" is pressed with a photo chosen, then the server is started and it is pressed again
-- **THEN** the first shows the error on the summary with the photo still chosen, the second saves; manual step in `docs/manual-steps.md`
+- **THEN** the first shows the error on the summary with the photo still chosen, the second the refusal of "Saving is suspended"; manual step in `docs/manual-steps.md`
 
 ### Requirement: Title initial on the title screen
 Leaving the recipe's `title` screen SHALL store a valid title with its first letter capitalised, with "Avanti" and with "Precedente". Names of ingredients, new ones included, are stored as typed.
@@ -666,13 +579,32 @@ When "Avanti" is pressed on a valid title for which the core suggests a lower ca
 - **THEN** the next screen opens at once and the summary shows "Torta al limone"
 
 ### Requirement: Add choice page
-The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "Cosa vuoi aggiungere?", a link "Una ricetta" to `/aggiungi/ricetta` and a link "Un ingrediente" to `/aggiungi/ingrediente`, and a line saying an ingredient can also be added alone. It SHALL be rendered by the server and work without JavaScript.
+The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "Cosa vuoi aggiungere?", a notice that saving is suspended for now, a link "Una ricetta" to `/aggiungi/ricetta` and a link "Un ingrediente" to `/aggiungi/ingrediente`, and a line saying an ingredient can also be added alone. It SHALL be rendered by the server and work without JavaScript.
 
 #### Scenario: Page over HTTP
 - **WHEN** `GET /aggiungi` is requested
 - **THEN** the answer is HTTP 200, the `<title>` is "Aggiungi – Ricettario collaborativo", the page has exactly one `h1` "Cosa vuoi aggiungere?" and exactly two links in `main`: "Una ricetta" with `href="/aggiungi/ricetta"` and "Un ingrediente" with `href="/aggiungi/ingrediente"`
 
+#### Scenario: Notice before starting
+- **WHEN** `GET /aggiungi` is requested
+- **THEN** `main` has, before the two links, the text "Per ora non si può salvare: la funzione tornerà presto. Le risposte restano in questo browser."
+
 #### Scenario: Home button leads to it (manual)
 - **WHEN** "+ Aggiungi" is clicked on the home
 - **THEN** the choice page is shown; manual step in `docs/manual-steps.md`
+
+### Requirement: Saving is suspended
+The save action of the flow SHALL refuse every request with HTTP 503 and one general error, "Per ora non si può aggiungere: la funzione tornerà presto.", without reading the request's body. It SHALL write nothing. The summary SHALL show the error like any other, and the draft SHALL stay in the browser.
+
+#### Scenario: Complete draft refused
+- **WHEN** a complete ingredient draft is posted to `?/save` of `/aggiungi/ingrediente/riepilogo`, and a complete recipe draft with a photo to `?/save` of `/aggiungi/ricetta/riepilogo`, on the production build
+- **THEN** both answers have status 503 and that error, no link "Correggi" is shown for it, and the content folder and the database are unchanged
+
+#### Scenario: Any body
+- **WHEN** a body that is not a draft, or that fails while it is read, is posted to the same action
+- **THEN** the answer is the same 503
+
+#### Scenario: Unknown place
+- **WHEN** the action `?/save` is posted at `/aggiungi/piatto/riepilogo`
+- **THEN** the answer is HTTP 404
 

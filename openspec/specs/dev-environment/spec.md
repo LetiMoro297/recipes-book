@@ -15,7 +15,7 @@ The project SHALL require Node 26 through `engines.node` in `package.json` and `
 - **THEN** `engines.node` accepts only 26.x versions and `.npmrc` sets `engine-strict=true`, so npm refuses to install on any other Node version
 
 ### Requirement: Caches and ignored paths
-The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output, `node_modules`, test reports, the default database directory and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored.
+The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output (`.cloudflare/` included), `node_modules`, test reports, the default local database folder and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored.
 
 #### Scenario: Caches inside the repository
 - **WHEN** `npm ci` has been run on a fresh clone, and `npm config get cache` and `npm config get devdir` are run from the project root
@@ -87,4 +87,19 @@ No browser SHALL be downloaded by any project command, and the only command that
 #### Scenario: One sentence
 - **WHEN** the paragraph on the site header in `README.md` is read
 - **THEN** "Every page except the home" appears once for the site name and the back button together
+
+### Requirement: Cloudflare tools stay inside the repository
+Every project command that uses Cloudflare's tools SHALL keep their settings, logs, caches, temporary files and local data inside the repository, in git-ignored folders, with no manual setup. Their telemetry SHALL be off, and no command SHALL contact Cloudflare to run the site locally.
+
+#### Scenario: Settings applied
+- **WHEN** the environment module used by `vite.config.ts` and by the database scripts is loaded
+- **THEN** the folders of the tools' configuration, logs, registry, cache and temporary files are all inside the project's `.cache/`, and telemetry and the request metadata download are off
+
+#### Scenario: Nothing written outside
+- **WHEN** `HOME` and `TMPDIR` are set to empty folders inside `.cache/test/` and `npm run build`, `npm run data:update` and `npm start` are run
+- **THEN** both folders hold no file of the Cloudflare tools afterwards
+
+#### Scenario: Home folder of the tools exists
+- **WHEN** a command that uses the tools is run with `HOME` set to a folder that contains `.wrangler/`
+- **THEN** it exits non-zero before starting them, with a message that names the folder and says that they would write there
 
