@@ -31,3 +31,10 @@ export const addEntryPath = (kind: AddKind, list: string, number: number, field:
 /** The kind of an Italian path word, or `undefined`. */
 export const addKindOf = (word: string) =>
 	(Object.keys(addKinds) as AddKind[]).find((k) => addKinds[k] === word);
+
+export const signInPath = '/accesso';
+/** Where Google sends the browser back: registered in the Google client. */
+export const googleReturnPath = `${signInPath}/google`;
+export const signOutPath = '/esci';
+export const usersPath = '/utenti';
+export const invitePath = (token: string) => `/invito/${token}`;

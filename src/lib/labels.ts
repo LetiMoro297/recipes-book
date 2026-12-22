@@ -155,3 +155,37 @@ export const addSuspendedNotice =
 	'Per ora non si può salvare: la funzione tornerà presto. Le risposte restano in questo browser.';
 export const addSuspendedError = 'Per ora non si può aggiungere: la funzione tornerà presto.';
 export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
+
+export const signInTitle = 'Accedi';
+export const signInLabel = 'Accedi con Google';
+export const signOutLabel = 'Esci';
+export const accessNotConfiguredError = "L'accesso non è ancora configurato.";
+/** Why a sign-in was refused, by the code in the query of the sign-in page. */
+export const signInErrors = {
+	google: 'Accesso non riuscito. Riprova.',
+	invito: 'Per entrare serve un invito: chiedilo a chi gestisce il sito.',
+	bloccato: 'Il tuo accesso è stato bloccato.'
+};
+export type SignInError = keyof typeof signInErrors;
+export const inviteTitle = 'Invito';
+export const invitedNote =
+	'Hai un invito per entrare nel ricettario. Accedi con il tuo account Google per usarlo.';
+export const invalidInviteError = 'Questo invito non è più valido: chiedine uno nuovo.';
+export const usersLabel = 'Gestione utenti';
+export const newInviteLabel = 'Nuovo invito';
+export const inviteRecipientLabel = "Per chi è l'invito?";
+export const createInviteLabel = "Crea l'invito";
+export const inviteRecipientError = "Scrivi per chi è l'invito (al massimo 60 caratteri).";
+export const inviteLinkLabel = (recipient: string) => `Link di invito per ${recipient}`;
+export const inviteLinkNote =
+	'Copialo adesso: non sarà più mostrato. Vale 7 giorni, per una sola persona.';
+export const openInvitesLabel = 'Inviti aperti';
+export const noInvitesLabel = 'Nessun invito aperto.';
+export const inviteExpiryLabel = (date: string) => `Scade il ${date}`;
+export const revokeLabel = 'Revoca';
+export const revokeInviteLabel = (recipient: string) => `Revoca l'invito per ${recipient}`;
+
+const longDate = new Intl.DateTimeFormat('it', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+
+/** A date as "22 dicembre 2026", in Italian time. */
+export const dateLabel = (date: Date) => longDate.format(date);
