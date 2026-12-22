@@ -44,6 +44,21 @@ Leaving the home in the same tab while the box is opening (the add button, a men
 - **WHEN** the box is clicked and, while it is opening, "Ingredienti" is chosen from the menu; then again with "Ricette"; then, on a home reached from `/ingredienti`, the box is clicked and the browser's Back is pressed during the opening
 - **THEN** the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none of them changes by itself afterwards; manual step in `docs/manual-steps.md`
 
+### Requirement: Box click while a page is loading
+A click that would open the box ("Box opening click") while another navigation from the home is still loading SHALL first cancel that navigation, then play the opening as usual: its page never shows, and leaving during the opening cancels it as usual. A pending browser Back is the exception: `/schedario` then opens with no animation and the history is left intact.
+
+#### Scenario: Box click while a link is loading (manual)
+- **WHEN** with the network throttled so that `/aggiungi` and `/ingredienti` take more than 2 seconds, "+ Aggiungi" is clicked on the home and then the box; then the same choosing "Ingredienti" from the menu before the box
+- **THEN** each time the box opens with its lid movement and zoom, `/schedario` shows, the page chosen first never does, and one Back returns to the home with the box closed and at rest; manual step in `docs/manual-steps.md`
+
+#### Scenario: Leaving again during that opening (manual)
+- **WHEN** with the same throttling "+ Aggiungi" is clicked, then the box, and during the opening "Ingredienti" is chosen from the menu
+- **THEN** `/ingredienti` shows and stays: neither `/aggiungi` nor `/schedario` shows; manual step in `docs/manual-steps.md`
+
+#### Scenario: Box click while Back is loading (manual)
+- **WHEN** on a home reached from `/ingredienti`, with the same throttling, the browser's Back is pressed and then the box is clicked
+- **THEN** `/schedario` opens with no animation, and Back from it does not skip or repeat a page other than the home; manual step in `docs/manual-steps.md`
+
 ## MODIFIED Requirements
 
 ### Requirement: Home route

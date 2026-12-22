@@ -7,6 +7,7 @@ Adding content is an action, not a place to browse: it gets its own button on th
 - The home shows a "+ Aggiungi" button, a link to `/aggiungi`, at the bottom left of the screen.
 - The side menu loses its "Aggiungi" entry: it holds "Ricette" and "Ingredienti". As a result, no menu entry is current on `/aggiungi`.
 - Leaving the home while the box is opening cancels the pending navigation to `/schedario`, which would otherwise take the person away from where they went.
+- A box click while another page is loading cancels that navigation, then opens the box as usual.
 
 Out of scope:
 
