@@ -128,3 +128,65 @@ None.
 4. **README wording:** it still says "Every page has a header with … a ☰ button", then that a visitor sees no menu.
 
 Temporary files: none left
+
+## Iteration 3 — 2026-12-22 — PASS
+
+### Alignment
+Proposal, delta specs, design, tasks and ADR 0006 agree. No delta contradicts a main spec or an accepted ADR in a way that affects judging the code. Note 1 covers one wording overlap.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate google-login --strict` | valid |
+| `openspec validate --all --strict` | 29 passed, 0 failed |
+| `npm run lint`, `format:check`, `check` | clean (types: 0 errors, 0 warnings) |
+| `npm run test:unit` | 752/752 passed |
+| `npm run test:e2e` (access, bundle, server, site-command, site-menu, site, add-wizard) | 55/55 passed |
+| Extra requests to the built site (odd paths and methods, wrong content type, cross-origin post, owner and non-owner actions, HTML in an invite name) | no content leaked, no guard bypass, HTML escaped |
+
+The sandbox blocked the network probe in `server.spec.ts`, so its "not reachable on the LAN" assertion proves nothing in this run. The change does not touch the binding.
+
+`git status` is clean.
+
+### Completeness
+Tasks: 16/16. Requirements: 23/23 implemented. "Real sign-in works" still needs the human's manual step; I did not run it.
+
+### Scenarios
+"unit" means `src/routes/accesso/access.test.ts` unless another file is named. "e2e" means `e2e/access.spec.ts` unless another file is named.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Closed site | Pages and photos, page data, actions, made-up session, public files | yes | `src/hooks.server.ts:8-19`; e2e, `src/hooks.server.test.ts` |
+| Sign-in page | Page, already signed in | yes | `src/routes/accesso/+page.server.ts`; unit:80, unit:101, e2e |
+| Start of the Google sign-in | Redirect, fresh values | yes | `sign-in.ts` `startSignIn`; unit:124, `google.test.ts:28`, e2e |
+| Return from Google | Refused answers, refused identities, no call without state | yes | `google.ts`, `sign-in.ts` `takePending`; unit:88, unit:136, unit:159, `google.test.ts:61` |
+| Who can sign in | Registered, owner's first, no invite, same email | yes | `sign-in.ts` `admit`; unit:177-195 |
+| Session | Cookie and database, expired | yes (note 2) | `session.ts`; `session.test.ts` |
+| Sign out | Old cookie, not by a link | yes | `src/routes/esci/+server.ts`; unit:281, e2e |
+| Blocked users | Open session, new sign-in | yes | `session.ts` `readSession`; `session.test.ts`, unit:268 |
+| Owner | Another user, owner changed | yes | `requireOwner`; `utenti/page.test.ts`, e2e |
+| Private answers | Headers | yes (note 3) | `hooks.server.ts:17-18`; e2e, hook test |
+| Access configuration | Missing, git ignore, secret not in build | yes | `config.ts`; `config.test.ts`, e2e, `e2e/bundle.spec.ts` |
+| Real sign-in works | Owner and guest (manual) | step written | `docs/manual-steps.md`, "Access" |
+| Making an invite | New, shown once, name refused | yes | `utenti/+page.server.ts`; `utenti/page.test.ts` |
+| Open invites | Only usable, empty | yes | `invites.ts` `openInvites`; `utenti/page.test.ts` |
+| Invite validity | Expired, revoked, second person (also at once) | yes | `useInvite` batch; unit:219, unit:243 |
+| Invite page | Valid, invalid | yes | `invito/[token]/`; unit:292, e2e |
+| Registration through an invite | New user, already registered | yes | unit:205, unit:257 |
+| Loopback, site command, production build | All modified scenarios | yes | `e2e/server.spec.ts`, `e2e/site-command.spec.ts`, `e2e/site.spec.ts` |
+| Menu button, menu drawer content | Every page, visitor, owner, look (manual) | yes | `SiteMenu.svelte`; `SiteMenu.test.ts`, `e2e/site-menu.spec.ts` |
+| Photo response | Content types | yes | hook; `e2e/site.spec.ts` |
+
+### Quality
+The code follows `design.md` and the conventions. No new runtime dependency and no dead code found. Pages stay within 5 D1 calls; the worst case, `/accesso/google` with an old session cookie, makes exactly 5.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `openspec/specs/site-add-wizard/spec.md`, "Saving is suspended", still says the save action refuses **every** request with 503. A visitor without a session now gets 303. "Closed site" runs no page code for them, so the intent is clear, but a `MODIFIED` delta saying "every request of a signed-in user" would remove the overlap.
+2. No test reads the real `Set-Cookie` of the session. `session.test.ts` checks only that `{ maxAge }` is passed. `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure` come from SvelteKit's defaults, which I confirmed in its `cookie.js`.
+3. `/schedario/` and `/accesso/` without a session get SvelteKit's own 308 to the path without the slash, with no `Cache-Control`. It happens before the hook and carries no data, and the next request gets the 303. Read strictly, "whatever its path" and "every answer" do not hold for it.
+4. `openspec/specs/cookbook-home/spec.md` is edited outside the change's scope, apparently to get `validate --all --strict` to pass. The meaning is unchanged.
+
+Temporary files: none of my own left (the probe script is deleted). The shared `tsx-501` and `playwright-transform-cache-501` tool caches in `$TMPDIR` may hold entries from the test runs; I left them because other sessions use them.
