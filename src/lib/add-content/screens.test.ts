@@ -55,6 +55,11 @@ describe('field screen', () => {
 		expect(html).toContain('href="/aggiungi"');
 	});
 
+	it('offers no title choice before "Avanti"', () => {
+		const html = field('recipe', 'title', { title: 'Torta Sacher' });
+		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
+	});
+
 	it('offers to skip a blank optional answer', () => {
 		expect(buttons(field('recipe', 'cook_minutes'))).toEqual(['Precedente', 'Salta']);
 		expect(buttons(field('recipe', 'cook_minutes', { cook_minutes: 20 }))).toEqual([
