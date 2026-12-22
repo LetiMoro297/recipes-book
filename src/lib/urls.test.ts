@@ -9,11 +9,27 @@ import {
 	cardPath,
 	ingredientPath,
 	ingredientsPath,
+	parentPath,
 	photoPath,
 	recipePath
 } from './urls.ts';
 
 describe('urls', () => {
+	it('goes one level up from each address', () => {
+		expect(
+			[
+				'/ricette/pasta-aglio-olio',
+				'/ingredienti/aglio',
+				'/aggiungi/ricetta/title',
+				'/aggiungi/ricetta/ingredients/1/quantity',
+				'/aggiungi/ingrediente/riepilogo',
+				'/schedario',
+				'/ingredienti',
+				'/aggiungi'
+			].map(parentPath)
+		).toEqual(['/schedario', '/ingredienti', '/aggiungi', '/aggiungi', '/aggiungi', '/', '/', '/']);
+	});
+
 	it('builds the page paths', () => {
 		expect(recipePath('pasta-aglio-olio')).toBe('/ricette/pasta-aglio-olio');
 		expect(ingredientPath('aglio')).toBe('/ingredienti/aglio');

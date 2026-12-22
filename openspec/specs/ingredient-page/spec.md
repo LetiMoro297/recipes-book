@@ -2,15 +2,13 @@
 
 ## Purpose
 Defines the ingredient page: its route, the order of its parts (photo, category and diet, name, cost, season, origin, allergens) and the collapsible list of the recipes that use the ingredient.
-
 ## Requirements
-
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`), the photo, the category with the diet badge, the name and the description, the cost, the season, the origin, the allergens, the recipes using the ingredient. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
+The page SHALL present these parts, in this order from top to bottom: the photo, the category with the diet badge, the name and the description, the cost, the season, the origin, the allergens, the recipes using the ingredient. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
 #### Scenario: Full ingredient
 - **WHEN** an ingredient with a photo, a description, months, origin, allergens and one recipe is requested over HTTP
-- **THEN** in the HTML the back link, the photo, the category, the `h1`, the description, the cost, the season, the origin, the allergens and the recipes section appear in this order
+- **THEN** in the HTML the photo, the category, the `h1`, the description, the cost, the season, the origin, the allergens and the recipes section appear in this order
 
 ### Requirement: Photo
 The page SHALL show the ingredient's photo at the top, as an image whose source is `photoPath('ingredients', …)`, cropped to a square (`object-fit: cover`), with the ingredient name as its alternative text; the frame's position and size follow the capability `photo-frame`. An ingredient without photo SHALL show a decorative placeholder in the same square, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
@@ -211,3 +209,4 @@ The text of a highlighted cell of the season strip SHALL be a dark shade of the 
 #### Scenario: Contrast of the selected labels
 - **WHEN** `--accent-ink` and `--accent-soft` of each of the three diets are read from `src/app.css` and the WCAG contrast ratio of the first on the second is computed
 - **THEN** it is at least 4.5:1 for vegan, for vegetarian and for none
+

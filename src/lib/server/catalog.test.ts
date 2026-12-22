@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Db } from './db/index.ts';
 import { migratedDb, recipeWith, ingredientWith, validContent, y } from './content/test-support.ts';
 import { replaceContent } from './content/write.ts';
-import { getIngredient, getRecipe, listCards, listIngredients } from './catalog.ts';
+import {
+	getIngredient,
+	getRecipe,
+	listCards,
+	listIngredientCards,
+	listIngredients
+} from './catalog.ts';
 
 let db: Db;
 afterEach(() => db.$client.close());
@@ -34,6 +40,34 @@ it('lists ingredients sorted', () => {
 it('lists nothing from empty tables', () => {
 	db = migratedDb();
 	expect(listIngredients(db)).toEqual([]);
+});
+
+describe('listIngredientCards', () => {
+	it('reads the card data of the asked ingredients only, each once', () => {
+		db = migratedDb();
+		replaceContent(
+			db,
+			validContent({
+				ingredients: {
+					pomodoro: ingredientWith('category: latticini', 'allergens: [milk, gluten]'),
+					aglio: ingredientWith('name: Aglio')
+				}
+			})
+		);
+		const found = listIngredientCards(db, ['pomodoro', 'pomodoro', 'nope']);
+		expect(found).toEqual([
+			{
+				id: 'pomodoro',
+				name: 'Pomodoro',
+				categoryName: 'Latticini',
+				diet: 'vegan',
+				cost: 'low',
+				photo: null,
+				allergens: expect.arrayContaining(['milk', 'gluten'])
+			}
+		]);
+		expect(listIngredientCards(db, [])).toEqual([]);
+	});
 });
 
 describe('getIngredient', () => {

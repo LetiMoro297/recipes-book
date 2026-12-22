@@ -1,14 +1,15 @@
 # back-button Specification
 
 ## Purpose
-Defines the back button fixed at the bottom right of every page but the home: its look, its behaviour like the browser's Back, and how it closes an open card in the card index.
+Defines the back button fixed at the bottom right of every page but the home: its look, how it goes up one level, and how it is faded while a card is open in the card index.
 ## Requirements
 ### Requirement: Back button on pages
-Every page except the home SHALL show a back button: a link to `/` with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="/" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`.
+Every page except the home SHALL show a back button: a link to its parent page (see "Back button parent page") with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="<parent>" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`.
 
 #### Scenario: Present on every page but the home
-- **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` are requested over HTTP for an existing ingredient and recipe
-- **THEN** each HTML contains `<a href="/" aria-label="Indietro">` exactly once, followed directly by one `<svg` with `aria-hidden="true"`, `fill="none"` and `stroke="currentColor"` and by no "←", after the end of the `<main>` element and not inside the `<header>`
+- **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio`, `GET /aggiungi`, `GET /aggiungi/ingrediente/name`, `GET /no-such-page` and `GET /ricette/nope` are requested over HTTP for an existing ingredient and recipe
+- **THEN** each HTML has exactly one link named "Indietro", followed directly by one `<svg` with `aria-hidden="true"`, `fill="none"` and `stroke="currentColor"` and by no "←", after the end of the `<main>` element and not inside the `<header>`
+- **THEN** its `href` is, in order: `/`, `/`, `/ingredienti`, `/schedario`, `/`, `/aggiungi`, `/`, `/`
 
 ### Requirement: Back button not on the home
 The not-found and error pages SHALL show the back button too. The home (`/`) SHALL NOT show it.
@@ -22,7 +23,7 @@ The text "Indietro" SHALL be defined once, in `src/lib/labels.ts` (`backLabel`),
 
 #### Scenario: One definition
 - **WHEN** `src/lib/labels.ts`, the shared layout and the pages are read
-- **THEN** "Indietro" is defined in `src/lib/labels.ts` and written nowhere else in `src/` outside the tests, the layout renders `BackButton.svelte`, and no page under `src/routes/` other than the layout and the card index (see "Back button closes the open card") renders it
+- **THEN** "Indietro" is defined in `src/lib/labels.ts` and written nowhere else in `src/` outside the tests, the layout renders `BackButton.svelte`, and no page under `src/routes/` other than the layout and the card index (see "Back button inside the card dialog") renders it
 
 ### Requirement: Back button appearance
 The button SHALL be a rounded rectangle holding a line-drawn arrow, in the site's paper and ink colours: the custom properties `--color-paper` (background) and `--color-ink` (arrow and border) of `src/app.css`, no image file (ADR 0003). When it has keyboard focus it SHALL show a visible outline in `--color-accent`.
@@ -45,58 +46,51 @@ The button SHALL be fixed at the bottom right of the viewport, at about 1 rem fr
 - **WHEN** the style of `src/lib/BackButton.svelte` is read
 - **THEN** it has `position: fixed` with `right` and `bottom` of about 1rem, a stacking order above the page content, and a width and height of at least 3.5rem
 
-### Requirement: Back button activation
-Activating the button (click, Enter) with JavaScript SHALL behave like the browser's Back button when the site has a previous page in the tab, and SHALL go to the home (`/`) when it has none (for example a page opened directly from a link or a bookmark). Without JavaScript the button is the plain link to `/`.
-
-#### Scenario: Back through the site (manual)
-- **WHEN** the home is opened, the box is opened (landing on `/schedario`), a tab and then "Vai alla ricetta" are clicked, and the back button is pressed three times
-- **THEN** each press goes to the previous page (the card is closed first: `/schedario#<id>` → `/schedario`, then the home), exactly as the browser's Back does; manual step in `docs/manual-steps.md`
-
-#### Scenario: Opened directly (manual)
-- **WHEN** `/ricette/<id>` is opened in a new tab (no previous page) and the back button is pressed
-- **THEN** the home is shown; pressing Back in the browser then leaves the site as usual; manual step in `docs/manual-steps.md`
-
-#### Scenario: Without JavaScript (manual)
-- **WHEN** JavaScript is disabled in DevTools, a page other than the home is reloaded and the button is clicked
-- **THEN** the home is shown; manual step in `docs/manual-steps.md`
-
-### Requirement: Back button previous page
-"The site has a previous page" SHALL be `navigation.canGoBack` of the Navigation API, which counts only same-origin entries of the tab; a browser without the Navigation API counts as having none. The decision SHALL be written in one function, `goBack()` in `src/lib/back.ts`: it calls `history.back()` when there is a previous page and `goto('/')` (SvelteKit navigation) otherwise.
-
-#### Scenario: Previous page (checked on the function)
-- **WHEN** `goBack()` is called with `navigation.canGoBack` true
-- **THEN** `history.back()` is called once and `goto` is not called
-
-#### Scenario: No previous page (checked on the function)
-- **WHEN** `goBack()` is called with `navigation.canGoBack` false, and again with no `navigation` object at all
-- **THEN** each time `goto` is called once with `/` and `history.back()` is not called
-
-### Requirement: Back button modified clicks
-A click with a modifier key (Ctrl, Cmd, Shift, Alt) or with a button other than the primary SHALL be left to the browser (it follows the link to `/`, for example in a new tab); the decision SHALL be a pure function `plainClick` in `src/lib/back.ts`.
-
-#### Scenario: Which clicks are taken over (checked on the pure function)
-- **WHEN** `plainClick` is computed for: a primary click (`button` 0) with no modifier; the same with Ctrl, with Cmd (meta), with Shift and with Alt; a middle-button click (`button` 1)
-- **THEN** the results are, in order: true; false, false, false, false; false
-
-### Requirement: Back button closes the open card
-On `/schedario` with an index card open, the back button SHALL close the card first, exactly as the Escape key and a click outside the card do (capability `card-index`, "Card closing by click outside or Escape"), without leaving the page: a card opened from a tab is closed as Back does (`/schedario#<id>` → `/schedario`); a card of an address opened directly closes with no new history entry. Once the card is closed, the button works as on any other page.
-
-#### Scenario: Opened from a tab (manual)
-- **WHEN** on `/schedario` a tab is clicked and then the back button is pressed
-- **THEN** the card closes with its animation and the address is `/schedario`; the box is still shown; pressing the button again goes to the previous page (the home when the box was opened from it); manual step in `docs/manual-steps.md`
-
-#### Scenario: Opened from the address (manual)
-- **WHEN** `/schedario#<id>` of an existing recipe is opened in a new tab and the back button is pressed
-- **THEN** the card closes, the address is `/schedario` and the box is shown; pressing the button again goes to the home (no previous page); manual step in `docs/manual-steps.md`
-
 ### Requirement: Back button inside the card dialog
-The card is a modal dialog, which makes the rest of the page unreachable, so the card index SHALL render a second `BackButton.svelte` inside the dialog, above the dimming, at the same place as the layout's button, that runs the page's own function that closes the card. The button of the layout stays in the page; only the one inside the dialog is reachable while the card is open.
+The card is a modal dialog, which makes the rest of the page unreachable, so the card index SHALL render a second `BackButton.svelte` inside the dialog, above the dimming, at the same place as the layout's button, in its faded form. The button of the layout stays in the page.
 
 #### Scenario: Button inside the dialog (checked on the component)
-- **WHEN** the card index page is read
-- **THEN** it renders `BackButton.svelte` inside its `<dialog>` with the function that closes the card (`close`) as its `onback` input, and `BackButton.svelte` calls `onback` instead of `goBack` when it is given
+- **WHEN** the card index page is read and `BackButton.svelte` is rendered without a target
+- **THEN** the page renders it with no target inside its `<dialog>`, and the render has the arrow, the name "Indietro", `aria-disabled="true"` and no `href`
 
 #### Scenario: Above the dimming (manual)
 - **WHEN** a card is open on `/schedario` at 360 and at 1280 pixels wide
-- **THEN** the button is shown at the bottom right above the dimming, in full colour, and it can be reached with Tab; manual step in `docs/manual-steps.md`
+- **THEN** the faded button is shown at the bottom right above the dimming, visibly fainter than on the box, and Tab does not reach it; manual step in `docs/manual-steps.md`
+
+### Requirement: Back button is a link
+The button SHALL be a plain link: activating it (click, Enter) follows it as any link does, adding one history entry, so the browser's Back returns to the page left. It works the same without JavaScript, and modified clicks do what the browser does with a link.
+
+#### Scenario: Browser Back after the button (manual)
+- **WHEN** a recipe page is opened in a new tab, the button is pressed and then the browser's Back
+- **THEN** `/schedario` is shown after the button and the recipe page after Back; manual step in `docs/manual-steps.md`
+
+#### Scenario: Without JavaScript (manual)
+- **WHEN** JavaScript is disabled in DevTools, an ingredient page is reloaded and the button is clicked
+- **THEN** the ingredient list is shown; manual step in `docs/manual-steps.md`
+
+### Requirement: Back button parent page
+The button SHALL go up one level, decided by the address alone and never by the history: from a recipe page to `/schedario`, from an ingredient page to `/ingredienti`, from any screen of the add wizard to `/aggiungi`, from `/schedario`, `/ingredienti`, `/aggiungi` and any error page to `/`.
+
+#### Scenario: Parent of each address (checked on the pure function)
+- **WHEN** the parent is computed for `/ricette/pasta-aglio-olio`, `/ingredienti/aglio`, `/aggiungi/ricetta/title`, `/aggiungi/ricetta/ingredients/1/quantity`, `/aggiungi/ingrediente/riepilogo`, `/schedario`, `/ingredienti` and `/aggiungi`
+- **THEN** the results are, in order: `/schedario`, `/ingredienti`, `/aggiungi`, `/aggiungi`, `/aggiungi`, `/`, `/`, `/`
+
+#### Scenario: Not through history (manual)
+- **WHEN** an ingredient page is opened, then one of its recipes, and the button is pressed twice
+- **THEN** `/schedario` is shown with no card open, then the home; manual step in `docs/manual-steps.md`
+
+#### Scenario: Draft kept (manual)
+- **WHEN** three screens of a recipe are answered, the button is pressed on the fourth and "Riprendi la ricetta iniziata" is chosen
+- **THEN** `/aggiungi` is shown after the press, and resuming shows the fourth screen with the three answers kept; manual step in `docs/manual-steps.md`
+
+### Requirement: Back button faded with an open card
+While an index card is open on `/schedario`, the button SHALL be faded and do nothing: it is not a link, it is marked `aria-disabled="true"` and clicking it neither closes the card nor leaves the page. Once the card is closed it works as on the box. The same holds while an ingredient card is open on a recipe page (capability `ingredient-card`), which is not dimmed.
+
+#### Scenario: Pressed with a card open (manual)
+- **WHEN** a card is opened from a tab, or from `/schedario#<id>` in a new tab, and the faded button is clicked
+- **THEN** nothing happens: the card and the address stay; after Esc the button is in full colour and goes to the home; manual step in `docs/manual-steps.md`
+
+#### Scenario: Ingredient card on a recipe page (manual)
+- **WHEN** an ingredient card is open on a recipe page and the faded button is clicked, then Escape is pressed and the button is clicked again
+- **THEN** the first click changes nothing and the ingredient card stays; after Escape the button is in full colour and goes to `/schedario`; manual step in `docs/manual-steps.md`
 

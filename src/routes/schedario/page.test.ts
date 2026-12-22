@@ -27,7 +27,7 @@ const card = (id: string, title: string, changes: Partial<Card> = {}): Card => (
 
 /** The rendered page without comments and without the scoping classes of Svelte. */
 const view = (cards: Card[]) => {
-	const { body, head } = render(Page, { props: { data: { cards } } });
+	const { body, head } = render(Page, { props: { data: { cards, ingredients: [] } } });
 	return {
 		head,
 		body: body
@@ -141,14 +141,16 @@ describe('card index page', () => {
 			);
 			expect(body).toContain('<h2 id="card-title">Pane</h2>');
 			expect(body).not.toContain('<h2 id="card-title">Torta</h2>');
+			// The ingredient card is opened by a click only.
+			expect(body).not.toContain('ingredient-card');
 		} finally {
 			state.url = new URL('http://localhost/schedario');
 		}
 	});
 
-	it('the card dialog repeats the back button, wired to close', () => {
+	it('the card dialog repeats the back button, with no target', () => {
 		const source = readFileSync('src/routes/schedario/+page.svelte', 'utf8');
 		const dialog = source.match(/<dialog[\s\S]*?<\/dialog>/)?.[0] ?? '';
-		expect(dialog).toContain('<BackButton onback={close} />');
+		expect(dialog).toContain('<BackButton />');
 	});
 });

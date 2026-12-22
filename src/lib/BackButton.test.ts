@@ -1,23 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import BackButton from './BackButton.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-const { default: BackButton } = await import('./BackButton.svelte');
+const html = (href?: string) =>
+	render(BackButton, { props: { href } })
+		.body.replace(/<!--.*?-->/g, '')
+		.replace(/ ?class="svelte-\w+"/g, '');
 
 describe('back button', () => {
-	it('is a link to the home named "Indietro", holding one drawn arrow hidden from assistive technology', () => {
-		const html = render(BackButton)
-			.body.replace(/<!--.*?-->/g, '')
-			.replace(/ ?class="svelte-\w+"/g, '');
-		expect(html).toMatch(/^<a href="\/" aria-label="Indietro"><svg /);
-		expect(html).toContain('aria-hidden="true"');
-		expect(html).toContain('fill="none"');
-		expect(html).toContain('stroke="currentColor"');
-		expect(html.match(/<path/g)).toHaveLength(1);
-		expect(html).toMatch(/<\/svg><\/a>$/);
-		expect(html).not.toContain('←');
-		expect(html).not.toContain('<img');
+	it('is a link to its target named "Indietro", holding one drawn arrow hidden from assistive technology', () => {
+		const link = html('/schedario');
+		expect(link).toMatch(/^<a href="\/schedario" aria-label="Indietro"><svg /);
+		expect(link).toContain('aria-hidden="true"');
+		expect(link).toContain('fill="none"');
+		expect(link).toContain('stroke="currentColor"');
+		expect(link.match(/<path/g)).toHaveLength(1);
+		expect(link).toMatch(/<\/svg><\/a>$/);
+		expect(link).not.toContain('←');
+		expect(link).not.toContain('<img');
+	});
+
+	it('without a target is not a link and is marked disabled', () => {
+		const faded = html();
+		expect(faded).toMatch(/^<a aria-label="Indietro" aria-disabled="true"><svg /);
+		expect(faded).not.toContain('href');
 	});
 
 	it('is fixed at the bottom right, in the paper and ink colours with the accent focus', () => {

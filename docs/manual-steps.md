@@ -13,7 +13,6 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Photo frames**: photos fill a square on ingredient pages and a 4:3 frame on recipe pages, cropped; the frame grows with the window height; a placeholder has the same size and place.
 - **Short and long pages**: a short page (`/no-such-page`, an ingredient with few parts) fills the viewport with no scrolling; a long recipe ends right after its content.
 - **404 and header**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
-- **Back link**: "← Ingredienti" on an ingredient page and "← Scheda ricetta" on a recipe page sit at the top of the content column and read as links in the cookbook palette. The home, the card index, the ingredient list and the 404 show neither.
 
 ## Menu
 
@@ -35,7 +34,7 @@ Run `npm run build && npm start` with some content imported.
 - **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
 - **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
 - **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
-- **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
+- **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back moves between the same screens.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
 - **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
@@ -68,8 +67,9 @@ Run `npm run build && npm start` with some content imported.
 Run `npm run build && npm start` with some content imported.
 
 - **Look**: on a long recipe, at 360 and 1280 px, a rounded cream-and-brown button with a drawn return arrow stays at the bottom right and hides no control.
-- **Ways back**: through the site it goes back page by page, as the browser's Back does; on a page opened directly in a new tab, and with JavaScript disabled, it goes to the home.
-- **Card**: on `/schedario` it closes an open card first, whether the card was opened from a tab or from the address; the next press goes back. It shows above the dimming, and Tab reaches it.
+- **Ways back**: open an ingredient, then one of its recipes, and press the button twice: `/schedario` shows with no card open, then the home. Open a recipe in a new tab, press the button and then the browser's Back: `/schedario`, then the recipe again. With JavaScript disabled, reload an ingredient page and click the button: the ingredient list shows.
+- **Draft**: answer three screens of a recipe, press the button on the fourth: `/aggiungi` shows, and "Riprendi la ricetta iniziata" opens the fourth screen with the three answers kept.
+- **Card**: open a card from a tab, and from `/schedario#<id>` in a new tab: the button shows above the dimming at the bottom right, visibly fainter than on the box, at 360 and 1280 px; clicking it does nothing and Tab does not reach it. After Esc it is in full colour and goes to the home.
 
 ## Ingredient list
 
@@ -117,7 +117,7 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Open and close**: a click on a tab makes the card rise from its tab and grow over the box while the dimming fades in. Back shrinks the card into its tab, and Forward slides it out again; the box does not move.
 - **Click inside, outside and Escape**: a click inside keeps the card open; a click outside or Escape slides it back into its tab. Back then leaves the card index: no card reopens.
 - **Turned round**: pressing Escape while the card is still sliding out sends it back into its tab from where it is, with no jump.
-- **Direct address**: `/schedario#<id>` in a new tab, and "← Scheda ricetta" on a recipe page, show the card at rest at once; closing it slides it back towards its tab.
+- **Direct address**: `/schedario#<id>` in a new tab shows the card at rest at once; closing it slides it back towards its tab.
 - **Leaving the page**: "Vai alla ricetta" opens the recipe page at once, with no movement of the card.
 - **Reduced motion**: the card and the dimming appear and disappear at once, with no movement or fade.
 - **Unknown id**: `/schedario#nope` shows the box with no card open.
@@ -125,6 +125,24 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, in a plain wood-coloured frame with a plain cream inside, the dividers `A` to `Z` from top to bottom and each tab coloured by diet, its index part in bold. The mouse wheel scrolls the page normally.
 - **Phone**: at 360 px a tab opens its card, and a click outside slides it out and back in; a tall card scrolls inside once at rest.
 - **Tabs across the divider**: at 360 and 1280 px the tab of `A` touches the left end of its divider and the tab of `Z` the right end, the tabs in between step evenly, and no tab leaves the divider. Resizing the window (no reload) keeps this.
+
+## Ingredient card
+
+Run `npm run build && npm start` with recipes whose ingredients cover the three diets, one with a photo and many allergens. Use a window 1280 px wide unless a step says otherwise.
+
+- **Open from the card index**: with a recipe card open on `/schedario`, click "Aglio": its card appears to the right of the recipe card, which does not move; the address is still `/schedario#<id>`.
+- **Open from the recipe page**: click "Aglio" on a recipe page: its card appears to the right of the page column; the page is not dimmed, does not move or scroll, and the address is unchanged.
+- **Modified click**: Cmd (or Ctrl) and click on an ingredient name opens the full page in a new tab, with no ingredient card.
+- **Look**: at 1280 × 720, ingredients of the three diets, from a recipe card and from a recipe page: each reads as a paper card in its diet colour, matching the recipe card, its photo taped on, and hides nothing of the recipe card, the page column or the back arrow. A tall one scrolls inside.
+- **Replace**: click "Aglio", then "Pasta", then "Pasta" again: one card shows "Aglio", then "Pasta", still "Pasta".
+- **Narrow screen**: at 360 px, and on a recipe page at 1100 px, an ingredient name opens the full ingredient page.
+- **Window narrowed while open**: narrow the window with an ingredient card open: it closes, a recipe card stays open, and the arrow of a recipe page is back to full colour.
+- **Link to the full page**: "Vai all'ingrediente" opens the ingredient page; the browser's Back returns to the recipe with no ingredient card.
+- **Click and Escape on a recipe page**: a click inside the ingredient card closes nothing; "+" of the servings closes it and raises the servings; opened again, Escape closes it.
+- **Ingredient card first**: on `/schedario` with both cards open, press Escape twice; open both again and click the dimmed area twice: each first action closes only the ingredient card, each second one the recipe card, ending at `/schedario`.
+- **Back with both cards open**: on `/schedario`, Back closes both cards at once; Forward reopens only the recipe card.
+- **Faded arrow**: with an ingredient card open on a recipe page, a click on the faded arrow changes nothing; after Escape the arrow is in full colour and goes to `/schedario`.
+- **Keyboard**: Tab to an ingredient name and press Enter: focus is on the ingredient card; Escape puts it back on the name.
 
 ## Site command
 

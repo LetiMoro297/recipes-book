@@ -17,7 +17,7 @@ const page = async (site: Site, path: string) =>
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
 /** The ingredient lines as text: name, quantity and unit, note. */
 const lines = (html: string) =>
-	all(html, /<li><a href="\/ingredienti\/[^"]*">([\s\S]*?)<\/li>/g).map((l) =>
+	all(html, /<li><a href="\/ingredienti\/[^"]*"[^>]*>([\s\S]*?)<\/li>/g).map((l) =>
 		l
 			.replace(/<[^>]+>/g, ' ')
 			.replace(/\s+/g, ' ')
@@ -160,7 +160,6 @@ test.describe('recipe page', () => {
 
 	test('the parts come in order', async () => {
 		inOrder(await page(site, '/ricette/pasta-aglio-olio'), [
-			'Scheda ricetta',
 			'<img',
 			'Primo',
 			'<h1',
@@ -176,14 +175,6 @@ test.describe('recipe page', () => {
 			'Procedimento',
 			'Note'
 		]);
-	});
-
-	test('the back link to the card is the first element of the page', async () => {
-		const html = await page(site, '/ricette/pasta-aglio-olio');
-		expect(html).toMatch(
-			/<main[^>]*>\s*<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>\s*<article/
-		);
-		expect(html).not.toContain('Torna alla home');
 	});
 
 	test('times, source, notes, tools and steps', async () => {
@@ -216,7 +207,7 @@ test.describe('recipe page', () => {
 	test('grouped lines sorted by name inside each group; the shopping list keeps the order written', async () => {
 		const html = await page(site, '/ricette/ordinata');
 		inOrder(html, ['<h3 class="group">Impasto</h3>', '<h3 class="group">Crema</h3>']);
-		expect(all(html, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g)).toEqual([
+		expect(all(html, /<a href="\/ingredienti\/[^"]*"[^>]*>([^<]*)<\/a>/g)).toEqual([
 			'Farina',
 			'Uova',
 			'Uova',
@@ -280,7 +271,7 @@ test.describe('recipe page', () => {
 			'Sale',
 			'Uova 2 sbattute'
 		]);
-		expect(html).toContain('<a href="/ingredienti/aglio">Aglio</a>');
+		expect(html).toContain('<a href="/ingredienti/aglio" data-ingredient-name="">Aglio</a>');
 		expect(html).toMatch(/<input[^>]*value="4"/);
 	});
 
@@ -316,6 +307,8 @@ test.describe('recipe page', () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		const links = [...new Set(all(html, /<a href="(\/ingredienti\/[^"]*)"/g))];
 		expect(links).toContain('/ingredienti/aglio');
+		// Plain links: the ingredient card is opened by a click only.
+		expect(html).not.toContain('id="ingredient-card"');
 		for (const link of links) expect((await site.get(link)).status, link).toBe(200);
 	});
 });

@@ -150,7 +150,7 @@ A blank answer to an optional field SHALL be accepted, SHALL remove any earlier 
 
 #### Scenario: Back and forward (manual)
 - **WHEN** three screens are answered, "Precedente" is pressed twice and "Avanti" twice
-- **THEN** each screen shows the answer given; the browser's Back and the site's back button move between the same screens; manual step in `docs/manual-steps.md`
+- **THEN** each screen shows the answer given; the browser's Back moves between the same screens; manual step in `docs/manual-steps.md`
 
 ### Requirement: Progress
 The progress of a screen SHALL count the question screens (every screen but `riepilogo`, the groups and list screens included): the position of the screen and the total, shown as "Domanda N di M".
@@ -335,7 +335,7 @@ Adding or editing an entry SHALL be a run of `field` screens, one per field of t
 
 #### Scenario: Clicking through (manual)
 - **WHEN** a line and a step are written through their screens, then "Precedente" and "Avanti" are used inside an entry, and the browser's Back
-- **THEN** each screen shows the answer given, and Back and the site's back button move between the same screens; manual step in `docs/manual-steps.md`
+- **THEN** each screen shows the answer given, and Back moves between the same screens; manual step in `docs/manual-steps.md`
 
 ### Requirement: Unit only with a quantity
 The `unit` field of a line SHALL be asked only when the line has a quantity, and removing the quantity SHALL remove the unit, because the import refuses a unit without a quantity.

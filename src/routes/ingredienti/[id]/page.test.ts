@@ -51,7 +51,6 @@ describe('ingredient page', () => {
 			recipes: [{ id: 'zuppa', title: 'Zuppa' }]
 		});
 		const parts = [
-			'href="/ingredienti">',
 			'<img',
 			'Verdura e ortaggi',
 			'<h1>',
@@ -116,7 +115,7 @@ describe('ingredient page', () => {
 		const text = body({ months: [8, 6, 7] });
 		const cells = all(text, /<li[^>]*>(.*?)<\/li>/g);
 		expect(cells).toHaveLength(12);
-		expect(all(text, /<span aria-hidden="true">(.)<\/span>/g).join('')).toBe('←GFMAMGLASOND');
+		expect(all(text, /<span aria-hidden="true">(.)<\/span>/g).join('')).toBe('GFMAMGLASOND');
 		expect(all(text, /class="sr-only[^"]*">([^<]*)</g)).toEqual([
 			'Costo basso',
 			...'gennaio febbraio marzo aprile maggio'.split(' '),
@@ -139,13 +138,6 @@ describe('ingredient page', () => {
 		);
 		expect(text).not.toContain("Tutto l'anno");
 		expect(body({ months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] })).toBe(text);
-	});
-
-	it('starts with the back link to the ingredient list', () => {
-		expect(body()).toMatch(
-			/^<a href="\/ingredienti"><span aria-hidden="true">←<\/span> Ingredienti<\/a>/
-		);
-		expect(body()).not.toContain('Torna alla home');
 	});
 
 	it('shows the origin with Italy first and "e altri" after three', () => {
