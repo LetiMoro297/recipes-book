@@ -2,10 +2,13 @@ import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { expect, it, vi } from 'vitest';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+const beforeNavigate = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', () => ({ beforeNavigate, goto: vi.fn() }));
 const { default: Page } = await import('./+page.svelte');
 
 const { body } = render(Page);
+// Read now: the calls of a mock are cleared before each test.
+const [[leave]] = beforeNavigate.mock.calls;
 const hidden = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, '');
 
 it('has one h1 read as the site name, with the drawing hidden', () => {
@@ -64,6 +67,24 @@ it('fixes the add button at the bottom left, in the palette', () => {
 	expect(base).not.toContain('z-index');
 	expect(focus).toContain('outline: 2px solid var(--color-accent);');
 	expect(rules.join()).not.toMatch(/#[0-9a-f]{3}|rgba?\(|hsla?\(/i);
+});
+
+it('resets the box when the home is left, not on the goto of the opening', () => {
+	const cancel = vi.fn();
+	const style = { overflow: 'hidden' };
+	vi.stubGlobal('document', {
+		getAnimations: () => [{ cancel }],
+		documentElement: { style }
+	});
+
+	leave({ type: 'goto' });
+	expect(cancel).not.toHaveBeenCalled();
+	expect(style.overflow).toBe('hidden');
+
+	leave({ type: 'link' });
+	expect(cancel).toHaveBeenCalledOnce();
+	expect(style.overflow).toBe('');
+	vi.unstubAllGlobals();
 });
 
 it('has no image outside the box link, and no data URL', () => {

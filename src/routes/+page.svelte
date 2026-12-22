@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import boxImage from '../lib/assets/home/box.png?no-inline';
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
@@ -18,9 +18,14 @@
 	const reset = () => {
 		opening = false;
 		for (const animation of document.getAnimations()) animation.cancel();
-		box.removeAttribute('style');
+		box?.removeAttribute('style');
 		document.documentElement.style.overflow = '';
 	};
+
+	// Leaving cancels the opening before its goto; that goto itself must not flash the closed box.
+	beforeNavigate(({ type }) => {
+		if (type !== 'goto') reset();
+	});
 
 	$effect(() => () => {
 		document.documentElement.style.overflow = '';

@@ -98,6 +98,8 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 - **Open and land**: the lid turns on its back hinge in one continuous motion of about 0.5 s, with no moment without a lid; the view then zooms into the opening, blurred, while a plain wood-coloured frame around a plain cream inside fades in (about 1.2 s in all), and `/schedario` appears with no animation or colour change of its own. Repeat on a phone-sized viewport: the zoom stays smooth.
 - **Second click**: a click while the box is opening changes nothing; a single Back returns to the home, which shows the box closed and at rest.
 - **Modified click**: Cmd or Ctrl with a click, or the middle button, opens `/schedario` in a new tab and the box does not move.
+- **Add button during the opening**: click the box and, while the lid is opening, "+ Aggiungi"; then the same with the network throttled in DevTools, so that `/aggiungi` takes more than 2 seconds: `/aggiungi` opens and stays, `/schedario` never shows, and one Back returns to the home with the box closed and at rest.
+- **Other ways of leaving**: click the box and, during the opening, choose "Ingredienti" from the menu; again with "Ricette"; then, on a home reached from `/ingredienti`, click the box and press the browser's Back during the opening: the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none changes by itself afterwards.
 - **Reduced motion**: with `prefers-reduced-motion: reduce`, a click opens `/schedario` at once, with no movement on the home.
 
 ## Card index
