@@ -92,3 +92,12 @@ it('installs no browser and launches one only from scripts/site.ts, through open
 	expect(launchers).toEqual(['site.ts']);
 	expect(read('scripts/site.ts')).toMatch(/spawnSync\('open'/);
 });
+
+it('accepts request bodies of 100 MB in npm start and npm run site, unless BODY_SIZE_LIMIT is set', () => {
+	expect(JSON.parse(read('package.json')).scripts.start).toContain(
+		'BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-100M} node build'
+	);
+	expect(read('scripts/site.ts')).toContain(
+		"BODY_SIZE_LIMIT: process.env.BODY_SIZE_LIMIT || '100M'"
+	);
+});

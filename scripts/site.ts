@@ -23,7 +23,13 @@ if (portInUse) {
 }
 
 const server = spawn('node', ['build'], {
-	env: { ...process.env, HOST: host, ORIGIN: siteOrigin(process.env) },
+	env: {
+		...process.env,
+		HOST: host,
+		ORIGIN: siteOrigin(process.env),
+		// As `npm start` does: room for the photos of the add wizard.
+		BODY_SIZE_LIMIT: process.env.BODY_SIZE_LIMIT || '100M'
+	},
 	stdio: 'inherit'
 });
 let ready = false;

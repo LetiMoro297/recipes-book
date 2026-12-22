@@ -20,7 +20,7 @@
 
 ## 5. Body limit
 
-- [ ] 5.1 Set the `BODY_SIZE_LIMIT` default of `100M` in the `start` script and in `scripts/site.ts`, keeping a value already set. Unit test: "Same default in both commands".
+- [x] 5.1 Set the `BODY_SIZE_LIMIT` default of `100M` in the `start` script and in `scripts/site.ts`, keeping a value already set. Unit test: "Same default in both commands".
 
 ## 6. End to end and docs
 
