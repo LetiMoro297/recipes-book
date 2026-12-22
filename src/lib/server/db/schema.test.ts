@@ -447,8 +447,31 @@ describe('users, sessions and invites', () => {
 	});
 });
 
+describe.each([
+	['recipe_photo', 'recipe_id', 'r1', 'recipe'],
+	['ingredient_photo', 'ingredient_id', 'i1', 'ingredient']
+])('%s', (table, column, id, owner) => {
+	const photo = make(table, { [column]: id, data: 'AAAA' });
+
+	it('holds one photo per item', () => {
+		photo.ok();
+		photo.rejected();
+	});
+
+	it('rejects a photo of a missing item, or without bytes', () => {
+		photo.rejected({ [column]: 'nope' });
+		photo.rejected({ data: undefined });
+	});
+
+	it('is deleted with its item', () => {
+		photo.ok();
+		run(`DELETE FROM ${owner} WHERE id = ?`, id);
+		expect(count(table)).toBe(0);
+	});
+});
+
 describe('migration', () => {
-	it('creates the fifteen tables, with no foreign key violation', () => {
+	it('creates the seventeen tables, with no foreign key violation', () => {
 		const names = (
 			all(
 				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '%drizzle%' AND name NOT LIKE 'sqlite_%'"
@@ -462,9 +485,11 @@ describe('migration', () => {
 				'ingredient_category',
 				'ingredient_month',
 				'ingredient_origin',
+				'ingredient_photo',
 				'invite',
 				'recipe',
 				'recipe_ingredient',
+				'recipe_photo',
 				'recipe_step',
 				'recipe_tool',
 				'session',

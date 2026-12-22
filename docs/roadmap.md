@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `d1-photos` | feat | Photos stored in D1 and served from it (no R2: it needs a payment card). Remove the build-time photo glob, which publishes photos as static files that would bypass the login. Fix the stale "previous data" wording of "Site command data update" (`app-runtime` spec). | `d1-read` | medium |
 | `google-login` | feat | Whole site closed. Google sign-in (`openid email profile`); registration only through an invite link made by the owner (expiring, revocable), new users are read-only; blocked users are refused. The owner is an email set in configuration. | `d1-read` | hard |
 | `user-roles` | feat | Levels: read; read + add; read + add + edit; owner (also manages users, cannot be blocked). Owner-only "Gestione utenti" screen to change levels, block and make invite links. Activity log (sign-ins, recipes added, level changes, blocks) in a D1 table, not shown by the site. | `google-login` | medium |
 | `cloud-add` | feat | "Aggiungi" writes to D1 for users allowed to add; photos shrunk in the browser (`sharp` does not run on Workers). | `d1-photos`, `user-roles` | hard |

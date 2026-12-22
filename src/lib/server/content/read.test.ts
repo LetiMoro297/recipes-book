@@ -98,8 +98,16 @@ describe('readContent', () => {
 			'photos/recipes/pasta.JPG': '',
 			'photos/ingredients/pomodoro.webp': ''
 		});
-		expect(snapshot.photos.recipes).toEqual(['pasta.JPG']);
-		expect(snapshot.photos.ingredients).toEqual(['pomodoro.webp']);
+		expect(snapshot.photos.recipes).toEqual([{ name: 'pasta.JPG', bytes: Buffer.from('') }]);
+		expect(snapshot.photos.ingredients).toEqual([
+			{ name: 'pomodoro.webp', bytes: Buffer.from('') }
+		]);
+	});
+
+	it('provides the bytes of a photo', () => {
+		const bytes = Buffer.from([0, 255, 128, 10]);
+		const { snapshot } = read({ 'photos/recipes/pasta.webp': bytes });
+		expect(snapshot.photos.recipes).toEqual([{ name: 'pasta.webp', bytes }]);
 	});
 
 	it('treats a missing photos folder as no photo', () => {

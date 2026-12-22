@@ -1,7 +1,7 @@
 # site-photos Specification
 
 ## Purpose
-Defines how the app serves the photos of recipes and ingredients that were in the repository when the site was built, safely, and how pages get the URL of a photo.
+Defines how the app serves the photos of recipes and ingredients stored in the database, safely, and how pages get the URL of a photo.
 ## Requirements
 ### Requirement: Photo URL helper
 The code SHALL get the URL of a photo only through a shared function of `src/lib/urls.ts`, `photoPath(section, item)`, with `section` `recipes` or `ingredients` and `item` an object with the `id` and the `photo` of a recipe or ingredient row. It returns the path of the photo route for that item, or `undefined` when the item has no photo (`photo` null or undefined), so pages render an image only when there is one.
@@ -15,7 +15,7 @@ The code SHALL get the URL of a photo only through a shared function of `src/lib
 - **THEN** it returns `undefined`
 
 ### Requirement: Photo route paths
-The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the photo of an ingredient at `GET /foto/ingredienti/<id>`. The photo is the one named by the `photo` column of the recipe or ingredient with that id, among those of `content/photos/recipes/` respectively `content/photos/ingredients/` when the site was built.
+The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the photo of an ingredient at `GET /foto/ingredienti/<id>`. The bytes are those stored in the database for the recipe or ingredient with that id (capability `recipe-schema`); no file is read to answer.
 
 #### Scenario: Recipe photo
 - **WHEN** the repository's content is loaded and `GET /foto/ricette/pasta-aglio-olio` is requested over HTTP on the production build
@@ -25,13 +25,17 @@ The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the ph
 - **WHEN** the repository's content is loaded and the photo of every recipe and ingredient that has one is requested
 - **THEN** each answer is HTTP 200 with exactly the bytes of its file
 
+#### Scenario: Photo that was not there at the build
+- **WHEN** the site is already built, and a new database is loaded with a `PHOTOS_PATH` folder holding a `recipes/pasta.webp` of 400 000 bytes that is not in the repository
+- **THEN** `GET /foto/ricette/pasta` answers HTTP 200 with exactly those bytes
+
 #### Scenario: Ingredient photo of the same id
-- **WHEN** a recipe with the id `aglio` has `photo` = `aglio.webp`, and `content/photos/` has that file only under `ingredients/`
+- **WHEN** a recipe and an ingredient both have the id `aglio` and only the ingredient has a stored photo
 - **THEN** `/foto/ricette/aglio` answers HTTP 404 and `/foto/ingredienti/aglio` the photo of the ingredient
 
 #### Scenario: Dev server
-- **WHEN** the same recipe photo is requested on the server of `npm run dev`
-- **THEN** the answer is HTTP 200 with the same bytes
+- **WHEN** the repository's content is loaded and a recipe photo is requested on the server of `npm run dev`
+- **THEN** the answer is HTTP 200 with exactly the bytes of its file
 
 ### Requirement: Photo response
 The answer SHALL be HTTP 200 with the bytes of the photo, `Content-Type: image/webp` and `X-Content-Type-Options: nosniff`; it SHALL NOT be cached without revalidation (`Cache-Control: no-cache`), because a photo can be replaced under the same name.
@@ -41,32 +45,32 @@ The answer SHALL be HTTP 200 with the bytes of the photo, `Content-Type: image/w
 - **THEN** the answer has `Content-Type: image/webp`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-cache`
 
 ### Requirement: Photo not found
-The photo route SHALL answer HTTP 404 when the id is unknown, when the item has no photo (`photo` is null), when the photo named by the database is not in the build, and for any section other than `ricette` and `ingredienti`.
+The photo route SHALL answer HTTP 404 when the id is unknown, when no photo is stored for that recipe or ingredient, and for any section other than `ricette` and `ingredienti`.
 
 #### Scenario: Unknown id
 - **WHEN** `GET /foto/ricette/nope` is requested and no recipe `nope` exists
 - **THEN** the answer is HTTP 404
 
 #### Scenario: No photo
-- **WHEN** the recipe `torta` exists with `photo` null and `GET /foto/ricette/torta` is requested
+- **WHEN** the recipe `torta` exists without a stored photo and `GET /foto/ricette/torta` is requested
 - **THEN** the answer is HTTP 404
 
 #### Scenario: File removed after the import
-- **WHEN** the database says `pasta.webp` for a recipe and that file was removed from `content/photos/recipes/` before the build
-- **THEN** `GET /foto/ricette/pasta` answers HTTP 404
+- **WHEN** a recipe's photo was loaded, its file is then removed from the photos folder and the site is built again
+- **THEN** `GET /foto/ricette/<id>` still answers HTTP 200 with the loaded bytes
 
 #### Scenario: Other section
 - **WHEN** `GET /foto/recipes/pasta` or `GET /foto/ricette` or `GET /foto/ricette/pasta/extra` is requested
 - **THEN** the answer is HTTP 404
 
-### Requirement: Photo route stays in its folder
-The photo route SHALL answer only with a photo of the folder of its kind: the name stored in the database SHALL be looked up in the list of the photos of the build, and never used to make a path.
-
 #### Scenario: Path traversal in the URL
 - **WHEN** `GET /foto/ricette/..%2F..%2Fingredients%2Faglio`, `GET /foto/ricette/%2e%2e` and `GET /foto/ricette/..%2Fpackage.json` are requested over HTTP
 - **THEN** every answer is HTTP 404 and none contains the bytes of any file
 
-#### Scenario: Path traversal in the stored name
-- **WHEN** the database holds `photo` = `../ingredients/aglio.webp` (or `/etc/hosts`, or `constructor`) for a recipe and its photo is requested
-- **THEN** no photo is found (checked on the photo-reading function, since the import never stores such a name)
+### Requirement: No public photo files
+The build SHALL NOT contain the photos of recipes and ingredients, so that they can only be reached through the photo route.
+
+#### Scenario: Build output
+- **WHEN** `npm run build` has run with photos in `content/photos/`
+- **THEN** no file of the build output has the bytes of any of those photos, or contains them encoded as base64
 

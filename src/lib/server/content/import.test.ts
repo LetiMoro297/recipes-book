@@ -30,11 +30,11 @@ const failed = (r: ImportResult) => {
 const isEmpty = async () => Object.values(await dump(db)).every((table) => !table.length);
 
 describe('importContent', () => {
-	it('loads valid files and photo names, and reports the counts', async () => {
+	it('loads valid files and photos, and reports the counts', async () => {
 		const dirs = project({
 			'content/recipes/torta.yaml': recipeWith('title: Torta'),
-			// The import does not open the photos.
-			'photos/recipes/pasta.webp': 'not an image',
+			// The import does not decode the photos.
+			'photos/recipes/pasta.webp': Buffer.from([0, 255, 128, 10]),
 			'photos/ingredients/pomodoro.webp': 'not an image'
 		});
 		expect(await importContent(db, dirs)).toEqual(loaded(2, 1));
@@ -45,6 +45,24 @@ describe('importContent', () => {
 		expect(await rows(db, 'select id, photo from ingredient')).toEqual([
 			{ id: 'pomodoro', photo: 'pomodoro.webp' }
 		]);
+		expect(await rows(db, 'select * from recipe_photo')).toEqual([
+			{ recipe_id: 'pasta', data: Buffer.from([0, 255, 128, 10]).toString('base64') }
+		]);
+		expect(await rows(db, 'select * from ingredient_photo')).toEqual([
+			{ ingredient_id: 'pomodoro', data: Buffer.from('not an image').toString('base64') }
+		]);
+	});
+
+	it('writes nothing when a photo is over the limit', async () => {
+		const dirs = project({ 'photos/recipes/pasta.webp': Buffer.alloc(400_001) });
+		expectErrors(failed(await importContent(db, dirs)), [
+			join(dirs.photosPath, 'recipes/pasta.webp'),
+			undefined,
+			'limit of 400 000 bytes'
+		]);
+		expect(await isEmpty()).toBe(true);
+		writeFileSync(join(dirs.photosPath, 'recipes/pasta.webp'), Buffer.alloc(400_000));
+		expect(await importContent(db, dirs)).toEqual(loaded(1, 1));
 	});
 
 	it('writes nothing when one file of fifty is invalid', async () => {
@@ -160,7 +178,7 @@ describe('the content of the repository', () => {
 			.sort();
 	const ids = (folder: string) => files(folder).map((name) => name.replace(/\.\w+$/, ''));
 
-	it('loads whole: every file has its row and every photo its name', async () => {
+	it('loads whole: every file has its row and every photo its name and bytes', async () => {
 		const result = await importContent(db, {
 			contentPath: 'content',
 			photosPath: 'content/photos'
@@ -175,6 +193,12 @@ describe('the content of the repository', () => {
 			const stored = await rows(db, `select id, photo from ${table} order by id`);
 			expect(stored.map((r) => r.id)).toEqual(ids(`content/${kind}`));
 			expect(stored.flatMap((r) => r.photo ?? [])).toEqual(files(`content/photos/${kind}`));
+			const photos = await rows(db, `select data from ${table}_photo order by ${table}_id`);
+			expect(photos.map((r) => r.data)).toEqual(
+				files(`content/photos/${kind}`).map((name) =>
+					readFileSync(`content/photos/${kind}/${name}`).toString('base64')
+				)
+			);
 		}
 	});
 

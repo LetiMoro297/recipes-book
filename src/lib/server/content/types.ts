@@ -11,10 +11,12 @@ export type ListName = keyof typeof listFiles;
 /** The text of a file with its path (and its id, for recipes and ingredients). */
 export type Source = { id: string; path: string; text: string };
 
-/** The photo file names of one folder, by kind. */
-export type PhotoFolder = { dir: string; recipes: string[]; ingredients: string[] };
+export type PhotoFile = { name: string; bytes: Buffer };
 
-/** What `read` found on disk: file contents and photo file names, nothing checked yet. */
+/** The photo files of one folder, by kind. */
+export type PhotoFolder = { dir: string; recipes: PhotoFile[]; ingredients: PhotoFile[] };
+
+/** What `read` found on disk: the files with their contents, nothing checked yet. */
 export type Snapshot = {
 	lists: Partial<Record<ListName, Source>>;
 	recipes: Source[];
@@ -32,6 +34,7 @@ export type Ingredient = {
 	diet: Diet;
 	description?: string;
 	photo?: string;
+	photoBytes?: Buffer;
 	months: number[];
 	origin: CountryCode[];
 	allergens: Allergen[];
@@ -58,6 +61,7 @@ export type Recipe = {
 	source?: string;
 	notes?: string;
 	photo?: string;
+	photoBytes?: Buffer;
 	tools: string[];
 	lines: RecipeLine[];
 	steps: { text: string; group?: string }[];

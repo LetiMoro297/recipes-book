@@ -221,19 +221,22 @@ export function content(
 
 /**
  * Starts a server on a fresh database with the content of `contentPath`. `photos` are the photos the import finds, as
- * `<section>/<id>.webp`: the site serves those of `content/photos/`, so only the ids of real photos have one. `get` asks
- * as a signed-in user who is not the owner, unless given another `cookie`.
+ * `<section>/<id>.webp`, with their bytes (empty when only the name is given). `get` asks as a
+ * signed-in user who is not the owner, unless given another `cookie`.
  */
 export async function serve(
 	contentPath: string,
-	photos: string[] = [],
+	photos: (string | [string, Buffer])[] = [],
 	env: Record<string, string> = {}
 ) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
 	mkdirSync(`${photosPath}/ingredients`);
-	for (const file of photos) writeFileSync(`${photosPath}/${file}`, '');
+	for (const photo of photos) {
+		const [file, bytes] = typeof photo === 'string' ? [photo, ''] : photo;
+		writeFileSync(`${photosPath}/${file}`, bytes);
+	}
 	const port = await freePort();
 	const statePath = `${root}/d1`;
 	const server = start({
@@ -249,6 +252,7 @@ export async function serve(
 		...server,
 		statePath,
 		cookie,
+		photosPath,
 		url: `http://127.0.0.1:${port}`,
 		get: (path: string, as = cookie) =>
 			fetch(`http://127.0.0.1:${port}${path}`, { headers: { Cookie: as }, redirect: 'manual' })

@@ -636,7 +636,7 @@ describe('cross-file rules', () => {
 
 describe('photos', () => {
 	const P = 'content/photos';
-	const withPhotos = (photos: { recipes?: string[]; ingredients?: string[] }) =>
+	const withPhotos = (photos: NonNullable<Parameters<typeof snap>[0]>['photos']) =>
 		validate(snap({ photos }));
 
 	it('sets the photo of the matching id', () => {
@@ -644,6 +644,17 @@ describe('photos', () => {
 		expect(content!.recipes[0].photo).toBe('pasta.webp');
 		expect(content!.ingredients[0].photo).toBe('pomodoro.webp');
 		expect(withPhotos({}).content!.recipes[0].photo).toBeUndefined();
+	});
+
+	it('accepts a photo of 400 000 bytes and reports one of 400 001', () => {
+		const photo = (size: number) =>
+			withPhotos({ recipes: [{ name: 'pasta.webp', bytes: Buffer.alloc(size) }] });
+		expect(photo(400_000).content!.recipes[0].photoBytes).toHaveLength(400_000);
+		expectErrors(photo(400_001).errors, [
+			`${P}/recipes/pasta.webp`,
+			undefined,
+			'limit of 400 000 bytes'
+		]);
 	});
 
 	it('reports a photo with no matching id', () => {

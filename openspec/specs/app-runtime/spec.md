@@ -37,15 +37,15 @@ The system SHALL NOT require any login, account or session to use any page.
 - **THEN** it imports the content, builds, starts the server and opens `http://localhost:3000` in Firefox only after the server answers (manual step in `docs/manual-steps.md`)
 
 ### Requirement: Site command data update
-In step (1), `npm run site` SHALL run the migrations, then the content import. A failing migration SHALL stop the command; import errors SHALL be printed and the command SHALL go on with the previous data.
+In step (1), `npm run site` SHALL run the migrations, then the content import. A failing migration SHALL stop the command; import errors SHALL be printed and the command SHALL go on, with the database still without content.
 
 #### Scenario: Failing migration stops the command
 - **WHEN** `npm run site` is run and a migration fails
 - **THEN** the command stops with a non-zero exit code, without building, starting the server or opening a browser
 
 #### Scenario: Import errors do not stop the command
-- **WHEN** `npm run site` is run and the content import reports errors
-- **THEN** the errors are printed and the command goes on to build, start the server and open the site with the previous data
+- **WHEN** `npm run site` is run on an empty database and the content import reports errors
+- **THEN** the errors are printed and the command goes on to build, start the server and open the site, which shows no recipe
 
 ### Requirement: Site command browser
 The browser SHALL be the optional first argument of `npm run site`, written without `--` and matched ignoring case against: `chrome` (the default when no argument is given), `firefox`, `safari`, `edge`, `brave`. A name that is not in the list, or a browser that is not installed, SHALL give a warning naming it, and the site SHALL then open in the system default browser.

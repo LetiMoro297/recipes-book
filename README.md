@@ -12,9 +12,9 @@ The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run ic
 PNG files in `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
 
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
-Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
+Every page has a header; for who is signed in it has, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`), for the owner "Gestione utenti" (`/utenti`), and a button "Esci"; the menu works without JavaScript (HTML popover).
-A visitor sees no menu and only two pages: the sign-in `/accesso` and the invite `/invito/<token>`. On
+A visitor has no menu and sees only two pages: the sign-in `/accesso` and the invite `/invito/<token>`. On
 `/utenti` the owner makes invite links (one person, 7 days), sees the open ones and revokes them. Every page except the
 home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
@@ -93,6 +93,7 @@ owner. Without all three the site starts and nobody can sign in.
 The content is loaded only into an empty database: after that the files are not read again. To start again
 from the files, stop the server and delete the folder `data/d1`: **everything in the local database is lost**, users
 and invites included.
+A database loaded before photos were stored in it has none (they answer 404): load it again the same way.
 
 `npm start` serves the build in the Workers runtime (`vite preview`), one at a time for each checkout.
 
