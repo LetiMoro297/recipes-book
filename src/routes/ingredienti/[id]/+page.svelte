@@ -1,18 +1,8 @@
 <script lang="ts">
+	import CostSigns from '../../../lib/CostSigns.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
-	import {
-		costLevel,
-		orderAllergens,
-		seasonCells,
-		visibleOrigin
-	} from '../../../lib/ingredient-view.ts';
-	import {
-		allergenLabels,
-		costLabels,
-		countryFlag,
-		countryName,
-		dietLabel
-	} from '../../../lib/labels.ts';
+	import { orderAllergens, seasonCells, visibleOrigin } from '../../../lib/ingredient-view.ts';
+	import { allergenLabels, countryFlag, countryName, dietLabel } from '../../../lib/labels.ts';
 	import { pageTitle } from '../../../lib/site.ts';
 	import { photoPath, recipePath } from '../../../lib/urls.ts';
 
@@ -37,12 +27,7 @@
 	<h1>{ingredient.name}</h1>
 	{#if ingredient.description}<p>{ingredient.description}</p>{/if}
 
-	<p class="cost">
-		<span aria-hidden="true">
-			{#each [1, 2, 3] as n (n)}<span class:on={n <= costLevel(ingredient.cost)}>€</span>{/each}
-		</span>
-		<span class="sr-only">{costLabels[ingredient.cost]}</span>
-	</p>
+	<CostSigns cost={ingredient.cost} />
 
 	<ol class="season" aria-label="Stagione">
 		{#each seasonCells(ingredient.months) as cell (cell.month)}
@@ -106,17 +91,6 @@
 	}
 	h1 {
 		margin: 0.25rem 0;
-	}
-	.cost {
-		margin: 0.5rem 0;
-		font-size: 1.25rem;
-	}
-	.cost span span {
-		opacity: 0.3;
-	}
-	.cost span span.on {
-		opacity: 1;
-		font-weight: 700;
 	}
 	.season {
 		display: grid;

@@ -126,6 +126,24 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Phone**: at 360 px a tab opens its card, and a click outside slides it out and back in; a tall card scrolls inside once at rest.
 - **Tabs across the divider**: at 360 and 1280 px the tab of `A` touches the left end of its divider and the tab of `Z` the right end, the tabs in between step evenly, and no tab leaves the divider. Resizing the window (no reload) keeps this.
 
+## Ingredient card
+
+Run `npm run build && npm start` with recipes whose ingredients cover the three diets, one with a photo and many allergens. Use a window 1280 px wide unless a step says otherwise.
+
+- **Open from the card index**: with a recipe card open on `/schedario`, click "Aglio": its card appears to the right of the recipe card, which does not move; the address is still `/schedario#<id>`.
+- **Open from the recipe page**: click "Aglio" on a recipe page: its card appears to the right of the page column; the page is not dimmed, does not move or scroll, and the address is unchanged.
+- **Modified click**: Cmd (or Ctrl) and click on an ingredient name opens the full page in a new tab, with no ingredient card.
+- **Look**: at 1280 × 720, ingredients of the three diets, from a recipe card and from a recipe page: each reads as a paper card in its diet colour, matching the recipe card, its photo taped on, and hides nothing of the recipe card, the page column or the back arrow. A tall one scrolls inside.
+- **Replace**: click "Aglio", then "Pasta", then "Pasta" again: one card shows "Aglio", then "Pasta", still "Pasta".
+- **Narrow screen**: at 360 px, and on a recipe page at 1100 px, an ingredient name opens the full ingredient page.
+- **Window narrowed while open**: narrow the window with an ingredient card open: it closes, a recipe card stays open, and the arrow of a recipe page is back to full colour.
+- **Link to the full page**: "Vai all'ingrediente" opens the ingredient page; the browser's Back returns to the recipe with no ingredient card.
+- **Click and Escape on a recipe page**: a click inside the ingredient card closes nothing; "+" of the servings closes it and raises the servings; opened again, Escape closes it.
+- **Ingredient card first**: on `/schedario` with both cards open, press Escape twice; open both again and click the dimmed area twice: each first action closes only the ingredient card, each second one the recipe card, ending at `/schedario`.
+- **Back with both cards open**: on `/schedario`, Back closes both cards at once; Forward reopens only the recipe card.
+- **Faded arrow**: with an ingredient card open on a recipe page, a click on the faded arrow changes nothing; after Escape the arrow is in full colour and goes to `/schedario`.
+- **Keyboard**: Tab to an ingredient name and press Enter: focus is on the ingredient card; Escape puts it back on the name.
+
 ## Site command
 
 - **Run**: `npm run site` imports the content, builds the site and opens Chrome at `http://localhost:3000` only once the server answers; Ctrl+C stops the server too. `npm run site firefox` opens Firefox; an unknown name, such as `npm run site nonsense`, gives a warning and the system default browser opens the site.
