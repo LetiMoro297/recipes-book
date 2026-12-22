@@ -1,23 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import sharp from 'sharp';
-import { content, picture, serve } from './support.ts';
+import { content, query, serve } from './support.ts';
 
 const clean = (html: string) =>
 	html.replace(/<!--.*?-->/g, '').replace(/ ?class="svelte-\w+"/g, '');
-/** Posts a draft with photos, as the summary's multipart form. */
-const postPhotos = (url: string, path: string, draft: unknown, photos: Record<string, Buffer>) => {
-	const body = new FormData();
-	body.set('draft', JSON.stringify(draft));
-	for (const [entry, bytes] of Object.entries(photos))
-		body.set(entry, new File([new Uint8Array(bytes)], 'IMG_1.jpg'));
-	return fetch(`${url}${path}?/save`, {
-		method: 'POST',
-		headers: { Origin: url, Accept: 'text/html' },
-		body,
-		redirect: 'manual'
-	});
-};
 /** The part of a page inside `main`. */
 const main = (html: string) => clean(html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '');
 
@@ -30,20 +16,6 @@ test.describe('add wizard', () => {
 		site = await serve(dir);
 	});
 	test.afterAll(() => site.stop());
-
-	const post = (path: string, draft: string) =>
-		fetch(`${site.url}${path}?/save`, {
-			method: 'POST',
-			headers: {
-				Origin: site.url,
-				Accept: 'text/html',
-				'Content-Type': 'application/x-www-form-urlencoded'
-			},
-			body: new URLSearchParams({ draft }),
-			redirect: 'manual'
-		});
-	const ingredients = () => readdirSync(`${dir}/ingredients`).sort();
-	const recipes = () => readdirSync(`${dir}/recipes`).sort();
 
 	test('serves the choice page with its two links and no menu entry', async () => {
 		const response = await site.get('/aggiungi');
@@ -58,6 +30,10 @@ test.describe('add wizard', () => {
 			['/aggiungi/ricetta', 'Una ricetta'],
 			['/aggiungi/ingrediente', 'Un ingrediente']
 		]);
+		const notice =
+			'Per ora non si può salvare: la funzione tornerà presto. Le risposte restano in questo browser.';
+		expect(body).toContain(notice);
+		expect(body.indexOf(notice)).toBeLessThan(body.indexOf('<a '));
 		expect(clean(html)).not.toContain('href="/aggiungi"');
 		expect(html).not.toContain('aria-current');
 	});
@@ -155,8 +131,19 @@ test.describe('add wizard', () => {
 		expect(statuses).toEqual([200, 200, 404, 404]);
 	});
 
-	test('saves a recipe with a new ingredient, then refuses it again and a tampered draft', async () => {
-		const draft = {
+	test('refuses an ingredient, a recipe with a photo and a broken draft, changing nothing', async () => {
+		const files = () =>
+			['recipes', 'ingredients'].flatMap((kind) =>
+				readdirSync(`${dir}/${kind}`).map((f) => [f, readFileSync(`${dir}/${kind}/${f}`, 'utf8')])
+			);
+		const stored = () =>
+			query(
+				site.statePath,
+				'select id, name from ingredient union all select id, title from recipe'
+			);
+		const before = [files(), await stored()];
+		const ingredient = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+		const recipe = {
 			title: 'Torta al limone',
 			description: 'Buona.',
 			servings: 6,
@@ -165,117 +152,35 @@ test.describe('add wizard', () => {
 			course: 'dolce',
 			lines_grouped: false,
 			steps_grouped: false,
-			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
-			steps: [{ text: 'Cuoci.' }],
-			new_ingredients: { peperoncino: 'Peperoncino' },
-			ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } }
+			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }],
+			steps: [{ text: 'Cuoci.' }]
 		};
-		const saved = await post('/aggiungi/ricetta/riepilogo', JSON.stringify(draft));
-		expect(saved.status).toBe(303);
-		expect(saved.headers.get('location')).toBe('/ricette/torta-al-limone');
-		expect(readFileSync(`${dir}/ingredients/peperoncino.yaml`, 'utf8')).toContain(
-			'name: Peperoncino'
-		);
-		expect((await site.get('/ricette/torta-al-limone')).status).toBe(200);
-		expect((await site.get('/ingredienti/peperoncino')).status).toBe(200);
-
-		const before = [recipes(), ingredients()];
-		const again = await post('/aggiungi/ricetta/riepilogo', JSON.stringify(draft));
-		expect(again.status).toBe(422);
-		const tampered = {
-			...draft,
-			title: 'Torta bis',
-			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'zzz' }]
+		const form = (draft: string, photo?: Buffer) => {
+			const body = new FormData();
+			body.set('draft', draft);
+			if (photo) body.set('photo', new File([new Uint8Array(photo)], 'IMG_1.webp'));
+			return body;
 		};
-		expect((await post('/aggiungi/ricetta/riepilogo', JSON.stringify(tampered))).status).toBe(400);
-		expect([recipes(), ingredients()]).toEqual(before);
-	});
-
-	test('saves an ingredient, then refuses the same id and a broken draft', async () => {
-		const draft = JSON.stringify({
-			name: 'Zenzero',
-			category: 'verdura',
-			cost: 'low',
-			diet: 'vegan'
-		});
-		const saved = await post('/aggiungi/ingrediente/riepilogo', draft);
-		expect(saved.status).toBe(303);
-		expect(saved.headers.get('location')).toBe('/ingredienti/zenzero');
-		expect(readFileSync(`${dir}/ingredients/zenzero.yaml`, 'utf8')).toContain('name: Zenzero');
-		expect((await site.get('/ingredienti/zenzero')).status).toBe(200);
-
-		const before = ingredients();
-		const again = await post('/aggiungi/ingrediente/riepilogo', draft);
-		expect(again.status).toBe(422);
-		expect(await again.text()).toContain('esiste già');
-		for (const broken of ['{', JSON.stringify({ name: 'Nuovo', cost: 'free' })])
-			expect((await post('/aggiungi/ingrediente/riepilogo', broken)).status).toBe(400);
-		expect((await post('/aggiungi/ricetta/title', draft)).status).toBe(404);
-		expect(ingredients()).toEqual(before);
-		expect(existsSync(`${dir}/ingredients/nuovo.yaml`)).toBe(false);
-	});
-
-	test('saves a recipe and a new ingredient with their photos, and serves them', async () => {
-		const inbox = () => readdirSync(site.env.PHOTOS_INBOX_PATH, { recursive: true }).sort();
-		const before = inbox();
-		const draft = {
-			title: 'Crostata',
-			description: 'Buona.',
-			servings: 6,
-			prep_minutes: 20,
-			difficulty: 2,
-			course: 'dolce',
-			lines_grouped: false,
-			steps_grouped: false,
-			ingredients: [{ ingredient: 'cannella' }],
-			steps: [{ text: 'Cuoci.' }],
-			new_ingredients: { cannella: 'Cannella' },
-			ingredient_drafts: { cannella: { category: 'verdura', cost: 'low', diet: 'vegan' } }
-		};
-		const jpeg = await picture('jpeg', 4000, 3000);
-		const saved = await postPhotos(site.url, '/aggiungi/ricetta/riepilogo', draft, {
-			photo: jpeg,
-			'photo:cannella': jpeg
-		});
-		expect(saved.status).toBe(303);
-		expect(saved.headers.get('location')).toBe('/ricette/crostata');
-		for (const path of ['/foto/ricette/crostata', '/foto/ingredienti/cannella']) {
-			const response = await site.get(path);
-			expect(response.status, path).toBe(200);
-			const shape = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
-			expect(shape, path).toMatchObject({ format: 'webp', width: 1200, height: 900 });
+		const post = (path: string, body: FormData) =>
+			fetch(`${site.url}${path}?/save`, {
+				method: 'POST',
+				headers: { Origin: site.url, Accept: 'text/html' },
+				body,
+				redirect: 'manual'
+			});
+		const photo = readFileSync('content/photos/recipes/pasta-aglio-olio.webp');
+		for (const [path, body] of [
+			['/aggiungi/ingrediente/riepilogo', form(JSON.stringify(ingredient))],
+			['/aggiungi/ricetta/riepilogo', form(JSON.stringify(recipe), photo)],
+			['/aggiungi/ricetta/riepilogo', form('{')]
+		] as const) {
+			const response = await post(path, body);
+			expect(response.status, path).toBe(503);
+			const html = main(await response.text());
+			expect(html).toContain('Per ora non si può aggiungere: la funzione tornerà presto.');
+			expect(html).not.toContain('Correggi');
 		}
-		expect(inbox()).toEqual(before);
+		expect((await post('/aggiungi/piatto/riepilogo', form('{'))).status).toBe(404);
+		expect([files(), await stored()]).toEqual(before);
 	});
-
-	test('accepts a 5 MB photo by default', async () => {
-		const noise = { type: 'gaussian' as const, mean: 128, sigma: 60 };
-		const photo = await sharp({
-			create: { width: 1600, height: 1200, channels: 3, background: '#000', noise }
-		})
-			.png()
-			.toBuffer();
-		expect(photo.length).toBeGreaterThan(5_000_000);
-		const draft = { name: 'Curcuma', category: 'verdura', cost: 'low', diet: 'vegan' };
-		const saved = await postPhotos(site.url, '/aggiungi/ingrediente/riepilogo', draft, { photo });
-		expect(saved.status).toBe(303);
-		expect(saved.headers.get('location')).toBe('/ingredienti/curcuma');
-	});
-});
-
-test('refuses a photo over BODY_SIZE_LIMIT with 413, writing nothing', async () => {
-	const dir = content({ pasta: 'Pasta' }, { aglio: 'Aglio' });
-	const site = await serve(dir, {}, {}, { BODY_SIZE_LIMIT: '1K' });
-	try {
-		const draft = { name: 'Curcuma', category: 'verdura', cost: 'low', diet: 'vegan' };
-		const refused = await postPhotos(site.url, '/aggiungi/ingrediente/riepilogo', draft, {
-			photo: Buffer.alloc(2048)
-		});
-		expect(refused.status).toBe(413);
-		expect(await refused.text()).toContain('le foto potrebbero pesare troppo');
-		expect(readdirSync(`${dir}/ingredients`)).toEqual(['aglio.yaml']);
-		expect(readdirSync(`${site.env.PHOTOS_PATH}/ingredients`)).toEqual([]);
-	} finally {
-		site.stop();
-	}
 });

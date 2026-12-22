@@ -10,7 +10,7 @@ import { ingredientToYaml, recipeToYaml } from './serialize.ts';
 
 export type Addition = { recipe?: RecipeDraft; ingredients: IngredientDraft[] };
 export type Target = { kind: 'recipe' | 'ingredient'; id: string };
-/** A file `save` writes: `path` is `<contentPath>/recipes|ingredients/<id>.yaml`. */
+/** The file of a new recipe or ingredient: `path` is `<contentPath>/recipes|ingredients/<id>.yaml`. */
 export type NewFile = Target & { path: string; text: string };
 /** An error on a new file: `field` is the top-level YAML key of its line (none for the core's own errors). */
 export type CheckError = { target: Target; field?: string; line?: number; message: string };
@@ -87,13 +87,11 @@ export function checkAddition(addition: Addition, existing: Existing): CheckResu
 		sources.ingredients.push({ id, path, text: stringify({ name }) });
 	}
 
-	const noPhotos = (dir: string) => ({ dir, recipes: [], ingredients: [] });
 	const checked = validate({
 		...snapshot,
 		recipes: [...snapshot.recipes, ...sources.recipes],
 		ingredients: [...snapshot.ingredients, ...sources.ingredients],
-		photos: noPhotos(snapshot.photos.dir),
-		inbox: noPhotos(snapshot.inbox.dir)
+		photos: { dir: snapshot.photos.dir, recipes: [], ingredients: [] }
 	});
 	const contentErrors = [...existing.errors];
 	for (const e of checked.errors) {

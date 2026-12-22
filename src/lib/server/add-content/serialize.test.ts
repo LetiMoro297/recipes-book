@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { emptyRecipeDraft } from '../../add-content/draft.ts';
 import type { RecipeDraft } from '../../add-content/draft.ts';
-import { importContent } from '../content/import.ts';
-import { migratedDb, project, snap, y } from '../content/test-support.ts';
+import { readContent } from '../content/read.ts';
+import { project, snap, y } from '../content/test-support.ts';
 import { validate } from '../content/validate.ts';
 import { ingredientToYaml, recipeToYaml } from './serialize.ts';
 
@@ -230,5 +230,9 @@ it('the template example values, as drafts, serialize to files that import', asy
 			]
 		})
 	});
-	expect(await importContent(migratedDb(), dirs)).toEqual({ ok: true, recipes: 1, ingredients: 1 });
+	const { snapshot, errors } = readContent(dirs.contentPath, dirs.photosPath);
+	expect(errors).toEqual([]);
+	const checked = validate(snapshot);
+	expect(checked.errors).toEqual([]);
+	expect([checked.content!.recipes.length, checked.content!.ingredients.length]).toEqual([1, 1]);
 });

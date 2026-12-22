@@ -20,7 +20,6 @@ export type Snapshot = {
 	recipes: Source[];
 	ingredients: Source[];
 	photos: PhotoFolder;
-	inbox: PhotoFolder;
 };
 
 export type Entry = { id: string; name: string; plural?: string };
@@ -63,9 +62,6 @@ export type Recipe = {
 	lines: RecipeLine[];
 	steps: { text: string; group?: string }[];
 };
-
-/** A photo to shrink into `target`, in the photos folder. An inbox photo is never deleted: its original stays. */
-export type PhotoFile = { path: string; target: string; inbox: boolean };
 
 /** Validated content, ready to be written to the database. */
 export type Content = Record<ListName, Entry[]> & { ingredients: Ingredient[]; recipes: Recipe[] };

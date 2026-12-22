@@ -3,7 +3,7 @@ import type { FlowKind } from './flow.ts';
 
 /** The formats of an uploaded photo, as the file controls accept them. */
 export const photoTypes = 'image/jpeg,image/png,image/webp';
-/** The most bytes of the photos of one save, in total: below the server's body limit (`BODY_SIZE_LIMIT`). */
+/** The most bytes of the photos of one save, in total. */
 export const maxPhotosBytes = 100_000_000;
 
 /** A photo the summary can send: `entry` is its name in the form data; `id` is of a new ingredient, none for the item added. */

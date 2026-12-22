@@ -1,41 +1,25 @@
 import { eq } from 'drizzle-orm';
-import { readFile } from 'node:fs/promises';
-import { basename, extname, join, relative, resolve, isAbsolute } from 'node:path';
 import { sections, type Section } from '../urls.ts';
 import type { Db } from './db/index.ts';
 import { ingredient, recipe } from './db/schema.ts';
-
-const contentTypes: Record<string, string> = {
-	'.jpg': 'image/jpeg',
-	'.jpeg': 'image/jpeg',
-	'.png': 'image/png',
-	'.webp': 'image/webp'
-};
 
 /** The Italian path word of `section` back to the English one, or undefined. */
 export const sectionOf = (word: string) =>
 	(Object.keys(sections) as Section[]).find((s) => sections[s] === word);
 
 /**
- * The photo of a recipe or ingredient: its bytes and content type, or `undefined` when the id is invalid or
- * unknown, the item has no photo, the stored name is not a plain file name, or the file is missing.
+ * The asset of the photo of a recipe or ingredient, or `undefined` when the id is unknown, the item has no photo or
+ * its photo is not in `files`: the photos of the build, `/content/photos/<section>/<name>` → asset. The stored name
+ * is only looked up there, never opened as a path.
  */
-export async function readPhoto(db: Db, photosPath: string, section: Section, id: string) {
-	if (!/^[a-z0-9-]+$/.test(id)) return undefined;
+export async function findPhoto(
+	db: Db,
+	files: Record<string, string>,
+	section: Section,
+	id: string
+) {
 	const table = section === 'recipes' ? recipe : ingredient;
-	const row = db.select({ photo: table.photo }).from(table).where(eq(table.id, id)).get();
-	const name = row?.photo;
-	const contentType = name ? contentTypes[extname(name).toLowerCase()] : undefined;
-	if (!name || !contentType || name === '.' || name === '..' || basename(name) !== name)
-		return undefined;
-
-	const folder = resolve(photosPath, section);
-	const file = resolve(join(folder, name));
-	const inside = relative(folder, file);
-	if (inside.startsWith('..') || isAbsolute(inside)) return undefined;
-	try {
-		return { bytes: await readFile(file), contentType };
-	} catch {
-		return undefined;
-	}
+	const row = await db.select({ photo: table.photo }).from(table).where(eq(table.id, id)).get();
+	const key = row?.photo && `/content/photos/${section}/${row.photo}`;
+	return key && Object.hasOwn(files, key) ? files[key] : undefined;
 }

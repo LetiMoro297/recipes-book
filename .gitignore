@@ -2,6 +2,7 @@
 node_modules/
 .svelte-kit/
 build/
+.cloudflare/
 .cache/
 data/
 playwright-report/

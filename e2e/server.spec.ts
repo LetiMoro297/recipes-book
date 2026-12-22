@@ -1,19 +1,37 @@
-import Database from 'better-sqlite3';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, readdirSync, symlinkSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
+import { dirname, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { freePort, reachable, start, tempDir, waitUntilReachable } from './support.ts';
+import {
+	content,
+	freePort,
+	query,
+	reachable,
+	start,
+	tempDir,
+	waitUntilReachable
+} from './support.ts';
 
 const lanAddress = Object.values(networkInterfaces())
 	.flat()
 	.find((i) => i?.family === 'IPv4' && !i.internal)?.address;
+const newState = () => `${tempDir()}/new/d1`;
+const get = (port: number, path: string) => fetch(`http://127.0.0.1:${port}${path}`);
+
+const valid = () => content({ pasta: 'Pasta' }, { aglio: 'Aglio' });
+const invalid = () => content({ pasta: { title: 'Pasta', course: 'primi' } }, { aglio: 'Aglio' });
 
 test.describe('server', () => {
-	test('listens on loopback only by default', async () => {
+	test('serves a new database, on loopback only by default', async () => {
 		const port = await freePort();
-		const { stop } = start({ PORT: String(port), DATABASE_PATH: `${tempDir()}/app.db` });
+		const { stop } = start({ PORT: String(port), D1_STATE_PATH: newState() });
 		try {
 			await waitUntilReachable('127.0.0.1', port);
+			expect(await (await get(port, '/')).text()).toMatch(/<title>[^<]*Ricettario collaborativo/);
+			expect((await get(port, '/schedario')).status).toBe(200);
+			expect((await get(port, '/nope')).status).toBe(404);
 			if (lanAddress) expect(await reachable(lanAddress, port)).toBe(false);
 		} finally {
 			stop();
@@ -21,137 +39,127 @@ test.describe('server', () => {
 	});
 
 	test('HOST=0.0.0.0 makes the server listen on all interfaces', async () => {
+		test.skip(!lanAddress, 'no network address');
 		// Checked from the start-up report: no inbound connection from the network is made.
 		const port = await freePort();
 		const { stop, output } = start({
 			PORT: String(port),
-			DATABASE_PATH: `${tempDir()}/app.db`,
+			D1_STATE_PATH: newState(),
 			HOST: '0.0.0.0'
 		});
 		try {
-			await expect.poll(output, { timeout: 30_000 }).toContain(`http://0.0.0.0:${port}`);
+			await expect.poll(output, { timeout: 30_000 }).toContain(`http://${lanAddress}:${port}`);
 		} finally {
 			stop();
 		}
 	});
 
-	test('start creates a missing database file', async () => {
-		const port = await freePort();
-		const path = `${tempDir()}/new/app.db`;
-		const { stop } = start({ PORT: String(port), DATABASE_PATH: path });
+	test('a port already in use stops the start', async () => {
+		const busy = createServer();
+		const port = await new Promise<number>((done) =>
+			busy.listen(0, '127.0.0.1', () => done((busy.address() as { port: number }).port))
+		);
 		try {
-			await waitUntilReachable('127.0.0.1', port);
-			expect(existsSync(path)).toBe(true);
+			const { exited, output } = start({ PORT: String(port), D1_STATE_PATH: newState() });
+			expect(await exited).not.toBe(0);
+			expect(output()).toContain(`Port ${port} is already in use`);
 		} finally {
-			stop();
+			busy.close();
 		}
 	});
 
 	test('a failing migration stops the start', async () => {
 		const port = await freePort();
-		const path = `${tempDir()}/broken.db`;
-		writeFileSync(path, 'this is not a SQLite database, at all, not even close to one'.repeat(5));
-		const { exited } = start({ PORT: String(port), DATABASE_PATH: path });
+		const state = newState();
+		await query(state, 'create table recipe (id text)');
+		const { exited } = start({ PORT: String(port), D1_STATE_PATH: state });
 		expect(await exited).not.toBe(0);
 		expect(await reachable('127.0.0.1', port)).toBe(false);
 	});
 });
 
-const lists = {
-	'ingredient-categories.yaml': '- {id: verdura, name: Verdura}\n',
-	'courses.yaml': '- {id: primo, name: Primo}\n',
-	'tools.yaml': '- {id: forno, name: Forno}\n',
-	'units.yaml': '- {id: g, name: g}\n'
-};
-const ingredient = 'name: Pomodoro\ncategory: verdura\ncost: low\ndiet: vegan\n';
-const recipe = (course: string) =>
-	`title: Pasta\ndescription: Semplice\nservings: 2\nprep_minutes: 5\ndifficulty: 1\ncourse: ${course}\ningredients:\n  - ingredient: pomodoro\nsteps:\n  - Cuocere\n`;
-
-/** A content folder with one ingredient and one recipe (`course` can be made unknown). */
-function content(course = 'primo') {
-	const dir = `${tempDir()}/content`;
-	mkdirSync(`${dir}/recipes`, { recursive: true });
-	mkdirSync(`${dir}/ingredients`);
-	for (const [name, text] of Object.entries(lists)) writeFileSync(`${dir}/${name}`, text);
-	writeFileSync(`${dir}/ingredients/pomodoro.yaml`, ingredient);
-	writeFileSync(`${dir}/recipes/pasta.yaml`, recipe(course));
-	return dir;
-}
-
-const recipes = (databasePath: string) => {
-	const db = new Database(databasePath, { readonly: true });
-	try {
-		return db.prepare('select id from recipe').all();
-	} finally {
-		db.close();
-	}
-};
-
 test.describe('content import at start', () => {
-	test('valid content is in the database once the server answers', async () => {
-		const port = await freePort();
-		const databasePath = `${tempDir()}/app.db`;
-		const { stop } = start({
-			PORT: String(port),
-			DATABASE_PATH: databasePath,
-			CONTENT_PATH: content(),
-			PHOTOS_PATH: tempDir()
-		});
-		try {
-			await waitUntilReachable('127.0.0.1', port);
-			expect(recipes(databasePath)).toEqual([{ id: 'pasta' }]);
-		} finally {
-			stop();
+	test('valid content is on the site, and stays there when the files break', async () => {
+		const state = newState();
+		for (const contentPath of [valid(), invalid()]) {
+			const port = await freePort();
+			const { stop, exited, output } = start({
+				PORT: String(port),
+				D1_STATE_PATH: state,
+				CONTENT_PATH: contentPath,
+				PHOTOS_PATH: tempDir()
+			});
+			try {
+				await waitUntilReachable('127.0.0.1', port);
+				expect(await (await get(port, '/schedario')).text()).toContain('/schedario#pasta"');
+				expect(output()).not.toContain('unknown id');
+			} finally {
+				stop();
+			}
+			await exited;
 		}
 	});
 
-	test('invalid content keeps the previous data and the server answers', async () => {
-		const databasePath = `${tempDir()}/app.db`;
-		const first = await freePort();
-		const run = start({
-			PORT: String(first),
-			DATABASE_PATH: databasePath,
-			CONTENT_PATH: content(),
-			PHOTOS_PATH: tempDir()
+	for (const [name, contentPath, error] of [
+		['invalid', invalid, "course has unknown id 'primi'"],
+		['missing', () => `${tempDir()}/nope`, 'content folder not found']
+	] as const)
+		test(`${name} content is reported, and the server answers with no recipe`, async () => {
+			const port = await freePort();
+			const state = newState();
+			const { stop, output } = start({
+				PORT: String(port),
+				D1_STATE_PATH: state,
+				CONTENT_PATH: contentPath(),
+				PHOTOS_PATH: tempDir()
+			});
+			try {
+				await waitUntilReachable('127.0.0.1', port);
+				expect(output()).toContain(error);
+				const cards = await get(port, '/schedario');
+				expect(cards.status).toBe(200);
+				expect(await cards.text()).not.toContain('/schedario#pasta"');
+				expect(await query(state, 'select id from ingredient')).toEqual([]);
+			} finally {
+				stop();
+			}
 		});
-		try {
-			await waitUntilReachable('127.0.0.1', first);
-		} finally {
-			run.stop();
-		}
-		await run.exited;
+});
 
-		const port = await freePort();
-		const { stop, output } = start({
-			PORT: String(port),
-			DATABASE_PATH: databasePath,
-			CONTENT_PATH: content('primi'),
-			PHOTOS_PATH: tempDir()
-		});
-		try {
-			await waitUntilReachable('127.0.0.1', port);
-			expect(output()).toContain("course has unknown id 'primi'");
-			expect(output()).toContain('the database was not changed');
-			expect(recipes(databasePath)).toEqual([{ id: 'pasta' }]);
-		} finally {
-			stop();
-		}
+test('build, data:update and start write nothing in the home and temporary folders', async () => {
+	test.setTimeout(120_000);
+	// In a copy of the project: a build here would replace the one the other tests are using.
+	const copy = resolve(tempDir());
+	const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
+		encoding: 'utf8'
 	});
-
-	test('a missing content folder is reported and the server answers', async () => {
-		const port = await freePort();
-		const databasePath = `${tempDir()}/app.db`;
-		const { stop, output } = start({
-			PORT: String(port),
-			DATABASE_PATH: databasePath,
-			CONTENT_PATH: `${tempDir()}/nope`
+	for (const file of files
+		.split('\0')
+		.filter((f) => /^(content|drizzle|src|scripts|static)\/|^[^/]+$/.test(f))) {
+		mkdirSync(dirname(`${copy}/${file}`), { recursive: true });
+		cpSync(file, `${copy}/${file}`);
+	}
+	symlinkSync(resolve('node_modules'), `${copy}/node_modules`);
+	const [home, tmp] = [resolve(tempDir()), resolve(tempDir())];
+	const env = { HOME: home, TMPDIR: tmp };
+	for (const script of ['build', 'data:update']) {
+		const run = spawnSync('npm', ['run', script], {
+			cwd: copy,
+			env: { ...process.env, ...env },
+			encoding: 'utf8'
 		});
-		try {
-			await waitUntilReachable('127.0.0.1', port);
-			expect(output()).toContain('content folder not found');
-			expect(recipes(databasePath)).toEqual([]);
-		} finally {
-			stop();
-		}
-	});
+		expect(run.status, run.stderr).toBe(0);
+	}
+	const port = await freePort();
+	const { stop, exited } = start({ ...env, PORT: String(port) }, undefined, copy);
+	try {
+		await waitUntilReachable('127.0.0.1', port);
+		expect((await get(port, '/schedario')).status).toBe(200);
+	} finally {
+		stop();
+	}
+	await exited;
+	expect(readdirSync(home)).toEqual([]);
+	expect(readdirSync(tmp)).toEqual([]);
+	expect(readdirSync(`${copy}/.cache`)).toContain('cloudflare');
 });

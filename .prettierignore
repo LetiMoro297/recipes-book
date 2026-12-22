@@ -1,5 +1,6 @@
 .svelte-kit/
 build/
+.cloudflare/
 .cache/
 data/
 drizzle/meta/

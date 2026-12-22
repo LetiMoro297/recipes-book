@@ -5,7 +5,7 @@ import { readContent } from '../content/read.ts';
  * the core reads files. `errors` are the structural problems, such as a missing folder.
  */
 export function readExisting(contentPath: string) {
-	return { contentPath, ...readContent(contentPath, '', '') };
+	return { contentPath, ...readContent(contentPath, '') };
 }
 
 export type Existing = ReturnType<typeof readExisting>;

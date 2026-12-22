@@ -1,27 +1,28 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { allergens } from '../../content-codes.ts';
-import { createDb, type Db } from './index.ts';
-import { runMigrations } from './migrate.ts';
 import { tempDir } from './temp-dir.ts';
 
-let db: Db;
+// Only the SQL constraints are tested here: Node's SQLite is enough, and much faster than D1.
+let db: DatabaseSync;
 beforeEach(() => {
-	db = createDb(join(tempDir(), 'test.db'));
-	runMigrations(db);
+	db = new DatabaseSync(':memory:');
+	for (const { sql } of readMigrationFiles({ migrationsFolder: 'drizzle' }))
+		for (const statement of sql) db.exec(statement);
 });
-afterEach(() => db.$client.close());
+afterEach(() => db.close());
 
 type Param = string | number | null;
-const run = (sql: string, ...params: Param[]) => db.$client.prepare(sql).run(...params);
-const all = (sql: string, ...params: Param[]) => db.$client.prepare(sql).all(...params);
+const run = (sql: string, ...params: Param[]) => db.prepare(sql).run(...params);
+const all = (sql: string, ...params: Param[]) => db.prepare(sql).all(...params);
 const ok = (sql: string, ...params: Param[]) => expect(() => run(sql, ...params)).not.toThrow();
 const rejected = (sql: string, ...params: Param[]) => expect(() => run(sql, ...params)).toThrow();
 const count = (table: string, where = '1') =>
-	(db.$client.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get() as { n: number })
-		.n;
+	(db.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get() as { n: number }).n;
 
 // Insert helpers: `over` replaces defaults; a value of `undefined` leaves the column out.
 type Row = Record<string, Param | undefined>;
@@ -445,7 +446,7 @@ describe('migration', () => {
 				'unit'
 			].sort()
 		);
-		expect(db.$client.pragma('foreign_key_check')).toEqual([]);
+		expect(all('PRAGMA foreign_key_check')).toEqual([]);
 	});
 
 	it('agrees with the schema: generate creates no file', () => {

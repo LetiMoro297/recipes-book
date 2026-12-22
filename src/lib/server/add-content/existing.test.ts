@@ -5,8 +5,7 @@ import { readExisting } from './existing.ts';
 
 it('reads the lists and files as the import does, photos left out', () => {
 	const { contentPath } = project({
-		'photos/recipes/nobody.txt': 'not a photo',
-		'inbox/stray.jpg': 'misplaced'
+		'photos/recipes/nobody.txt': 'not a photo'
 	});
 	const { snapshot, errors } = readExisting(contentPath);
 	expect(errors).toEqual([]);
@@ -16,7 +15,6 @@ it('reads the lists and files as the import does, photos left out', () => {
 		join(contentPath, 'ingredients/pomodoro.yaml')
 	]);
 	expect(snapshot.photos.recipes).toEqual([]);
-	expect(snapshot.inbox.recipes).toEqual([]);
 });
 
 it('reports a missing content folder', () => {

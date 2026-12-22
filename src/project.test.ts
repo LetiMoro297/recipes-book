@@ -17,7 +17,14 @@ it('keeps npm cache and node-gyp headers inside .cache/', () => {
 
 it('git-ignores generated paths, caches, the database and worktrees', () => {
 	const ignored = read('.gitignore').split('\n');
-	for (const path of ['node_modules/', 'build/', '.cache/', 'data/', '.worktrees/']) {
+	for (const path of [
+		'node_modules/',
+		'build/',
+		'.cloudflare/',
+		'.cache/',
+		'data/',
+		'.worktrees/'
+	]) {
 		expect(ignored).toContain(path);
 	}
 });
@@ -25,11 +32,6 @@ it('git-ignores generated paths, caches, the database and worktrees', () => {
 it('keeps the photos in git: no ignore rule matches content/photos', () => {
 	const { status } = spawnSync('git', ['check-ignore', '-q', 'content/photos/recipes/pasta.webp']);
 	expect(status).toBe(1);
-});
-
-it('git-ignores the photo inbox, data/photos', () => {
-	const { status } = spawnSync('git', ['check-ignore', '-q', 'data/photos/recipes/lasagne.jpg']);
-	expect(status).toBe(0);
 });
 
 it('keeps the README sections and indexes the documents that hold the rest', () => {
@@ -51,6 +53,18 @@ it('gives the documents that hold the rest of the README their headings', () => 
 	expect(read('docs/conventions.md')).toMatch(/^## Project checks$/m);
 	expect(read('docs/content.md')).toMatch(/^# Content$/m);
 	expect(read('docs/manual-steps.md')).toMatch(/^# Manual steps$/m);
+});
+
+it('makes ESLint and Prettier ignore the build output of the adapter', () => {
+	for (const file of ['eslint.config.js', '.prettierignore'])
+		expect(read(file), file).toContain('.cloudflare/');
+});
+
+it('has no script that deploys, logs in to Cloudflare or uses a remote database', () => {
+	const scripts = Object.values(JSON.parse(read('package.json')).scripts as Record<string, string>);
+	for (const command of scripts) expect(command).not.toMatch(/deploy|login|--remote|wrangler|cf /);
+	expect(read('vite.config.ts')).toContain('remoteBindings: false');
+	expect(read('src/lib/server/db/local.ts')).toContain('remoteBindings: false');
 });
 
 it('makes every tool that scans the project ignore .worktrees/', () => {
@@ -91,13 +105,4 @@ it('installs no browser and launches one only from scripts/site.ts, through open
 	);
 	expect(launchers).toEqual(['site.ts']);
 	expect(read('scripts/site.ts')).toMatch(/spawnSync\('open'/);
-});
-
-it('accepts request bodies of 100 MB in npm start and npm run site, unless BODY_SIZE_LIMIT is set', () => {
-	expect(JSON.parse(read('package.json')).scripts.start).toContain(
-		'BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-100M} node build'
-	);
-	expect(read('scripts/site.ts')).toContain(
-		"BODY_SIZE_LIMIT: process.env.BODY_SIZE_LIMIT || '100M'"
-	);
 });

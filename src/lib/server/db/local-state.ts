@@ -1,0 +1,8 @@
+/** The folder of the local D1 data, shared by the site and the commands. */
+export const defaultStatePath = () => process.env.D1_STATE_PATH ?? 'data/d1';
+
+/**
+ * The id of the D1 database. The emulator names its local file after it, so the site and the commands must use
+ * the same one. A placeholder: there is no online database yet.
+ */
+export const databaseId = '00000000-0000-4000-8000-000000000001';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveBrowser, siteOrigin, siteUrl } from './site-command.ts';
+import { resolveBrowser, siteUrl } from './site-command.ts';
 
 describe('resolveBrowser', () => {
 	it('defaults to Chrome', () => {
@@ -39,10 +39,4 @@ describe('siteUrl', () => {
 		expect(siteUrl({ HOST: '0.0.0.0' })).toBe('http://localhost:3000');
 		expect(siteUrl({ HOST: '::' })).toBe('http://localhost:3000');
 	});
-});
-
-it('gives the origin of the form posts: ORIGIN if set, else localhost at PORT', () => {
-	expect(siteOrigin({})).toBe('http://localhost:3000');
-	expect(siteOrigin({ PORT: '4000' })).toBe('http://localhost:4000');
-	expect(siteOrigin({ ORIGIN: 'http://pc.local:4000', PORT: '4000' })).toBe('http://pc.local:4000');
 });

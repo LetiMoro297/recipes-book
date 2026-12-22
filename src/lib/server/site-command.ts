@@ -22,7 +22,3 @@ export function siteUrl(env: { HOST?: string; PORT?: string }) {
 	const host = !env.HOST || env.HOST === '0.0.0.0' || env.HOST === '::' ? 'localhost' : env.HOST;
 	return `http://${host}:${env.PORT || 3000}`;
 }
-
-/** The origin the server accepts form posts from, as `npm start` sets it: `ORIGIN` if given, else `localhost`. */
-export const siteOrigin = (env: { ORIGIN?: string; PORT?: string }) =>
-	env.ORIGIN || `http://localhost:${env.PORT || 3000}`;
