@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the domain tables of recipes, ingredients and their extensible lists, and the constraints the database enforces on them. The database is filled by the content import; checks SQLite cannot do simply are left to it.
-
 ## Requirements
-
 ### Requirement: Names are unique ignoring case
 The `name` of an ingredient and the `name` of an entry of each list table SHALL be unique within its table, ignoring case. The recipe `title` SHALL NOT be constrained.
 
@@ -292,3 +290,19 @@ The database SHALL NOT require a recipe to have at least one ingredient line or 
 #### Scenario: Recipe without lines or steps
 - **WHEN** a recipe is inserted and no tool, ingredient line or step is added
 - **THEN** the insert succeeds (the import enforces "at least one line and one step")
+
+### Requirement: Photo bytes tables
+The database SHALL have a `recipe_photo` table and an `ingredient_photo` table, each holding at most one photo per item: the id of the recipe or ingredient (primary key and foreign key, deleted with it) and the photo bytes encoded as base64 text (required). The `photo` column of the item stays the sign that it has a photo.
+
+#### Scenario: One photo per item
+- **WHEN** a second row is inserted in `recipe_photo` for the same recipe, or in `ingredient_photo` for the same ingredient
+- **THEN** the insert fails
+
+#### Scenario: Photo of a missing item
+- **WHEN** a photo row is inserted for an id that no recipe (respectively ingredient) has
+- **THEN** the insert fails
+
+#### Scenario: Deleted with its item
+- **WHEN** a recipe that has a photo row is deleted
+- **THEN** its `recipe_photo` row is gone
+
