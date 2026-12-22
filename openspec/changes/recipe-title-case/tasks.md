@@ -1,0 +1,17 @@
+## 1. Rule
+
+- [ ] 1.1 Add `src/lib/add-content/title-case.ts` with tests for the scenarios of "Recipe title casing"
+
+## 2. Terminal
+
+- [ ] 2.1 Capitalise and confirm the title in `askField` (`terminal.ts`), with tests for the scenarios of "Title casing confirmation"
+
+## 3. Site
+
+- [ ] 3.1 Capitalise the title in `submit` (`wizard.ts`), with tests for "Title initial on the title screen"
+- [ ] 3.2 Show the two choices in `FieldScreen.svelte` (texts in `labels.ts`), with tests of what can be tested without clicking; add the manual scenarios to `docs/manual-steps.md`; run `npm run test:e2e -- add-wizard`
+
+## 4. Content and docs
+
+- [ ] 4.1 Set `title: Torta al cioccolato` in `content/recipes/torta-al-cioccolato.yaml`; `npm run content:import` passes
+- [ ] 4.2 State the title rule and the add behaviour in `docs/content.md`
