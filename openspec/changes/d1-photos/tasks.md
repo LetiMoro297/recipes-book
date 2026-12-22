@@ -9,9 +9,9 @@
 
 ## 3. Serving
 
-- [ ] 3.1 Read the photo from D1 in `src/lib/server/photos.ts` and the `/foto` route, remove the glob; rewrite `photos.test.ts` and adapt `photo.test.ts` (bytes, 404 cases, same id in both kinds, headers)
-- [ ] 3.2 Update `e2e/support.ts` (`serve` takes photo bytes, any id) and the photo tests of `e2e/site.spec.ts`: a 400 000-byte photo not in the repository is served, 404 cases, every repository photo; run `site.spec.ts` and `site-command.spec.ts`
-- [ ] 3.3 Add to `e2e/bundle.spec.ts` the check that the build output holds no repository photo, raw or base64; run it
+- [x] 3.1 Read the photo from D1 in `src/lib/server/photos.ts` and the `/foto` route, remove the glob; rewrite `photos.test.ts` and adapt `photo.test.ts` (bytes, 404 cases, same id in both kinds, headers)
+- [x] 3.2 Update `e2e/support.ts` (`serve` takes photo bytes, any id) and the photo tests of `e2e/site.spec.ts`: a 400 000-byte photo not in the repository is served, 404 cases, every repository photo; run `site.spec.ts` and `site-command.spec.ts`
+- [x] 3.3 Add to `e2e/bundle.spec.ts` the check that the build output holds no repository photo, raw or base64; run it
 
 ## 4. Documentation and checks
 
