@@ -62,3 +62,69 @@ The code follows `design.md` and the conventions. It adds no runtime dependency 
 - **Photos:** they remain public static files of the build until `d1-photos`, as the proposal and design accept.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-22 — PASS
+
+No blocking findings. The two manual checks (real Google sign-in and how the pages and menu look) were not run.
+
+### Alignment
+- Proposal, delta specs, design, tasks and ADR 0006 agree with each other.
+- The deltas remove or modify every main-spec requirement that the closed site contradicts (no login, open write pages, menu, photo cache, start-up checks).
+- The `app-runtime` and `site-menu` Purpose lines were updated directly in the main specs, as task 5.1 asks.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate google-login --strict` | pass |
+| `openspec validate --all --strict` | 28 pass, 1 fails: `cookbook-home`, a length warning in a spec this branch doesn't touch (note 1) |
+| `npm run lint` / `format:check` / `check` | pass / pass / 0 errors, 0 warnings |
+| `npm run test:unit` | 75 files, 744 tests pass |
+| `npm run test:e2e -- access bundle server site-menu site-command site.spec add-wizard` | 54 pass |
+| Extra requests to the built site, throw-away database | no content reached a visitor (notes 2 and 3) |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 16/16. Requirements: 23/23 added or modified are implemented, and the 2 removals hold. "Real sign-in works" is implemented but only a manual check can confirm it.
+
+### Scenarios
+Test files: `access.test` = `src/routes/accesso/access.test.ts`, `access.spec` = `e2e/access.spec.ts`, `page.test` = `src/routes/utenti/page.test.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Closed site | pages and photos, page data, actions, made-up session, public files | yes | `hooks.server.ts:7-19`; `access.spec:29,52,57,72`; `hooks.server.test.ts:20` |
+| Sign-in page | page, already signed in | yes | `accesso/+page.server.ts:6-17`; `access.spec:80`; `access.test:80,101` |
+| Start of sign-in | redirect, fresh values | yes | `sign-in.ts:18-27`, `google.ts:7`; `access.spec:91`; `access.test:124` |
+| Return from Google | refused answers and identities, no call without valid state | yes | `sign-in.ts:31`, `google.ts:21`; `access.test:136,159`; `google.test.ts:61,79` |
+| Who can sign in | registered, owner, no invite, same email | yes | `sign-in.ts:43`; `access.test:177,188,195` |
+| Session | cookie and database, expired | yes | `session.ts:9-41`; `session.test.ts:11,37` |
+| Sign out | old cookie, not by a link | yes | `esci/+server.ts:7`; `access.spec:151` |
+| Blocked users | open session, new sign-in | yes | `session.ts:28`, `sign-in.ts:43`; `session.test.ts:43`; `access.test:268` |
+| Owner | another user, owner changed | yes | `sign-in.ts:88`, `config.ts:15`; `page.test:73`; `access.spec:183` |
+| Private answers | headers | yes | `hooks.server.ts:17-18`; `access.spec:80`; `hooks.server.test.ts:45` |
+| Configuration | missing, ignored by git, secret not in build | yes | `config.ts:6`; `access.spec:163`; `config.test.ts:19,34`; `e2e/bundle.spec.ts:20` |
+| Making an invite | new, shown once, name refused | yes | `utenti/+page.server.ts:20-25`; `page.test:27,42` |
+| Open invites | only usable, empty | yes | `invites.ts:17`; `page.test:53` |
+| Invite validity | expired, revoked, second person | yes | `sign-in.ts:72`; `access.test:219,243` |
+| Invite page | valid, invalid | yes | `invito/[token]/+page.server.ts:7`; `access.test:292` |
+| Registration through invite | new user, already registered | yes | `sign-in.ts:43-85`; `access.test:205,257` |
+| `app-runtime` | binding, site command, build, unknown route | yes | `e2e/server.spec.ts`, `e2e/site-command.spec.ts`, `e2e/site.spec.ts:106` |
+| `site-menu` | on every page, owner, visitor | yes | `SiteMenu.svelte`, `+layout.svelte`; `e2e/site-menu.spec.ts` |
+| `site-photos` | content types | yes | `hooks.server.ts:17`; `e2e/site.spec.ts:62` |
+
+### Quality
+The code follows `design.md` and the conventions, adds no runtime dependency and stays within 5 D1 calls per request. I found no dead code, duplication or out-of-scope changes.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. **CI risk, not from this change:** `validate --all --strict` fails on `cookbook-home` (requirement text over 500 characters). CI runs this command, so the next PR to `master` would likely fail.
+2. **Answers that skip the hook:** SvelteKit answers some visitor requests itself, with no 303 and no `Cache-Control`.
+   - `/schedario/`, `/utenti/` and `/accesso/` get a 308 to the path without the slash.
+   - Cross-site or `Origin`-less `POST`/`PUT`/`PATCH`/`DELETE` get a 403.
+
+   No data is exposed, and the path without the slash then gets the 303. I read "reaches the site's code" as not covering these; the wording of "Closed site" and "Private answers" could say so.
+3. **500 on a crafted request:** an owner `POST /utenti?/create` with `Content-Type: text/plain` answers 500 (`utenti/+page.server.ts`, `request.formData()`). The page's forms can't send this.
+4. **README wording:** it still says "Every page has a header with … a ☰ button", then that a visitor sees no menu.
+
+Temporary files: none left
