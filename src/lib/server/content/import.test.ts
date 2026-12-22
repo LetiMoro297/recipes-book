@@ -135,6 +135,15 @@ describe('importContent', () => {
 		expect(await rows(db, 'select id from recipe')).toEqual([]);
 	});
 
+	it('loads into a database that holds only users', async () => {
+		await rows(
+			db,
+			"insert into user (google_id, email, name, created_at) values ('g', 'a@b.it', 'A', 1)"
+		);
+		expect(await importContent(db, project())).toEqual(loaded(1, 1));
+		expect(await rows(db, 'select email from user')).toEqual([{ email: 'a@b.it' }]);
+	});
+
 	it('holds the content once after two loads at the same time', async () => {
 		const dirs = project();
 		await Promise.all([importContent(db, dirs), importContent(db, dirs)]);

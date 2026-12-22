@@ -1,9 +1,14 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
 import { sql } from 'drizzle-orm';
+import { hashToken } from '../src/lib/server/access/tokens.ts';
 import { openLocalDb } from '../src/lib/server/db/local.ts';
+import { session, user } from '../src/lib/server/db/schema.ts';
+
+export const ownerEmail = 'owner@example.com';
 
 export const freePort = () =>
 	new Promise<number>((resolve) => {
@@ -26,6 +31,30 @@ export async function query(statePath: string, text: string) {
 	} finally {
 		await close();
 	}
+}
+
+/**
+ * Adds a user with a session to the migrated database of a state folder, also while a server is using it: the tests
+ * have no Google account. Returns the `Cookie` header of the session.
+ */
+export async function signIn(
+	statePath: string,
+	{ email = 'guest@example.com', token = randomUUID() as string } = {}
+) {
+	const { db, close } = await openLocalDb(statePath);
+	try {
+		await db.batch([
+			db.insert(user).values({ googleId: token, email, name: 'Prova', createdAt: new Date() }),
+			db.insert(session).values({
+				tokenHash: await hashToken(token),
+				userId: sql`(select id from user where google_id = ${token})`,
+				expiresAt: new Date(Date.now() + 3_600_000)
+			})
+		]);
+	} finally {
+		await close();
+	}
+	return `session=${token}`;
 }
 
 /**
@@ -192,9 +221,14 @@ export function content(
 
 /**
  * Starts a server on a fresh database with the content of `contentPath`. `photos` are the photos the import finds, as
- * `<section>/<id>.webp`, with their bytes (empty when only the name is given).
+ * `<section>/<id>.webp`, with their bytes (empty when only the name is given). `get` asks as a
+ * signed-in user who is not the owner, unless given another `cookie`.
  */
-export async function serve(contentPath: string, photos: (string | [string, Buffer])[] = []) {
+export async function serve(
+	contentPath: string,
+	photos: (string | [string, Buffer])[] = [],
+	env: Record<string, string> = {}
+) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
@@ -209,14 +243,18 @@ export async function serve(contentPath: string, photos: (string | [string, Buff
 		D1_STATE_PATH: statePath,
 		PHOTOS_PATH: photosPath,
 		CONTENT_PATH: contentPath,
-		PORT: String(port)
+		PORT: String(port),
+		...env
 	});
 	await waitUntilReachable('127.0.0.1', port);
+	const cookie = await signIn(statePath);
 	return {
 		...server,
 		statePath,
+		cookie,
 		photosPath,
 		url: `http://127.0.0.1:${port}`,
-		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
+		get: (path: string, as = cookie) =>
+			fetch(`http://127.0.0.1:${port}${path}`, { headers: { Cookie: as }, redirect: 'manual' })
 	};
 }

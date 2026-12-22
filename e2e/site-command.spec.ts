@@ -3,14 +3,23 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { content, freePort, reachable, start, tempDir, waitUntilReachable } from './support.ts';
+import {
+	content,
+	freePort,
+	reachable,
+	signIn,
+	start,
+	tempDir,
+	waitUntilReachable
+} from './support.ts';
 
 const dev = async (env: Record<string, string>) => {
 	const port = await freePort();
 	const args = ['run', 'dev', '--', '--port', String(port), '--strictPort', '--bypass-lock'];
 	const run = start(env, args);
 	await waitUntilReachable('localhost', port);
-	return { ...run, get: (path: string) => fetch(`http://localhost:${port}${path}`) };
+	const headers = { Cookie: await signIn(env.D1_STATE_PATH) };
+	return { ...run, get: (path: string) => fetch(`http://localhost:${port}${path}`, { headers }) };
 };
 
 test.describe('npm run dev', () => {
@@ -56,7 +65,8 @@ test('the commands, the production build and the dev server share the database',
 	const production = start({ ...later, PORT: String(port) });
 	try {
 		await waitUntilReachable('127.0.0.1', port);
-		const html = await (await fetch(`http://127.0.0.1:${port}/schedario`)).text();
+		const headers = { Cookie: await signIn(env.D1_STATE_PATH) };
+		const html = await (await fetch(`http://127.0.0.1:${port}/schedario`, { headers })).text();
 		expect(html).toContain('/schedario#pasta"');
 	} finally {
 		production.stop();
@@ -81,7 +91,7 @@ test.describe('site command', () => {
 			[
 				'#!/bin/sh',
 				`echo "$*" >> '${log}'`,
-				`echo "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")" >> '${log}.status'`,
+				`echo "$(curl -sL -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")" >> '${log}.status'`,
 				`[ "$1" = "-a" ] && [ -n "$OPEN_FAILS" ] && exit 1`,
 				'exit 0'
 			].join('\n')

@@ -233,3 +233,31 @@ export const ingredientPhoto = sqliteTable('ingredient_photo', {
 	/** Base64. */
 	data: text().notNull()
 });
+
+// Access. Not content: these tables are not in `contentTables`.
+
+export const user = sqliteTable('user', {
+	id: integer().primaryKey(),
+	googleId: text('google_id').notNull().unique(),
+	email: text().notNull(),
+	name: text().notNull(),
+	createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+	/** Null: not blocked. */
+	blockedAt: integer('blocked_at', { mode: 'timestamp' })
+});
+
+export const session = sqliteTable('session', {
+	tokenHash: text('token_hash').primaryKey(),
+	userId: integer('user_id')
+		.notNull()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull()
+});
+
+// A used or revoked invite is deleted.
+export const invite = sqliteTable('invite', {
+	id: integer().primaryKey(),
+	tokenHash: text('token_hash').notNull().unique(),
+	recipient: text().notNull(),
+	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull()
+});

@@ -1,6 +1,6 @@
 # Manual steps
 
-Browser behaviour has no automated test until a future CI change adds browser tests.
+Browser behaviour has no automated test until a future CI change adds browser tests. The site is closed: sign in first ([`google-login.md`](google-login.md)).
 
 ## Look and layout
 
@@ -15,13 +15,21 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **404 and header**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
 - **Back link**: "← Ingredienti" on an ingredient page and "← Scheda ricetta" on a recipe page sit at the top of the content column and read as links in the cookbook palette. The home, the card index, the ingredient list and the 404 show neither.
 
+## Access
+
+Configure the Google client first ([`google-login.md`](google-login.md)), then run `npm run build && npm start` and open `http://localhost:3000`.
+
+- **Owner and guest**: "Accedi con Google" with the owner's account opens the home, and the menu has "Gestione utenti". Make an invite there, open its link in a private window and sign in with another Google account: it sees the recipes, and its menu has no "Gestione utenti".
+- **Look**: at 360 and 1280 px `/accesso`, an invite page and `/utenti` (with a new link, a long name and an error) read as part of the paper cookbook and nothing overflows; the link can be copied whole.
+
 ## Menu
 
 Run `npm run build && npm start` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through the links and "Esci" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
 - **Current entry**: on `/schedario` and `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
+- **Esci**: it reads as part of the menu and is told apart from the page links; it leads to `/accesso`.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.

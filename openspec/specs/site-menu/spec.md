@@ -1,7 +1,7 @@
 # site-menu Specification
 
 ## Purpose
-Defines the site menu: the ☰ button in the header of every page and the side drawer it opens, with its entries, how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
+Defines the site menu: the ☰ button in the header of every page shown to a signed-in user and the side drawer it opens, with its entries, how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
 ## Requirements
 ### Requirement: Current page in the menu
 The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entries (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page, `/aggiungi` and the screens below it included, no entry is current.

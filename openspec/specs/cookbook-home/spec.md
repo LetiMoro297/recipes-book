@@ -150,6 +150,7 @@ The geometry of the drawing (tolerance ±10 px) SHALL be written once, in `src/l
 | Element | Position on the canvas (px) |
 |---|---|
 | Hinge line | horizontal, y 300, x 200–1000: where the closed lid is hinged (its back edge, which may be hidden behind its dome) and the bottom edge of the open lid |
+| Body of the box | below the opening, down to y 855 at most |
 
 #### Scenario: Geometry written once
 - **WHEN** `src/lib/home-box.ts` and `src/routes/+page.svelte` are read
@@ -159,12 +160,11 @@ The geometry of the drawing (tolerance ±10 px) SHALL be written once, in `src/l
 The rest of the geometry (tolerance ±10 px) SHALL be:
 | Element | Position on the canvas (px) |
 |---|---|
-| Closed lid's top edge | horizontal, y 140: the top of the dome of the closed lid |
-| Closed lid's front edge | the bottom edge of the opening (y 390, x 150–1050); only the latch hangs below it |
+| Closed lid's top edge | horizontal, y 140: the top of its dome |
+| Closed lid's front edge | the opening's bottom edge (y 390, x 150–1050); only the latch hangs below it |
 | Opening | x 150–1050, y 300–390, covered by the closed lid |
 | Open lid | between y 45 and the hinge |
-| Open lid's top edge | horizontal, y 58, x 233–967: the front edge of the lid once open; only the latch rises above it |
-| Body of the box | below the opening, down to y 855 at most |
+| Open lid's top edge | horizontal, y 58, x 233–967: its front edge once open; only the latch rises above it |
 
 #### Scenario: Placeholders mark the geometry (manual)
 - **WHEN** the three files are opened on a coloured background
