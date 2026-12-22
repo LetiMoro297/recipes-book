@@ -105,3 +105,8 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | d1-photos | Generator | claude-sonnet-5-6 | medium | 8.5 | 120724 |
 | 20261222-1459 | d1-photos | Evaluator | claude-sonnet-5-6 | medium | 9 | 103406 |
 | 20261222-1459 | d1-photos | Evaluator | claude-sonnet-5-6 | medium | 9 | 110446 |
+| 20261222-1459 | google-login | Planner | claude-opus-5-6 | low | 9 | 198502 |
+| 20261222-1459 | google-login | Generator | claude-opus-5-6 | low | 8.5 | 258941 |
+| 20261222-1459 | google-login | Evaluator | claude-sonnet-5-6 | medium | 9 | 154882 |
+| 20261222-1459 | google-login | Evaluator | claude-sonnet-5-6 | medium | 9 | 127725 |
+| 20261222-1459 | google-login | Evaluator | claude-sonnet-5-6 | medium | 9 | 142723 |
