@@ -53,12 +53,14 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 | Role | Model | Reasoning |
 |---|---|---|
 | Orchestrator | chosen by the human (expected `claude-opus-5-6`) | low; medium only while scoping with the human |
-| Planner | `claude-sonnet-5-6` | medium; high for a hard change |
-| Generator, easy or medium change | `claude-haiku-5-5` | high |
+| Planner, easy or medium change | `claude-sonnet-5-6` | medium |
+| Planner, hard change | `claude-opus-5-6` | low |
+| Generator, easy change | `claude-sonnet-5-6` | low |
+| Generator, medium change | `claude-sonnet-5-6` | medium |
 | Generator, hard change | `claude-opus-5-6` | low |
-| Evaluator | `claude-sonnet-5-6` | high |
-| Resolver | `claude-haiku-5-5` | high |
-| Chef | `claude-haiku-5-5` | medium |
+| Evaluator | `claude-sonnet-5-6` | medium |
+| Resolver | `claude-sonnet-5-6` | low |
+| Chef | `claude-haiku-5-5` | low |
 
 - Difficulty (easy, medium, hard) is agreed per change in §4.2. Never use a
   reasoning level above the table without the human's approval (e.g. Opus
