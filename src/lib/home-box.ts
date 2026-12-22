@@ -1,7 +1,7 @@
 /** How long the lid takes to open, in milliseconds. */
-export const lidMs = 500;
+export const lidMs = 1000;
 /** How long the zoom into the open box takes, in milliseconds. */
-export const zoomMs = 700;
+export const zoomMs = 1200;
 
 export type BoxClick = {
 	button: number;

@@ -6,10 +6,12 @@ import {
 	hinge,
 	lidAngles,
 	lidMotion,
+	lidMs,
 	lidOpenAngle,
 	lidTopY,
 	opening,
 	openLidTop,
+	zoomMs,
 	zoomTarget
 } from './home-box.ts';
 
@@ -40,6 +42,10 @@ it('zooms on the centre of the opening until it fills the viewport', () => {
 	expect([wide.x, wide.y, flat.x, flat.y]).toEqual([192, 110.4, 192, 110.4]);
 	expect(wide.scale).toBeCloseTo(27.78, 2);
 	expect(flat.scale).toBeCloseTo(10.42, 2);
+});
+
+it('opens the lid in 1 s and zooms in 1.2 s', () => {
+	expect([lidMs, zoomMs]).toEqual([1000, 1200]);
 });
 
 it('writes the geometry once', () => {
