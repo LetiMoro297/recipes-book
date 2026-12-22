@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Difficulty from '../../../lib/Difficulty.svelte';
+	import IngredientCard from '../../../lib/IngredientCard.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
+	import { fadeBackKey, ingredientCardState } from '../../../lib/ingredient-card-state.svelte.ts';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
 	import {
 		allergenLabels,
@@ -34,6 +37,28 @@
 	const grouped = $derived(recipe.ingredients.some((line) => line.group !== null));
 	let closeButton: HTMLButtonElement | undefined = $state();
 
+	// The ingredient card beside the page column (42rem); it goes with the recipe.
+	const beside = ingredientCardState(42);
+	const ingredient = $derived(data.ingredients.find((i) => i.id === beside.id));
+	const recipeId = $derived(recipe.id);
+	$effect(() => {
+		if (recipeId) return beside.close;
+	});
+	const fadeBack = getContext<((faded: boolean) => void) | undefined>(fadeBackKey);
+	$effect(() => {
+		fadeBack?.(!!ingredient);
+		return () => fadeBack?.(false);
+	});
+	const onclick = (e: MouseEvent) => {
+		if (beside.id) beside.clickOutside(e);
+	};
+	// Without an ingredient card the key is left to the shopping list.
+	const onkeydown = (e: KeyboardEvent) => {
+		if (e.key !== 'Escape' || !beside.id) return;
+		e.preventDefault();
+		beside.escape();
+	};
+
 	/** The quantity and unit of a line at the chosen servings. */
 	const amount = (line: (typeof recipe.ingredients)[number]) => {
 		if (line.quantity === null) return '';
@@ -53,6 +78,8 @@
 	};
 	const commit = () => (text = String((servings = commitServings(text, servings))));
 </script>
+
+<svelte:window {onclick} {onkeydown} onresize={beside.resize} />
 
 <svelte:head>
 	<title>{pageTitle(recipe.title)}</title>
@@ -160,8 +187,15 @@
 		<ul class="ingredients">
 			{#each sortedByName(run.items) as line, i (i)}
 				<li>
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-					<a href={ingredientPath(line.id)}>{line.name}</a>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+					<a
+						href={ingredientPath(line.id)}
+						data-ingredient-name
+						onclick={(e) => beside.open(e, line.id)}
+					>
+						{line.name}
+					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{#if line.quantity !== null}<span class="quantity">{amount(line)}</span>{/if}
 					{#if line.note}<small>{line.note}</small>{/if}
 				</li>
@@ -189,6 +223,10 @@
 		<p class="notes">{recipe.notes}</p>
 	{/if}
 </article>
+
+{#if ingredient}
+	<IngredientCard {ingredient} contentRem={beside.contentRem} />
+{/if}
 
 <style>
 	article {

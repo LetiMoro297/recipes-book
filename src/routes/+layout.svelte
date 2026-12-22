@@ -1,12 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { setContext } from 'svelte';
 	import '../app.css';
 	import BackButton from '../lib/BackButton.svelte';
 	import SiteMenu from '../lib/SiteMenu.svelte';
+	import { fadeBackKey } from '../lib/ingredient-card-state.svelte.ts';
 	import { siteName } from '../lib/site.ts';
 	import { parentPath } from '../lib/urls.ts';
 
 	let { children } = $props();
+
+	let faded = $state(false);
+	setContext(fadeBackKey, (value: boolean) => (faded = value));
 </script>
 
 <header>
@@ -21,7 +26,7 @@
 	{@render children()}
 </main>
 {#if page.route.id !== '/' || page.error}
-	<BackButton href={page.error ? '/' : parentPath(page.url.pathname)} />
+	<BackButton href={faded ? undefined : page.error ? '/' : parentPath(page.url.pathname)} />
 {/if}
 
 <style>

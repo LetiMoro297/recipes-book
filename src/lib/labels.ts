@@ -7,6 +7,7 @@ export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
 	]?.[gender === 'm' ? 0 : 1];
 
 export const recipeLinkLabel = 'Vai alla ricetta';
+export const ingredientLinkLabel = "Vai all'ingrediente";
 export const cardIndexTitle = 'Schedario';
 export const openBoxLabel = 'Apri lo schedario';
 export const menuLabel = 'Menu';

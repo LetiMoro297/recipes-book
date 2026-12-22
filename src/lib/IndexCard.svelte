@@ -6,7 +6,13 @@
 	import type { Card } from './server/catalog.ts';
 	import { ingredientPath, photoPath, recipePath } from './urls.ts';
 
-	let { card }: { card: Card } = $props();
+	let {
+		card,
+		oningredient
+	}: {
+		card: Card;
+		oningredient?: (event: MouseEvent & { currentTarget: HTMLElement }, id: string) => void;
+	} = $props();
 	const photo = $derived(photoPath('recipes', card));
 </script>
 
@@ -20,8 +26,17 @@
 	<span class="label">Ingredienti</span>
 	<ul>
 		{#each card.ingredients as ingredient (ingredient.id)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-			<li><a href={ingredientPath(ingredient.id)}>{ingredient.name}</a></li>
+			<li>
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+				<a
+					href={ingredientPath(ingredient.id)}
+					data-ingredient-name
+					onclick={(e) => oningredient?.(e, ingredient.id)}
+				>
+					{ingredient.name}
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</li>
 		{/each}
 	</ul>
 
@@ -70,57 +85,9 @@
 		max-width: 32rem;
 		max-height: 100%;
 		overflow: auto;
-		padding: 1.25rem 1.5rem;
-		border: 1px solid var(--accent);
-		border-top: 6px solid var(--accent);
-		border-radius: 0.25rem;
-		/* Faint ruled lines, like a paper index card. */
-		background:
-			repeating-linear-gradient(
-				transparent 0 calc(1.6rem - 1px),
-				color-mix(in srgb, var(--accent) 18%, transparent) calc(1.6rem - 1px) 1.6rem
-			),
-			var(--accent-soft);
-		box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
-		color: var(--color-ink);
-	}
-	h2 {
-		margin: 0 0 0.75rem;
-		border-bottom: 2px solid var(--accent);
 	}
 	.photo {
-		position: relative;
 		width: 45%;
-		margin: 1rem 0 1.25rem 0.5rem;
-		transform: rotate(-2deg);
-	}
-	.photo img {
-		display: block;
-		width: 100%;
-		aspect-ratio: 4 / 3;
-		object-fit: cover;
-		border: 0.25rem solid white;
-		box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 0.25);
-	}
-	/* Two strips of sticky tape over the corners. */
-	.photo::before,
-	.photo::after {
-		content: '';
-		position: absolute;
-		width: 3.5rem;
-		height: 1.1rem;
-		background: rgb(255 255 240 / 0.6);
-		box-shadow: 0 0 0.125rem rgb(0 0 0 / 0.15);
-	}
-	.photo::before {
-		top: -0.4rem;
-		left: -1rem;
-		transform: rotate(-35deg);
-	}
-	.photo::after {
-		top: -0.4rem;
-		right: -1rem;
-		transform: rotate(35deg);
 	}
 	.label {
 		font-weight: 600;
