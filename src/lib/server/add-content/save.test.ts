@@ -6,6 +6,7 @@ import {
 	readdirSync,
 	rmSync,
 	statSync,
+	utimesSync,
 	writeFileSync
 } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addNewIngredient, emptyRecipeDraft } from '../../add-content/draft.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
 import { importContent } from '../content/import.ts';
-import { dump, ingredientWith, migratedDb, project } from '../content/test-support.ts';
+import { dump, image, ingredientWith, migratedDb, project } from '../content/test-support.ts';
 import { createDb } from '../db/index.ts';
 import type { Db } from '../db/index.ts';
 import { tempDir } from '../db/temp-dir.ts';
@@ -21,7 +22,7 @@ import { checkAddition } from './check.ts';
 import type { Addition, CheckResult, NewFile } from './check.ts';
 import { readExisting } from './existing.ts';
 import { save } from './save.ts';
-import type { SaveResult } from './save.ts';
+import type { NewPhoto, SaveResult } from './save.ts';
 
 // The import is passed through, except when a test sets its result for one call.
 vi.mock('../content/import.ts', async (importOriginal) => {
@@ -331,6 +332,99 @@ describe('photos', () => {
 		});
 		expect(existsSync(p.photosInboxPath)).toBe(false);
 		expect(existsSync(p.photosPath)).toBe(false);
+	});
+});
+
+describe('photos written with the content', () => {
+	/** A photo in the final form for each item of `addition()`, with different bytes. */
+	const photos = async (): Promise<NewPhoto[]> => [
+		{ kind: 'recipe', id: 'sugo-semplice', bytes: await image('webp', 800, 600) },
+		{ kind: 'ingredient', id: 'peperoncino', bytes: await image('webp', 400, 300) }
+	];
+
+	it('writes the photos with the bytes given, making the folders, and imports them', async () => {
+		const p = await fixture();
+		const before = Object.keys(tree(p.root));
+		const [recipePhoto, ingredientPhoto] = await photos();
+		const check = checked(p.contentPath, addition());
+		expect((await save(check, p.db, p, [recipePhoto, ingredientPhoto])).ok).toBe(true);
+		expect(readFileSync(join(p.photosPath, 'recipes/sugo-semplice.webp'))).toEqual(
+			recipePhoto.bytes
+		);
+		expect(readFileSync(join(p.photosPath, 'ingredients/peperoncino.webp'))).toEqual(
+			ingredientPhoto.bytes
+		);
+		expect(
+			Object.keys(tree(p.root))
+				.filter((k) => !before.includes(k))
+				.sort()
+		).toEqual([
+			'content/ingredients/peperoncino.yaml',
+			'content/recipes/sugo-semplice.yaml',
+			'photos',
+			'photos/ingredients',
+			'photos/ingredients/peperoncino.webp',
+			'photos/recipes',
+			'photos/recipes/sugo-semplice.webp'
+		]);
+		const photo = (table: string, id: string) =>
+			p.db.$client.prepare(`select photo from ${table} where id = ?`).pluck().get(id);
+		expect(photo('recipe', 'sugo-semplice')).toBeTruthy();
+		expect(photo('ingredient', 'peperoncino')).toBeTruthy();
+	});
+
+	it('refuses a photo of another item, and two of the same, writing nothing', async () => {
+		const p = await fixture();
+		const check = checked(p.contentPath, addition());
+		const [photo] = await photos();
+		const before = [tree(p.root), dump(p.db)];
+		for (const given of [
+			[{ ...photo, kind: 'ingredient' as const, id: 'aglio' }],
+			[{ ...photo, kind: 'ingredient' as const }],
+			[photo, photo]
+		])
+			expect(await save(check, p.db, p, given)).toEqual({
+				ok: false,
+				step: 'check',
+				message: expect.any(String)
+			});
+		expect([tree(p.root), dump(p.db)]).toEqual(before);
+	});
+
+	it('keeps a photo file that exists, and leaves no file of the call', async () => {
+		const p = await fixture({ 'photos/recipes/other.txt': null });
+		writeFileSync(join(p.photosPath, 'recipes/sugo-semplice.webp'), 'already here');
+		const before = tree(p.root);
+		const check = checked(p.contentPath, addition());
+		expect(await save(check, p.db, p, (await photos()).toReversed())).toEqual({
+			ok: false,
+			step: 'exists',
+			message: expect.stringContaining('sugo-semplice')
+		});
+		expect(tree(p.root)).toEqual(before);
+	});
+
+	it('removes the files, the photos and the folders when the import fails', async () => {
+		const p = await fixture();
+		const check = checked(p.contentPath, addition());
+		writeFileSync(join(p.contentPath, 'ingredients/rotto.yaml'), ingredientWith('cost: nope'));
+		const before = [tree(p.root), dump(p.db)];
+		expect(await save(check, p.db, p, await photos())).toMatchObject({ ok: false, step: 'import' });
+		expect([tree(p.root), dump(p.db)]).toEqual(before);
+	});
+
+	it('keeps the bytes given when the inbox has an older photo of the item', async () => {
+		const p = await fixture();
+		const inbox = join(p.photosInboxPath, 'recipes/sugo-semplice.jpg');
+		const original = await image('jpeg');
+		mkdirSync(dirname(inbox), { recursive: true });
+		writeFileSync(inbox, original);
+		utimesSync(inbox, new Date(2020, 0), new Date(2020, 0));
+		const [photo] = await photos();
+		const check = checked(p.contentPath, addition());
+		expect((await save(check, p.db, p, [photo])).ok).toBe(true);
+		expect(readFileSync(join(p.photosPath, 'recipes/sugo-semplice.webp'))).toEqual(photo.bytes);
+		expect(readFileSync(inbox)).toEqual(original);
 	});
 });
 

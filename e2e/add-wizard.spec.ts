@@ -1,9 +1,23 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { content, serve } from './support.ts';
+import sharp from 'sharp';
+import { content, picture, serve } from './support.ts';
 
 const clean = (html: string) =>
 	html.replace(/<!--.*?-->/g, '').replace(/ ?class="svelte-\w+"/g, '');
+/** Posts a draft with photos, as the summary's multipart form. */
+const postPhotos = (url: string, path: string, draft: unknown, photos: Record<string, Buffer>) => {
+	const body = new FormData();
+	body.set('draft', JSON.stringify(draft));
+	for (const [entry, bytes] of Object.entries(photos))
+		body.set(entry, new File([new Uint8Array(bytes)], 'IMG_1.jpg'));
+	return fetch(`${url}${path}?/save`, {
+		method: 'POST',
+		headers: { Origin: url, Accept: 'text/html' },
+		body,
+		redirect: 'manual'
+	});
+};
 /** The part of a page inside `main`. */
 const main = (html: string) => clean(html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '');
 
@@ -199,4 +213,68 @@ test.describe('add wizard', () => {
 		expect(ingredients()).toEqual(before);
 		expect(existsSync(`${dir}/ingredients/nuovo.yaml`)).toBe(false);
 	});
+
+	test('saves a recipe and a new ingredient with their photos, and serves them', async () => {
+		const inbox = () => readdirSync(site.env.PHOTOS_INBOX_PATH, { recursive: true }).sort();
+		const before = inbox();
+		const draft = {
+			title: 'Crostata',
+			description: 'Buona.',
+			servings: 6,
+			prep_minutes: 20,
+			difficulty: 2,
+			course: 'dolce',
+			lines_grouped: false,
+			steps_grouped: false,
+			ingredients: [{ ingredient: 'cannella' }],
+			steps: [{ text: 'Cuoci.' }],
+			new_ingredients: { cannella: 'Cannella' },
+			ingredient_drafts: { cannella: { category: 'verdura', cost: 'low', diet: 'vegan' } }
+		};
+		const jpeg = await picture('jpeg', 4000, 3000);
+		const saved = await postPhotos(site.url, '/aggiungi/ricetta/riepilogo', draft, {
+			photo: jpeg,
+			'photo:cannella': jpeg
+		});
+		expect(saved.status).toBe(303);
+		expect(saved.headers.get('location')).toBe('/ricette/crostata');
+		for (const path of ['/foto/ricette/crostata', '/foto/ingredienti/cannella']) {
+			const response = await site.get(path);
+			expect(response.status, path).toBe(200);
+			const shape = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+			expect(shape, path).toMatchObject({ format: 'webp', width: 1200, height: 900 });
+		}
+		expect(inbox()).toEqual(before);
+	});
+
+	test('accepts a 5 MB photo by default', async () => {
+		const noise = { type: 'gaussian' as const, mean: 128, sigma: 60 };
+		const photo = await sharp({
+			create: { width: 1600, height: 1200, channels: 3, background: '#000', noise }
+		})
+			.png()
+			.toBuffer();
+		expect(photo.length).toBeGreaterThan(5_000_000);
+		const draft = { name: 'Curcuma', category: 'verdura', cost: 'low', diet: 'vegan' };
+		const saved = await postPhotos(site.url, '/aggiungi/ingrediente/riepilogo', draft, { photo });
+		expect(saved.status).toBe(303);
+		expect(saved.headers.get('location')).toBe('/ingredienti/curcuma');
+	});
+});
+
+test('refuses a photo over BODY_SIZE_LIMIT with 413, writing nothing', async () => {
+	const dir = content({ pasta: 'Pasta' }, { aglio: 'Aglio' });
+	const site = await serve(dir, {}, {}, { BODY_SIZE_LIMIT: '1K' });
+	try {
+		const draft = { name: 'Curcuma', category: 'verdura', cost: 'low', diet: 'vegan' };
+		const refused = await postPhotos(site.url, '/aggiungi/ingrediente/riepilogo', draft, {
+			photo: Buffer.alloc(2048)
+		});
+		expect(refused.status).toBe(413);
+		expect(await refused.text()).toContain('le foto potrebbero pesare troppo');
+		expect(readdirSync(`${dir}/ingredients`)).toEqual(['aglio.yaml']);
+		expect(readdirSync(`${site.env.PHOTOS_PATH}/ingredients`)).toEqual([]);
+	} finally {
+		site.stop();
+	}
 });

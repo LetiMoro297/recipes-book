@@ -4,10 +4,14 @@ import type { Choices } from './choices.ts';
 import { discardDraft, loadDraft, saveDraft } from './draft-store.ts';
 import { entryReachable, entryScreen, firstOpen, flowOf, reachable, screenById } from './flow.ts';
 import type { Draft, EntryList, FlowKind } from './flow.ts';
+import { pendingOf } from './lists.ts';
+import { photoSlots } from './photos.ts';
 
 /** The draft of one kind while the person answers, kept in the browser's storage at every move. */
 export class WizardState {
 	draft = $state<Draft>({});
+	/** The chosen photos, by entry name (`photoSlots`): only in memory, never in the storage. */
+	photos = $state<Record<string, File>>({});
 	readonly kind: FlowKind;
 	readonly storage: Storage;
 
@@ -30,13 +34,30 @@ export class WizardState {
 		saveDraft(this.storage, this.kind, draft);
 	}
 
+	/** Keeps the photo chosen for an entry, or removes it when no file is given. */
+	setPhoto(entry: string, file?: File) {
+		if (file) this.photos[entry] = file;
+		else delete this.photos[entry];
+	}
+
+	/** The chosen photos that apply to the draft: the item's and those of its pending new ingredients. */
+	photosToSend(choices: Choices): Record<string, File> {
+		const pending = this.kind === 'recipe' ? pendingOf(this.draft, choices) : [];
+		return Object.fromEntries(
+			photoSlots(this.kind, pending)
+				.filter(({ entry }) => this.photos[entry])
+				.map(({ entry }) => [entry, this.photos[entry]])
+		);
+	}
+
 	/** Whether the draft was saved: the page is leaving for the saved content, so no screen redirect applies. */
 	saved = false;
 
-	/** Discards the saved draft from the storage, and marks it saved so the guard leaves the save's redirect alone. */
+	/** Discards the saved draft from the storage and its photos, and marks it saved so the guard leaves the save's redirect alone. */
 	discard() {
 		this.saved = true;
 		this.draft = {};
+		this.photos = {};
 		discardDraft(this.storage, this.kind);
 	}
 
