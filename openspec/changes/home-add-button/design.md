@@ -25,3 +25,4 @@ The menu entries are one list, `menuEntries` (`src/lib/site-menu.ts`), which als
 
 - [On a very short viewport the fixed button can overlap the box] → checked by hand at 360 px; the home has little content.
 - [From other pages, adding now takes a step through the home] → accepted: it is the agreed scope.
+- [A second box click while a Back is still loading rewrites the history: the first click's link navigation has replaced the pending `popstate`, so the second supersedes it with the replacing `goto`, on an address the Back had already changed] → known limitation, accepted by the human.

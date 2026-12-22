@@ -45,7 +45,7 @@ Leaving the home in the same tab while the box is opening (the add button, a men
 - **THEN** the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none of them changes by itself afterwards; manual step in `docs/manual-steps.md`
 
 ### Requirement: Box click while a page is loading
-A click that would open the box ("Box opening click") while another navigation from the home is still loading SHALL first cancel that navigation, then play the opening as usual: its page never shows, and leaving during the opening cancels it as usual. A pending browser Back is the exception: `/schedario` then opens with no animation and the history is left intact.
+A click that would open the box ("Box opening click") while another navigation from the home is still loading SHALL first cancel that navigation, then play the opening as usual: its page never shows, and leaving during the opening cancels it as usual. A click while a browser Back is pending is the exception: `/schedario` opens with no animation ("Box click decision").
 
 #### Scenario: Box click while a link is loading (manual)
 - **WHEN** with the network throttled so that `/aggiungi` and `/ingredienti` take more than 2 seconds, "+ Aggiungi" is clicked on the home and then the box; then the same choosing "Ingredienti" from the menu before the box
@@ -56,7 +56,7 @@ A click that would open the box ("Box opening click") while another navigation f
 - **THEN** `/ingredienti` shows and stays: neither `/aggiungi` nor `/schedario` shows; manual step in `docs/manual-steps.md`
 
 #### Scenario: Box click while Back is loading (manual)
-- **WHEN** on a home reached from `/ingredienti`, with the same throttling, the browser's Back is pressed and then the box is clicked
+- **WHEN** on a home reached from `/ingredienti`, with the same throttling, the browser's Back is pressed and then the box is clicked once
 - **THEN** `/schedario` opens with no animation, and Back from it does not skip or repeat a page other than the home; manual step in `docs/manual-steps.md`
 
 ## MODIFIED Requirements
@@ -86,3 +86,21 @@ Below the title the home SHALL show the recipe box, the drawing of "Box drawing 
 #### Scenario: Label defined once
 - **WHEN** `src/lib/labels.ts` and the home are read
 - **THEN** "Apri lo schedario" is defined in `src/lib/labels.ts` and not written in the home
+
+### Requirement: Box opening click
+A primary-button click on the box with no modifier key (or Enter on it) SHALL, when JavaScript runs, reduced motion is not asked and no browser Back is pending, play the lid movements ("Box lid animation") then the zoom ("Box zoom"), and navigate to `/schedario` as the link would (one history entry); `/schedario` appears with no animation of its own. While the animation runs, further clicks on the box do nothing and the zoom causes no scrollbar.
+
+#### Scenario: Second click (manual)
+- **WHEN** the box is clicked again while it is opening
+- **THEN** the animation goes on unchanged and `/schedario` is opened once (a single Back returns to the home); manual step in `docs/manual-steps.md`
+
+### Requirement: Box click decision
+A click with a modifier key (Ctrl, Cmd, Shift, Alt) or another button SHALL be left to the browser (e.g. a new tab), with no animation. The decision SHALL be a pure function in `src/lib/home-box.ts` that, from the button and modifier keys, whether reduced motion is asked, whether the box is already opening and whether a browser Back is pending, returns: animate, follow the link (no animation; also for a pending Back), or ignore (already opening).
+
+#### Scenario: Click decision (checked on the pure function)
+- **WHEN** the decision is computed for: a primary click with no modifier, reduced motion not asked, not opening, no Back pending; the same click while opening; a primary click with Ctrl, with Cmd (meta), with Shift and with Alt; a middle-button click; a primary click with reduced motion asked; a primary click with a Back pending
+- **THEN** the results are, in order: animate; ignore; follow, follow, follow and follow; follow; follow; follow
+
+#### Scenario: Modified click (manual)
+- **WHEN** the box is clicked with Cmd (macOS) or Ctrl (other systems), or with the middle button
+- **THEN** `/schedario` opens in a new tab and the box on the home does not move; manual step in `docs/manual-steps.md`
