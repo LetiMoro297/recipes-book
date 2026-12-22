@@ -10,7 +10,6 @@ Agreed with the human and not yet integrated into the session branch.
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
 | `home-add-button` | feat | Move "Aggiungi" from the side drawer menu to a "+ Aggiungi" button at the bottom left of the home. | — | easy |
-| `recipe-title-case` | feat | Recipe titles have only the first letter upper case. On add (site and terminal), the initial is capitalised and lower case is suggested for other words written with a capital or all caps; the user confirms, so proper names can stay ("Torta Sacher"). Fix "Torta al Cioccolato" in `content/`. Ingredient names are out of scope. | — | easy |
 
 ## Ideas
 
