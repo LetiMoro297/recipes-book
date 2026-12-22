@@ -15,5 +15,5 @@
 
 ## 4. Documentation and checks
 
-- [ ] 4.1 Update `docs/content.md` (photos stored by the first load, size limit, no rebuild wording) and `README.md` (an already loaded database must be deleted to get the photos); check `docs/manual-steps.md` for text made wrong
-- [ ] 4.2 Run the local checks and `npm run content:import` on a fresh `D1_STATE_PATH` inside the repository (deleted afterwards)
+- [x] 4.1 Update `docs/content.md` (photos stored by the first load, size limit, no rebuild wording) and `README.md` (an already loaded database must be deleted to get the photos); check `docs/manual-steps.md` for text made wrong
+- [x] 4.2 Run the local checks and `npm run content:import` on a fresh `D1_STATE_PATH` inside the repository (deleted afterwards)

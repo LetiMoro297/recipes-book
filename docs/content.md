@@ -49,9 +49,9 @@ are loaded.** The rest of this page describes them as the format of that first l
   the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
   (the file keeps the order written); step numbering continues across groups.
 - **Photos**: already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes, named
-  `<id>.webp`. The import checks only their names and places. There is no `photo` field. The app serves a
-  photo at `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when there is none), from the photos that
-  were in `content/photos/` at the last `npm run build`.
+  `<id>.webp`. The import checks only their names, places and size, and stores them in the database with the
+  first load. There is no `photo` field. The app serves a photo at `/foto/ricette/<id>` or
+  `/foto/ingredienti/<id>` from the database (404 when there is none); the build holds no photo.
 - **First load**: `npm run content:import` applies the pending migrations and, only if the database has no
   content, checks every file and writes everything, or nothing if there is an error. It prints
   `Content imported: N recipes and M ingredients.`, that the content is already loaded, or every error as
