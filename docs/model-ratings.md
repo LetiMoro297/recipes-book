@@ -106,3 +106,4 @@ Reasoning `—`: not recorded.
 | 20261222-1442 | ingredient-side-card | Generator | claude-sonnet-5-6 | medium | 8.5 | 141808 |
 | 20261222-1442 | ingredient-side-card | Evaluator | claude-sonnet-5-6 | medium | 9 | 135668 |
 | 20261222-1442 | ingredient-side-card | Evaluator | claude-sonnet-5-6 | medium | 9 | 109519 |
+| 20261222-1442 | — | Orchestrator | claude-sonnet-5-6 | low | 9 | 264000 |
