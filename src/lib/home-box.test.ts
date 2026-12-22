@@ -1,6 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { boxClick, canvas, hingeY, lidPhases, lidTopY, opening, zoomTarget } from './home-box.ts';
+import {
+	boxClick,
+	canvas,
+	hinge,
+	lidAngles,
+	lidMotion,
+	lidOpenAngle,
+	lidTopY,
+	opening,
+	openLidTop,
+	zoomTarget
+} from './home-box.ts';
 
 const primary = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 const idle = { reducedMotion: false, opening: false };
@@ -33,18 +44,85 @@ it('zooms on the centre of the opening until it fills the viewport', () => {
 
 it('writes the geometry once', () => {
 	expect(canvas).toEqual({ width: 1200, height: 900 });
-	expect(hingeY).toBe(300);
+	expect(hinge).toEqual({ x: 200, y: 300, width: 800 });
 	expect(lidTopY).toBe(140);
 	expect(opening).toEqual({ x: 150, y: 300, width: 900, height: 90 });
+	expect(openLidTop).toEqual({ x: 233, y: 58, width: 734 });
 });
 
-it('overlaps the two lid phases, so the lid is never missing', () => {
-	const { closed, open } = lidPhases;
-	expect(closed.from).toBe(0);
-	expect(open.to).toBe(1);
-	expect(open.from).toBeLessThan(closed.to);
-	expect(closed.from).toBeLessThan(closed.to);
-	expect(open.from).toBeLessThan(open.to);
+const fullSize = { width: 1200, height: 900 };
+
+/** Where a CSS `matrix3d` with origin at the top left moves a point of the page. */
+const move = (transform: string, x: number, y: number) => {
+	const m = transform.slice('matrix3d('.length, -1).split(',').map(Number);
+	const [px, py, w] = [0, 1, 3].map((row) => m[row] * x + m[row + 4] * y + m[row + 12]);
+	expect(w).toBeGreaterThan(0);
+	return [px / w, py / w];
+};
+const expectNear = (actual: number[], expected: number[], tolerance: number) =>
+	actual.forEach((value, i) =>
+		expect(Math.abs(value - expected[i])).toBeLessThanOrEqual(tolerance)
+	);
+
+it('starts and ends the lid motion on the drawings', () => {
+	expect(lidOpenAngle).toBeCloseTo(144, 0);
+	const closed = lidMotion(0, fullSize).closed.transform;
+	const open = lidMotion(lidOpenAngle, fullSize).open.transform;
+	for (const [x, y] of [
+		[0, 0],
+		[1200, 0],
+		[150, 390],
+		[600, 140],
+		[233, 58],
+		[1200, 900]
+	]) {
+		expectNear(move(closed, x, y), [x, y], 0.01);
+		expectNear(move(open, x, y), [x, y], 0.01);
+	}
+});
+
+it.each([
+	[30, 157, 189],
+	[60, 177, 32],
+	[90, 200, -39],
+	[120, 221, -16]
+])('at %i° joins both lids along the front edge and keeps the hinge still', (angle, x, y) => {
+	const { closed, open } = lidMotion(angle, fullSize);
+	const outside = move(closed.transform, 150, 390);
+	const inside = move(open.transform, 233, 58);
+	expectNear(outside, [x, y], 1);
+	expectNear(inside, [x, y], 1);
+	expectNear(outside, inside, 1);
+	expectNear(move(open.transform, 200, 300), [200, 300], 0.01);
+	expectNear(move(open.transform, 1000, 300), [1000, 300], 0.01);
+});
+
+it('shows only the sides of the lid that face the viewer', () => {
+	const sides = [0, 10, 20, 50, 60, 90, lidOpenAngle].map((angle) => lidMotion(angle, fullSize));
+	expect(sides.map(({ closed }) => closed.shown)).toEqual([
+		true,
+		true,
+		true,
+		true,
+		false,
+		false,
+		false
+	]);
+	expect(sides.map(({ open }) => open.shown)).toEqual([false, false, true, true, true, true, true]);
+});
+
+it('scales the lid motion with the box', () => {
+	const { open } = lidMotion(90, { width: 384, height: 288 });
+	expectNear(move(open.transform, 74.56, 18.56), [64, -12.4], 0.1);
+});
+
+it('animates through close angles, from closed to open', () => {
+	expect(lidAngles[0]).toBe(0);
+	expect(lidAngles.at(-1)).toBe(lidOpenAngle);
+	lidAngles.slice(1).forEach((angle, i) => {
+		expect(angle).toBeGreaterThan(lidAngles[i]);
+		expect(angle - lidAngles[i]).toBeLessThanOrEqual(3);
+	});
 });
 
 /** The chunk types of a PNG file, in order. */

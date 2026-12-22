@@ -3,7 +3,15 @@
 	import boxImage from '../lib/assets/home/box.png?no-inline';
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
-	import { boxClick, lidMs, lidPhases, zoomMs, zoomTarget } from '../lib/home-box.ts';
+	import {
+		boxClick,
+		lidAngles,
+		lidClip,
+		lidMotion,
+		lidMs,
+		zoomMs,
+		zoomTarget
+	} from '../lib/home-box.ts';
 	import { openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
 	import { cardIndexPath } from '../lib/urls.ts';
@@ -29,24 +37,21 @@
 	const open = async () => {
 		opening = true;
 		document.documentElement.style.overflow = 'hidden';
-		// The lid turns on its back hinge: the closed lid collapses onto its top edge while the open lid
-		// already rises from the hinge line (the phases overlap).
-		const phase = (from: number, to: number, easing: string) => ({
-			delay: from * lidMs,
-			duration: (to - from) * lidMs,
-			easing,
-			fill: 'forwards' as const
-		});
-		await Promise.all([
-			lid.animate(
-				[{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
-				phase(lidPhases.closed.from, lidPhases.closed.to, 'ease-in')
-			).finished,
-			openLid.animate(
-				[{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
-				phase(lidPhases.open.from, lidPhases.open.to, 'ease-out')
-			).finished
-		]);
+		// The lid turns on its back hinge: its outside and its inside follow the same angles.
+		const size = box.getBoundingClientRect();
+		const frames = lidAngles.map((angle) => lidMotion(angle, size));
+		const turn = (image: HTMLImageElement, side: 'closed' | 'open') =>
+			image.animate(
+				frames.map((frame, i) => ({
+					transform: frame[side].transform,
+					visibility: frame[side].shown ? 'visible' : 'hidden',
+					clipPath: lidClip[side],
+					// Across the edge-on view there is nothing to interpolate: hold, then switch.
+					easing: frames[i + 1]?.[side].shown === frame[side].shown ? 'linear' : 'steps(1)'
+				})),
+				{ duration: lidMs, easing: 'ease-in-out', fill: 'forwards' }
+			).finished;
+		await Promise.all([turn(lid, 'closed'), turn(openLid, 'open')]);
 
 		// Lift the box into a fixed layer where it stands, then zoom on its opening until it fills the viewport.
 		const rect = box.getBoundingClientRect();
@@ -186,16 +191,13 @@
 		width: 100%;
 		height: 100%; /* the height="900" attribute would otherwise win over the aspect ratio */
 	}
-	/* The closed lid collapses onto its top edge: y 140 of the 900 px canvas (lidTopY in src/lib/home-box.ts). */
-	.lid {
-		transform-origin: 50% calc(140 / 900 * 100%);
-	}
-	/* The open lid rises from the hinge line: y 300 (hingeY in src/lib/home-box.ts). */
+	/* The lids turn by the transforms of src/lib/home-box.ts, computed from the top left corner. */
+	.lid,
 	.open-lid {
-		transform-origin: 50% calc(300 / 900 * 100%);
+		transform-origin: 0 0;
 	}
 	.open-lid {
-		transform: scaleY(0);
+		visibility: hidden;
 	}
 	.box:hover .stack {
 		filter: brightness(0.9);
