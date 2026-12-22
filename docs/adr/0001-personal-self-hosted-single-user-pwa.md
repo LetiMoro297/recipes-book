@@ -1,6 +1,6 @@
 # 0001. Personal, self-hosted, single-user PWA
 
-- **Status**: Accepted
+- **Status**: Superseded by 0004
 - **Date**: 2026-12-06
 - **Change**: bootstrap-project
 
