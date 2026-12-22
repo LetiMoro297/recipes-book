@@ -13,5 +13,5 @@
 
 ## 4. Content and docs
 
-- [ ] 4.1 Set `title: Torta al cioccolato` and `index_title: cioccolato` in `content/recipes/torta-al-cioccolato.yaml`; `npm run content:import` passes
+- [x] 4.1 Set `title: Torta al cioccolato` and `index_title: cioccolato` in `content/recipes/torta-al-cioccolato.yaml`; `npm run content:import` passes
 - [x] 4.2 State the title rule and the add behaviour in `docs/content.md`
