@@ -63,3 +63,58 @@ The code follows `design.md`: one pure, browser-safe rule used by both front end
 - The choice between the two buttons (`choose`, `FieldScreen.svelte:105`) has no automated test. `design.md` accepts this and covers it with manual steps.
 
 Temporary files: none left
+## Iteration 2 — 2026-12-22 — PASS
+
+### Alignment
+The proposal, delta specs, design and tasks agree with each other. The delta specs only add requirements, and none contradicts or duplicates a main-spec requirement. I found no conflict with the ADRs.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate recipe-title-case --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 70 files, 790 tests passed |
+| `npm run test:e2e -- add-wizard` | 11/11 passed |
+| `npm run db:migrate`, `npm run content:import` | 3 recipes, 16 ingredients imported |
+| `git status --short` after the checks | clean |
+
+### Completeness
+Tasks: 7/7. Requirements: 4/4.
+
+### Scenarios
+Paths are under `src/lib/`. "Manual" scenarios are marked so in the spec. I checked them by reading the code and `docs/manual-steps.md:52-55`; I did not click through them in a browser.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Recipe title casing | Initial capitalised, no suggestion | yes | `add-content/title-case.ts:5-11`, `title-case.test.ts` |
+| Recipe title casing | Title not starting with a letter | yes | same |
+| Recipe title casing | Words with a capital or all caps | yes | same |
+| Title casing confirmation | Suggestion accepted | yes | `server/add-content/terminal.ts` (`askField`), `terminal.test.ts` |
+| Title casing confirmation | Proper name kept | yes | same |
+| Title casing confirmation | Nothing to confirm | yes | same |
+| Title casing confirmation | Title asked again | yes | same |
+| Title initial on the title screen | Initial capitalised | yes | `add-content/wizard.ts` (`submit`), `wizard.test.ts` |
+| Title initial on the title screen | Ingredient name unchanged | yes | same |
+| Lower case suggestion | Suggestion shown (manual) | yes, by reading | `add-content/FieldScreen.svelte:89-105, 198-206` |
+| Lower case suggestion | Proper name kept (manual) | yes, by reading | `FieldScreen.svelte:105, 204` |
+| Lower case suggestion | Input changed (manual) | yes, by reading | `FieldScreen.svelte:191-194` |
+| Lower case suggestion | No suggestion (manual) | yes, by reading | `FieldScreen.svelte:94-103` |
+
+### Quality
+- The code follows `design.md`: one pure module used by both front ends, no new draft state, and the texts are in `labels.ts`.
+- There are no new dependencies, dead code or changes outside the scope.
+- The content file and `docs/content.md` are updated. `index_title: cioccolato` is still a part of the title.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `src/lib/add-content/title-case.ts:7`: a few unusual titles give odd results. None is likely in an Italian recipe book, and no scenario covers them.
+   - `1ª Torta` keeps `1ª Torta` and suggests `1ª torta`, while `1ª torta` is left as typed. This is because `ª` counts as the first letter.
+   - A title starting with `ß` or `ﬁ` becomes `SS…` or `FI…`.
+   - `İnsalata` gets a suggestion that looks identical to the kept title.
+2. The click behaviour of the two buttons has no automated test, as `design.md` accepts. The manual steps still need a run in a browser.
+
+Temporary files: none left
