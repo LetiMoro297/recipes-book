@@ -64,3 +64,61 @@ None.
 3. **Short viewports** (for example a phone in landscape). The fixed button can cover the lower left of the box, and there is no extra bottom padding to scroll it clear. `design.md` already lists this risk; worth a look during the manual "Button look" step.
 4. **`README.md:18`**. "At its bottom left" follows a sentence about the box, so it reads as the box's bottom left. "At the bottom left of the screen" is clearer.
 
+## Iteration 2 — 2026-12-22 — PASS
+
+No blocking findings. The manual scenarios were not run, because there is no browser here.
+
+### Alignment
+- Proposal, delta specs, design and tasks agree with each other and with ADR 0003.
+- The main-spec requirements that mention the "Aggiungi" menu entry are all modified or removed by the deltas.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate home-add-button --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 773/773 pass (69 files) |
+| `npm run test:e2e -- e2e/home.spec.ts e2e/site-menu.spec.ts e2e/add-wizard.spec.ts` | 22/22 pass |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 10/10. Requirements: 11/11 added or modified, plus "Choice page" removed and replaced.
+
+### Scenarios
+"Manual" means the step is in `docs/manual-steps.md`; "Yes (code)" means I judged it by reading the code only.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Add button on the home | Markup | Yes | `src/routes/+page.svelte:138`; `page.test.ts`, `e2e/home.spec.ts:64` |
+| | Only on the home | Yes | `e2e/home.spec.ts:74` |
+| | No JavaScript and keyboard | Yes (code) | plain `<a>` after the box; manual |
+| Position and look | Rule in the home | Yes | `.add` rules; `page.test.ts` |
+| | Look | Yes (code) | manual |
+| Under the box zoom | Zoom covers the button | Yes (code) | `.add` has no `z-index`, the zoom layers have 1 and 2; manual |
+| Leaving while the box opens | Add button during the opening | Yes (code) | `+page.svelte:26-28`, `:89`; unit test of the reset; manual |
+| | Other ways of leaving | Yes (code) | same |
+| Home route | Page served, No lists, Empty database | Yes | page reads no data; unit and e2e tests of `/` |
+| Recipe box link markup | Link markup, Label defined once | Yes | `page.test.ts`, `e2e/home.spec.ts:27` |
+| Add choice page | Page over HTTP | Yes | `e2e/add-wizard.spec.ts:34` |
+| | Home button leads to it | Yes (code) | manual |
+| Current page in the menu | Current entry, from the path | Yes | `site-menu.test.ts`, `SiteMenu.test.ts`, `e2e/site-menu.spec.ts:65` |
+| | Looks different | Yes (code) | style unchanged; manual |
+| Menu button, drawer content | On every page | Yes | `src/lib/site-menu.ts`; `e2e/site-menu.spec.ts:52` |
+| Menu shared component and texts | One definition | Yes | `addLabel` stays in `labels.ts`; the layout is unchanged |
+
+### Quality
+- The code follows `design.md` and adds no dependency.
+- `reset()` cancels all animations on the document at every navigation that is not a `goto`. The menu closes in `afterNavigate`, which runs later, so its slide-out is not cut off.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `src/app.css.test.ts:57-60`: the guard was narrowed from any `min-height` to `100dvh`, `100vh` or `min-height: 100%`. It now lets through `min-height: 100svh` or `100lvh`, which would break "no page component sets a fixed height … to fill the screen" (`site-layout`). The change is needed for the button's `3.5rem`, but the proposal's Impact doesn't list this file. Adding `svh` and `lvh` to the pattern would close the gap.
+2. `src/routes/+page.svelte:21`: the `?.` in `box?.removeAttribute` seems to be there only for the unit test, which calls the callback with no element. In the browser `box` is bound whenever a navigation can start.
+3. "Leaving the home while the box opens" says it overrides "Box opening click". A `MODIFIED` delta of that requirement would keep the main spec from stating both after the archive.
+4. The manual checks for leaving during the opening (slow network, browser Back) are the only end-to-end proof of that behaviour, so they are worth running.
+
+Temporary files: none left.
