@@ -26,7 +26,7 @@ The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
 title (index part in bold) coloured by diet. The divider tabs are spread from left (`A`) to right (`Z`) with equal steps. A tab opens the recipe's index card over the box at
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
-recipe page. Where there is room on the right of this card, or of the recipe page, a click on an ingredient name opens an ingredient card beside it (photo, category, diet, cost, allergens, link to the ingredient page). The card slides out of its tab and back into it (0.45 s, with the dimming); under
+recipe page. Where there is room on the right of this card, or of the recipe page, a click on an ingredient name opens an ingredient card beside it (photo, category, diet, cost, allergens, link to the ingredient page). The recipe card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, source, allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
