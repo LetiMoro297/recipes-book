@@ -39,7 +39,7 @@ test.describe('add wizard', () => {
 	});
 
 	test('redirects a kind to its first screen; unknown ones are 404', async () => {
-		const redirect = await fetch(`${site.url}/aggiungi/ricetta`, { redirect: 'manual' });
+		const redirect = await site.get('/aggiungi/ricetta');
 		expect(redirect.status).toBe(307);
 		expect(redirect.headers.get('location')).toBe('/aggiungi/ricetta/title');
 		const statuses = await Promise.all(
@@ -113,7 +113,7 @@ test.describe('add wizard', () => {
 	test('answers any host and forwarded address', async () => {
 		for (const path of ['/aggiungi', '/aggiungi/ingrediente/name']) {
 			const response = await fetch(`${site.url}${path}`, {
-				headers: { Host: 'example.org', 'X-Forwarded-For': '203.0.113.9' }
+				headers: { Cookie: site.cookie, Host: 'example.org', 'X-Forwarded-For': '203.0.113.9' }
 			});
 			expect(response.status, path).toBe(200);
 		}
@@ -164,7 +164,7 @@ test.describe('add wizard', () => {
 		const post = (path: string, body: FormData) =>
 			fetch(`${site.url}${path}?/save`, {
 				method: 'POST',
-				headers: { Origin: site.url, Accept: 'text/html' },
+				headers: { Cookie: site.cookie, Origin: site.url, Accept: 'text/html' },
 				body,
 				redirect: 'manual'
 			});

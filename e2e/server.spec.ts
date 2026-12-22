@@ -9,6 +9,7 @@ import {
 	freePort,
 	query,
 	reachable,
+	signIn,
 	start,
 	tempDir,
 	waitUntilReachable
@@ -18,7 +19,8 @@ const lanAddress = Object.values(networkInterfaces())
 	.flat()
 	.find((i) => i?.family === 'IPv4' && !i.internal)?.address;
 const newState = () => `${tempDir()}/new/d1`;
-const get = (port: number, path: string) => fetch(`http://127.0.0.1:${port}${path}`);
+const get = (port: number, path: string, Cookie = '') =>
+	fetch(`http://127.0.0.1:${port}${path}`, { headers: { Cookie } });
 
 const valid = () => content({ pasta: 'Pasta' }, { aglio: 'Aglio' });
 const invalid = () => content({ pasta: { title: 'Pasta', course: 'primi' } }, { aglio: 'Aglio' });
@@ -26,12 +28,18 @@ const invalid = () => content({ pasta: { title: 'Pasta', course: 'primi' } }, { 
 test.describe('server', () => {
 	test('serves a new database, on loopback only by default', async () => {
 		const port = await freePort();
-		const { stop } = start({ PORT: String(port), D1_STATE_PATH: newState() });
+		const state = newState();
+		// As without a `.env`: empty values win over it.
+		const unset = { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', OWNER_EMAIL: '' };
+		const { stop } = start({ PORT: String(port), D1_STATE_PATH: state, ...unset });
 		try {
 			await waitUntilReachable('127.0.0.1', port);
-			expect(await (await get(port, '/')).text()).toMatch(/<title>[^<]*Ricettario collaborativo/);
-			expect((await get(port, '/schedario')).status).toBe(200);
-			expect((await get(port, '/nope')).status).toBe(404);
+			const page = await get(port, '/accesso');
+			expect(page.status).toBe(200);
+			expect(await page.text()).toMatch(/<title>[^<]*Ricettario collaborativo/);
+			const cookie = await signIn(state);
+			expect((await get(port, '/schedario', cookie)).status).toBe(200);
+			expect((await get(port, '/nope', cookie)).status).toBe(404);
 			if (lanAddress) expect(await reachable(lanAddress, port)).toBe(false);
 		} finally {
 			stop();
@@ -91,7 +99,8 @@ test.describe('content import at start', () => {
 			});
 			try {
 				await waitUntilReachable('127.0.0.1', port);
-				expect(await (await get(port, '/schedario')).text()).toContain('/schedario#pasta"');
+				const cookie = await signIn(state);
+				expect(await (await get(port, '/schedario', cookie)).text()).toContain('/schedario#pasta"');
 				expect(output()).not.toContain('unknown id');
 			} finally {
 				stop();
@@ -116,7 +125,7 @@ test.describe('content import at start', () => {
 			try {
 				await waitUntilReachable('127.0.0.1', port);
 				expect(output()).toContain(error);
-				const cards = await get(port, '/schedario');
+				const cards = await get(port, '/schedario', await signIn(state));
 				expect(cards.status).toBe(200);
 				expect(await cards.text()).not.toContain('/schedario#pasta"');
 				expect(await query(state, 'select id from ingredient')).toEqual([]);
@@ -154,7 +163,8 @@ test('build, data:update and start write nothing in the home and temporary folde
 	const { stop, exited } = start({ ...env, PORT: String(port) }, undefined, copy);
 	try {
 		await waitUntilReachable('127.0.0.1', port);
-		expect((await get(port, '/schedario')).status).toBe(200);
+		const cookie = await signIn(`${copy}/data/d1`);
+		expect((await get(port, '/schedario', cookie)).status).toBe(200);
 	} finally {
 		stop();
 	}
