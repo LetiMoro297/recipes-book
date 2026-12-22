@@ -74,3 +74,4 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | add-site-wizard-finish | Planner | claude-sonnet-5-5 | medium | 9 | 144480 |
 | 20261220-2337 | add-site-wizard-finish | Generator | claude-haiku-5-5 | high | 8.5 | 410961 |
 | 20261220-2337 | add-site-wizard-finish | Evaluator | claude-sonnet-5-5 | high | 9 | 100145 |
+| 20261220-2337 | — | Orchestrator | claude-sonnet-5-5 | high | 8 | 1028573 |
