@@ -31,7 +31,7 @@ test.describe('add wizard', () => {
 	const ingredients = () => readdirSync(`${dir}/ingredients`).sort();
 	const recipes = () => readdirSync(`${dir}/recipes`).sort();
 
-	test('serves the choice page with its two links and the menu entry', async () => {
+	test('serves the choice page with its two links and no menu entry', async () => {
 		const response = await site.get('/aggiungi');
 		expect(response.status).toBe(200);
 		const html = await response.text();
@@ -44,7 +44,8 @@ test.describe('add wizard', () => {
 			['/aggiungi/ricetta', 'Una ricetta'],
 			['/aggiungi/ingrediente', 'Un ingrediente']
 		]);
-		expect(clean(html)).toContain('<a href="/aggiungi" aria-current="page">Aggiungi</a>');
+		expect(clean(html)).not.toContain('href="/aggiungi"');
+		expect(html).not.toContain('aria-current');
 	});
 
 	test('redirects a kind to its first screen; unknown ones are 404', async () => {

@@ -1,10 +1,9 @@
-import { addLabel, ingredientsLabel, recipesLabel } from './labels.ts';
-import { addPath, cardIndexPath, ingredientsPath } from './urls.ts';
+import { ingredientsLabel, recipesLabel } from './labels.ts';
+import { cardIndexPath, ingredientsPath } from './urls.ts';
 
 export const menuEntries = [
 	{ label: recipesLabel, href: cardIndexPath },
-	{ label: ingredientsLabel, href: ingredientsPath },
-	{ label: addLabel, href: addPath }
+	{ label: ingredientsLabel, href: ingredientsPath }
 ];
 
 /** The menu entry of the page at `pathname` (no query, no hash), if any. */
