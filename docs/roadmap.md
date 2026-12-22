@@ -9,6 +9,15 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `d1-read` | feat | The site runs on Cloudflare Workers (`adapter-cloudflare`) and reads from D1, the single source of truth (emulated locally), loaded once from today's YAML content. Replaces ADR 0001 and 0002. | — | hard |
+| `d1-photos` | feat | Photos stored in D1 and served from it (no R2: it needs a payment card). | `d1-read` | medium |
+| `google-login` | feat | Whole site closed. Google sign-in (`openid email profile`); registration only through an invite link made by the owner (expiring, revocable), new users are read-only; blocked users are refused. The owner is an email set in configuration. | `d1-read` | hard |
+| `user-roles` | feat | Levels: read; read + add; read + add + edit; owner (also manages users, cannot be blocked). Owner-only "Gestione utenti" screen to change levels, block and make invite links. Activity log (sign-ins, recipes added, level changes, blocks) in a D1 table, not shown by the site. | `google-login` | medium |
+| `cloud-add` | feat | "Aggiungi" writes to D1 for users allowed to add; photos shrunk in the browser (`sharp` does not run on Workers). | `d1-photos`, `user-roles` | hard |
+| `recipe-origin` | feat | "Autore": who added the recipe, set automatically (existing recipes: Letizia). "Ideatore": who invented it, person, book or site, optional free text (today's `source` values). New optional link to the recipe on another site. | `cloud-add` | easy |
+| `cloud-deploy` | feat | Merge into `master` deploys with GitHub Actions (D1 migrations, build, `wrangler deploy`) on a free `workers.dev` address. Zero cost, no payment card. | `recipe-origin` | medium |
+| `yaml-backup` | feat | Automatic one-way YAML export of the recipes to a `backup` branch of this repository, never emails. Remove the old local commands (`site`, `content:add`, `content:import`, `start`). | `cloud-deploy` | medium |
+
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or
@@ -41,9 +50,8 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Share the app with friends through Tailscale (private network, HTTPS). Before opening the site, block the pages that write content (the "Aggiungi" wizard has no guard and no login). | mid | low |
-| Host the site on Cloudflare (Pages). | mid | low |
-| Long term: the cloud database (e.g. Cloudflare D1) as the single source of truth, written from the site, with a periodic one-way export to YAML in git as a backup; no local edits flowing back. Needs a new adapter, photos in object storage (R2), and a change to ADR 0002. Check the free-tier limits before deciding. | mid | low |
+| Edit recipes from the site (the "add + edit" level has no effect until then). | mid | low |
+| Add a recipe from a link or a text with an LLM, after the migration: read `schema.org/Recipe` data without an LLM when present; LM Studio locally to translate and match ingredients; send a draft to the online database, reviewed in the summary screen before saving. No database sync. | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
 | Site in Italian or English, with automatic translation of the content. | low | low |
 
@@ -51,6 +59,8 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Process: make the repository public, with `master` protected (PR and green CI required). The human does it on GitHub after a check of the history for secrets; update `AGENTS.md` ("private repository"). | mid | mid |
+| Process: remove the Chef and the content sessions once `cloud-add` is online (YAML files stop being the source of truth). | mid | mid |
 | Process: the Chef follows the recipe title casing rule (upper case only for the first letter and proper names), like the add wizard and terminal. | mid | low |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
