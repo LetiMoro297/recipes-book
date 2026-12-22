@@ -73,7 +73,13 @@ Then give the commands to run both versions side by side:
 npm run dev
 # before
 git worktree add .worktrees/pr-before origin/master
-cd .worktrees/pr-before && npm ci && PHOTOS_PATH=../../content/photos npm run dev -- --port 5174
+cd .worktrees/pr-before && npm ci
+# photos, only of what exists there: a photo without its YAML stops the import
+for f in ../../data/photos/*/*; do
+  kind=$(basename "$(dirname "$f")"); name=$(basename "$f")
+  [ -f "content/$kind/${name%.*}.yaml" ] && mkdir -p "data/photos/$kind" && cp -p "$f" "data/photos/$kind/"
+done
+npm run dev -- --port 5174
 # when done
 git worktree remove .worktrees/pr-before
 ```
