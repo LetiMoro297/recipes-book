@@ -122,3 +122,73 @@ None.
 4. The manual checks for leaving during the opening (slow network, browser Back) are the only end-to-end proof of that behaviour, so they are worth running.
 
 Temporary files: none left.
+## Iteration 3 — 2026-12-22 — FAIL
+
+### Alignment
+- The proposal, design, tasks and three delta specs agree with each other and with ADR 0003.
+- Each modified requirement keeps all the scenarios of its main-spec version.
+- No other main spec still requires the "Aggiungi" menu entry outside what the deltas replace.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate home-add-button --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 71 files, 812 tests passed |
+| `npm run test:e2e -- e2e/home.spec.ts e2e/site-menu.spec.ts e2e/add-wizard.spec.ts` | 25 passed |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 10/10. Requirements: 10/11; "Leaving the home while the box opens" is only partly implemented (finding 1).
+
+### Scenarios
+Manual scenarios were not run in a browser. "Code" means I checked them by reading the code.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Add button on the home | Markup | yes | `src/routes/+page.svelte:143`; `e2e/home.spec.ts:64`, `src/routes/page.test.ts:46` |
+| | Only on the home | yes | `e2e/home.spec.ts:74` |
+| | Without JavaScript and by keyboard (manual) | code | plain `<a>`, `+page.svelte:143`, `:230`; manual step present |
+| Add button position and look | Rule in the home | yes | `+page.svelte:214-233`; `page.test.ts:53` |
+| | Look (manual) | code | `+page.svelte:214-229`; manual step present |
+| Add button under the box zoom | Zoom covers the button (manual) | code | `+page.svelte:185`, `:239`; manual step present |
+| Leaving the home while the box opens | Add button during the opening (manual) | code, single click only | `+page.svelte:34-36`; `page.test.ts:72` |
+| | Other ways of leaving (manual) | code, single action only | same; see finding 1 |
+| Home route | Page served | yes | `e2e/home.spec.ts:10`, `:64` |
+| | No lists / Empty database | yes | `e2e/home.spec.ts:10`, `:27` |
+| Recipe box link markup | Link markup | yes | `e2e/home.spec.ts:27` |
+| | Label defined once | yes | `src/app.css.test.ts:116-117` |
+| Add choice page | Page over HTTP | yes | `e2e/add-wizard.spec.ts:48` |
+| | Home button leads to it (manual) | code | `+page.svelte:143`; manual step present |
+| Current page in the menu | Current entry | yes | `e2e/site-menu.spec.ts:65` |
+| | From the path | yes | `src/lib/site-menu.test.ts:4` |
+| | Looks different (manual) | code | manual step updated |
+| Menu button / Menu drawer content | On every page | yes | `src/lib/site-menu.ts:4-7`; `e2e/site-menu.spec.ts:52` |
+| Menu shared component and texts | One definition | yes | `site-menu.ts` imports from `labels.ts`; layout unchanged |
+
+### Quality
+The change follows `design.md` and the conventions. It adds no dependency, and I found no dead code and nothing outside the scope.
+
+### Blocking findings
+1. **[behaviour]** `src/routes/+page.svelte:34-36`: leaving does not cancel the opening if another navigation is already pending.
+   - **Cause:** SvelteKit does not call `beforeNavigate` while a navigation is in progress (`node_modules/@sveltejs/kit/src/runtime/client/client.js:1902-1908`, `if (!is_navigating)`; its own comment says so). `reset()` therefore never runs, and the `goto` at `+page.svelte:85` replaces the person's navigation.
+   - **To reproduce** (from reading the code, not run in a browser):
+     1. Throttle the network so that `/aggiungi` and `/ingredienti` take more than 2 seconds.
+     2. Click "+ Aggiungi". The home stays on screen while the page loads.
+     3. Click the box. The opening starts.
+     4. While it is opening, choose "Ingredienti" from the menu, click "+ Aggiungi" again, or press Back.
+   - **What happens:** the animation goes on and the person ends on `/schedario`.
+   - **Expected:** the requirement "Leaving the home while the box opens" says leaving SHALL cancel the pending navigation, and the person stays where they went, also when the page is slow.
+   - **Related case:** after steps 2 and 3 only, if `/aggiungi` arrives during the zoom, the opening's `goto` may still run and move the person on to `/schedario`. This depends on timing, and design.md notes that animations of removed elements still finish.
+   - **Also needed:** a manual step, and a test where possible, for a box click while a navigation is already pending.
+
+### Non-blocking notes
+- `src/app.css.test.ts:58-60`: the guard was rightly relaxed to allow the button's `min-height: 3.5rem`, but it now lets through full-height values such as `min-height: 90%`, `50vh` or `100svh`. Forbidding any non-`rem` `min-height` would be tighter.
+- `+page.svelte:29`: `box?.` seems needed only because the unit test calls the callback with no bound element. A short comment would explain it.
+- `page.test.ts:72-88`: `vi.unstubAllGlobals()` is skipped if an assertion fails; `onTestFinished` or `afterEach` would be safer.
+- `+page.svelte:214-217`: on short viewports, such as a phone in landscape, the fixed button may cover a corner of the box, because `main.page` has only 2rem of bottom padding. `design.md` lists this risk; the manual step checks only widths, so a short height would be worth adding.
+- The "Leaving" requirement says it overrides "Box opening click" but does not modify that requirement's text, so the main spec will hold the exception only in the new one.
+
+Temporary files: none left
