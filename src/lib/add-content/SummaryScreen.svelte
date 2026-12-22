@@ -57,16 +57,6 @@
 										{e.text}
 										{#if e.isNew}<span class="mark">{newMark}</span>{/if}
 									</span>
-									<a
-										href={addEntryPath(
-											flow.kind,
-											e.screen.entry.list,
-											e.number,
-											e.screen.field.key
-										)}
-									>
-										{editLabel}
-									</a>
 								</li>
 							{/each}
 						</ol>
@@ -145,11 +135,6 @@
 		flex: 1;
 		margin: 0;
 		padding-left: 1.5rem;
-	}
-	ol.answer li {
-		display: flex;
-		justify-content: space-between;
-		gap: 1rem;
 	}
 	.group {
 		display: block;

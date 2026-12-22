@@ -160,22 +160,20 @@ describe('lists in the summary', () => {
 	const edits = (html: string) =>
 		[...html.matchAll(/<a href="([^"]*)">Modifica</g)].map((m) => m[1]);
 
-	it('shows the entries with their links and the new ingredients', () => {
-		const html = summary(
-			'recipe',
-			{
-				lines_grouped: false,
-				ingredients: [
-					{ ingredient: 'farina', quantity: 200, unit: 'g' },
-					{ ingredient: 'peperoncino' }
-				],
-				new_ingredients: { peperoncino: 'Peperoncino' },
-				ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
-				steps_grouped: true,
-				steps: [{ group: 'Impasto', text: 'Mescola.' }]
-			},
-			choices
-		);
+	const recipe: Draft = {
+		lines_grouped: false,
+		ingredients: [
+			{ ingredient: 'farina', quantity: 200, unit: 'g' },
+			{ ingredient: 'peperoncino' }
+		],
+		new_ingredients: { peperoncino: 'Peperoncino' },
+		ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+		steps_grouped: true,
+		steps: [{ group: 'Impasto', text: 'Mescola.' }]
+	};
+
+	it('shows the entries and the new ingredients, with a link per list', () => {
+		const html = summary('recipe', recipe, choices);
 		expect(html).toContain('<dt>Ingredienti?</dt>');
 		expect(html).toContain('<dt>Passaggi?</dt>');
 		expect(html).toMatch(/200 g Farina\s*<\/span>/);
@@ -184,15 +182,24 @@ describe('lists in the summary', () => {
 		expect(edits(html)).toEqual(
 			expect.arrayContaining([
 				'/aggiungi/ricetta/ingredients',
-				'/aggiungi/ricetta/ingredients/1/ingredient',
-				'/aggiungi/ricetta/ingredients/2/ingredient',
 				'/aggiungi/ricetta/steps',
-				'/aggiungi/ricetta/steps/1/group'
+				'/aggiungi/ricetta/new_ingredients'
 			])
 		);
 		expect(html).toContain('<dt>Ingredienti nuovi da creare?</dt>');
 		expect(html).toContain('Peperoncino: Verdura, Costo basso, Vegano');
-		expect(html).toContain('href="/aggiungi/ricetta/new_ingredients/1/category"');
+	});
+
+	it('has one link per section and none per entry', () => {
+		for (const [kind, path, draft, count] of [
+			['recipe', 'ricetta', recipe, 16],
+			['ingredient', 'ingrediente', {}, 8]
+		] as const) {
+			const links = edits(summary(kind, draft, choices));
+			expect(links).toHaveLength(count);
+			expect(new Set(links).size).toBe(count);
+			for (const link of links) expect(link).toMatch(new RegExp(`^/aggiungi/${path}/[a-z_]+$`));
+		}
 	});
 
 	it('shows a dash for an empty list', () => {
