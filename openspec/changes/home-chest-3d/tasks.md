@@ -18,3 +18,9 @@
 ## 4. Checks
 
 - [x] 4.1 Run the local checks (`docs/conventions.md`): lint, formatting, types, unit tests
+
+## 5. Slower pace (after the human's preview)
+
+- [ ] 5.1 In `src/lib/home-box.ts`, set `lidMs` to 1000 and `zoomMs` to 1200, with a unit test on both values; leave the easings and the fade's 0.4 offset in `src/routes/+page.svelte` as they are
+- [ ] 5.2 `docs/manual-steps.md`, "Open and land": the lid takes about 1 s, the whole opening about 2.2 s
+- [ ] 5.3 Run the local checks (`docs/conventions.md`): lint, formatting, types, unit tests

@@ -1,18 +1,26 @@
 ## MODIFIED Requirements
 
 ### Requirement: Box lid animation
-The lid SHALL open in about 0.5 s as one rigid lid turning on its back hinge (the hinge line) in 3D perspective: its front edge comes up, rises well above the top of the closed dome, then leans back until the lid stands open as drawn in `box-lid-open.png`. The outside of the lid (the closed lid's drawing) and its inside (the open lid's drawing) SHALL move together, joined along the front edge. The motion starts and ends exactly on the two drawings, with no jump.
+The lid SHALL open in about 1 s as one rigid lid turning on its back hinge (the hinge line) in 3D perspective: its front edge comes up, rises well above the top of the closed dome, then leans back until the lid stands open as drawn in `box-lid-open.png`. The outside of the lid (the closed lid's drawing) and its inside (the open lid's drawing) SHALL move together, joined along the front edge. The motion starts and ends exactly on the two drawings, with no jump.
 
 #### Scenario: Open and land (manual)
 - **WHEN** the home is opened at 1280 pixels wide and the box is clicked
-- **THEN** the lid turns on its back hinge in one continuous motion of about 0.5 s: the front edge rises well above the dome while the inside of the lid comes into view below it, then the lid leans back and stands open; it looks like one solid lid, never squashed, missing, doubled or mirrored; then the view zooms into the opening; manual step in `docs/manual-steps.md`
+- **THEN** the lid turns on its back hinge in one continuous motion of about 1 s: the front edge rises well above the dome while the inside of the lid comes into view below it, then the lid leans back and stands open; it looks like one solid lid, never squashed, missing, doubled or mirrored; then the view zooms into the opening; manual step in `docs/manual-steps.md`
+
+#### Scenario: Lid duration (checked on the data)
+- **WHEN** `src/lib/home-box.ts` and `src/routes/+page.svelte` are read
+- **THEN** `lidMs` is 1000 and is the duration of both lid animations
 
 ### Requirement: Box zoom
-Then the page SHALL zoom into the opening rectangle of the drawing (about 0.7 s) until it fills the viewport, while a top view of the open box fades in and ends in the colours of the `/schedario` box. The image may blur during the zoom, before the top view covers it.
+Then the page SHALL zoom into the opening rectangle of the drawing (about 1.2 s) until it fills the viewport, while a top view of the open box fades in over the last 60% of the zoom and ends in the colours of the `/schedario` box. The image may blur during the zoom, before the top view covers it.
 
 #### Scenario: Open and land (manual)
 - **WHEN** the home is opened at 1280 pixels wide and the box is clicked
-- **THEN** once the lid stands open ("Box lid animation") the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, about 1.2 s in all, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `docs/manual-steps.md`
+- **THEN** once the lid stands open ("Box lid animation") the view zooms into the opening (the cards of `box.png` fill the screen, blurred) while the top view fades in, about 2.2 s in all from the click, then `/schedario` shows with no animation of its own and no flash of another colour; manual step in `docs/manual-steps.md`
+
+#### Scenario: Zoom duration (checked on the data)
+- **WHEN** `src/lib/home-box.ts` and `src/routes/+page.svelte` are read
+- **THEN** `zoomMs` is 1200 and is the duration of both the zoom and the fade of the top view, which stays transparent for the first 40% of it
 
 ### Requirement: Box drawing geometry
 The geometry of the drawing (tolerance ±10 px) SHALL be written once, in `src/lib/home-box.ts`, and the animation relies on it; with the elements of "Box drawing lid and box geometry" it is:

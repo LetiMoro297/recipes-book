@@ -11,7 +11,7 @@ Agents have no browser: whatever can be checked must be checked as numbers.
 - Everything but the final look verifiable by unit tests.
 
 **Non-Goals:**
-- Changing the zoom, the drawings, the link markup or reduced motion.
+- Changing the look of the zoom (only its duration changes), the drawings, the link markup or reduced motion.
 - A curved 3D dome (see "Two rigid planes").
 
 ## Decisions
@@ -53,7 +53,7 @@ The two pictures never overlap apart from the latch, so the present stacking ord
 
 Alternatives rejected:
 - CSS `perspective` with `rotateX`: double perspective, as above; it would jump at both ends.
-- Slicing the closed lid into strips over a curved dome: many extra elements and one `img` rule broken, for a difference visible only in the first 0.2 s. It is the next step if the human finds the outside too flat.
+- Slicing the closed lid into strips over a curved dome: many extra elements and one `img` rule broken, for a difference visible only in the first part of the motion. It is the next step if the human finds the outside too flat.
 - WebGL or a 3D library: a runtime dependency for two planes.
 
 ### Interfaces in `src/lib/home-box.ts`
@@ -61,7 +61,7 @@ Alternatives rejected:
 - Geometry: `hingeY` becomes the whole hinge line (y and x range); the open lid's top edge is added; `lidTopY` stays; the closed front edge is the bottom of `opening`.
 - `lidOpenAngle`: the derived fully open angle.
 - A pure function from (angle, box size on screen) to, for each lid, `{ transform, shown }`. Like `zoomTarget` it works in the box's own pixels, for a transform origin at the top left corner.
-- `lidPhases` is removed; `lidMs` stays 500.
+- `lidPhases` is removed; `lidMs` becomes 1000 and `zoomMs` 1200 (see "Pace").
 
 ### Playing it
 
@@ -72,6 +72,10 @@ Alternatives rejected:
 - Each lid image is clipped (`clip-path`) to its drawing, with the 10 px tolerance. The empty part of the canvas lies on the same plane and would otherwise be projected to huge sizes or behind the camera. The clip values come from the geometry too.
 - At its highest the latch reaches about y -61, 20 px above the box at 24rem: inside the title's 1.5rem margin. Nothing must clip it.
 
+### Pace
+
+The human previewed the motion at 0.5 s for the lid and 0.7 s for the zoom: the 3D lid is approved, the pace is too fast. The lid now takes 1 s and the zoom 1.2 s, 2.2 s from the click to the card index. Only `lidMs` and `zoomMs` change: the easings stay, and the fade keeps its proportion because its start is a fraction (0.4) of `zoomMs`. The angle steps stay at most 3°: they depend on the angle, not on the time.
+
 ### Preview by the human
 
 The human judges the motion before integration, after the evaluation:
@@ -79,7 +83,7 @@ The human judges the motion before integration, after the evaluation:
 1. In this change's worktree, `npm run site`, then click the box.
 2. To look closely: Chrome DevTools, Animations panel, playback at 10%.
 
-If only the pace is wrong, `lidMs` and the easing are the two values to change. If the outside looks too flat, the strips above are a new decision for the human. The preview is not a task: it belongs to the human, not to the Generator.
+If only the pace is wrong, `lidMs`, `zoomMs` and the easings are the values to change. If the outside looks too flat, the strips above are a new decision for the human. The preview is not a task: it belongs to the human, not to the Generator.
 
 ## Risks / Trade-offs
 
