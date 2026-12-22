@@ -14,13 +14,13 @@ export type BoxClick = {
 /** What a click on the home's box does: run the opening animation, follow the link as is, or nothing. */
 export const boxClick = (
 	click: BoxClick,
-	state: { reducedMotion: boolean; opening: boolean; navigating: boolean }
+	state: { reducedMotion: boolean; opening: boolean; backPending: boolean }
 ): 'animate' | 'follow' | 'ignore' => {
 	if (state.opening) return 'ignore';
 	if (click.button !== 0 || click.ctrlKey || click.metaKey || click.shiftKey || click.altKey)
 		return 'follow';
-	// While a navigation is pending, SvelteKit calls no beforeNavigate: an opening could not be cancelled.
-	return state.reducedMotion || state.navigating ? 'follow' : 'animate';
+	// A pending Back has already changed the address: superseding it would rewrite the history.
+	return state.reducedMotion || state.backPending ? 'follow' : 'animate';
 };
 
 /*

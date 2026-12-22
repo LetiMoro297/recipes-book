@@ -16,7 +16,7 @@ import {
 } from './home-box.ts';
 
 const primary = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
-const idle = { reducedMotion: false, opening: false, navigating: false };
+const idle = { reducedMotion: false, opening: false, backPending: false };
 
 it('decides each click', () => {
 	expect([
@@ -31,10 +31,8 @@ it('decides each click', () => {
 	]).toEqual(['animate', 'ignore', 'follow', 'follow', 'follow', 'follow', 'follow', 'follow']);
 });
 
-it('follows the link, with no opening, while a navigation is pending', () => {
-	expect(boxClick(primary, { ...idle, navigating: true })).toBe('follow');
-	// The opening's own goto is pending too: a second click still changes nothing.
-	expect(boxClick(primary, { ...idle, navigating: true, opening: true })).toBe('ignore');
+it('follows the link, with no opening, while a Back is pending', () => {
+	expect(boxClick(primary, { ...idle, backPending: true })).toBe('follow');
 });
 
 it('ignores a modified click while opening', () => {

@@ -43,6 +43,17 @@
 
 	const open = async () => {
 		opening = true;
+		if (navigating.to) {
+			// Nothing cancels a navigation, but a newer one aborts it; and until it ends SvelteKit runs no
+			// beforeNavigate, so leaving could not cancel the opening. `/` loads no data: this is immediate.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative
+			await goto('/', { replace: true, reset: false });
+			// It also resolves when superseded in turn: then the person has left again.
+			if (navigating.to || location.pathname !== '/') {
+				opening = false;
+				return;
+			}
+		}
 		document.documentElement.style.overflow = 'hidden';
 		// The lid turns on its back hinge: its outside and its inside follow the same angles.
 		const size = box.getBoundingClientRect();
@@ -92,7 +103,7 @@
 		const decision = boxClick(event, {
 			reducedMotion,
 			opening,
-			navigating: navigating.to !== null
+			backPending: navigating.type === 'popstate'
 		});
 		if (decision === 'follow') return;
 		event.preventDefault();

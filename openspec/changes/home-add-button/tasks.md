@@ -22,6 +22,6 @@
 
 ## 5. Box click while a page is loading
 
-- [ ] 5.1 Replace the behaviour of commit 0499a82 with "A box click supersedes the pending navigation" (design.md, fallback included); update `src/lib/home-box.test.ts` and `src/routes/page.test.ts` to match
-- [ ] 5.2 `docs/manual-steps.md`: replace the step "Box click while a page is loading" with the three scenarios of the requirement
-- [ ] 5.3 Run the local checks and `npm run test:e2e -- e2e/home.spec.ts`
+- [x] 5.1 Replace the behaviour of commit 0499a82 with "A box click supersedes the pending navigation" (design.md, fallback included); update `src/lib/home-box.test.ts` and `src/routes/page.test.ts` to match
+- [x] 5.2 `docs/manual-steps.md`: replace the step "Box click while a page is loading" with the three scenarios of the requirement
+- [x] 5.3 Run the local checks and `npm run test:e2e -- e2e/home.spec.ts`
