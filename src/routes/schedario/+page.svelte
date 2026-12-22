@@ -129,7 +129,7 @@
 		<div class="card-slot" transition:extract={shown.id}>
 			<IndexCard card={shown} />
 		</div>
-		<BackButton onback={close} />
+		<BackButton />
 	</dialog>
 {/if}
 

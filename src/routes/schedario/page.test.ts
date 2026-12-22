@@ -146,9 +146,9 @@ describe('card index page', () => {
 		}
 	});
 
-	it('the card dialog repeats the back button, wired to close', () => {
+	it('the card dialog repeats the back button, with no target', () => {
 		const source = readFileSync('src/routes/schedario/+page.svelte', 'utf8');
 		const dialog = source.match(/<dialog[\s\S]*?<\/dialog>/)?.[0] ?? '';
-		expect(dialog).toContain('<BackButton onback={close} />');
+		expect(dialog).toContain('<BackButton />');
 	});
 });

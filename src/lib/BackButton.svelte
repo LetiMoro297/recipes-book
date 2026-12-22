@@ -1,18 +1,12 @@
 <script lang="ts">
-	import { goBack, plainClick } from './back.ts';
 	import { backLabel } from './labels.ts';
 
-	let { onback }: { onback?: () => void } = $props();
-
-	const onclick = (e: MouseEvent) => {
-		if (!plainClick(e)) return;
-		e.preventDefault();
-		(onback ?? goBack)();
-	};
+	// Without a target the arrow is faded and does nothing.
+	let { href }: { href?: string } = $props();
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
-<a href="/" aria-label={backLabel} {onclick}>
+<a {href} aria-label={backLabel} aria-disabled={href ? undefined : 'true'}>
 	<svg
 		viewBox="0 0 24 24"
 		fill="none"
@@ -43,6 +37,11 @@
 		color: var(--color-ink);
 		text-decoration: none;
 		box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+	}
+	/* Opaque: inside the card dialog it must hide the layout's button behind it. */
+	a:not([href]) {
+		border-color: color-mix(in srgb, var(--color-ink) 35%, var(--color-paper));
+		color: color-mix(in srgb, var(--color-ink) 35%, var(--color-paper));
 	}
 	svg {
 		width: 2.25rem;
