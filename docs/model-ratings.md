@@ -82,3 +82,7 @@ Reasoning `—`: not recorded.
 | 20261222-1030 | site-photo-upload | Planner | claude-opus-5-6 | low | 9 | 166350 |
 | 20261222-1030 | site-photo-upload | Generator | claude-opus-5-6 | low | 9 | 189417 |
 | 20261222-1030 | site-photo-upload | Evaluator | claude-sonnet-5-6 | medium | 9 | 134971 |
+| 20261222-1030 | home-chest-3d | Planner | claude-opus-5-6 | low | 9 | 121553 |
+| 20261222-1030 | home-chest-3d | Generator | claude-opus-5-6 | low | 9 | 93316 |
+| 20261222-1030 | home-chest-3d | Evaluator | claude-sonnet-5-6 | medium | 9 | 90311 |
+| 20261222-1030 | home-chest-3d | Evaluator | claude-sonnet-5-6 | medium | 9 | 86838 |
