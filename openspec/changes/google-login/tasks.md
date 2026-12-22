@@ -32,4 +32,4 @@ Read `design.md` first. Do not read or write a real `.env`: tests use fake value
 
 ## 6. Session of one year
 
-- [ ] 6.1 Make the session last 365 days instead of 30, cookie and database alike (design §4), in `src/lib/server/access/session.ts`; update the duration in `session.test.ts` and run the local checks
+- [x] 6.1 Make the session last 365 days instead of 30, cookie and database alike (design §4), in `src/lib/server/access/session.ts`; update the duration in `session.test.ts` and run the local checks

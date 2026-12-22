@@ -6,7 +6,7 @@ import { isOwner } from './config.ts';
 import { hashToken, newToken } from './tokens.ts';
 
 const cookieName = 'session';
-const maxAge = 30 * 24 * 60 * 60;
+const maxAge = 365 * 24 * 60 * 60;
 
 /** Signs a user in, in the database and in the browser. Also deletes the expired sessions of everyone. */
 export async function createSession(db: Db, cookies: Cookies, userId: number) {

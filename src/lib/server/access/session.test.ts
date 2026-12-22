@@ -8,18 +8,18 @@ const { db, query, addUser } = await accessDb();
 const read = (token?: string) =>
 	readSession(db, browser(token === undefined ? {} : { session: token }).cookies);
 
-it('creates a session of 30 days, holding only the hash of the cookie', async () => {
+it('creates a session of one year, holding only the hash of the cookie', async () => {
 	await addUser(1);
 	const { cookies, jar, options } = browser();
 	const before = Date.now() / 1000;
 	await createSession(db, cookies, 1);
 	const token = jar.get('session')!;
 	expect(token).toMatch(/^[\w-]{43}$/);
-	expect(options.get('session')).toEqual({ maxAge: 30 * 24 * 60 * 60 });
+	expect(options.get('session')).toEqual({ maxAge: 365 * 24 * 60 * 60 });
 	const stored = await query('select * from session order by expires_at desc');
 	expect(JSON.stringify([stored, await query('select * from user')])).not.toContain(token);
 	const days = ((stored[0].expires_at as number) - before) / 86_400;
-	expect(days).toBeCloseTo(30, 2);
+	expect(days).toBeCloseTo(365, 2);
 	expect(await readSession(db, cookies)).toEqual({ id: 1, isOwner: false });
 });
 
