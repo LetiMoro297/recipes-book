@@ -35,8 +35,10 @@ function readPhotos(folder: PhotoFolder, errors: ContentError[]) {
 			continue;
 		}
 		for (const photo of entries(join(folder.dir, kind))) {
-			if (photo.isFile()) folder[kind].push(photo.name);
-			else {
+			if (photo.isFile()) {
+				const bytes = readFileSync(join(folder.dir, kind, photo.name));
+				folder[kind].push({ name: photo.name, bytes });
+			} else {
 				errors.push({
 					path: join(folder.dir, kind, photo.name),
 					message: 'folders are not allowed here: put the photo file directly in this folder'

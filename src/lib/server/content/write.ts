@@ -14,10 +14,12 @@ export const contentTables = [
 	t.ingredientMonth,
 	t.ingredientOrigin,
 	t.ingredientAllergen,
+	t.ingredientPhoto,
 	t.recipe,
 	t.recipeTool,
 	t.recipeIngredient,
-	t.recipeStep
+	t.recipeStep,
+	t.recipePhoto
 ];
 
 /** Whether any content table has a row. */
@@ -38,7 +40,7 @@ export async function writeContent(db: Db, c: Content) {
 		...c.tools.map((e) => db.insert(t.tool).values(e)),
 		...c.units.map((e) => db.insert(t.unit).values(e)) // `plural` is optional: null when absent
 	];
-	for (const { months, origin, allergens, ...row } of c.ingredients) {
+	for (const { months, origin, allergens, photoBytes, ...row } of c.ingredients) {
 		const ingredientId = row.id;
 		inserts.push(
 			db.insert(t.ingredient).values(row),
@@ -50,8 +52,12 @@ export async function writeContent(db: Db, c: Content) {
 				db.insert(t.ingredientAllergen).values({ ingredientId, allergen })
 			)
 		);
+		if (photoBytes) {
+			const data = photoBytes.toString('base64');
+			inserts.push(db.insert(t.ingredientPhoto).values({ ingredientId, data }));
+		}
 	}
-	for (const { tools, lines, steps, ...row } of c.recipes) {
+	for (const { tools, lines, steps, photoBytes, ...row } of c.recipes) {
 		const recipeId = row.id;
 		inserts.push(
 			db.insert(t.recipe).values(row),
@@ -65,6 +71,10 @@ export async function writeContent(db: Db, c: Content) {
 				db.insert(t.recipeStep).values({ recipeId, position, ...step })
 			)
 		);
+		if (photoBytes) {
+			const data = photoBytes.toString('base64');
+			inserts.push(db.insert(t.recipePhoto).values({ recipeId, data }));
+		}
 	}
 	// Never empty: valid content has at least one category.
 	await db.batch(inserts as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);

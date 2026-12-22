@@ -200,10 +200,17 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	return errors.length === before ? (value as Recipe) : undefined;
 }
 
-/** Matches the photos of one kind with the ids; returns the ids that have one. The photos are not opened. */
-function photos(folder: PhotoFolder, kind: 'recipes' | 'ingredients', ids: Set<string>, errors: ContentError[]) {
-	const found = new Set<string>();
-	for (const name of folder[kind]) {
+const maxPhotoBytes = 400_000;
+
+/** Matches the photos of one kind with the ids; returns the bytes by id. The photos are not decoded. */
+function photos(
+	folder: PhotoFolder,
+	kind: 'recipes' | 'ingredients',
+	ids: Set<string>,
+	errors: ContentError[]
+) {
+	const found = new Map<string, Buffer>();
+	for (const { name, bytes } of folder[kind]) {
 		const path = join(folder.dir, kind, name);
 		const id = basename(name, '.webp');
 		if (extname(name) !== '.webp') {
@@ -213,7 +220,9 @@ function photos(folder: PhotoFolder, kind: 'recipes' | 'ingredients', ids: Set<s
 				path,
 				message: `no ${kind.slice(0, -1)} has the id '${id}': name the photo after the id`
 			});
-		} else found.add(id);
+		} else if (bytes.length > maxPhotoBytes) {
+			errors.push({ path, message: 'the photo is over the limit of 400 000 bytes' });
+		} else found.set(id, bytes);
 	}
 	return found;
 }
@@ -253,8 +262,12 @@ export function validate(s: Snapshot) {
 
 	const recipePhotos = photos(s.photos, 'recipes', new Set(s.recipes.map((r) => r.id)), errors);
 	const ingredientPhotos = photos(s.photos, 'ingredients', refs.ingredients, errors);
-	for (const r of recipes) r.photo = recipePhotos.has(r.id) ? `${r.id}.webp` : undefined;
-	for (const i of ingredients) i.photo = ingredientPhotos.has(i.id) ? `${i.id}.webp` : undefined;
+	const attach = (item: Recipe | Ingredient, bytes: Buffer | undefined) => {
+		item.photo = bytes && `${item.id}.webp`;
+		item.photoBytes = bytes;
+	};
+	for (const r of recipes) attach(r, recipePhotos.get(r.id));
+	for (const i of ingredients) attach(i, ingredientPhotos.get(i.id));
 
 	const { categories, courses, tools, units } = lists;
 	if (errors.length || !categories || !courses || !tools || !units) return { errors };
