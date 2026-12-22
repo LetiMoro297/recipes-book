@@ -4,7 +4,8 @@
 
 A recipes book: a web app (PWA) built for Cloudflare Workers, to be shared with friends and family. For now
 it runs only on the owner's own machine, in the local Workers runtime: nothing is published and no
-Cloudflare account is needed. No login: the server listens on loopback only unless told otherwise.
+Cloudflare account is needed. The whole site is closed: people sign in with their Google account, and only
+the owner and who has an invite can enter ([ADR 0006](docs/adr/0006-access-by-invitation-with-google-accounts.md)). Setting it up: [`docs/google-login.md`](docs/google-login.md).
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
 The app icons show the chest. It is drawn in `scripts/app-icon.svg`; `npm run icons:render` rewrites the three
@@ -12,7 +13,9 @@ PNG files in `static/icons/` from it. The maskable chest must stay inside the ce
 
 The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr/0003-paper-cookbook-look-and-diet-colours.md)).
 Every page has a header with, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
-and "Ingredienti" (`/ingredienti`); the menu works without JavaScript (HTML popover). Every page except the
+and "Ingredienti" (`/ingredienti`), for the owner "Gestione utenti" (`/utenti`), and a button "Esci"; the menu works without JavaScript (HTML popover).
+A visitor sees no menu and only two pages: the sign-in `/accesso` and the invite `/invito/<token>`. On
+`/utenti` the owner makes invite links (one person, 7 days), sees the open ones and revokes them. Every page except the
 home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
@@ -60,6 +63,7 @@ then stop with a message, without starting them.
 ```sh
 nvm use                # Node 26, from .nvmrc
 npm ci
+cp .env.example .env    # then fill it in: docs/google-login.md
 npm run build
 npm start              # creates the local database, loads the content into it once, then serves http://localhost:3000
 ```
@@ -79,11 +83,16 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `CONTENT_PATH`  | `content`        | Folder of the content files of the first load (see [Content](docs/content.md)) |
 | `PHOTOS_PATH`   | `content/photos` | Folder of the photos of the first load (see [Content](docs/content.md))        |
 
-**Change `HOST` only on a network you trust.** The app has no login, and the local server also answers under
-`/cdn-cgi/` with Cloudflare's local explorer, which can read and change the local database.
+The access is configured by three more variables, read from the environment or from the git-ignored `.env` (the
+environment wins): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `OWNER_EMAIL`, the Google account of the
+owner. Without all three the site starts and nobody can sign in.
+
+**Change `HOST` only on a network you trust.** The local server also answers under
+`/cdn-cgi/` with Cloudflare's local explorer, which reads and changes the local database without a login.
 
 The content is loaded only into an empty database: after that the files are not read again. To start again
-from the files, stop the server and delete the folder `data/d1`: **everything in the local database is lost**.
+from the files, stop the server and delete the folder `data/d1`: **everything in the local database is lost**, users
+and invites included.
 
 `npm start` serves the build in the Workers runtime (`vite preview`), one at a time for each checkout.
 
@@ -104,5 +113,6 @@ database). In all of them an error in the content is printed and the site starts
 ## Documentation
 
 - [Conventions and checks](docs/conventions.md): coding conventions, PR template, project checks and CI
+- [Sign-in with Google](docs/google-login.md): how to create the Google client and configure the access
 - [Content](docs/content.md): the database, the YAML files of the first load, photos, adding
 - [Manual steps](docs/manual-steps.md): what to check by hand in the browser and in the repository

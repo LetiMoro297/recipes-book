@@ -11,7 +11,9 @@
   never edit an applied migration, never change the database by hand.
 - The site gets the database from `getDb()` (`src/lib/server/db/site.ts`); scripts and unit tests from
   `openLocalDb()` (`src/lib/server/db/local.ts`), which they must close.
-- D1 limits: at most 5 calls per page (one `batch()` is one call) and 100 parameters per statement. In a
+- The site is closed by default: `src/hooks.server.ts` sends visitors to `/accesso` from every route not in its
+  short list, so a new route needs nothing. Pages, and each action, reserved to the owner call `requireOwner()`.
+- D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
   `batch()`, two selected columns with the same name need an alias.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
@@ -37,7 +39,8 @@ run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failu
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
 free port, picked at every run, with a throw-away database (`data/e2e-d1`), send HTTP requests and spawn
-`npm start`; they need no browser. They run one at a time: servers that start together clash on the debug port.
+`npm start`; they need no browser. They cannot use Google: `signIn()` in `e2e/support.ts` puts a user and a
+session in the database; `request` and the `get` of `serve()` already send one. The configuration is fake, set in `playwright.config.ts`. They run one at a time: servers that start together clash on the debug port.
 Stop a running `npm start` of the same checkout first, or the tests of `npm run site` fail.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →

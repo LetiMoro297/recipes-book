@@ -1,7 +1,7 @@
 # app-runtime Specification
 
 ## Purpose
-Defines how the recipes book is built and run: a web app built for Cloudflare Workers, served for now only on the owner's own machine, in the local Workers runtime, with no login.
+Defines how the recipes book is built and run: a web app built for Cloudflare Workers, served for now only on the owner's own machine, in the local Workers runtime.
 ## Requirements
 ### Requirement: Loopback-only by default
 The server SHALL listen only on the loopback interface unless the `HOST` environment variable says otherwise, because the app has no authentication.
