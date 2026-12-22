@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import sharp from 'sharp';
 import { expect } from 'vitest';
 import { createDb } from '../db/index.ts';
 import { runMigrations } from '../db/migrate.ts';
@@ -11,6 +12,24 @@ import { validate } from './validate.ts';
 
 /** YAML text from lines (the line number of a line is its index + 1). */
 export const y = (...lines: string[]) => lines.join('\n') + '\n';
+
+/** A real picture (the import decodes photos, so photo fixtures must be images). */
+export const image = (format: 'jpeg' | 'png' | 'webp' = 'png', width = 800, height = 600) =>
+	sharp({ create: { width, height, channels: 3, background: '#c33' } })[format]().toBuffer();
+
+/** A picture of noise, too heavy for the photo limit once shrunk: 1200 × 900 as WebP. */
+export const heavyImage = () =>
+	sharp({
+		create: {
+			width: 1200,
+			height: 900,
+			channels: 3,
+			background: '#000',
+			noise: { type: 'gaussian', mean: 128, sigma: 60 }
+		}
+	})
+		.png()
+		.toBuffer();
 
 export const fixtureLists: Record<ListName, string> = {
 	categories: y('- {id: verdura, name: Verdura}', '- {id: latticini, name: Latticini}'),
@@ -56,6 +75,7 @@ type Overrides = {
 	recipes?: Record<string, string>;
 	ingredients?: Record<string, string>;
 	photos?: { recipes?: string[]; ingredients?: string[] };
+	inbox?: { recipes?: string[]; ingredients?: string[] };
 };
 
 const lists = {
@@ -80,9 +100,14 @@ export function snap(o: Overrides = {}): Snapshot {
 		recipes: sources('recipes', o.recipes ?? { pasta: recipeWith() }),
 		ingredients: sources('ingredients', o.ingredients ?? { pomodoro: ingredientWith() }),
 		photos: {
-			dir: 'data/photos',
+			dir: 'content/photos',
 			recipes: o.photos?.recipes ?? [],
 			ingredients: o.photos?.ingredients ?? []
+		},
+		inbox: {
+			dir: 'data/photos',
+			recipes: o.inbox?.recipes ?? [],
+			ingredients: o.inbox?.ingredients ?? []
 		}
 	};
 }
@@ -101,9 +126,9 @@ export function expectErrors(
  * Writes lists (verdura, primo, g, forno...), ingredient `pomodoro` and recipe `pasta` to a temporary content folder,
  * plus `files` (paths relative to the project, under `content/` or `photos/`; `null` removes a default).
  */
-export function project(files: Record<string, string | null> = {}) {
+export function project(files: Record<string, string | Buffer | null> = {}) {
 	const root = tempDir();
-	const all: Record<string, string | null> = {
+	const all: Record<string, string | Buffer | null> = {
 		'content/ingredient-categories.yaml': fixtureLists.categories,
 		'content/courses.yaml': fixtureLists.courses,
 		'content/tools.yaml': fixtureLists.tools,
@@ -116,7 +141,12 @@ export function project(files: Record<string, string | null> = {}) {
 		mkdirSync(dirname(join(root, path)), { recursive: true });
 		if (text !== null) writeFileSync(join(root, path), text);
 	}
-	return { root, contentPath: join(root, 'content'), photosPath: join(root, 'photos') };
+	return {
+		root,
+		contentPath: join(root, 'content'),
+		photosPath: join(root, 'photos'),
+		photosInboxPath: join(root, 'inbox')
+	};
 }
 
 /** The validated content of `snap(overrides)`. */

@@ -15,8 +15,7 @@ Every step lists what must hold. A violation is a finding, with its tag.
 1. **Context**: run `openspec status --change <change-id> --json` and
    `openspec instructions apply --change <change-id> --json`; read every
    artifact listed (proposal, delta specs, design, tasks), the main specs in
-   `openspec/specs/`, the ADRs in `docs/adr/`, `README.md` (conventions, project
-   checks) and `git diff <base>...HEAD`.
+   `openspec/specs/`, the ADRs in `docs/adr/`, `docs/conventions.md` and `git diff <base>...HEAD`.
 2. **Alignment** `[spec]`: the artifacts agree with each other, with the main
    specs and with the accepted ADRs; no delta spec contradicts or duplicates an
    existing requirement.

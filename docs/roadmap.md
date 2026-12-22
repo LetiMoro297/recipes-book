@@ -7,8 +7,7 @@ Maintained by the Orchestrator on the session branch (see
 
 Agreed with the human and not yet integrated into the session branch.
 
-| Change | Type | Scope | Depends on | Easy |
-|---|---|---|---|---|
+None.
 
 ## Ideas
 
@@ -20,30 +19,29 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Flaky unit test: `src/lib/server/db/migrate.test.ts` ("creates a table added to a schema…") sometimes hits the 5 s timeout when the full suite runs (seen twice on 2026-12-15); alone it passes. | low | mid |
-| Import: report a duplicate ingredient name even when one of the files has other errors. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
-| Update `@fission-ai/openspec` to 2.x, in a process session (it regenerates the skills in `.claude/`): fixes `cross-spawn` flagged by `npm audit` (2 critical; Windows only). | low | low |
+| `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
+| Photo inbox leftovers (from the `photo-flow` evaluation): the photo comment in the two templates and in `pasta.yaml` / `olio.yaml` still says the import "replaces" the photo (the original is now kept); a tracked `<id>.WEBP` (uppercase) next to an inbox photo gives "two photos"; no import-level test for an ingredient photo from the inbox; the `docs/content.md` table rows are not aligned. | low | low |
+| Small leftovers of the add core (`checkAnswer`/`parseAnswer`, from the terminal and wizard evaluations): `months` and `origin` lists accept duplicates (`['IT','IT']`); a typo in a numeric option list (months) reads `"NaN" non è tra le scelte possibili.`; a non-string value for a `choice` field reads `"[object Object]" non è tra le scelte possibili.` (only hand-built requests); the server action does not trim string values (the wizard does); two Italian messages in `submit.ts` are not in `labels.ts`; "nothing sent before the end" has no automated test. | low | low |
+| Small leftovers of the site wizard (from the lists and finish evaluations): `removeEntry` has no range guard (not reachable from the UI); `entryOf`/`fieldsAsked` in `flow.ts` call `pendingOf(draft)` without the database's ingredients while `submit`, `inputOf` and the hub pass them, so an ingredient created by someone else while a draft is open can shift a position (answers stay keyed by id); `docs/manual-steps.md` "Aggiungi" has two "Look and phone" bullets to merge. | low | low |
 
 ### Frontend
 
 | Idea | Impact | Urgency |
 |---|---|---|
 | Home chest opening in real 3D: the lid turns on the back hinge (y 300) with perspective, its front edge rising well above the dome, then stands open (up to y 45); about 0.5 s, zoom unchanged. Replaces the 2D squash, rejected twice. Needs a way to preview the motion (no browser in the agents' environment). | mid | low |
-| Specify again, with a test, what `adr-0003-trim` left without one: the centred content column on desktop (other requirements name it) and the viewport meta tag in `src/app.html` / `src/error.html`; no 360 px guarantees. | low | low |
 | Inside of the `/schedario` box (and of the home zoom's top view) in the floral paper of the open lid, as a small repeating image, instead of plain cream. | low | low |
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
+| Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |
+| Check by hand the shopping list sheet with a long list (it scrolls inside the sheet, rows stay on the rules) once a recipe with groups has many ingredients: today's recipes only give short lists. | low | low |
 
 ### Features
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Backup of the photos in `data/photos/` and of the database. | high | mid |
-| Automatic resizing of photos (needed: the photos are much heavier than the pages need). | mid | mid |
-| Add recipes from the site, guided by questions. | high | low |
-| Share the app with friends through Tailscale (private network, HTTPS). | mid | low |
+| Share the app with friends through Tailscale (private network, HTTPS). Before opening the site, block the pages that write content (the "Aggiungi" wizard has no guard and no login). | mid | low |
 | Host the site on Cloudflare (Pages). | mid | low |
-| Ingredient groups in a recipe ("For the dough:", "For the cream:"). | mid | low |
+| Long term: the cloud database (e.g. Cloudflare D1) as the single source of truth, written from the site, with a periodic one-way export to YAML in git as a backup; no local edits flowing back. Needs a new adapter, photos in object storage (R2), and a change to ADR 0002. Check the free-tier limits before deciding. | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
 | Site in Italian or English, with automatic translation of the content. | low | low |
 
@@ -52,9 +50,5 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
-| Terminal command that guides the human through writing a recipe or an ingredient, one field at a time with hints, then runs the content check. | mid | low |
-| Content check (`content:check`) run as a periodic test. | low | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
-| `pr-description` skill: add images or other media when useful (e.g. screenshots of changed pages; needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
-| List of models for an agent to scale up to (e.g. Haiku → Sonnet → Opus) when it cannot make it; process session. | low | low |
-| Keep `README.md` essential, manual steps included (today about 270 of its 430 lines). Also: the back-button sentence at `README.md:15` sits on the site-name line and repeats "Every page except the home also has…". | low | low |
+| `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |

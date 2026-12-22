@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	byIndexKey,
 	cardIngredients,
+	dividerPosition,
 	fileCards,
 	indexLetters,
 	openCardId,
@@ -93,6 +94,26 @@ describe('titleParts', () => {
 			index: 'pane',
 			after: ''
 		});
+	});
+});
+
+describe('dividerPosition', () => {
+	it('is 0 for A and 1 for Z', () => {
+		expect(dividerPosition('A')).toBe(0);
+		expect(dividerPosition('Z')).toBe(1);
+	});
+
+	it('is the index of the letter over 25', () => {
+		expect(dividerPosition('N')).toBeCloseTo(13 / 25);
+	});
+
+	it('steps by the same amount from each letter to the next', () => {
+		const positions = indexLetters.map(dividerPosition);
+		positions.slice(1).forEach((p, i) => expect(p - positions[i]).toBeCloseTo(1 / 25));
+	});
+
+	it('is 0 for a character that is not in A–Z', () => {
+		expect(['#', '', 'a'].map(dividerPosition)).toEqual([0, 0, 0]);
 	});
 });
 

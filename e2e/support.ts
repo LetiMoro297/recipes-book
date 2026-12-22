@@ -2,6 +2,13 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
+import sharp from 'sharp';
+
+/** A real picture file, as the import needs (it decodes the photos): `width` × `height` pixels in `format`. */
+export const picture = (format: 'jpeg' | 'png' | 'webp' = 'png', width = 800, height = 600) =>
+	sharp({ create: { width, height, channels: 3, background: '#c33' } })
+		[format]()
+		.toBuffer();
 
 export const freePort = () =>
 	new Promise<number>((resolve) => {
@@ -18,7 +25,8 @@ export const tempDir = () => {
 
 /** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
 export function start(env: Record<string, string>, args = ['start']) {
-	const base = { ...process.env };
+	// An empty inbox by default: the developer's own data/photos must not change the tests.
+	const base: NodeJS.ProcessEnv = { ...process.env, PHOTOS_INBOX_PATH: tempDir() };
 	delete base.HOST;
 	const child = spawn('npm', args, {
 		env: { ...base, ...env },
@@ -62,8 +70,9 @@ export type IngredientFields = {
 	origin?: string[];
 	allergens?: string[];
 };
-/** An ingredient line of a recipe: an ingredient id, or the id with quantity, unit and note. */
-export type Line = string | { id: string; quantity?: number; unit?: string; note?: string };
+/** An ingredient line of a recipe: an ingredient id, or the id with quantity, unit, note and group. */
+export type Line =
+	string | { id: string; quantity?: number; unit?: string; note?: string; group?: string };
 export type RecipeFields = {
 	title: string;
 	indexTitle?: string;
@@ -77,7 +86,7 @@ export type RecipeFields = {
 	notes?: string;
 	tools?: string[];
 	ingredients?: Line[];
-	steps?: string[];
+	steps?: (string | { group: string; text: string })[];
 };
 
 const ingredient = ({
@@ -101,12 +110,13 @@ const ingredient = ({
 	].join('\n') + '\n';
 
 const line = (l: Line) => {
-	const { id, quantity, unit, note } = typeof l === 'string' ? { id: l } : l;
+	const { id, quantity, unit, note, group } = typeof l === 'string' ? { id: l } : l;
 	return [
 		`  - ingredient: ${id}`,
 		...(quantity === undefined ? [] : [`    quantity: ${quantity}`]),
 		...(unit ? [`    unit: ${unit}`] : []),
-		...(note ? [`    note: ${JSON.stringify(note)}`] : [])
+		...(note ? [`    note: ${JSON.stringify(note)}`] : []),
+		...(group ? [`    group: ${JSON.stringify(group)}`] : [])
 	].join('\n');
 };
 
@@ -140,7 +150,7 @@ const recipe = ({
 		'ingredients:',
 		...ingredients.map(line),
 		'steps:',
-		...steps.map((text) => `  - ${JSON.stringify(text)}`)
+		...steps.map((s) => `  - ${JSON.stringify(s)}`)
 	].join('\n') + '\n';
 
 /** A content folder: `recipes` and `ingredients` map ids to a name or to fields (a recipe uses `aglio` unless told otherwise). */
@@ -165,22 +175,37 @@ export function content(
 	return dir;
 }
 
-/** Starts a server on a fresh database; `photos` maps `<section>/<file>` to its text. */
-export async function serve(contentPath: string, photos: Record<string, string> = {}) {
+/**
+ * Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`), in the photos
+ * folder, `inbox` the same for the photo inbox.
+ */
+export async function serve(
+	contentPath: string,
+	photos: Record<string, Buffer> = {},
+	inbox: Record<string, Buffer> = {}
+) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
+	const inboxPath = `${root}/inbox`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
 	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
-	for (const [file, text] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, text);
+	mkdirSync(`${inboxPath}/recipes`, { recursive: true });
+	mkdirSync(`${inboxPath}/ingredients`, { recursive: true });
+	for (const [file, bytes] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, bytes);
+	for (const [file, bytes] of Object.entries(inbox)) writeFileSync(`${inboxPath}/${file}`, bytes);
 	writeFileSync(`${root}/secret.txt`, 'secret');
 	const port = await freePort();
-	const env = { DATABASE_PATH: `${root}/app.db`, PHOTOS_PATH: photosPath };
+	const env = {
+		DATABASE_PATH: `${root}/app.db`,
+		PHOTOS_PATH: photosPath,
+		PHOTOS_INBOX_PATH: inboxPath
+	};
 	const server = start({ ...env, PORT: String(port), CONTENT_PATH: contentPath });
 	await waitUntilReachable('127.0.0.1', port);
 	return {
 		...server,
 		env,
-		url: `http://127.0.0.1:${port}`,
-		get: (path: string) => fetch(`http://127.0.0.1:${port}${path}`)
+		url: `http://localhost:${port}`,
+		get: (path: string) => fetch(`http://localhost:${port}${path}`)
 	};
 }

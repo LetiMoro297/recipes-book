@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { params } from '../params.ts';
 import {
+	addEntryPath,
+	addFlowPath,
+	addPath,
+	addScreenPath,
 	cardIndexPath,
 	cardPath,
 	ingredientPath,
@@ -27,5 +32,39 @@ describe('urls', () => {
 	it('gives nothing for an item without a photo', () => {
 		expect(photoPath('recipes', { id: 'torta', photo: null })).toBeUndefined();
 		expect(photoPath('recipes', { id: 'torta' })).toBeUndefined();
+	});
+
+	it('builds the paths of adding content', () => {
+		expect(addPath).toBe('/aggiungi');
+		expect(addFlowPath('recipe')).toBe('/aggiungi/ricetta');
+		expect(addFlowPath('ingredient')).toBe('/aggiungi/ingrediente');
+		expect(addScreenPath('recipe', 'prep_minutes')).toBe('/aggiungi/ricetta/prep_minutes');
+	});
+
+	it('builds the paths of list entries', () => {
+		expect(addEntryPath('recipe', 'ingredients', 2, 'quantity')).toBe(
+			'/aggiungi/ricetta/ingredients/2/quantity'
+		);
+		expect(addEntryPath('recipe', 'steps', 1, 'text')).toBe('/aggiungi/ricetta/steps/1/text');
+	});
+
+	it('matches entry numbers only', () => {
+		const ok = (word: string) => !('issues' in params.entryNumber['~standard'].validate(word));
+		expect(['1', '12', '999', '0', '01', '1000', '-1', 'x', ''].map(ok)).toEqual([
+			true,
+			true,
+			true,
+			false,
+			false,
+			false,
+			false,
+			false,
+			false
+		]);
+	});
+
+	it('matches the kind words only', () => {
+		const ok = (word: string) => !('issues' in params.addKind['~standard'].validate(word));
+		expect(['ricetta', 'ingrediente', 'recipe', ''].map(ok)).toEqual([true, true, false, false]);
 	});
 });

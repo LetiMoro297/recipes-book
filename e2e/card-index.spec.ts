@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { content, serve, tempDir } from './support.ts';
+import { content, picture, serve, tempDir } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -14,7 +14,7 @@ const page = async (site: Site, path = '/schedario') =>
 		.replace(/ ?svelte-\w+/g, '')
 		.replace(/class="\s+/g, 'class="')
 		.replace(/ class=""/g, '');
-const letters = (html: string) => all(html, /class="divider"><span>([A-Z])</g);
+const letters = (html: string) => all(html, /class="divider"[^>]*><span>([A-Z])</g);
 /** The ids of the tabs after each divider that has any. */
 const filed = (html: string) =>
 	Object.fromEntries(
@@ -44,7 +44,10 @@ test.describe('card index', () => {
 					speck: { name: 'Speck', diet: 'none' }
 				}
 			),
-			{ 'recipes/pasta-aglio-olio.jpg': 'photo', 'recipes/eclair.png': 'photo' }
+			{
+				'recipes/pasta-aglio-olio.jpg': await picture('jpeg'),
+				'recipes/eclair.png': await picture('png')
+			}
 		);
 	});
 	test.afterAll(() => site.stop());

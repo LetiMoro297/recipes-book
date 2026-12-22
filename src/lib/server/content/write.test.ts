@@ -38,6 +38,24 @@ const full = {
 };
 
 describe('replaceContent', () => {
+	it('stores the groups of lines and steps, null without', () => {
+		db = migratedDb();
+		const grouped = recipeWith(
+			'ingredients:\n  - {ingredient: pomodoro, group: Impasto}\n  - {ingredient: pomodoro, group: Crema}',
+			'steps:\n  - {group: Impasto, text: Uno}\n  - {group: Crema, text: Due}'
+		);
+		replaceContent(db, validContent({ recipes: { pasta: grouped, pizza: recipeWith() } }));
+		const groups = (table: string) =>
+			rows(`select recipe_id, group_name from ${table} order by recipe_id, position`);
+		const expected = [
+			{ recipe_id: 'pasta', group_name: 'Impasto' },
+			{ recipe_id: 'pasta', group_name: 'Crema' },
+			{ recipe_id: 'pizza', group_name: null }
+		];
+		expect(groups('recipe_ingredient')).toEqual(expected);
+		expect(groups('recipe_step')).toEqual(expected);
+	});
+
 	it('writes every file with its children in the written order', () => {
 		db = migratedDb();
 		replaceContent(db, validContent(full));
@@ -152,7 +170,7 @@ describe('replaceContent', () => {
 		});
 		replaceContent(db, content);
 		expect(rows('select id, photo from recipe order by id')).toEqual([
-			{ id: 'pasta', photo: 'pasta.png' },
+			{ id: 'pasta', photo: 'pasta.webp' },
 			{ id: 'pizza', photo: null }
 		]);
 		expect(rows('select id, photo from ingredient order by id')).toEqual([

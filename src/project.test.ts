@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -21,19 +22,35 @@ it('git-ignores generated paths, caches, the database and worktrees', () => {
 	}
 });
 
-it('documents every section in the README', () => {
+it('keeps the photos in git: no ignore rule matches content/photos', () => {
+	const { status } = spawnSync('git', ['check-ignore', '-q', 'content/photos/recipes/pasta.webp']);
+	expect(status).toBe(1);
+});
+
+it('git-ignores the photo inbox, data/photos', () => {
+	const { status } = spawnSync('git', ['check-ignore', '-q', 'data/photos/recipes/lasagne.jpg']);
+	expect(status).toBe(0);
+});
+
+it('keeps the README sections and indexes the documents that hold the rest', () => {
 	const readme = read('README.md');
-	for (const heading of [
-		'Description',
-		'Stack',
-		'Coding conventions',
-		'Setup and run',
-		'Content',
-		'Manual steps',
-		'Project checks'
-	]) {
+	for (const heading of ['Description', 'Stack', 'Setup and run', 'Documentation']) {
 		expect(readme).toContain(`## ${heading}`);
 	}
+	for (const file of ['docs/conventions.md', 'docs/content.md', 'docs/manual-steps.md']) {
+		expect(readme, file).toContain(`](${file})`);
+		expect(existsSync(file), file).toBe(true);
+	}
+	for (const heading of ['Coding conventions', 'Content', 'Manual steps', 'Project checks']) {
+		expect(readme).not.toMatch(new RegExp(`^## ${heading}$`, 'm'));
+	}
+});
+
+it('gives the documents that hold the rest of the README their headings', () => {
+	expect(read('docs/conventions.md')).toMatch(/^## Coding conventions$/m);
+	expect(read('docs/conventions.md')).toMatch(/^## Project checks$/m);
+	expect(read('docs/content.md')).toMatch(/^# Content$/m);
+	expect(read('docs/manual-steps.md')).toMatch(/^# Manual steps$/m);
 });
 
 it('makes every tool that scans the project ignore .worktrees/', () => {
@@ -44,15 +61,21 @@ it('makes every tool that scans the project ignore .worktrees/', () => {
 
 it('documents the git hooks, how npm ci installs them and that they are never bypassed', () => {
 	const readme = read('README.md');
-	expect(readme).toContain('### Git hooks');
 	expect(readme).toContain('npm ci --ignore-scripts');
 	expect(readme).toContain('git commit --no-verify');
-	expect(readme).toContain('git clone . "$TMPDIR/hooks-check"');
-	expect(readme).toContain('rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"');
+	const setup = readme.slice(
+		readme.indexOf('## Setup and run'),
+		readme.indexOf('## Documentation')
+	);
+	expect(setup).toContain('[`docs/manual-steps.md`](docs/manual-steps.md#git-hooks)');
+	const manual = read('docs/manual-steps.md');
+	expect(manual).toMatch(/^## Git hooks$/m);
+	expect(manual).toContain('git clone . "$TMPDIR/hooks-check"');
+	expect(manual).toContain('rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"');
 });
 
-it('documents the CI workflow in the README', () => {
-	expect(readFileSync('README.md', 'utf8')).toContain('.github/workflows/ci.yml');
+it('documents the CI workflow in docs/conventions.md', () => {
+	expect(read('docs/conventions.md')).toContain('.github/workflows/ci.yml');
 });
 
 it('makes Prettier ignore the hand-written content', () => {

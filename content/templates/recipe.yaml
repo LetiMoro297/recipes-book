@@ -9,6 +9,7 @@
 # go in double quotes. For a long text use `|` and indent the lines below it.
 #
 # Photo (optional): put the file in data/photos/recipes/<id>.jpg (also .jpeg, .png, .webp).
+# The import shrinks it to <id>.webp (at most 1200 px, no metadata, 400 KB) and replaces it.
 # There is no `photo` field: the file is found by its name.
 #
 # After editing run `npm run content:import`: it checks everything and reports all the errors.
@@ -54,16 +55,29 @@ course: primo
 #   quantity   (optional): a number above 0, decimals with a dot (0.5, not 1/2)
 #   unit       (optional): an id of content/units.yaml, only together with a quantity
 #   note       (optional): a short text ("tritato", "a cubetti")
+#   group      (optional): the part of the recipe the line belongs to, free text (e.g. Impasto,
+#              Crema). When one line has a group, every line needs one. Lines of a group need not
+#              be consecutive, and the same ingredient may be in several groups.
 # The same ingredient may appear on several lines. The order is kept.
 ingredients:
   - ingredient: ingrediente-esempio
     quantity: 200
     unit: g
     # note: tritato
+    # group: Impasto
   # - ingredient: ingrediente-esempio
   #   quantity: 1
 
 # Required: at least one step, in order. Each step is a text.
+# Steps may have groups, independent from the ingredient ones (e.g. Preparazione, Cottura). Then
+# every step is written with group and text, as in the commented example below, which can replace
+# the steps above. Steps of a group need not be consecutive.
 steps:
   - Preparare gli ingredienti.
   - Cuocere e servire.
+
+# steps:
+#   - group: Preparazione
+#     text: Preparare gli ingredienti.
+#   - group: Cottura
+#     text: Cuocere e servire.

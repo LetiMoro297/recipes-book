@@ -130,3 +130,18 @@ it('draws the card index box and its top view in the colours of the chest, plain
 		expect(source).not.toContain('repeating-linear-gradient');
 	}
 });
+
+it('declares the viewport meta tag in both HTML shells', () => {
+	for (const file of ['src/app.html', 'src/error.html']) {
+		expect(readFileSync(file, 'utf8'), file).toMatch(
+			/<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1"/
+		);
+	}
+});
+
+it('centres the page column in the shared styles, and the shared layout uses it', () => {
+	const rule = css.match(/\n\.page\s*\{([^}]*)\}/)?.[1] ?? '';
+	expect(rule).toMatch(/max-width:\s*\d/);
+	expect(rule).toMatch(/margin:\s*0 auto;/);
+	expect(readFileSync('src/routes/+layout.svelte', 'utf8')).toMatch(/<main[^>]*class="page"/);
+});

@@ -9,10 +9,12 @@
 # go in double quotes. Names must be unique among ingredients, ignoring case.
 #
 # Photo (optional): put the file in data/photos/ingredients/<id>.jpg (also .jpeg, .png, .webp).
+# The import shrinks it to <id>.webp (at most 1200 px, no metadata, 400 KB) and replaces it.
 # There is no `photo` field: the file is found by its name.
 
 # Required. The name shown in the book.
 name: Pasta
+description: Pasta di semola di grano duro, da cuocere in acqua salata.
 
 # Required. An id of content/ingredient-categories.yaml.
 category: cereali

@@ -25,6 +25,7 @@ describe('site menu', () => {
 			'<button type="button" aria-label="Chiudi il menu" popovertarget="site-menu" popovertargetaction="hide"><span aria-hidden="true">✕</span></button>',
 			'<a href="/schedario">Ricette</a>',
 			'<a href="/ingredienti">Ingredienti</a>',
+			'<a href="/aggiungi">Aggiungi</a>',
 			'</nav>'
 		];
 		const positions = parts.map((p) => body.indexOf(p));
@@ -39,6 +40,8 @@ describe('site menu', () => {
 	it('marks the entry of the current page', () => {
 		expect(current(html('/schedario'))).toEqual(['Ricette']);
 		expect(current(html('/ingredienti'))).toEqual(['Ingredienti']);
+		expect(current(html('/aggiungi'))).toEqual(['Aggiungi']);
+		expect(html('/aggiungi/ricetta/title')).not.toContain('aria-current');
 		expect(html('/')).not.toContain('aria-current');
 	});
 });

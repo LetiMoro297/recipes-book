@@ -1,0 +1,150 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { allergens, costs, countryCodes, diets } from '../content-codes.ts';
+import { recipeToYaml } from '../server/add-content/serialize.ts';
+import { snap } from '../server/content/test-support.ts';
+import { validate } from '../server/content/validate.ts';
+import { emptyRecipeDraft } from './draft.ts';
+import type { RecipeDraft } from './draft.ts';
+import {
+	checkAnswer,
+	ingredientFields,
+	lineFields,
+	parseAnswer,
+	recipeFields,
+	stepFields
+} from './fields.ts';
+import type { Field } from './fields.ts';
+
+/** The top-level keys of a template, active or commented, in order. */
+const templateKeys = (kind: string) => [
+	...new Set(
+		[
+			...readFileSync(`content/templates/${kind}.yaml`, 'utf8').matchAll(/^(?:# )?([a-z_]+):/gm)
+		].map((m) => m[1])
+	)
+];
+const keys = (fields: Field[]) => fields.map((f) => f.key);
+const required = (fields: Field[]) => fields.filter((f) => f.required).map((f) => f.key);
+const at = (fields: Field[], key: string) => fields.find((f) => f.key === key)!;
+const all = [recipeFields, ingredientFields, lineFields, stepFields].flat();
+
+describe('field catalogue', () => {
+	it('has every field of the templates, in their order, and no id or photo', () => {
+		expect(keys(recipeFields)).toEqual(templateKeys('recipe'));
+		expect(keys(ingredientFields)).toEqual(templateKeys('ingredient'));
+		expect(keys(lineFields)).toEqual(['ingredient', 'quantity', 'unit', 'note', 'group']);
+		expect(keys(stepFields)).toEqual(['group', 'text']);
+		expect(at(recipeFields, 'ingredients').fields).toBe(lineFields);
+		expect(at(recipeFields, 'steps').fields).toBe(stepFields);
+		const docs = ['docs/content.md', 'content/templates/ingredient.yaml']
+			.map((p) => readFileSync(p, 'utf8'))
+			.join('');
+		for (const f of all) {
+			expect(['id', 'photo']).not.toContain(f.key);
+			expect(docs + readFileSync('content/templates/recipe.yaml', 'utf8')).toContain(f.key);
+		}
+	});
+
+	it('requires what the import requires', () => {
+		expect(required(recipeFields)).toEqual([
+			...['title', 'description', 'servings', 'prep_minutes', 'difficulty', 'course'],
+			...['ingredients', 'steps']
+		]);
+		expect(required(ingredientFields)).toEqual(['name', 'category', 'cost', 'diet']);
+		expect(required(lineFields)).toEqual(['ingredient']);
+		expect(required(stepFields)).toEqual(['text']);
+	});
+
+	it('has a question and a hint for every field, options or a source for choices, min for integers', () => {
+		for (const f of all) {
+			expect(f.question.trim(), f.key).not.toBe('');
+			expect(f.hint.trim(), f.key).not.toBe('');
+			if (f.kind === 'choice' || f.kind === 'choices')
+				expect(f.options ?? f.source, f.key).toBeDefined();
+			if (f.kind === 'integer') expect(f.min, f.key).toBeDefined();
+		}
+	});
+
+	it('has the fixed options of content-codes.ts with Italian labels', () => {
+		const values = (f: Field) => f.options!.map((o) => o.value);
+		expect(values(at(ingredientFields, 'cost'))).toEqual(costs);
+		expect(values(at(ingredientFields, 'diet'))).toEqual(diets);
+		expect(values(at(ingredientFields, 'allergens'))).toEqual(allergens);
+		expect(values(at(ingredientFields, 'months'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+		expect(values(at(ingredientFields, 'origin'))).toEqual(countryCodes);
+		expect(at(ingredientFields, 'cost').options![0].label).toBe('Costo basso');
+		expect(at(ingredientFields, 'allergens').options![0].label).toBe('Glutine');
+		expect(at(ingredientFields, 'months').options![0].label).toBe('Gennaio');
+		expect(at(ingredientFields, 'origin').options!.find((o) => o.value === 'IT')!.label).toBe(
+			'Italia'
+		);
+		for (const o of all.flatMap((f) => f.options ?? [])) expect(o.label).not.toBe('');
+	});
+});
+
+describe('parseAnswer', () => {
+	const quantity = at(lineFields, 'quantity');
+	const servings = at(recipeFields, 'servings');
+
+	it('reads numbers with a point or a comma, refusing fractions', () => {
+		expect(parseAnswer(quantity, '0,5')).toEqual({ value: 0.5 });
+		expect(parseAnswer(quantity, '0.5')).toEqual({ value: 0.5 });
+		for (const t of ['1/2', 'abc', '0']) expect(parseAnswer(quantity, t).error).toMatch(/numero/);
+		expect(parseAnswer(servings, '4')).toEqual({ value: 4 });
+		for (const t of ['2.5', '0']) expect(parseAnswer(servings, t).error).toMatch(/intero/);
+	});
+
+	it('trims texts; a blank required one is an error, a blank optional one is skipped', () => {
+		expect(parseAnswer(at(recipeFields, 'title'), '  Pasta ')).toEqual({ value: 'Pasta' });
+		expect(parseAnswer(at(recipeFields, 'title'), '   ').error).toMatch(/obbligatoria/);
+		expect(parseAnswer(at(recipeFields, 'source'), '   ')).toEqual({ value: undefined });
+	});
+
+	it('reads several choices and checks fixed options', () => {
+		expect(parseAnswer(at(ingredientFields, 'months'), '11, 12')).toEqual({ value: [11, 12] });
+		expect(parseAnswer(at(ingredientFields, 'origin'), 'IT,FR')).toEqual({ value: ['IT', 'FR'] });
+		expect(parseAnswer(at(ingredientFields, 'cost'), 'cheap').error).toMatch(/scelte/);
+		expect(parseAnswer(at(ingredientFields, 'months'), '13').error).toMatch(/scelte/);
+	});
+});
+
+describe('checkAnswer', () => {
+	it('checks a source field against the given options only', () => {
+		const course = at(recipeFields, 'course');
+		expect(checkAnswer(course, 'primi')).toBeUndefined();
+		expect(checkAnswer(course, 'primi', [{ value: 'primo', label: 'Primo' }])).toMatch(/scelte/);
+		expect(checkAnswer(course, undefined)).toMatch(/obbligatoria/);
+	});
+
+	// `snap()` has the ingredient `pomodoro`, the course `primo` and the unit `g`.
+	const base: RecipeDraft = {
+		...emptyRecipeDraft(),
+		title: 'Pasta',
+		description: 'Semplice',
+		servings: 2,
+		prep_minutes: 5,
+		difficulty: 1,
+		course: 'primo',
+		ingredients: [{ ingredient: 'pomodoro', quantity: 1 }],
+		steps: [{ text: 'Cuocere' }]
+	};
+	const importAccepts = (draft: RecipeDraft, key: string) => {
+		const text = recipeToYaml(draft);
+		const line = text.split('\n').findIndex((l) => l.trimStart().startsWith(`${key}:`)) + 1;
+		const { errors } = validate(snap({ recipes: { pasta: text } }));
+		return !errors.some((e) => e.line === line);
+	};
+
+	it.each([0, 1, 5, 6, -1])('gives the verdict of the import on %d', (n) => {
+		for (const key of ['servings', 'prep_minutes', 'cook_minutes', 'difficulty']) {
+			expect(checkAnswer(at(recipeFields, key), n) === undefined, key).toBe(
+				importAccepts({ ...base, [key]: n }, key)
+			);
+		}
+		const line = { ingredient: 'pomodoro', quantity: n };
+		expect(checkAnswer(at(lineFields, 'quantity'), n) === undefined, 'quantity').toBe(
+			importAccepts({ ...base, ingredients: [line] }, 'quantity')
+		);
+	});
+});

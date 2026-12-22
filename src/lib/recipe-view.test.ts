@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
 	commitServings,
 	digitsOnly,
+	formatAmount,
 	formatMinutes,
 	formatQuantity,
+	groupRuns,
 	recipeDiet,
 	roundQuantity,
 	scaleQuantity,
+	sortedByName,
 	unitText
 } from './recipe-view.ts';
 
@@ -70,6 +73,15 @@ describe('unit text', () => {
 	it('follows the displayed quantity', () => {
 		expect(shown(1.04, spicchio)).toBe('1 spicchio');
 	});
+
+	it('formats an amount with its unit, or alone without one', () => {
+		expect([
+			formatAmount(6, spicchio),
+			formatAmount(1.04, spicchio),
+			formatAmount(500, grammi),
+			formatAmount(2, null)
+		]).toEqual(['6 spicchi', '1 spicchio', '500 g', '2']);
+	});
 });
 
 it('rescales the lines', () => {
@@ -95,4 +107,50 @@ it('commits valid servings and reverts the others', () => {
 
 it('keeps digits only', () => {
 	expect(digitsOnly('1a2-3')).toBe('123');
+});
+
+describe('groupRuns', () => {
+	const of = (...groups: (string | null)[]) => groups.map((group, i) => ({ group, i }));
+
+	it('gives one run without groups', () => {
+		expect(groupRuns(of(null, null))).toEqual([{ group: null, start: 0, items: of(null, null) }]);
+	});
+
+	it('splits A A B A into three runs with their start', () => {
+		const items = of('A', 'A', 'B', 'A');
+		expect(groupRuns(items)).toEqual([
+			{ group: 'A', start: 0, items: items.slice(0, 2) },
+			{ group: 'B', start: 2, items: items.slice(2, 3) },
+			{ group: 'A', start: 3, items: items.slice(3) }
+		]);
+	});
+
+	it('is case-sensitive', () => {
+		expect(groupRuns(of('Impasto', 'impasto')).map((r) => r.group)).toEqual(['Impasto', 'impasto']);
+	});
+});
+
+describe('sortedByName', () => {
+	const named = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase(), name }));
+
+	it('ignores case and accents', () => {
+		const lines = named('Zucca', 'banana', 'Àcini', 'Aglio');
+		expect(sortedByName(lines).map((l) => l.name)).toEqual(['Àcini', 'Aglio', 'banana', 'Zucca']);
+	});
+
+	it('keeps the same ingredient twice in the order written', () => {
+		const lines = [
+			{ id: 'uova', name: 'Uova', quantity: 2 },
+			{ id: 'aglio', name: 'Aglio', quantity: 1 },
+			{ id: 'uova', name: 'Uova', quantity: 3 }
+		];
+		expect(sortedByName(lines).map((l) => l.quantity)).toEqual([1, 2, 3]);
+	});
+
+	it('returns a sorted copy and leaves the input as it was', () => {
+		const lines = named('zucchero', 'Àcini', 'burro');
+		const copy = [...lines];
+		expect(sortedByName(lines).map((l) => l.name)).toEqual(['Àcini', 'burro', 'zucchero']);
+		expect(lines).toEqual(copy);
+	});
 });

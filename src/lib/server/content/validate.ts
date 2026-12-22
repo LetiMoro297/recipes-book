@@ -1,4 +1,5 @@
-import { extname, join, parse as parsePath } from 'node:path';
+import { isMap } from 'yaml';
+import { basename, extname, join, parse as parsePath } from 'node:path';
 import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
@@ -6,7 +7,16 @@ import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
 import { listFiles } from './types.ts';
-import type { Content, Entry, Ingredient, ListName, Recipe, Snapshot, Source } from './types.ts';
+import type {
+	Content,
+	Entry,
+	Ingredient,
+	ListName,
+	PhotoFile,
+	Recipe,
+	Snapshot,
+	Source
+} from './types.ts';
 
 export const idRule = 'use only lowercase letters a-z, digits and hyphens';
 export const isId = (id: string) => /^[a-z0-9-]+$/.test(id);
@@ -67,7 +77,7 @@ function country(ctx: Ctx, f: Field) {
 function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 	const before = errors.length;
 	const p = parse(src.path, src.text, errors);
-	if (!p) return;
+	if (!p) return {};
 	const { ctx, root } = p;
 	const m = fields(ctx, root, {
 		name: true,
@@ -79,10 +89,11 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		origin: false,
 		allergens: false
 	});
-	if (!m) return;
+	if (!m) return {};
+	const name = text(ctx, m.name);
 	const value = {
 		id: src.id,
-		name: text(ctx, m.name),
+		name,
 		categoryId: ref(ctx, m.category, refs.categories, 'ingredient-categories.yaml'),
 		cost: oneOf(ctx, m.cost, costs),
 		diet: oneOf(ctx, m.diet, diets),
@@ -91,10 +102,12 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		origin: unique(ctx, items(ctx, m.origin), country),
 		allergens: unique(ctx, items(ctx, m.allergens), (c, f) => oneOf(c, f, allergens))
 	};
-	// Every required value is defined when no error was reported (`fields` reports the missing ones).
-	return errors.length === before
-		? { value: value as Ingredient, nameLine: m.name?.line ?? 1 }
-		: undefined;
+	return {
+		// A valid name is compared even when the file has other errors; an invalid one is not.
+		name: name === undefined ? undefined : { name, line: m.name?.line ?? 1 },
+		// Every required value is defined when no error was reported (`fields` reports the missing ones).
+		value: errors.length === before ? (value as Ingredient) : undefined
+	};
 }
 
 function recipe(src: Source, refs: Refs, errors: ContentError[]) {
@@ -118,17 +131,40 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		steps: true
 	});
 	if (!m) return;
-	const lines = (items(ctx, m.ingredients) ?? []).map((entry) => {
-		const l = fields(ctx, entry, { ingredient: true, quantity: false, unit: false, note: false });
+	const lineEntries = items(ctx, m.ingredients) ?? [];
+	const lineFields = lineEntries.map((entry) =>
+		fields(ctx, entry, { ingredient: true, quantity: false, unit: false, note: false, group: false })
+	);
+	const lines = lineFields.map((l) => {
 		if (l?.unit && !l.quantity)
 			bad(ctx, l.unit, 'needs a quantity: add `quantity` or remove the unit');
 		return {
 			ingredientId: ref(ctx, l?.ingredient, refs.ingredients, 'a file in content/ingredients/'),
 			quantity: positive(ctx, l?.quantity),
 			unitId: ref(ctx, l?.unit, refs.units, 'units.yaml'),
-			note: text(ctx, l?.note)
+			note: text(ctx, l?.note),
+			group: text(ctx, l?.group)
 		};
 	});
+	if (lineFields.some((l) => l?.group)) {
+		for (const [i, l] of lineFields.entries()) {
+			if (l && !l.group)
+				bad(ctx, lineEntries[i], 'needs a group: when one ingredient line has a group, every line needs one');
+		}
+	}
+	// A mapping with `group` or `text` is a grouped step; any other entry must be a plain text.
+	const stepEntries = items(ctx, m.steps) ?? [];
+	const grouped = (f: Field) => isMap(f.node) && (f.node.has('group') || f.node.has('text'));
+	const steps = stepEntries.map((f) => {
+		if (!grouped(f)) return { text: text(ctx, f) };
+		const s = fields(ctx, f, { group: true, text: true });
+		return { text: text(ctx, s?.text), group: text(ctx, s?.group) };
+	});
+	if (stepEntries.some(grouped)) {
+		for (const f of stepEntries.filter((f) => !grouped(f))) {
+			bad(ctx, f, 'needs a group: when one step has a group, every step is written with group and text');
+		}
+	}
 	const title = text(ctx, m.title);
 	const indexTitle = text(ctx, m.index_title);
 	// Checked once the texts are valid; a wrong index title gives one error only.
@@ -161,12 +197,12 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		notes: text(ctx, m.notes),
 		tools: unique(ctx, items(ctx, m.tools), (c, f) => ref(c, f, refs.tools, 'tools.yaml')),
 		lines,
-		steps: (items(ctx, m.steps) ?? []).map((f) => text(ctx, f))
+		steps
 	};
 	return errors.length === before ? (value as Recipe) : undefined;
 }
 
-/** Matches the photos of one kind with the ids; returns id → photo file name. */
+/** Matches the photos of one kind with the ids; returns id → path of the photo file. */
 function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], ids: Set<string>) {
 	const errors: ContentError[] = [];
 	const found = new Map<string, string[]>();
@@ -195,10 +231,14 @@ function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], i
 			});
 		}
 	}
-	return { errors, found: new Map([...found].map(([id, names]) => [id, names[0]])) };
+	return { errors, found: new Map([...found].map(([id, names]) => [id, join(dir, kind, names[0])])) };
 }
 
-/** Checks every file, photo and cross-file rule. `content` is present only without errors. */
+/**
+ * Checks every file, photo and cross-file rule. `content` is present only without errors; `photoFiles` are the
+ * photos that passed the photo checks, to be shrunk by the import into `<id>.webp`. A photo's name in `content`
+ * is `<id>.webp`, the name the import gives it.
+ */
 export function validate(s: Snapshot) {
 	const errors: ContentError[] = [];
 	const lists: Partial<Record<ListName, Entry[]>> = {};
@@ -215,32 +255,52 @@ export function validate(s: Snapshot) {
 	const ingredients: Ingredient[] = [];
 	const names = new Map<string, string>();
 	for (const src of s.ingredients) {
-		const r = ingredient(src, refs, errors);
-		if (!r) continue;
-		const key = r.value.name.toLowerCase();
-		const first = names.get(key);
-		if (first) {
-			errors.push({
-				path: src.path,
-				line: r.nameLine,
-				message: `name repeats the name of ${first}`
-			});
-		} else names.set(key, src.path);
-		ingredients.push(r.value);
+		const { name, value } = ingredient(src, refs, errors);
+		if (name) {
+			const key = name.name.toLowerCase();
+			const first = names.get(key);
+			if (first) {
+				errors.push({
+					path: src.path,
+					line: name.line,
+					message: `name repeats the name of ${first}`
+				});
+			} else names.set(key, src.path);
+		}
+		if (value) ingredients.push(value);
 	}
 	const recipes = s.recipes.flatMap((src) => recipe(src, refs, errors) ?? []);
 
-	const { dir } = s.photos;
-	const ofRecipes = photos(dir, 'recipes', s.photos.recipes, new Set(s.recipes.map((r) => r.id)));
-	const ofIngredients = photos(dir, 'ingredients', s.photos.ingredients, refs.ingredients);
-	errors.push(...ofRecipes.errors, ...ofIngredients.errors);
-	for (const r of recipes) r.photo = ofRecipes.found.get(r.id);
-	for (const i of ingredients) i.photo = ofIngredients.found.get(i.id);
+	const photoFiles: PhotoFile[] = [];
+	const withPhoto = { recipes: new Set<string>(), ingredients: new Set<string>() };
+	const ids = { recipes: new Set(s.recipes.map((r) => r.id)), ingredients: refs.ingredients };
+	for (const kind of ['recipes', 'ingredients'] as const) {
+		const tracked = photos(s.photos.dir, kind, s.photos[kind], ids[kind]);
+		const inbox = photos(s.inbox.dir, kind, s.inbox[kind], ids[kind]);
+		errors.push(...tracked.errors, ...inbox.errors);
+		for (const [id, path] of inbox.found) {
+			const other = tracked.found.get(id);
+			if (other && basename(other) !== `${id}.webp`) {
+				errors.push({ path, message: `two photos for '${id}': ${path} and ${other}` });
+			}
+			photoFiles.push({ path, target: join(s.photos.dir, kind, `${id}.webp`), inbox: true });
+		}
+		// A tracked photo that an inbox photo replaces is not shrunk: both would be written to the same file.
+		for (const [id, path] of tracked.found) {
+			if (!inbox.found.has(id)) {
+				photoFiles.push({ path, target: join(s.photos.dir, kind, `${id}.webp`), inbox: false });
+			}
+		}
+		withPhoto[kind] = new Set([...tracked.found.keys(), ...inbox.found.keys()]);
+	}
+	for (const r of recipes) r.photo = withPhoto.recipes.has(r.id) ? `${r.id}.webp` : undefined;
+	for (const i of ingredients) i.photo = withPhoto.ingredients.has(i.id) ? `${i.id}.webp` : undefined;
 
 	const { categories, courses, tools, units } = lists;
-	if (errors.length || !categories || !courses || !tools || !units) return { errors };
+	if (errors.length || !categories || !courses || !tools || !units) return { errors, photoFiles };
 	return {
 		errors,
+		photoFiles,
 		content: { categories, courses, tools, units, ingredients, recipes } as Content
 	};
 }

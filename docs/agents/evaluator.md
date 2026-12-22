@@ -21,6 +21,8 @@ stays clean. Your only output is the report, returned as your final message.
 
 Use the `evaluator-verify` skill (`.claude/skills/evaluator-verify/`): it defines
 the verification procedure, the criteria, the findings and the report format.
+Run `openspec status --change` once. Read the artifacts one file at a time,
+not all at once.
 
 ## Session merge
 
@@ -44,7 +46,7 @@ the sources the Chef received. `evaluator-verify` does not apply. Check that:
 - `npm run content:import` passes;
 - every recipe matches its source: servings, ingredients, quantities, units,
   times, temperatures and steps, nothing missing and nothing added;
-- every file follows its template and `README.md` ("Content"): Italian texts,
+- every file follows its template and `docs/content.md`: Italian texts,
   `source` set, values from the lists;
 - no ingredient duplicates an existing one under another name; every new list
   entry is needed and consistent with the existing ones.

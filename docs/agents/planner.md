@@ -14,8 +14,10 @@ the dependencies on other changes.
 
 ## Procedure
 
-1. Read `README.md`, the ADRs (`docs/adr/`), the main specs (`openspec/specs/`)
+1. Read `README.md`, `docs/conventions.md`, the ADRs (`docs/adr/`), the main specs (`openspec/specs/`)
    and any archived change relevant to the scope (`openspec/changes/archive/`).
+   Never read an archived change whole "as an example": `ls` it, then read
+   only the part you need.
 2. Create the artifacts in `openspec/changes/<change-id>/` with the
    `openspec-propose` skill: `proposal.md`, `specs/`, `design.md`, `tasks.md`.
 3. Run `openspec validate <change-id> --strict` until it passes.
@@ -33,6 +35,8 @@ your prompt, stop and ask the Orchestrator.
   "none".
 - **Scenarios**: concrete and verifiable: given inputs, expected observable
   outcome. They are the contract the Evaluator judges against.
+- **Requirements**: one behaviour each, text under 500 characters (`--strict`
+  fails above it); examples and edge cases go in scenarios.
 - **Design**: technical decisions with their reasons. Every new runtime
   dependency is listed with its purpose and why existing code or the standard
   library is not enough.

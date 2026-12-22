@@ -14,7 +14,8 @@ const run = (files: Parameters<typeof project>[0]) => {
 			...process.env,
 			DATABASE_PATH: databasePath,
 			CONTENT_PATH: dirs.contentPath,
-			PHOTOS_PATH: dirs.photosPath
+			PHOTOS_PATH: dirs.photosPath,
+			PHOTOS_INBOX_PATH: dirs.photosInboxPath
 		}
 	});
 	const count = (table: string) => {

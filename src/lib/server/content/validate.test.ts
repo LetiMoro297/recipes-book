@@ -243,7 +243,7 @@ describe('recipe file', () => {
 					{ ingredientId: 'pomodoro', quantity: 2, unitId: undefined, note: undefined },
 					{ ingredientId: 'pomodoro', quantity: undefined, unitId: undefined, note: undefined }
 				],
-				steps: ['Bollire', 'Servire']
+				steps: [{ text: 'Bollire' }, { text: 'Servire' }]
 			}
 		]);
 	});
@@ -258,14 +258,14 @@ describe('recipe file', () => {
 			tools: []
 		});
 		expect(r.lines).toHaveLength(1);
-		expect(r.steps).toEqual(['Cuocere']);
+		expect(r.steps).toEqual([{ text: 'Cuocere' }]);
 	});
 
 	it('trims texts and keeps the inner line breaks of a block', () => {
 		const text = recipeWith('title: "  Pasta  "', 'steps:\n  - |\n    Uno\n    due\n');
 		const [r] = ok({ recipes: { pasta: text } }).recipes;
 		expect(r.title).toBe('Pasta');
-		expect(r.steps).toEqual(['Uno\ndue']);
+		expect(r.steps).toEqual([{ text: 'Uno\ndue' }]);
 	});
 
 	it('accepts 4.0 as a whole number and the same ingredient twice', () => {
@@ -348,6 +348,96 @@ describe('recipe file', () => {
 	it('does not require a unique title', () => {
 		const text = recipeWith();
 		expect(ok({ recipes: { pasta: text, pizza: text } }).recipes).toHaveLength(2);
+	});
+});
+
+describe('groups', () => {
+	const lines = (...groups: string[]) =>
+		'ingredients:\n' + groups.map((g) => `  - {ingredient: pomodoro, ${g}}`).join('\n');
+	const steps = (...entries: string[]) =>
+		'steps:\n' + entries.map((e) => `  - ${e}`).join('\n');
+	const read = (...changes: string[]) => ok({ recipes: { pasta: recipeWith(...changes) } }).recipes[0];
+	const errors = (...changes: string[]) => errorsOf({ recipes: { pasta: recipeWith(...changes) } });
+
+	it('reads grouped lines in order, the same ingredient in two groups, the group trimmed', () => {
+		const r = read(
+			lines('quantity: 2, group: "  Impasto "', 'group: Impasto', 'quantity: 1, group: Crema')
+		);
+		expect(r.lines).toMatchObject([
+			{ ingredientId: 'pomodoro', quantity: 2, group: 'Impasto' },
+			{ ingredientId: 'pomodoro', group: 'Impasto' },
+			{ ingredientId: 'pomodoro', quantity: 1, group: 'Crema' }
+		]);
+	});
+
+	it('reads lines and plain steps without groups', () => {
+		const r = read(steps("Bollire l'acqua.", 'Scolare la pasta.'));
+		expect(r.lines[0].group).toBeUndefined();
+		expect(r.steps).toEqual([{ text: "Bollire l'acqua." }, { text: 'Scolare la pasta.' }]);
+	});
+
+	it('reads grouped steps in order, case-sensitive', () => {
+		const r = read(
+			steps(
+				'{group: Impasto, text: Impastare.}',
+				'{group: Cottura, text: Infornare.}',
+				'{group: impasto, text: Spolverare.}'
+			)
+		);
+		expect(r.steps).toEqual([
+			{ group: 'Impasto', text: 'Impastare.' },
+			{ group: 'Cottura', text: 'Infornare.' },
+			{ group: 'impasto', text: 'Spolverare.' }
+		]);
+	});
+
+	it('accepts groups on one side only, and different names for lines and steps', () => {
+		ok({
+			recipes: {
+				pasta: recipeWith(lines('group: Impasto', 'group: Crema')),
+				pizza: recipeWith(steps('{group: Preparazione, text: A.}', '{group: Cottura, text: B.}')),
+				torta: recipeWith(
+					lines('group: Impasto', 'group: Crema'),
+					steps('{group: Preparazione, text: A.}', '{group: Cottura, text: B.}')
+				)
+			}
+		});
+	});
+
+	it('reports an ungrouped line among grouped ones', () => {
+		expectErrors(errors(lines('group: A', 'note: x', 'group: A')), [R, 9, 'every line needs one']);
+	});
+
+	it('reports a plain step among grouped ones', () => {
+		expectErrors(errors(steps('{group: Impasto, text: Impastare.}', 'Infornare.')), [
+			R,
+			11,
+			'every step is written with group and text'
+		]);
+	});
+
+	it('reports a step mapping with a missing field', () => {
+		expectErrors(
+			errors(steps('{group: Impasto}', '{text: Infornare.}')),
+			[R, 10, "missing required field 'text'"],
+			[R, 11, "missing required field 'group'"]
+		);
+	});
+
+	it('reports an empty group on a line and on a step', () => {
+		expectErrors(
+			errors(lines('group: "  "'), 'steps:\n  - group:\n    text: Impastare.'),
+			[R, 8, 'remove the field'],
+			[R, 10, 'not empty']
+		);
+	});
+
+	it('reports an unknown field in a step', () => {
+		expectErrors(errors(steps('{group: Impasto, text: Impastare., nota: piano}')), [
+			R,
+			10,
+			"unknown field 'nota'"
+		]);
 	});
 });
 
@@ -485,6 +575,48 @@ describe('cross-file rules', () => {
 		expectErrors(errors, ['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml']);
 	});
 
+	it('reports a duplicate name on the second file, even when that file has another error', () => {
+		const errors = errorsOf({
+			ingredients: {
+				aaa: ingredientWith('name: Uova'),
+				bbb: ingredientWith('name: uova', 'cost: cheap')
+			},
+			recipes: {}
+		});
+		expectErrors(
+			errors,
+			['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml'],
+			['content/ingredients/bbb.yaml', 3, 'one of low, medium, high']
+		);
+	});
+
+	it('reports a duplicate name on the second file, when the first file has another error', () => {
+		const errors = errorsOf({
+			ingredients: {
+				aaa: ingredientWith('name: Uova', 'cost: cheap'),
+				bbb: ingredientWith('name: uova')
+			},
+			recipes: {}
+		});
+		expectErrors(
+			errors,
+			['content/ingredients/aaa.yaml', 3, 'one of low, medium, high'],
+			['content/ingredients/bbb.yaml', 1, 'content/ingredients/aaa.yaml']
+		);
+	});
+
+	it('does not compare an invalid name', () => {
+		const errors = errorsOf({
+			ingredients: { aaa: ingredientWith('name:'), bbb: ingredientWith('name:') },
+			recipes: {}
+		});
+		expectErrors(
+			errors,
+			['content/ingredients/aaa.yaml', 1, 'not empty'],
+			['content/ingredients/bbb.yaml', 1, 'not empty']
+		);
+	});
+
 	it('reports all the errors of all the files at once', () => {
 		const errors = errorsOf({
 			recipes: { pasta: recipeWith('course: primi', 'title:') },
@@ -503,18 +635,28 @@ describe('cross-file rules', () => {
 });
 
 describe('photos', () => {
-	const P = 'data/photos';
+	const P = 'content/photos';
 	const withPhotos = (photos: { recipes?: string[]; ingredients?: string[] }) =>
 		validate(snap({ photos }));
+	const file = (path: string, target: string, inbox: boolean) => ({ path, target, inbox });
 
-	it('sets the photo of the matching id, keeping the real file name', () => {
+	it('sets the photo of the matching id to <id>.webp, whatever the extension', () => {
 		for (const name of ['pasta.jpg', 'pasta.jpeg', 'pasta.png', 'pasta.webp', 'pasta.JPG']) {
-			expect(withPhotos({ recipes: [name] }).content!.recipes[0].photo).toBe(name);
+			expect(withPhotos({ recipes: [name] }).content!.recipes[0].photo).toBe('pasta.webp');
 		}
-		expect(withPhotos({ ingredients: ['pomodoro.webp'] }).content!.ingredients[0].photo).toBe(
+		expect(withPhotos({ ingredients: ['pomodoro.jpg'] }).content!.ingredients[0].photo).toBe(
 			'pomodoro.webp'
 		);
 		expect(withPhotos({}).content!.recipes[0].photo).toBeUndefined();
+	});
+
+	it('lists the photo files that passed the checks, and only those', () => {
+		const { photoFiles } = withPhotos({ recipes: ['pasta.jpg'], ingredients: ['pomodoro.png'] });
+		expect(photoFiles).toEqual([
+			file(`${P}/recipes/pasta.jpg`, `${P}/recipes/pasta.webp`, false),
+			file(`${P}/ingredients/pomodoro.png`, `${P}/ingredients/pomodoro.webp`, false)
+		]);
+		expect(withPhotos({ recipes: ['carbonara.jpg'] }).photoFiles).toEqual([]);
 	});
 
 	it('reports a photo with no matching id', () => {
@@ -549,6 +691,61 @@ describe('photos', () => {
 			`${P}/recipes/${name}`,
 			undefined,
 			'.jpg, .jpeg, .png, .webp'
+		]);
+	});
+});
+
+describe('photo inbox', () => {
+	const IN = 'data/photos';
+	const T = 'content/photos';
+	const withInbox = (
+		inbox: { recipes?: string[]; ingredients?: string[] },
+		photos: { recipes?: string[]; ingredients?: string[] } = {}
+	) => validate(snap({ inbox, photos }));
+
+	it('takes the inbox photo as the photo of its id, to be shrunk into the photos folder', () => {
+		const { errors, content, photoFiles } = withInbox({ recipes: ['pasta.jpg'] });
+		expect(errors).toEqual([]);
+		expect(content!.recipes[0].photo).toBe('pasta.webp');
+		expect(photoFiles).toEqual([
+			{ path: `${IN}/recipes/pasta.jpg`, target: `${T}/recipes/pasta.webp`, inbox: true }
+		]);
+	});
+
+	it.each([
+		['an orphan', { recipes: ['carbonara.jpg'] }, `${IN}/recipes/carbonara.jpg`, 'carbonara'],
+		['of the other kind', { ingredients: ['pasta.jpg'] }, `${IN}/ingredients/pasta.jpg`, "'pasta'"],
+		[
+			'with a wrong extension',
+			{ recipes: ['pasta.heic'] },
+			`${IN}/recipes/pasta.heic`,
+			'.jpg, .jpeg, .png, .webp'
+		]
+	])('reports %s photo', (_, inbox, path, word) => {
+		expectErrors(withInbox(inbox).errors, [path, undefined, word]);
+	});
+
+	it('reports two inbox photos of one id, naming both', () => {
+		expectErrors(withInbox({ recipes: ['pasta.jpg', 'pasta.png'] }).errors, [
+			`${IN}/recipes/pasta.png`,
+			undefined,
+			'pasta.jpg and pasta.png'
+		]);
+	});
+
+	it('reports an inbox photo and a tracked photo of another format for one id, naming both', () => {
+		expectErrors(withInbox({ recipes: ['pasta.png'] }, { recipes: ['pasta.jpg'] }).errors, [
+			`${IN}/recipes/pasta.png`,
+			undefined,
+			`two photos for 'pasta': ${IN}/recipes/pasta.png and ${T}/recipes/pasta.jpg`
+		]);
+	});
+
+	it('accepts an inbox photo over a tracked WebP of its id, which it replaces', () => {
+		const { errors, photoFiles } = withInbox({ recipes: ['pasta.png'] }, { recipes: ['pasta.webp'] });
+		expect(errors).toEqual([]);
+		expect(photoFiles).toEqual([
+			{ path: `${IN}/recipes/pasta.png`, target: `${T}/recipes/pasta.webp`, inbox: true }
 		]);
 	});
 });

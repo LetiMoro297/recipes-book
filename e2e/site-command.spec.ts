@@ -1,10 +1,20 @@
 import Database from 'better-sqlite3';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { content, freePort, reachable, start, tempDir, waitUntilReachable } from './support.ts';
+import sharp from 'sharp';
+import {
+	content,
+	freePort,
+	picture,
+	reachable,
+	serve,
+	start,
+	tempDir,
+	waitUntilReachable
+} from './support.ts';
 
 const valid = () =>
 	content({ pasta: { title: 'Pasta', ingredients: ['aglio'] } }, { aglio: 'Aglio' });
@@ -25,7 +35,7 @@ const recipes = (databasePath: string) => {
 
 const dataUpdate = (env: Record<string, string>) => {
 	const run = spawnSync('npm', ['run', 'data:update'], {
-		env: { ...process.env, ...env },
+		env: { ...process.env, PHOTOS_PATH: tempDir(), PHOTOS_INBOX_PATH: tempDir(), ...env },
 		encoding: 'utf8'
 	});
 	return { status: run.status, output: run.stdout + run.stderr };
@@ -61,17 +71,67 @@ test.describe('data update', () => {
 	});
 });
 
+test.describe('photo inbox', () => {
+	test('a photo of the inbox becomes a WebP in the photos folder, and the original is kept', async () => {
+		const inbox = tempDir();
+		mkdirSync(`${inbox}/recipes`);
+		const original = await picture('jpeg', 4000, 3000);
+		writeFileSync(`${inbox}/recipes/pasta.jpg`, original);
+		const photos = tempDir();
+		const run = dataUpdate({
+			DATABASE_PATH: `${tempDir()}/app.db`,
+			CONTENT_PATH: valid(),
+			PHOTOS_PATH: photos,
+			PHOTOS_INBOX_PATH: inbox
+		});
+		expect(run.status).toBe(0);
+		const webp = await sharp(`${photos}/recipes/pasta.webp`).metadata();
+		expect([webp.format, webp.width, webp.height]).toEqual(['webp', 1200, 900]);
+		expect(readFileSync(`${inbox}/recipes/pasta.jpg`)).toEqual(original);
+	});
+
+	test('an error in the inbox is printed with its file, and the import exits with 1', () => {
+		const inbox = tempDir();
+		mkdirSync(`${inbox}/recipes`);
+		writeFileSync(`${inbox}/recipes/pasta.jpg`, '');
+		const run = spawnSync('node', ['scripts/import-content.ts'], {
+			encoding: 'utf8',
+			env: {
+				...process.env,
+				DATABASE_PATH: `${tempDir()}/app.db`,
+				CONTENT_PATH: valid(),
+				PHOTOS_PATH: tempDir(),
+				PHOTOS_INBOX_PATH: inbox
+			}
+		});
+		expect(run.status).toBe(1);
+		expect(run.stderr).toContain(`${inbox}/recipes/pasta.jpg: not a readable image`);
+	});
+
+	test('the site serves the photo of the inbox, shrunk', async () => {
+		const site = await serve(
+			valid(),
+			{},
+			{ 'recipes/pasta.jpg': await picture('jpeg', 4000, 3000) }
+		);
+		try {
+			const response = await site.get('/foto/ricette/pasta');
+			expect(response.status).toBe(200);
+			const served = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+			expect([served.format, served.width]).toEqual(['webp', 1200]);
+		} finally {
+			site.stop();
+		}
+	});
+});
+
 test.describe('npm run dev', () => {
 	const dev = async (contentPath: string, databasePath: string) => {
 		const port = await freePort();
-		const run = start({ DATABASE_PATH: databasePath, CONTENT_PATH: contentPath }, [
-			'run',
-			'dev',
-			'--',
-			'--port',
-			String(port),
-			'--strictPort'
-		]);
+		const run = start(
+			{ DATABASE_PATH: databasePath, CONTENT_PATH: contentPath, PHOTOS_PATH: tempDir() },
+			['run', 'dev', '--', '--port', String(port), '--strictPort']
+		);
 		await waitUntilReachable('localhost', port);
 		return { ...run, get: (path: string) => fetch(`http://localhost:${port}${path}`) };
 	};

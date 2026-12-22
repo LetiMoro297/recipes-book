@@ -9,6 +9,7 @@
 # go in double quotes. Names must be unique among ingredients, ignoring case.
 #
 # Photo (optional): put the file in data/photos/ingredients/<id>.jpg (also .jpeg, .png, .webp).
+# The import shrinks it to <id>.webp (at most 1200 px, no metadata, 400 KB) and replaces it.
 # There is no `photo` field: the file is found by its name.
 
 # Required. The name shown in the book.
@@ -23,7 +24,7 @@ cost: medium
 # Required. vegan, vegetarian or none.
 diet: vegan
 
-# description: A short note about the ingredient.
+description: Olio per cucinare, condire e soffriggere.
 
 # months: the months of the season, as numbers 1-12 (1 January ... 12 December), no repetition.
 # Without `months` the ingredient is available all year.

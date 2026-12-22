@@ -2,13 +2,18 @@ import { createDb, defaultDatabasePath } from '../src/lib/server/db/index.ts';
 import { runMigrations } from '../src/lib/server/db/migrate.ts';
 import { formatErrors } from '../src/lib/server/content/errors.ts';
 import { importContent } from '../src/lib/server/content/import.ts';
-import { defaultContentPath, defaultPhotosPath } from '../src/lib/server/content/paths.ts';
+import {
+	defaultContentPath,
+	defaultPhotosInboxPath,
+	defaultPhotosPath
+} from '../src/lib/server/content/paths.ts';
 
 const db = createDb(defaultDatabasePath());
 runMigrations(db);
-const result = importContent(db, {
+const result = await importContent(db, {
 	contentPath: defaultContentPath(),
-	photosPath: defaultPhotosPath()
+	photosPath: defaultPhotosPath(),
+	photosInboxPath: defaultPhotosInboxPath()
 });
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 if (result.ok) {
