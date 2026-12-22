@@ -177,12 +177,13 @@ export function content(
 
 /**
  * Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`), in the photos
- * folder, `inbox` the same for the photo inbox.
+ * folder, `inbox` the same for the photo inbox; `extra` are more environment variables.
  */
 export async function serve(
 	contentPath: string,
 	photos: Record<string, Buffer> = {},
-	inbox: Record<string, Buffer> = {}
+	inbox: Record<string, Buffer> = {},
+	extra: Record<string, string> = {}
 ) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
@@ -200,7 +201,7 @@ export async function serve(
 		PHOTOS_PATH: photosPath,
 		PHOTOS_INBOX_PATH: inboxPath
 	};
-	const server = start({ ...env, PORT: String(port), CONTENT_PATH: contentPath });
+	const server = start({ ...extra, ...env, PORT: String(port), CONTENT_PATH: contentPath });
 	await waitUntilReachable('127.0.0.1', port);
 	return {
 		...server,

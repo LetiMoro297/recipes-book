@@ -10,7 +10,7 @@
 		"dev": "npm run data:update && vite dev",
 		"build": "vite build",
 		"data:update": "npm run db:migrate && (node scripts/import-content.ts || echo 'Content import failed: continuing with the previous data.')",
-		"start": "npm run data:update && HOST=${HOST:-127.0.0.1} ORIGIN=${ORIGIN:-http://localhost:${PORT:-3000}} node build",
+		"start": "npm run data:update && HOST=${HOST:-127.0.0.1} ORIGIN=${ORIGIN:-http://localhost:${PORT:-3000}} BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-100M} node build",
 		"site": "npm run data:update && npm run build && node scripts/site.ts",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",

@@ -19,7 +19,6 @@ const choices = {
 	tools: [{ id: 'forno', name: 'Forno' }],
 	ingredients: []
 };
-const photoFolders = { recipe: 'data/photos/recipes', ingredient: 'data/photos/ingredients' };
 
 it('renders every screen of both flows with an empty draft', () => {
 	for (const kind of ['recipe', 'ingredient'] as const)
@@ -30,7 +29,7 @@ it('renders every screen of both flows with an empty draft', () => {
 				ingredient: new WizardState('ingredient', {} as Storage)
 			};
 			const { head, body } = render(Page, {
-				props: { data: { choices, photoFolders }, form: null } as never,
+				props: { data: { choices }, form: null } as never,
 				context: new Map([[wizardKey, wizards]])
 			});
 			const title = screenTitle(screen);
@@ -51,7 +50,7 @@ it('renders the hub of the new ingredients with a pending one', () => {
 	state.params = { kind: addKinds.recipe, step: 'new_ingredients' };
 	const wizards = { recipe, ingredient: new WizardState('ingredient', {} as Storage) };
 	const { body } = render(Page, {
-		props: { data: { choices, photoFolders }, form: null } as never,
+		props: { data: { choices }, form: null } as never,
 		context: new Map([[wizardKey, wizards]])
 	});
 	expect(body).toContain('>Ingredienti nuovi da creare?</h1>');

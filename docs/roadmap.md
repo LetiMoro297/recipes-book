@@ -10,10 +10,8 @@ Agreed with the human and not yet integrated into the session branch.
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
 | `home-add-button` | feat | Move "Aggiungi" from the side drawer menu to a "+ Aggiungi" button at the bottom left of the home. | — | easy |
-| `summary-section-edit` | feat | Add wizard summary: one "Modifica" per section, no per-row links. A list section (ingredients, steps, …) opens its list, where one picks the row to change, or adds or removes rows. A single-value section goes straight to its question. | — | medium |
 | `recipe-title-case` | feat | Recipe titles have only the first letter upper case. On add (site and terminal), the initial is capitalised and lower case is suggested for other words written with a capital or all caps; the user confirms, so proper names can stay ("Torta Sacher"). Fix "Torta al Cioccolato" in `content/`. Ingredient names are out of scope. | — | easy |
-| `site-photo-upload` | feat | A "Foto" section in the wizard summary, replacing the folder instructions: optional photo for the recipe and for each new ingredient (or for an ingredient added alone). Only while adding: no changing photos of existing items. The upload may be large (raise the server limit); it is shrunk with the import's rules (1200 px, 400 KB, no metadata), shrinking further instead of failing, and saved only in `content/photos/`: no copy in `data/`. The `data/photos/` inbox stays as is for content sessions. Selected files are not kept in the draft: a reload loses them. | — | hard |
-| `home-chest-3d` | feat | Home chest opening in real 3D: the lid turns on the back hinge (y 300) with perspective, its front edge rising well above the dome, then stands open (up to y 45); about 0.5 s, zoom unchanged. Replaces the 2D squash, rejected twice. Agents have no browser: the human previews the motion before integration. | — | hard |
+| `home-chest-3d` | feat | Home chest opening in real 3D: the lid turns on the back hinge (y 300) with perspective, its front edge rising well above the dome, then stands open (up to y 45); lid about 1 s, zoom and cross-fade about 1.2 s. Replaces the 2D squash, rejected twice. Agents have no browser: the human previews the motion before integration. | — | hard |
 
 ## Ideas
 
@@ -54,6 +52,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Process: the Chef follows the recipe title casing rule (upper case only for the first letter and proper names), like the add wizard and terminal. | mid | low |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |

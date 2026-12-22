@@ -22,6 +22,14 @@ const isFinal = (name: string, m: Metadata, size: number) =>
 	!(m.exif || m.xmp || m.iptc || m.icc || m.orientation) &&
 	!overLimit(size);
 
+/** The picture upright, inside a square of `side` px (never enlarged), as WebP of the given quality, no metadata. */
+const encode = (input: Buffer, side: number, quality: number) =>
+	sharp(input)
+		.rotate()
+		.resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
+		.webp({ quality })
+		.toBuffer();
+
 /**
  * The new bytes of a photo, or the error it has. None when it is already in its final form, except for an inbox
  * photo (`inbox`), which is copied unchanged.
@@ -36,11 +44,7 @@ export async function shrinkPhoto(
 		if (isFinal(name, await sharp(input).metadata(), input.length)) {
 			return inbox ? { bytes: input } : {};
 		}
-		const bytes = await sharp(input)
-			.rotate()
-			.resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true })
-			.webp({ quality })
-			.toBuffer();
+		const bytes = await encode(input, maxSide, quality);
 		if (overLimit(bytes.length)) {
 			return { error: `too heavy: ${bytes.length} bytes after shrinking, the limit is ${maxBytes} bytes` };
 		}
@@ -48,6 +52,40 @@ export async function shrinkPhoto(
 	} catch {
 		return { error: 'not a readable image' };
 	}
+}
+
+/** The encodings tried on an upload, `[side, quality]`: the import's, then less quality, then smaller sides. */
+const fitSteps = [
+	[maxSide, quality],
+	[maxSide, 70],
+	[maxSide, 60],
+	[maxSide, 50],
+	[maxSide, 40],
+	[1000, 40],
+	[800, 40],
+	[600, 40],
+	[400, 40]
+] as const;
+
+/**
+ * The bytes of an uploaded photo in the import's final form, shrunk further than the import does until they are
+ * within the size limit; `undefined` when it is not a readable image.
+ */
+export async function shrinkToFit(input: Buffer): Promise<Buffer | undefined> {
+	try {
+		if (isFinal('upload.webp', await sharp(input).metadata(), input.length)) {
+			// Kept as it is, but decoded once: the metadata of a truncated file can still be read.
+			await sharp(input).stats();
+			return input;
+		}
+		for (const [side, quality] of fitSteps) {
+			const bytes = await encode(input, side, quality);
+			if (!overLimit(bytes.length)) return bytes;
+		}
+	} catch {
+		// Not a readable image.
+	}
+	return undefined;
 }
 
 /** Shrinks the photo files without writing anything: the photos to write, and the errors. */

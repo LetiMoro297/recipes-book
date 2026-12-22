@@ -76,3 +76,9 @@ Reasoning `—`: not recorded.
 | 20261220-2337 | add-site-wizard-finish | Evaluator | claude-sonnet-5-5 | high | 9 | 100145 |
 | 20261220-2337 | — | Orchestrator | claude-sonnet-5-5 | high | 8 | 1028573 |
 | 20261222-0904 | — | Orchestrator | claude-sonnet-5-6 | — | 9 | 108000 |
+| 20261222-1030 | summary-section-edit | Planner | claude-sonnet-5-6 | medium | 9 | 107098 |
+| 20261222-1030 | summary-section-edit | Generator | claude-sonnet-5-6 | medium | 8.5 | 61491 |
+| 20261222-1030 | summary-section-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 77060 |
+| 20261222-1030 | site-photo-upload | Planner | claude-opus-5-6 | low | 9 | 166350 |
+| 20261222-1030 | site-photo-upload | Generator | claude-opus-5-6 | low | 9 | 189417 |
+| 20261222-1030 | site-photo-upload | Evaluator | claude-sonnet-5-6 | medium | 9 | 134971 |

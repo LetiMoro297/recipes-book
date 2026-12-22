@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { tempDir } from '../db/temp-dir.ts';
+import { heavyImage } from './test-support.ts';
 import {
 	maxBytes,
 	overLimit,
 	shrinkPhoto,
 	shrinkPhotos,
+	shrinkToFit,
 	writePhotos
 } from './shrink-photos.ts';
 
@@ -133,6 +135,56 @@ describe('shrinkPhoto', () => {
 			.toBuffer();
 		const { error } = await shrinkPhoto('lasagne.png', noise);
 		expect(error).toMatch(/^too heavy: \d+ bytes after shrinking, the limit is 400000 bytes$/);
+	});
+});
+
+describe('shrinkToFit', () => {
+	const noMetadata = {
+		exif: undefined,
+		xmp: undefined,
+		iptc: undefined,
+		icc: undefined,
+		orientation: undefined
+	};
+
+	it('gives the bytes of the import for an ordinary photo, upright and with no metadata', async () => {
+		const input = await solid(4000, 3000)
+			.withExif({ IFD3: { GPSLatitude: '45/1 28/1 0/1' } })
+			.withMetadata({ orientation: 6 })
+			.jpeg()
+			.toBuffer();
+		const bytes = await shrinkToFit(input);
+		expect(bytes).toEqual((await shrinkPhoto('lasagne.jpg', input)).bytes);
+		expect(await shape(bytes!)).toEqual({ format: 'webp', width: 900, height: 1200 });
+		expect(await metadataOf(bytes!)).toEqual(noMetadata);
+	});
+
+	it('makes a photo fit that the import refuses, keeping its proportions', async () => {
+		const noise = await heavyImage();
+		expect((await shrinkPhoto('lasagne.png', noise)).error).toContain('too heavy');
+		const bytes = await shrinkToFit(noise);
+		expect(bytes!.length).toBeLessThanOrEqual(maxBytes);
+		const { format, width, height } = await shape(bytes!);
+		expect(format).toBe('webp');
+		expect(Math.abs(height! - (width! * 3) / 4)).toBeLessThanOrEqual(1);
+		expect(await metadataOf(bytes!)).toEqual(noMetadata);
+		// The import that follows leaves it alone.
+		expect(await shrinkPhoto('lasagne.webp', bytes!)).toEqual({});
+	});
+
+	it('leaves a WebP already in the final form unchanged', async () => {
+		const webp = await solid(1200, 800).webp().toBuffer();
+		expect(await shrinkToFit(webp)).toBe(webp);
+	});
+
+	it('gives nothing for an empty, a text or a truncated file', async () => {
+		const webp = (await shrinkToFit(await heavyImage()))!;
+		for (const input of [
+			Buffer.alloc(0),
+			Buffer.from('plain text, not a picture'),
+			webp.subarray(0, webp.length / 2)
+		])
+			expect(await shrinkToFit(input)).toBeUndefined();
 	});
 });
 
