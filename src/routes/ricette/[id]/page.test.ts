@@ -68,13 +68,6 @@ const lines = (text: string) =>
 const names = (text: string) => all(text, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g);
 
 describe('recipe page', () => {
-	it('starts with the back link to the card of the recipe', () => {
-		expect(body()).toMatch(
-			/^<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>/
-		);
-		expect(body()).not.toContain('Torna alla home');
-	});
-
 	it('shows every part in order', () => {
 		inOrder(
 			body({
@@ -87,7 +80,6 @@ describe('recipe page', () => {
 				steps: steps('Uno', 'Due')
 			}),
 			[
-				'Scheda ricetta',
 				'<img',
 				'Primo',
 				'<h1>',

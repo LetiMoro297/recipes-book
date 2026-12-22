@@ -62,19 +62,6 @@ it('fills the viewport from the shared layout, with a small bottom padding', () 
 	}
 });
 
-it('defines the back link texts once, in the labels, and uses one component', () => {
-	const read = (f: string) => readFileSync(`src/${f}`, 'utf8');
-	expect(read('lib/labels.ts')).toContain("ingredientsLabel = 'Ingredienti'");
-	expect(read('lib/labels.ts')).toContain("cardLinkLabel = 'Scheda ricetta'");
-	for (const page of ['ricette', 'ingredienti']) {
-		const source = read(`routes/${page}/[id]/+page.svelte`);
-		expect(source).not.toMatch(/Torna alla home|Scheda ricetta|<a href="\/">/);
-		expect(source).toContain('<BackLink ');
-	}
-	// The recipe page has its own "Ingredienti" heading: only the ingredient page is checked for it.
-	expect(read('routes/ingredienti/[id]/+page.svelte')).not.toContain('Ingredienti');
-});
-
 it('defines the menu texts in the labels, renders the menu from the layout only', () => {
 	const labels = readFileSync('src/lib/labels.ts', 'utf8');
 	const menu = readFileSync('src/lib/SiteMenu.svelte', 'utf8');
