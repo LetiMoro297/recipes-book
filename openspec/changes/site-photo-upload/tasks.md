@@ -24,7 +24,7 @@
 
 ## 6. End to end and docs
 
-- [ ] 6.1 In `e2e/add-wizard.spec.ts`: a recipe and a new ingredient saved with photos and served at `/foto/…`, a 5 MB upload accepted by default, 413 with `BODY_SIZE_LIMIT=1K`, inbox unchanged. Run only this file.
+- [x] 6.1 In `e2e/add-wizard.spec.ts`: a recipe and a new ingredient saved with photos and served at `/foto/…`, a 5 MB upload accepted by default, 413 with `BODY_SIZE_LIMIT=1K`, inbox unchanged. Run only this file.
 - [ ] 6.2 Update `README.md` (summary sentence, `BODY_SIZE_LIMIT` in the variables table), `docs/content.md` ("Adding content", "Site wizard", "Photos") and `docs/manual-steps.md` (replace "Photo hint"; add choose/replace/remove/reload, server stopped, look and phone with the section).
 - [ ] 6.3 Update the Purpose of `openspec/specs/content-add-save/spec.md`, which says that `save` handles no photo.
 - [ ] 6.4 Run the local checks: lint, formatting, types, unit tests.
