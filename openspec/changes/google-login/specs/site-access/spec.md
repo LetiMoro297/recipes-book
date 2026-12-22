@@ -84,11 +84,11 @@ After a valid return from Google, a registered user SHALL be signed in, recognis
 - **THEN** it is refused
 
 ### Requirement: Session
-A sign-in SHALL create a session of 30 days, held by a cookie with a random value that is `HttpOnly`, `SameSite=Lax`, valid for the whole site and `Secure` except on `http://localhost`. The database SHALL hold only a hash of that value. After 30 days the session SHALL no longer be valid.
+A sign-in SHALL create a session of one year (365 days), held by a cookie with a random value that is `HttpOnly`, `SameSite=Lax`, valid for the whole site and `Secure` except on `http://localhost`. The database SHALL hold only a hash of that value. After one year, however much it is used, the session SHALL no longer be valid.
 
 #### Scenario: Cookie and database
 - **WHEN** a user signs in on an `https` address
-- **THEN** the cookie has the attributes above and a 30-day duration, and its value appears nowhere in the database
+- **THEN** the cookie has the attributes above and a 365-day duration, and its value appears nowhere in the database
 
 #### Scenario: Expired session
 - **WHEN** a request has the cookie of a session whose expiry has passed

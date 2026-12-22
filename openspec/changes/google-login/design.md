@@ -51,7 +51,7 @@ The standard server flow: redirect, code, one `POST` to `https://oauth2.googleap
 
 Session and invite tokens are 32 random bytes in base64url; the database holds their SHA-256. A fast hash is enough for random values. Who reads the database or a backup cannot enter with it.
 
-The session is read with one query joined to `user`, which also checks expiry and block: a block works at once, at the cost of one D1 call per request. Signed cookies without a table were the alternative: no call, but no immediate block. The 30 days are fixed, not renewed: signing in again is one click. Each sign-in deletes the expired sessions.
+The session is read with one query joined to `user`, which also checks expiry and block: a block works at once, at the cost of one D1 call per request. Signed cookies without a table were the alternative: no call, but no immediate block. The session lasts one year (365 days, the human's decision; browsers such as Chrome cap a cookie at 400), fixed and not renewed: signing in again is one click. Each sign-in deletes the expired sessions.
 
 The `Secure` attribute is left to SvelteKit's default, which drops it only on `http://localhost` (Safari refuses it there).
 

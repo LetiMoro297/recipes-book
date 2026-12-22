@@ -29,3 +29,7 @@ Read `design.md` first. Do not read or write a real `.env`: tests use fake value
 
 - [x] 5.1 Write `docs/google-login.md` (design §8); update `README.md` (closed site, variables, new pages, reason of the `HOST` warning, what deleting `data/d1` loses), `docs/conventions.md` (new routes are closed by default, e2e helper), `docs/manual-steps.md` (real sign-in, menu look) and the Purpose of `app-runtime` and `site-menu`; verify every manual scenario has its step
 - [x] 5.2 Run the local checks and `npx openspec validate --all --strict`; start the site without `.env` on a new `D1_STATE_PATH` inside the repository (deleted afterwards) and verify that `/accesso` says it is not configured and `/` redirects to it
+
+## 6. Session of one year
+
+- [ ] 6.1 Make the session last 365 days instead of 30, cookie and database alike (design §4), in `src/lib/server/access/session.ts`; update the duration in `session.test.ts` and run the local checks
