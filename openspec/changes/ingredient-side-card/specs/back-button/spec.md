@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Back button faded with an open card
-While an index card is open on `/schedario`, or an ingredient card is open on a recipe page (capability `ingredient-card`), the button SHALL be faded and do nothing: it is not a link, it is marked `aria-disabled="true"` and clicking it closes no card and does not leave the page. Once those cards are closed it works as before. A recipe page is not dimmed.
+While an index card is open on `/schedario`, the button SHALL be faded and do nothing: it is not a link, it is marked `aria-disabled="true"` and clicking it neither closes the card nor leaves the page. Once the card is closed it works as on the box. The same holds while an ingredient card is open on a recipe page (capability `ingredient-card`), which is not dimmed.
 
 #### Scenario: Pressed with a card open (manual)
 - **WHEN** a card is opened from a tab, or from `/schedario#<id>` in a new tab, and the faded button is clicked

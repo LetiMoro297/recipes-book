@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Card closing by click outside or Escape
-While a card is open, a click outside it SHALL close it: when opened from a tab, as Back does (the card's history entry is removed); when the page was opened at `/schedario#<id>`, the address becomes `/schedario` with no new history entry. Escape does the same. While an ingredient card is open (capability `ingredient-card`), the first click or Escape closes only that one.
+While a card is open, a click outside the card SHALL close it: when the card was opened from a tab, as Back does (the history entry of the card is removed, so Forward reopens it and Back from the box does not); when the page was opened at `/schedario#<id>`, the address becomes `/schedario` with no new history entry. The Escape key SHALL close it as a click outside does. While an ingredient card is open (capability `ingredient-card`), the first click or Escape closes only that one.
 
 #### Scenario: Click outside and Escape (manual)
 - **WHEN** a card is opened from a tab and the area outside the card is clicked, then another card is opened and Escape is pressed, then Back is pressed
