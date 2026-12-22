@@ -56,3 +56,61 @@ The code follows `design.md`: a plain link, one pure function for the parent, `/
 - **E2e header check:** `e2e/back-button.spec.ts:34` no longer asserts directly that the button is outside `<header>`, although the test title still says so. It still follows from there being exactly one button, placed after `</main>`.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-22 — PASS
+
+No blocking findings. I did not run the manual scenarios, because they need a browser.
+
+### Alignment
+- Proposal, delta specs, design and tasks agree with each other. No ADR is contradicted.
+- Every main-spec requirement that mentions the back links or the old arrow behaviour is modified or removed by a delta.
+- The "Purpose" line of `openspec/specs/back-button/spec.md` was edited directly, as task 3.3 requires.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate back-up-one-level --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 830/830 pass |
+| `npm run test:e2e -- back-button site recipe-page ingredient-page card-index add-wizard site-menu` | 67/67 pass |
+| `git status --short` (after the checks) | clean |
+
+### Completeness
+Tasks: 8/8. Requirements: 13/13 added or modified are implemented, and the 8 removed ones are gone, along with their code and tests.
+
+### Scenarios
+"Manual" means the code satisfies the scenario on reading and a step exists in `docs/manual-steps.md`, but the step was not run.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Back button is a link | Browser Back after the button | yes, by reading | `BackButton.svelte:9`; manual, `manual-steps.md:70` |
+| Back button is a link | Without JavaScript | yes, by reading | SSR `href`, `+layout.svelte:24`; manual, `:70` |
+| Parent page | Parent of each address | yes | `urls.ts:28`; `urls.test.ts:480` |
+| Parent page | Not through history | yes, by reading | `urls.ts:28`; manual, `:70` |
+| Parent page | Draft kept | yes, by reading | plain link to `/aggiungi`; manual, `:71` |
+| Faded with an open card | Pressed with a card open | yes, by reading | `schedario/+page.svelte:127-132`; manual, `:72` |
+| Defined once | One definition | yes | `labels.ts:13`, `+layout.svelte:24`, `schedario/+page.svelte:132`; checked by search, no automated test |
+| On pages | Present on every page but the home | yes | `e2e/back-button.spec.ts`, 8 addresses including both error cases |
+| Inside the card dialog | Button inside the dialog | yes | `BackButton.test.ts`, `schedario/page.test.ts:149` |
+| Inside the card dialog | Above the dimming | yes, by reading | `BackButton.svelte:41-45`; manual, `:72` |
+| Card closing by Back | Back buttons close the card | yes, by reading | `href`-less button, so the click does not reach the dialog handler; manual |
+| Card at rest on arrival | When the card moves / Arrival with a card open | yes / by reading | `card-motion.test.ts:26-29`; manual |
+| Page order (recipe, ingredient) | Full recipe / Full ingredient | yes | unit and e2e order tests |
+| Back keeps the answers, Entry screens | unit scenarios | yes | existing `src/lib/add-content/` and page tests pass |
+| Back keeps the answers, Entry screens | Back and forward / Clicking through | yes, by reading | browser history unchanged; manual |
+| No back links | No link in the content | yes | `e2e/site.spec.ts:30` |
+
+### Quality
+The code follows `design.md`: a plain link, one pure `parentPath` function, and the faded form of the same component. `back.ts`, `BackLink.svelte` and `cardLinkLabel` are removed with no leftover references in code. There is no new dependency and nothing outside the scope. README and manual steps are updated.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `src/lib/BackButton.svelte:9`: without `href`, the `<a>` has the generic role, where ARIA does not allow `aria-label`. A screen reader may therefore not announce "Indietro" or the disabled state. The code matches the spec. Changing it, for example with `role="link"`, would also mean revisiting the spec's "it is not a link".
+2. `src/lib/urls.ts:35-36`: there is no blank line after `parentPath`, so it sits between `addPath` and the `addFlowPath` helpers that use it.
+3. The "One definition" scenario has no automated test. The behaviour is unchanged by this change.
+
+Temporary files: none left
