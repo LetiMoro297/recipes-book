@@ -431,7 +431,7 @@ describe('created ingredients', () => {
 		expect(html).not.toContain('Domanda');
 	});
 
-	it('links the errors of a refused recipe to the screens that fix them, and hints the photos', () => {
+	it('links the errors of a refused recipe to the screens that fix them', () => {
 		const draft = {
 			title: 'Torta al limone',
 			ingredients: [
@@ -450,7 +450,6 @@ describe('created ingredients', () => {
 					draft,
 					choices,
 					onleave: () => {},
-					photoFolders: { recipe: 'data/photos/recipes', ingredient: 'data/photos/ingredients' },
 					errors: [
 						{
 							field: 'ingredients',
@@ -473,9 +472,64 @@ describe('created ingredients', () => {
 			'/aggiungi/ricetta/new_ingredients/1/category',
 			'/aggiungi/ricetta/title'
 		]);
-		expect(html).toContain('data/photos/recipes/torta-al-limone.jpg');
-		expect(html).toContain('data/photos/ingredients/peperoncino.jpg');
 		expect(html).toMatch(/<button type="submit">\s*Salva la ricetta\s*<\/button>/);
+	});
+});
+
+describe('photo section of the summary', () => {
+	const choices: Choices = { ...noChoices, ingredients: [{ id: 'farina', name: 'Farina' }] };
+	const draft = {
+		title: 'Torta',
+		ingredients: [{ ingredient: 'farina' }, { ingredient: 'peperoncino' }],
+		new_ingredients: { peperoncino: 'Peperoncino' }
+	};
+	/** The label and the accepted types of each file control. */
+	const controls = (html: string) =>
+		[
+			...html.matchAll(
+				/<label for="([^"]*)">([^<]*)<\/label>\s*<input type="file" id="([^"]*)" accept="([^"]*)"/g
+			)
+		].map(([, target, label, id, accept]) => [target === id && label, accept]);
+	const types = 'image/jpeg,image/png,image/webp';
+
+	it('has a control for the recipe and one for its new ingredient', () => {
+		const html = summary('recipe', draft, choices);
+		expect(html).toContain('<h2>Foto</h2>');
+		expect(html).toContain('Le foto sono facoltative.');
+		expect(html.match(/type="file"/g)).toHaveLength(2);
+		expect(controls(html)).toEqual([
+			['Foto della ricetta', types],
+			['Foto di "Peperoncino"', types]
+		]);
+		expect(html).not.toContain('data/photos');
+		expect(html).not.toContain('>Togli<');
+		expect(html.indexOf('</dl>')).toBeLessThan(html.indexOf('<h2>Foto</h2>'));
+		expect(html.indexOf('<h2>Foto</h2>')).toBeLessThan(html.indexOf('<form'));
+	});
+
+	it('has one control for an ingredient alone', () => {
+		const html = summary('ingredient', { name: 'Zenzero' });
+		expect(html.match(/type="file"/g)).toHaveLength(1);
+		expect(controls(html)).toEqual([["Foto dell'ingrediente", types]]);
+	});
+
+	it('names a chosen file, with a button to remove it', () => {
+		const photos = { photo: new File(['a'], 'IMG_1234.jpg') };
+		const html = clean(
+			render(SummaryScreen, { props: { ...props('recipe', 'riepilogo', draft, choices), photos } })
+				.body
+		);
+		expect(html).toContain('IMG_1234.jpg</span>');
+		expect(html).toMatch(
+			/<button type="button" aria-label="Togli Foto della ricetta">\s*Togli\s*<\/button>/
+		);
+		expect(html.match(/>\s*Togli\s*</g)).toHaveLength(1);
+	});
+
+	it('sends the form as multipart', () => {
+		expect(summary('recipe', draft, choices)).toMatch(
+			/<form method="POST" action="\?\/save" enctype="multipart\/form-data"/
+		);
 	});
 });
 

@@ -45,7 +45,8 @@
 			onchange={(draft) => wizard.move(draft)}
 			errors={form?.errors}
 			onsaved={() => wizard.discard()}
-			photoFolders={data.photoFolders}
+			photos={wizard.photosToSend(data.choices)}
+			onphoto={(entry, file) => wizard.setPhoto(entry, file)}
 		/>
 	{/key}
 {/if}

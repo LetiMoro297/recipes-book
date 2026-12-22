@@ -19,7 +19,7 @@ reduced motion; without JavaScript it is a plain link). At its bottom left a "+ 
 `/aggiungi`. The layers are in `src/lib/assets/home/`
 (1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
 `src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
-(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry (`lidTopY`, the dome's top, and `hingeY` also appear in the CSS of `src/routes/+page.svelte`), then run
+(e.g. `.cache/home-box/original/`, git-ignored), follow the geometry, then run
 `npm run home-box:compress -- <folder>` (add `--lossless` to keep every colour). It writes the three files
 into `src/lib/assets/home/`; always compress from the originals, never twice.
 The card index `/schedario` is a box of
@@ -38,7 +38,7 @@ summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups ques
 where entries are added, edited, removed and reordered, each entry written one field per screen at
 `/aggiungi/ricetta/<ingredients|steps>/<number>/<field>`. A recipe's ingredients that do not exist yet are
 described one field at a time on a screen after the steps. The summary saves the ingredient or the recipe,
-redirects to the new page and says where each photo goes (see [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+with an optional photo for each new item, and redirects to the new page (see [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
@@ -79,12 +79,13 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | `HOST`              | `127.0.0.1`               | Interface to listen on. The app has no login: change it deliberately                                                                                                  |
 | `PORT`              | `3000`                    | Port to listen on                                                                                                                                                     |
 | `ORIGIN`            | `http://localhost:<PORT>` | The address the site is opened at; a form post from another address (e.g. `127.0.0.1`) is refused. Set it when the site is opened elsewhere, e.g. when `HOST` changes |
+| `BODY_SIZE_LIMIT`   | `100M`                    | Largest request the server accepts, photos of the add wizard included (`K`, `M`, `G`); `npm run dev` has no limit                                                     |
 | `CONTENT_PATH`      | `content`                 | Folder of the content files (see [Content](docs/content.md))                                                                                                          |
 | `PHOTOS_PATH`       | `content/photos`          | Folder of the shrunk photos (see [Content](docs/content.md))                                                                                                          |
 | `PHOTOS_INBOX_PATH` | `data/photos`             | Folder where the photos are dropped, shrunk by the import (see [Content](docs/content.md))                                                                            |
 
 `npm run site [browser]` shows the site of the current checkout: it applies the migrations, imports the
-content (`npm run data:update`), builds, starts the server (same `HOST`, `PORT` and `ORIGIN` as `npm start`) and,
+content (`npm run data:update`), builds, starts the server (same `HOST`, `PORT`, `ORIGIN` and `BODY_SIZE_LIMIT` as `npm start`) and,
 once the server answers, opens the site in a browser. The browser is the optional argument, written
 without `--`: `chrome` (default), `firefox`, `safari`, `edge` or `brave`. An unknown name or a browser
 that is not installed gives a warning and the site opens in the system default browser. It needs macOS

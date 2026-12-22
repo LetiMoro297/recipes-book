@@ -24,8 +24,10 @@ export type ScreenProps = {
 	errors?: PageError[];
 	/** Called when the save succeeded, before the redirect. */
 	onsaved?: () => void;
-	/** The folders the photos of a recipe and of an ingredient are dropped in, after the save. */
-	photoFolders?: { recipe: string; ingredient: string };
+	/** The photos to send with the save, by entry name (`photoSlots`). */
+	photos?: Record<string, File>;
+	/** Keeps the photo chosen for an entry, or removes it when no file is given. */
+	onphoto?: (entry: string, file?: File) => void;
 };
 
 /** The component of each screen type: a type without one is a type error. */

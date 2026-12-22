@@ -23,6 +23,54 @@ describe('wizard state', () => {
 		expect(storage.getItem('ricettario:aggiungi:ricetta')).toBeNull();
 	});
 
+	describe('photos', () => {
+		const photo = new File(['a'], 'torta.jpg');
+		const other = new File(['b'], 'peperoncino.jpg');
+		const draft = {
+			title: 'Torta',
+			ingredients: [{ ingredient: 'peperoncino' }],
+			new_ingredients: { peperoncino: 'Peperoncino' }
+		};
+		const withPhotos = (storage = fakeStorage()) => {
+			const wizard = new WizardState('recipe', storage);
+			wizard.move(draft);
+			wizard.setPhoto('photo', photo);
+			wizard.setPhoto('photo:peperoncino', other);
+			return wizard;
+		};
+
+		it('keeps them across screens, with no trace in the storage', () => {
+			const items = new Map<string, string>();
+			const wizard = withPhotos(fakeStorage(items));
+			const moved = { ...draft, title: 'Crostata' };
+			wizard.move(moved);
+			expect(wizard.photosToSend(noChoices)).toEqual({ photo, 'photo:peperoncino': other });
+			const reference = new Map<string, string>();
+			new WizardState('recipe', fakeStorage(reference)).move(moved);
+			expect(items).toEqual(reference);
+		});
+
+		it('replaces and removes one', () => {
+			const wizard = withPhotos();
+			wizard.setPhoto('photo', other);
+			expect(wizard.photosToSend(noChoices).photo).toBe(other);
+			wizard.setPhoto('photo');
+			expect(wizard.photosToSend(noChoices)).toEqual({ 'photo:peperoncino': other });
+		});
+
+		it('does not send the photo of an ingredient no longer pending', () => {
+			const wizard = withPhotos();
+			wizard.move({ ...draft, ingredients: [] });
+			expect(wizard.photosToSend(noChoices)).toEqual({ photo });
+		});
+
+		it('drops them after the save', () => {
+			const wizard = withPhotos();
+			wizard.discard();
+			expect(wizard.photos).toEqual({});
+		});
+	});
+
 	it('gives the first open screen for a screen out of reach', () => {
 		const wizard = new WizardState('recipe', fakeStorage());
 		expect(wizard.redirectTarget('servings', noChoices)).toBe('/aggiungi/ricetta/title');

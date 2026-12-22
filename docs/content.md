@@ -22,7 +22,7 @@ are the source of truth: the database is rebuilt from them by the import and is 
   questions and the id; `src/lib/server/add-content/` for the choices, the YAML and the check) only adds
   recipes and ingredients, never edits them. The id comes from the title or name (accents folded,
   `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error. The check runs the import's own
-  rules on the new file texts. `save` (`src/lib/server/add-content/save.ts`) is the only code that writes content files: it writes a checked addition (new ingredients first, never overwriting), runs the import, and removes its own files if a step fails. It makes no git commit. No photo is handled: the photo goes in `data/photos/<kind>/<id>.<ext>`. The terminal front end is `npm run content:add` (`scripts/add-content.ts`; the flow in `src/lib/server/add-content/terminal.ts`): it imports the content first, asks the core's questions one at a time, runs the check, shows the files and saves after a confirmation, through `save` only.
+  rules on the new file texts. `save` (`src/lib/server/add-content/save.ts`) is the only code that writes content files: it writes a checked addition (new ingredients first, never overwriting), runs the import, and removes its own files if a step fails. It also writes the shrunk photos given with the addition to `content/photos/`, under the same rules; it never touches `data/photos/`. It makes no git commit. The terminal front end is `npm run content:add` (`scripts/add-content.ts`; the flow in `src/lib/server/add-content/terminal.ts`): it imports the content first, asks the core's questions one at a time, runs the check, shows the files and saves after a confirmation, through `save` only.
 - **Site wizard** (`/aggiungi`): one question per screen, the catalogue's questions and checks
   (`src/lib/add-content/flow.ts`, `wizard.ts`). The draft lives in the browser's `localStorage`, one slot per
   kind (`ricettario:aggiungi:ricetta`, `…:ingrediente`), written at every move and trusted only after a new
@@ -37,8 +37,11 @@ are the source of truth: the database is rebuilt from them by the import and is 
   per field; the answers are kept in the draft's `ingredient_drafts`, by id).
   The summary posts the draft to `?/save`, and the server parses it again (`parseRecipeDraft`: lists, groups,
   each new ingredient, limits of 100 entries and 5000 characters), then `checkAddition` and `save` (new
-  ingredients first), and redirects to the recipe. The files stay uncommitted. The summary names the photo
-  folders (`data/photos/recipes/<id>`, `data/photos/ingredients/<id>`); nothing is copied. The write pages have **no guard** (no localhost check, no login): block them before the site is
+  ingredients first), and redirects to the recipe. The files stay uncommitted. The summary's
+  "Foto" section takes one optional photo for the item and for each new ingredient (`src/lib/add-content/photos.ts`).
+  The files stay in the page's memory, not in the draft: a reload loses them. They are posted with the draft
+  (100 MB in total), shrunk by `src/lib/server/add-content/photos.ts` and written by `save`; the uploaded original
+  is not kept. The write pages have **no guard** (no localhost check, no login): block them before the site is
   shared (roadmap idea "Share the app with friends through Tailscale").
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
@@ -49,13 +52,14 @@ are the source of truth: the database is rebuilt from them by the import and is 
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
   the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
   (the file keeps the order written); step numbering continues across groups.
-- **Photos**: drop the photo in `data/photos/recipes/` or `data/photos/ingredients/` as `<id>.<ext>`, with `<ext>`
+- **Photos**: a photo is chosen in the site wizard, or dropped by hand. By hand: drop the photo in `data/photos/recipes/` or `data/photos/ingredients/` as `<id>.<ext>`, with `<ext>`
   one of `jpg`, `jpeg`, `png`, `webp`. The import shrinks it into `content/photos/<kind>/<id>.webp`, in git: longest side at most 1200 px, WebP quality 80, all metadata (GPS
   included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. The original is never
   changed or deleted; a photo already imported is skipped, and a newer original replaces its WebP. A photo already
   in `content/photos/` is shrunk in place, as before. There is no `photo` field. Name, extension or place wrong:
   the import reports it. The app serves a photo at `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when
-  there is none).
+  there is none). A photo uploaded in the wizard is shrunk by the same rules, but one still over 400 KB is
+  shrunk further (lower quality, then smaller sides) instead of refused; only JPEG, PNG and WebP are accepted.
 - **Import**: `npm run content:import` applies the pending migrations, checks every file and photo, shrinks the
   photos into `content/photos/` and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
   every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes no file or database.

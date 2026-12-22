@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the content files: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. The files are the source of truth (ADR 0002).
-
 ## Requirements
-
 ### Requirement: Ids
 The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml` extension. The `id` of an entry of a list file is its `id` field. Every id SHALL be made only of lowercase letters `a`–`z`, digits and hyphens (no spaces, no accents, no uppercase, not empty). Ids are Italian words (`verdura`, `primo`, `spaghetti-aglio-olio-peperoncino`); the codes fixed by the code stay English (`low`, `vegan`, `gluten`).
 
@@ -247,7 +245,7 @@ After the import the `photo` column SHALL hold the name of the photo file with i
 - **THEN** its `photo` is null and no error is reported
 
 ### Requirement: Photo inbox
-The human SHALL drop photos in the photo inbox, `data/photos/`, in the subfolders `recipes/` and `ingredients/`, as `<id>.<ext>` with `<ext>` `.jpg`, `.jpeg`, `.png` or `.webp` (ignoring case). The inbox is git-ignored and never changed by the import; the import writes the shrunk photo to `content/photos/` (capability `content-import`).
+A photo not uploaded on the site (capability `site-add-wizard`) SHALL be dropped by the human in the photo inbox, `data/photos/`, in the subfolders `recipes/` and `ingredients/`, as `<id>.<ext>` with `<ext>` `.jpg`, `.jpeg`, `.png` or `.webp` (ignoring case). The inbox is git-ignored and never changed by the import or by the site; the import writes the shrunk photo to `content/photos/` (capability `content-import`).
 
 #### Scenario: Inbox is ignored
 - **WHEN** `data/photos/recipes/lasagne.jpg` is created
@@ -256,3 +254,4 @@ The human SHALL drop photos in the photo inbox, `data/photos/`, in the subfolder
 #### Scenario: No inbox
 - **WHEN** the folder `data/photos/` does not exist and the import runs
 - **THEN** no error is reported
+
