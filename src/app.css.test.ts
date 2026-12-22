@@ -54,9 +54,9 @@ it('fills the viewport from the shared layout, with a small bottom padding', () 
 	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;[^}]*padding-bottom:\s*2rem/);
 	for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
 		if (file.endsWith('.svelte') && !file.endsWith('+layout.svelte')) {
-			// A minimum in rem sizes a control; full viewport or parent heights would fill the screen.
+			// A minimum in rem sizes a control; any other minimum height could fill the screen.
 			expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(
-				/100dvh|100vh|min-height:\s*100%/
+				/100dvh|100vh|min-height:(?!\s*[\d.]+rem\b)/
 			);
 		}
 	}

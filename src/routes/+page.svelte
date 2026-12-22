@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
+	import { navigating } from '$app/state';
 	import boxImage from '../lib/assets/home/box.png?no-inline';
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
@@ -26,6 +27,7 @@
 	const reset = () => {
 		opening = false;
 		for (const animation of document.getAnimations()) animation.cancel();
+		// Optional: the unit test calls this with no element bound.
 		box?.removeAttribute('style');
 		document.documentElement.style.overflow = '';
 	};
@@ -87,7 +89,11 @@
 
 	const onclick = (event: MouseEvent) => {
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const decision = boxClick(event, { reducedMotion, opening });
+		const decision = boxClick(event, {
+			reducedMotion,
+			opening,
+			navigating: navigating.to !== null
+		});
 		if (decision === 'follow') return;
 		event.preventDefault();
 		// A reset cancels the animations, which rejects their `finished`: nothing more to do then.

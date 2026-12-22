@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
-import { expect, it, vi } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 
 const beforeNavigate = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ beforeNavigate, goto: vi.fn() }));
@@ -72,6 +72,7 @@ it('fixes the add button at the bottom left, in the palette', () => {
 it('resets the box when the home is left, not on the goto of the opening', () => {
 	const cancel = vi.fn();
 	const style = { overflow: 'hidden' };
+	onTestFinished(() => void vi.unstubAllGlobals());
 	vi.stubGlobal('document', {
 		getAnimations: () => [{ cancel }],
 		documentElement: { style }
@@ -84,7 +85,6 @@ it('resets the box when the home is left, not on the goto of the opening', () =>
 	leave({ type: 'link' });
 	expect(cancel).toHaveBeenCalledOnce();
 	expect(style.overflow).toBe('');
-	vi.unstubAllGlobals();
 });
 
 it('has no image outside the box link, and no data URL', () => {

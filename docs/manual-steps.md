@@ -32,7 +32,7 @@ Run `npm run build && npm start` with some content imported.
 Run `npm run build && npm start` with some content imported.
 
 - **Home button**: on the home, "+ Aggiungi" shows the choice page.
-- **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box.
+- **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
 - **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
 - **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
 - **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
@@ -101,6 +101,7 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 - **Modified click**: Cmd or Ctrl with a click, or the middle button, opens `/schedario` in a new tab and the box does not move.
 - **Add button during the opening**: click the box and, while the lid is opening, "+ Aggiungi"; then the same with the network throttled in DevTools, so that `/aggiungi` takes more than 2 seconds: `/aggiungi` opens and stays, `/schedario` never shows, and one Back returns to the home with the box closed and at rest.
 - **Other ways of leaving**: click the box and, during the opening, choose "Ingredienti" from the menu; again with "Ricette"; then, on a home reached from `/ingredienti`, click the box and press the browser's Back during the opening: the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none changes by itself afterwards.
+- **Box click while a page is loading**: with the network throttled so that `/aggiungi` and `/ingredienti` take more than 2 seconds, click "+ Aggiungi" and then the box: nothing moves and `/schedario` is loaded. Before it shows, choose "Ingredienti" from the menu; repeat with "+ Aggiungi" again and with the browser's Back: the page chosen last shows and does not change by itself.
 - **Reduced motion**: with `prefers-reduced-motion: reduce`, a click opens `/schedario` at once, with no movement on the home.
 
 ## Card index
