@@ -3,17 +3,6 @@
 ## Purpose
 Defines the guided add of content on the site, under `/aggiungi`: the choice page (recipe or ingredient), the wizard mechanism (one question per screen, hints, back and next, errors, progress), the groups question and the list screens (ingredient lines and steps), the draft kept in the browser until the end, the summary, and the save of an ingredient or of a recipe (with the new ingredients it needs, created after the recipe) through the single write seam.
 ## Requirements
-### Requirement: Choice page
-The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "Cosa vuoi aggiungere?", a link "Una ricetta" to `/aggiungi/ricetta` and a link "Un ingrediente" to `/aggiungi/ingrediente`, and a line saying an ingredient can also be added alone. It SHALL be rendered by the server and work without JavaScript.
-
-#### Scenario: Page over HTTP
-- **WHEN** `GET /aggiungi` is requested
-- **THEN** the answer is HTTP 200, the `<title>` is "Aggiungi – Ricettario collaborativo", the page has exactly one `h1` "Cosa vuoi aggiungere?" and exactly two links in `main`: "Una ricetta" with `href="/aggiungi/ricetta"` and "Un ingrediente" with `href="/aggiungi/ingrediente"`
-
-#### Scenario: Menu entry leads to it (manual)
-- **WHEN** ☰ is opened on any page and "Aggiungi" is chosen
-- **THEN** the choice page is shown with the drawer closed; manual step in `docs/manual-steps.md`
-
 ### Requirement: Write pages always available
 The pages of the flow and their save action SHALL answer every request that reaches the site: no localhost check, no login, no token. This is the human's accepted choice; the idea "Share the app with friends through Tailscale" in `docs/roadmap.md` blocks them before the site is opened.
 
@@ -440,11 +429,15 @@ The server SHALL answer 404 for an entry address of a kind with no such list, of
 - **THEN** the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address; manual step in `docs/manual-steps.md`
 
 ### Requirement: Lists in the summary
-The recipe summary SHALL show each list under the catalogue's question, with a link "Modifica" to its list screen and its entries as an ordered readable list, each entry with its text, its group when grouped, the mark "Nuovo" on a line whose ingredient is new, and a link "Modifica" to its first screen; an empty list shows `—`. It SHALL also show each new ingredient to create with its answers and a link "Modifica" to its first screen.
+The recipe summary SHALL show each list under the catalogue's question as an ordered readable list (each entry's text, its group when grouped, "Nuovo" on a line whose ingredient is new; `—` when empty), and each new ingredient to create with its answers. Every section of a summary SHALL have exactly one link "Modifica", to its screen (the list screen, or the hub of the new ingredients), and no entry SHALL have a link of its own.
 
 #### Scenario: Lists
 - **WHEN** the recipe summary is rendered with the ingredient Farina and the unit `g`, `lines_grouped: false`, the lines `{ingredient: 'farina', quantity: 200, unit: 'g'}` and `{ingredient: 'peperoncino'}` (new, described as `category: 'verdura'`, `cost: 'low'`, `diet: 'vegan'`), `steps_grouped: true` and the steps `{group: 'Impasto', text: 'Mescola.'}`
-- **THEN** it shows "Ingredienti?" with "200 g Farina" and "Peperoncino" (marked "Nuovo"), "Passaggi?" with "Mescola." under "Impasto", the new ingredient "Peperoncino" with its answers (category "Verdura", cost "Costo basso", diet "Vegano"), and the links "Modifica" to `/aggiungi/ricetta/ingredients`, `/aggiungi/ricetta/ingredients/1/ingredient`, `/aggiungi/ricetta/ingredients/2/ingredient`, `/aggiungi/ricetta/steps`, `/aggiungi/ricetta/steps/1/group` and `/aggiungi/ricetta/new_ingredients/1/category`
+- **THEN** it shows "Ingredienti?" with "200 g Farina" and "Peperoncino" (marked "Nuovo"), "Passaggi?" with "Mescola." under "Impasto", the new ingredient "Peperoncino" with its answers (category "Verdura", cost "Costo basso", diet "Vegano"), and the links "Modifica" to `/aggiungi/ricetta/ingredients`, `/aggiungi/ricetta/steps` and `/aggiungi/ricetta/new_ingredients`
+
+#### Scenario: One link per section
+- **WHEN** the recipe summary of the previous scenario is rendered, and the ingredient summary of an empty draft
+- **THEN** the first has 16 links "Modifica" and the second 8, one for each section and each to a different `/aggiungi/<kind>/<screen>`, and none to an entry address
 
 #### Scenario: Nothing written
 - **WHEN** the recipe summary is rendered with no list entries
@@ -453,6 +446,10 @@ The recipe summary SHALL show each list under the catalogue's question, with a l
 #### Scenario: Linked errors (checked on the render)
 - **WHEN** the recipe summary is rendered with an error whose field is `ingredients`
 - **THEN** the message has a link "Correggi" to `/aggiungi/ricetta/ingredients`
+
+#### Scenario: Changing a row from the summary (manual)
+- **WHEN** "Modifica" of the ingredients, of the steps and of the new ingredients is followed from the summary
+- **THEN** the list screens offer to edit, add and remove rows and the hub offers each new ingredient; manual step in `docs/manual-steps.md`
 
 ### Requirement: Summary of the answers
 The `riepilogo` screen SHALL list, for every question screen that is not a list, its label and the answer written in Italian (the name of a chosen option, "Sì" or "No" for a groups answer, `—` for a skipped one) with a link "Modifica" to that screen. In the recipe flow it SHALL also show the lists and the new ingredients with their answers and hold the save form; in the ingredient flow it holds the save form.
@@ -544,14 +541,138 @@ A list SHALL have at most 100 entries and a text value at most 5000 characters. 
 - **WHEN** a draft with 101 steps, and one with a step text of 5001 characters, are posted
 - **THEN** each answers HTTP 400 with an Italian error and no file is written
 
-### Requirement: Photo hint
-The recipe summary SHALL say where to drop a photo after saving: for the recipe and for each new ingredient, the file `<folder>/<id>.<ext>` with `<folder>` the configured photos inbox plus `recipes` or `ingredients` (`data/photos/recipes` by default) and `<ext>` one of `jpg`, `jpeg`, `png`, `webp`. Nothing is copied or checked, and the folder is computed by the one helper `save` also uses.
+### Requirement: Photo section in the summary
+The summary SHALL have a section headed "Foto", between the answers and the save form, with one optional file control accepting JPEG, PNG and WebP for the item being added ("Foto della ricetta" or "Foto dell'ingrediente") and, in a recipe, one for each pending new ingredient (`Foto di "<name>"`) in order of first use. It SHALL say that the photo is optional and must be chosen again after a reload. Existing ingredients have no control.
 
-#### Scenario: The hint
-- **WHEN** the recipe summary is rendered for the title "Torta al limone" and the new ingredient "Peperoncino", with the inbox `data/photos`
-- **THEN** it names `data/photos/recipes/torta-al-limone` and `data/photos/ingredients/peperoncino` with the extensions, and `photoFolderOf('data/photos', 'recipe')` is `data/photos/recipes`, the value `save` returns as `photoFolder`
+#### Scenario: Recipe with a new ingredient
+- **WHEN** the recipe summary is rendered for a draft whose lines use the existing "Farina" and the new "Peperoncino"
+- **THEN** under the heading "Foto" there are exactly two file controls, labelled "Foto della ricetta" and `Foto di "Peperoncino"`, each accepting `image/jpeg,image/png,image/webp`, and the page names no `data/photos` folder
+
+#### Scenario: Ingredient alone
+- **WHEN** the ingredient summary is rendered
+- **THEN** there is exactly one file control, labelled "Foto dell'ingrediente"
+
+### Requirement: Chosen photos kept in memory
+A chosen photo SHALL be shown by its file name with a button "Togli" that removes it, and choosing another file SHALL replace it. The choice SHALL survive moving between the screens of the flow and a refused save, and SHALL NOT be written to the browser's storage: a reload or leaving the flow loses it. The photo of a new ingredient that is no longer pending SHALL NOT be sent.
+
+#### Scenario: Kept across screens (checked on the state)
+- **WHEN** a photo is chosen for the recipe and one for the pending `peperoncino`, then the draft moves with another title
+- **THEN** the wizard state still holds both photos, and the stored slot holds no trace of them
+
+#### Scenario: Ingredient no longer pending
+- **WHEN** the only line naming `peperoncino` is removed after its photo was chosen
+- **THEN** the photos to send hold only the recipe's
+
+#### Scenario: Discarded after the save
+- **WHEN** the save succeeds
+- **THEN** the wizard state holds no photo
+
+#### Scenario: Choose, replace, remove (manual)
+- **WHEN** a photo is chosen in the summary, "Modifica" is opened and the summary reached again, then another file is chosen, then "Togli" is pressed, then a file is chosen and the page reloaded
+- **THEN** the first name is still shown, then the second, then none; after the reload none is shown and the answers are still there; manual step in `docs/manual-steps.md`
 
 #### Scenario: Look and phone (manual)
-- **WHEN** the new-ingredients screen and the recipe summary with errors and the hint are opened at 360 and at 1280 pixels wide
-- **THEN** nothing overflows and the buttons are easy to tap; manual step in `docs/manual-steps.md`
+- **WHEN** the recipe summary with a long file name, two new ingredients and errors is opened at 360 and at 1280 pixels wide
+- **THEN** nothing overflows and the controls are easy to tap; manual step in `docs/manual-steps.md`
+
+### Requirement: Photos saved with the content
+The save action SHALL accept, with the draft, an optional photo for the item and for each ingredient it creates, and store each as `<photosPath>/<kind>s/<id>.webp`, `<id>` being the id of the saved item. An absent or unselected photo saves the item without one. A photo for anything else, an existing ingredient included, SHALL be ignored. Nothing SHALL be written to the photos inbox.
+
+#### Scenario: Recipe and new ingredient with photos
+- **WHEN** a valid recipe draft "Torta al limone" with the new ingredient "Peperoncino" is posted with a 4000×3000 JPEG for each
+- **THEN** the answer is 303 to `/ricette/torta-al-limone`, `recipes/torta-al-limone.webp` and `ingredients/peperoncino.webp` are 1200×900 WebP files in the photos folder, `/foto/ricette/torta-al-limone` and `/foto/ingredienti/peperoncino` answer 200, and the inbox is unchanged
+
+#### Scenario: Ingredient alone with a photo
+- **WHEN** the ingredient draft "Zenzero" is posted with a PNG
+- **THEN** the answer is 303 to `/ingredienti/zenzero` and `ingredients/zenzero.webp` exists in the photos folder
+
+#### Scenario: No photo
+- **WHEN** a valid draft is posted with no photo entry, and another with the empty entry a browser sends for an unselected file
+- **THEN** both are saved and no photo file is created
+
+#### Scenario: Photo of an existing ingredient
+- **WHEN** a recipe draft is posted with a photo for `pomodoro`, an ingredient of the database
+- **THEN** the recipe is saved and no photo is created or changed for `pomodoro`
+
+#### Scenario: Second import
+- **WHEN** the content is imported again after the save
+- **THEN** the bytes of the saved photos are unchanged
+
+### Requirement: Uploaded photos shrunk to fit
+An uploaded photo SHALL be shrunk with the rules of "Photo shrinking" and "Photo already shrunk" (capability `content-import`). When the result is over 400 000 bytes it SHALL be encoded again from the uploaded picture with lower quality, then with smaller sides, until it is at most 400 000 bytes: its weight is never an error. The import's own size limit does not change.
+
+#### Scenario: Ordinary photo
+- **WHEN** a 4000×3000 JPEG with GPS data and EXIF orientation 6 is uploaded, light enough at quality 80
+- **THEN** the stored photo is an upright 900×1200 WebP with no metadata, with the same bytes the import makes from that file
+
+#### Scenario: Heavy photo
+- **WHEN** a 1200×900 PNG of random noise, over 400 000 bytes as WebP quality 80, is uploaded
+- **THEN** it is saved as a WebP of at most 400 000 bytes with the proportions 4:3 (within one pixel) and no metadata, while the import still refuses the same file
+
+### Requirement: Unreadable photo refused
+A photo that is empty but named, corrupted, or not JPEG, PNG or WebP by its content SHALL refuse the whole save with HTTP 422 and one Italian error per such photo, shown with the other errors of the summary: `<label>: il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.`, `<label>` being the label of its control. Nothing SHALL be written.
+
+#### Scenario: Text named as an image
+- **WHEN** a valid recipe draft with the new ingredient "Peperoncino" is posted with a text file `a.jpg` for both photos
+- **THEN** the answer is HTTP 422 with the two errors, starting with "Foto della ricetta" and `Foto di "Peperoncino"`, and the content folder, photos folder and database are unchanged
+
+#### Scenario: Other image format
+- **WHEN** a GIF or an SVG named `a.png` is uploaded
+- **THEN** the answer is HTTP 422 with that error and nothing is written
+
+### Requirement: Upload too large
+The summary SHALL refuse to send photos over 100 000 000 bytes in total, with "Le foto pesano troppo: al massimo 100 MB in tutto.". A request whose body the server cannot read SHALL be answered with HTTP 413 and "L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto)."; the summary SHALL show that text also when no valid answer arrives, staying on the page with the answers and the photos kept.
+
+#### Scenario: Total size (checked on the function)
+- **WHEN** the size check gets photos of 60 000 000 and 40 000 000 bytes, then of 60 000 000 and 40 000 001
+- **THEN** the first is accepted and the second gives the error
+
+#### Scenario: Body refused by the server
+- **WHEN** the action gets a request whose body fails while it is read
+- **THEN** the answer is HTTP 413 with that Italian error, and nothing is written
+
+#### Scenario: Server stopped (manual)
+- **WHEN** the server is stopped and "Salva la ricetta" is pressed with a photo chosen, then the server is started and it is pressed again
+- **THEN** the first shows the error on the summary with the photo still chosen, the second saves; manual step in `docs/manual-steps.md`
+
+### Requirement: Title initial on the title screen
+Leaving the recipe's `title` screen SHALL store a valid title with its first letter capitalised, with "Avanti" and with "Precedente". Names of ingredients, new ones included, are stored as typed.
+
+#### Scenario: Initial capitalised
+- **WHEN** `submit` leaves the title screen with `torta al limone`, forwards and then backwards
+- **THEN** both drafts have `title: 'Torta al limone'`
+
+#### Scenario: Ingredient name unchanged
+- **WHEN** `submit` leaves the ingredient flow's `name` screen with `aglio Rosso`
+- **THEN** the draft has `name: 'aglio Rosso'`
+
+### Requirement: Lower case suggestion on the title screen
+When "Avanti" is pressed on a valid title for which the core suggests a lower case one, the wizard SHALL stay on the screen and show the buttons "Usa «<suggested>»" and "Tieni «<kept>»". Each stores its title and moves to the next screen. Changing the input SHALL remove them. It happens at every "Avanti", also for a title confirmed before. "Precedente" does not ask.
+
+#### Scenario: Suggestion shown (manual)
+- **WHEN** `torta al Cioccolato` is typed on `/aggiungi/ricetta/title` and "Avanti" is pressed
+- **THEN** the screen stays and shows "Usa «Torta al cioccolato»" and "Tieni «Torta al Cioccolato»"; "Usa" moves to the next screen and the summary shows "Torta al cioccolato"
+
+#### Scenario: Proper name kept (manual)
+- **WHEN** `torta Sacher` is typed, "Avanti" and then "Tieni «Torta Sacher»" are pressed
+- **THEN** the next screen opens and the summary shows "Torta Sacher"
+
+#### Scenario: Input changed (manual)
+- **WHEN** the buttons are shown and the title is changed to `Torta al limone`
+- **THEN** the buttons disappear and "Avanti" moves to the next screen
+
+#### Scenario: No suggestion (manual)
+- **WHEN** `torta al limone` is typed and "Avanti" is pressed
+- **THEN** the next screen opens at once and the summary shows "Torta al limone"
+
+### Requirement: Add choice page
+The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "Cosa vuoi aggiungere?", a link "Una ricetta" to `/aggiungi/ricetta` and a link "Un ingrediente" to `/aggiungi/ingrediente`, and a line saying an ingredient can also be added alone. It SHALL be rendered by the server and work without JavaScript.
+
+#### Scenario: Page over HTTP
+- **WHEN** `GET /aggiungi` is requested
+- **THEN** the answer is HTTP 200, the `<title>` is "Aggiungi – Ricettario collaborativo", the page has exactly one `h1` "Cosa vuoi aggiungere?" and exactly two links in `main`: "Una ricetta" with `href="/aggiungi/ricetta"` and "Un ingrediente" with `href="/aggiungi/ingrediente"`
+
+#### Scenario: Home button leads to it (manual)
+- **WHEN** "+ Aggiungi" is clicked on the home
+- **THEN** the choice page is shown; manual step in `docs/manual-steps.md`
 

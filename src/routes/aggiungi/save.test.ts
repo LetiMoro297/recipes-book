@@ -1,9 +1,10 @@
-import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import sharp from 'sharp';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ingredientToYaml } from '../../lib/server/add-content/serialize.ts';
 import { importContent } from '../../lib/server/content/import.ts';
-import { migratedDb, project } from '../../lib/server/content/test-support.ts';
+import { dump, image, migratedDb, project } from '../../lib/server/content/test-support.ts';
 import type { Db } from '../../lib/server/db/index.ts';
 
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -38,11 +39,24 @@ const files = () =>
 			.filter((p) => statSync(join(paths.contentPath, p)).isFile())
 			.map((p) => [p, readFileSync(join(paths.contentPath, p), 'utf8')])
 	);
+/** The photo files, by path under the photos folder. */
+const photos = () =>
+	existsSync(paths.photosPath)
+		? readdirSync(paths.photosPath, { recursive: true, encoding: 'utf8' })
+				.filter((p) => p.endsWith('.webp'))
+				.sort()
+		: [];
+const photo = (path: string) => readFileSync(join(paths.photosPath, path));
+const upload = (bytes: Buffer | string, name: string) =>
+	new File([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], name);
 /** The outcome of the save action: what it returned, or what it threw (redirect, error). */
-async function post(kind: string, step: string, draft: string) {
+async function post(kind: string, step: string, draft: string, files: Record<string, File> = {}) {
 	const body = new FormData();
 	body.set('draft', draft);
-	const request = new Request('http://localhost/', { method: 'POST', body });
+	for (const [entry, file] of Object.entries(files)) body.set(entry, file);
+	return send(kind, step, new Request('http://localhost/', { method: 'POST', body }));
+}
+async function send(kind: string, step: string, request: Request) {
 	try {
 		return await actions.save({ params: { kind, step }, request } as never);
 	} catch (thrown) {
@@ -84,6 +98,39 @@ describe('ingredient save action', () => {
 			data: { errors: [{ message: 'La bozza inviata non è valida.' }] }
 		});
 		expect(files()).toEqual(before);
+	});
+
+	it('saves the photo of an ingredient alone', async () => {
+		const draft = JSON.stringify({ ...zenzero, name: 'Curcuma' });
+		const files = { photo: upload(await image('png'), 'a.png') };
+		expect(await post('ingrediente', 'riepilogo', draft, files)).toMatchObject({
+			status: 303,
+			location: '/ingredienti/curcuma'
+		});
+		expect(photos()).toEqual(['ingredients/curcuma.webp']);
+	});
+
+	it('answers 413 when the body cannot be read, writing nothing', async () => {
+		const before = [files(), photos(), dump(db)];
+		const body = new ReadableStream({ start: (c) => c.error(new Error('too large')) });
+		const request = new Request('http://localhost/', {
+			method: 'POST',
+			headers: { 'Content-Type': 'multipart/form-data; boundary=x' },
+			body,
+			duplex: 'half'
+		} as RequestInit);
+		expect(await send('ingrediente', 'riepilogo', request)).toMatchObject({
+			status: 413,
+			data: {
+				errors: [
+					{
+						message:
+							"L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto)."
+					}
+				]
+			}
+		});
+		expect([files(), photos(), dump(db)]).toEqual(before);
 	});
 
 	it('answers 404 in the wrong place, writing nothing', async () => {
@@ -232,13 +279,86 @@ describe('recipe save action', () => {
 		expect(files()).toEqual(before);
 	});
 
-	it('gives the photo folders, the one the save writes to', () => {
-		expect(load({ params: { kind: 'ricetta', step: 'riepilogo' } } as never)).toEqual({
-			photoFolders: {
-				recipe: join(paths.photosInboxPath, 'recipes'),
-				ingredient: join(paths.photosInboxPath, 'ingredients')
+	/** A recipe with a new ingredient. */
+	const withNew = (title: string, name: string) => {
+		const id = name.toLowerCase();
+		return recipe({
+			title,
+			ingredients: [{ ingredient: 'pomodoro', quantity: 2, unit: 'g' }, { ingredient: id }],
+			new_ingredients: { [id]: name },
+			ingredient_drafts: { [id]: peperoncino }
+		});
+	};
+
+	it('saves the photos of a recipe and its new ingredient, unchanged by a second import', async () => {
+		const before = photos();
+		const jpeg = upload(await image('jpeg', 4000, 3000), 'IMG_1.jpg');
+		expect(
+			await post('ricetta', 'riepilogo', json(withNew('Con foto', 'Cumino')), {
+				photo: jpeg,
+				'photo:cumino': jpeg
+			})
+		).toMatchObject({ status: 303, location: '/ricette/con-foto' });
+		const added = ['ingredients/cumino.webp', 'recipes/con-foto.webp'];
+		expect(photos()).toEqual([...before, ...added].sort());
+		const bytes = added.map(photo);
+		for (const b of bytes)
+			expect(await sharp(b).metadata()).toMatchObject({ format: 'webp', width: 1200, height: 900 });
+		expect(existsSync(paths.photosInboxPath)).toBe(false);
+		expect((await importContent(db as Db, paths)).ok).toBe(true);
+		expect(added.map(photo)).toEqual(bytes);
+	});
+
+	it('saves without a photo when none is sent or the file is not selected', async () => {
+		const before = photos();
+		for (const [title, sent] of [
+			['Senza foto', {}],
+			['Senza scelta', { photo: upload('', '') }]
+		] as const)
+			expect(await post('ricetta', 'riepilogo', json(recipe({ title })), sent)).toMatchObject({
+				status: 303
+			});
+		expect(photos()).toEqual(before);
+	});
+
+	it('ignores a photo for an existing ingredient', async () => {
+		const before = photos();
+		const sent = { 'photo:pomodoro': upload(await image(), 'a.png') };
+		expect(
+			await post('ricetta', 'riepilogo', json(recipe({ title: 'Foto altrui' })), sent)
+		).toMatchObject({ status: 303 });
+		expect(photos()).toEqual(before);
+	});
+
+	it('refuses unreadable photos with an error each, writing nothing', async () => {
+		const before = [files(), photos(), dump(db)];
+		const draft = json(withNew('Foto rotte', 'Anice'));
+		const text = upload('not a picture', 'a.jpg');
+		const end = ": il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.";
+		expect(
+			await post('ricetta', 'riepilogo', draft, { photo: text, 'photo:anice': text })
+		).toMatchObject({
+			status: 422,
+			data: {
+				errors: [{ message: `Foto della ricetta${end}` }, { message: `Foto di "Anice"${end}` }]
 			}
 		});
+		const gif = await sharp(await image())
+			.gif()
+			.toBuffer();
+		const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+		for (const bytes of [gif, svg])
+			expect(
+				await post('ricetta', 'riepilogo', draft, { photo: upload(bytes, 'a.png') })
+			).toMatchObject({
+				status: 422,
+				data: { errors: [{ message: `Foto della ricetta${end}` }] }
+			});
+		expect([files(), photos(), dump(db)]).toEqual(before);
+	});
+
+	it('gives the summary no data of its own', () => {
+		expect(load({ params: { kind: 'ricetta', step: 'riepilogo' } } as never)).toBeUndefined();
 	});
 
 	it('serves the entry addresses of a new ingredient, not other fields', () => {

@@ -20,8 +20,8 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 Run `npm run build && npm start` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette", "Ingredienti" and "Aggiungi" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
-- **Current entry**: on `/schedario`, `/ingredienti` and `/aggiungi` the entry of the current page is bold with an accent bar, clearly told apart from the others.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Current entry**: on `/schedario` and `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
@@ -31,7 +31,10 @@ Run `npm run build && npm start` with some content imported.
 
 Run `npm run build && npm start` with some content imported.
 
-- **Menu entry**: ☰, then "Aggiungi" shows the choice page with the drawer closed.
+- **Home button**: on the home, "+ Aggiungi" shows the choice page.
+- **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
+- **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
+- **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
 - **Back and forward**: answer three screens of a recipe, press "Precedente" twice and "Avanti" twice: each screen shows the answer given; the browser's Back and the site's back button move between the same screens.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
@@ -40,6 +43,7 @@ Run `npm run build && npm start` with some content imported.
 - **Groups question**: on "Vuoi dividere gli ingredienti in gruppi?" "Avanti" with no answer shows "Scegli una risposta."; "No" leads to the list with no group asked; going back and choosing "Sì" marks every line "Da completare: Gruppo?" and "Avanti" on the list shows "Completa le voci segnate." until each has its group; choosing "No" again removes the groups.
 - **A line and a step**: "Aggiungi un ingrediente", answer each field ("Unità di misura?" appears only after a quantity) and return to the list showing the line; the same for a step. Inside an entry "Precedente" and "Avanti" and the browser's Back show each answer given; "Precedente" on the first field returns to the list.
 - **Edit, remove, move**: "Modifica" opens the entry's first field with its answers; "Togli" asks "Sì, togli" / "Annulla" (cancel once, confirm once); "Su" and "Giù" move entries, disabled at the ends. Each change shows at once and again after a reload.
+- **Changing a row from the summary**: each section of the summary has one "Modifica", and no row has its own. "Modifica" of the ingredients and of the steps opens their list, where a row can be edited, added and removed; that of the new ingredients opens their hub, which offers each new ingredient.
 - **Incomplete entry**: start a line and leave it after the ingredient in a grouped list: the list marks it "Da completare" with "Completa", and "Avanti" does not move.
 - **New ingredient**: type a name not in the database: the note `"<nome>" non è tra gli ingredienti: sarà creato dopo la ricetta.` appears while typing; the line shows "Nuovo"; the summary marks it and lists it under "Ingredienti nuovi da creare?" with its answers. Renaming the line to an existing ingredient removes it from that line.
 - **Suggestions**: the ingredient input suggests the database's ingredients; a second step of a grouped list suggests the group of the first.
@@ -49,8 +53,13 @@ Run `npm run build && npm start` with some content imported.
 - **New ingredients, one at a time**: write a recipe whose lines name two new ingredients. After the steps the hub lists them in order of first use, "Crea" opens the first field with "Ingrediente nuovo: <nome>" and no progress line. "Avanti" on the hub is refused with "Completa gli ingredienti segnati." until both are described. Inside an ingredient, "Precedente" and the browser's Back show each answer; after its last field the hub offers the next one. Then "Avanti" goes to the summary, which shows both with their answers.
 - **Rename a line**: with a new ingredient described, change its line to another name: that ingredient disappears from the hub, and its answers with it.
 - **Refused save**: save a recipe whose title exists: "La ricetta non è stata salvata:" shows the error with "Correggi" to the title; reload: the answers are still there. An error on an entry (for example a unit that is not a unit) shows "Correggi" to that entry's own screen.
-- **Photo hint**: the summary names `data/photos/recipes/<id>` and `data/photos/ingredients/<id>` with `.jpg`, `.jpeg`, `.png` or `.webp`, and the saved recipe's page opens after the save.
-- **Look and phone** for the new screens: at 360 and 1280 px the hub, an ingredient's entry screen and the recipe summary with errors and the photo hint read as part of the paper cookbook, nothing overflows, and the buttons are easy to tap.
+- **Title suggestion**: type `torta al Cioccolato` in "Titolo?" and press "Avanti": the screen stays, with the focus on "Usa «Torta al cioccolato»", next to "Tieni «Torta al Cioccolato»"; "Usa" moves on and the summary shows "Torta al cioccolato". "Avanti" on the title asks again after "Tieni".
+- **Title proper name**: type `torta Sacher`, "Avanti", then "Tieni «Torta Sacher»": the next screen opens and the summary shows "Torta Sacher".
+- **Title changed**: with the two buttons shown, change the title to `Torta al limone`: they disappear and "Avanti" moves on.
+- **Title with no suggestion**: type `torta al limone` and press "Avanti": the next screen opens at once and the summary shows "Torta al limone".
+- **Photos**: in the summary choose a photo for the recipe, open "Modifica" and come back: its name is still shown. Choose another file: the new name replaces it. "Togli" removes it, with the focus on its control. Choose one again and reload: no photo is shown and the answers are still there.
+- **Photos and server stopped**: choose a photo, stop the server and press "Salva la ricetta": the summary stays with "L'invio non è riuscito: …" and the photo still chosen. Start the server and press it again: the recipe's page opens with its photo.
+- **Look and phone** for the new screens: at 360 and 1280 px the hub, an ingredient's entry screen and the recipe summary with errors, two new ingredients and a chosen photo with a long file name read as part of the paper cookbook, nothing overflows, and the buttons are easy to tap.
 - **Look and phone**: at 360 and 1280 px a screen (also the groups, list and entry screens with several long entries) reads as part of the paper cookbook (palette, serif headings), the input and buttons are easy to tap, nothing overflows.
 - **JavaScript disabled**: the choice page and the menu work; a screen shows the question and a note that JavaScript is needed.
 
@@ -91,9 +100,14 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 - **Drawings**: open the three files in `src/lib/assets/home/` on a coloured background: the box shows the body and its opening, the closed lid covers the opening and hinges on the hinge line, the open lid sits above it; all inside the margin, with no visible banding or noise.
 - **Keyboard**: Tab until the box has a visible focus indicator; Enter opens it as a click does.
 - **Without JavaScript**: the box is a plain link and `/schedario` opens.
-- **Open and land**: the lid turns on its back hinge in one continuous motion of about 0.5 s, with no moment without a lid; the view then zooms into the opening, blurred, while a plain wood-coloured frame around a plain cream inside fades in (about 1.2 s in all), and `/schedario` appears with no animation or colour change of its own. Repeat on a phone-sized viewport: the zoom stays smooth.
+- **Open and land**: the lid turns on its back hinge in one continuous 3D motion of about 1 s: the front edge rises well above the dome while the inside of the lid comes into view below it, then the lid leans back and stands open. It looks like one solid lid, never squashed, missing, doubled or mirrored (to slow it down: Chrome DevTools, Animations panel, 10%). The view then zooms into the opening, blurred, while a plain wood-coloured frame around a plain cream inside fades in (about 2.2 s in all from the click), and `/schedario` appears with no animation or colour change of its own. Repeat on a phone-sized viewport: the zoom stays smooth.
 - **Second click**: a click while the box is opening changes nothing; a single Back returns to the home, which shows the box closed and at rest.
 - **Modified click**: Cmd or Ctrl with a click, or the middle button, opens `/schedario` in a new tab and the box does not move.
+- **Add button during the opening**: click the box and, while the lid is opening, "+ Aggiungi"; then the same with the network throttled in DevTools, so that `/aggiungi` takes more than 2 seconds: `/aggiungi` opens and stays, `/schedario` never shows, and one Back returns to the home with the box closed and at rest.
+- **Other ways of leaving**: click the box and, during the opening, choose "Ingredienti" from the menu; again with "Ricette"; then, on a home reached from `/ingredienti`, click the box and press the browser's Back during the opening: the pages shown are `/ingredienti`, `/schedario` (one Back returns to the home) and `/ingredienti`, and none changes by itself afterwards.
+- **Box click while a link is loading**: with the network throttled so that `/aggiungi` and `/ingredienti` take more than 2 seconds, click "+ Aggiungi" and then the box; then the same choosing "Ingredienti" from the menu before the box: each time the box opens with its lid movement and zoom, `/schedario` shows, the page chosen first never does, and one Back returns to the home with the box closed and at rest.
+- **Leaving again during that opening**: with the same throttling, click "+ Aggiungi", then the box, and during the opening choose "Ingredienti" from the menu: `/ingredienti` shows and stays; neither `/aggiungi` nor `/schedario` shows.
+- **Box click while Back is loading**: on a home reached from `/ingredienti`, with the same throttling, press the browser's Back and then click the box: `/schedario` opens with no animation, and Back from it does not skip or repeat a page other than the home.
 - **Reduced motion**: with `prefers-reduced-motion: reduce`, a click opens `/schedario` at once, with no movement on the home.
 
 ## Card index

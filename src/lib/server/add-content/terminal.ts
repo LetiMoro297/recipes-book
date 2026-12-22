@@ -16,6 +16,7 @@ import {
 	stepFields
 } from '../../add-content/fields.ts';
 import type { Field, Option } from '../../add-content/fields.ts';
+import { titleCase } from '../../add-content/title-case.ts';
 import { formatErrors } from '../content/errors.ts';
 import { importContent } from '../content/import.ts';
 import type { Db } from '../db/index.ts';
@@ -96,7 +97,7 @@ function promptOf(field: Field, options: Option[], numbered: boolean) {
 
 /**
  * Asks one field until the answer is valid, and gives its value (`undefined` for a skipped optional field). A wrong
- * answer is reported at once with the core's message.
+ * answer is reported at once with the core's message. A title is capitalised, and its lower case form offered.
  */
 export async function askField(io: Io, field: Field, choices: Choices): Promise<unknown> {
 	const options = choicesOf(field, choices);
@@ -114,7 +115,10 @@ export async function askField(io: Io, field: Field, choices: Choices): Promise<
 			io.write(error);
 			continue;
 		}
-		return answer.value;
+		if (field.key !== 'title') return answer.value;
+		const { kept, suggested } = titleCase(answer.value as string);
+		if (!suggested) return kept;
+		return (await askYesNo(io, `Scrivere «${suggested}» invece di «${kept}»?`)) ? suggested : kept;
 	}
 }
 

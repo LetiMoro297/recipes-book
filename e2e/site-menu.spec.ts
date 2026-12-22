@@ -36,7 +36,6 @@ test.describe('site menu', () => {
 		'<button type="button" aria-label="Chiudi il menu" popovertarget="site-menu" popovertargetaction="hide"><span aria-hidden="true">✕</span></button>',
 		'<a href="/schedario">Ricette</a>',
 		'<a href="/ingredienti">Ingredienti</a>',
-		'<a href="/aggiungi">Aggiungi</a>',
 		'</nav>'
 	];
 	const inOrder = (path: string, parts: string[]) => {
@@ -47,6 +46,7 @@ test.describe('site menu', () => {
 			`${path}: ${text}`
 		).toBe(true);
 		expect(positions, path).toEqual([...positions].sort((a, b) => a - b));
+		expect(text.match(/<nav[\s\S]*?<\/nav>/)![0], path).not.toContain('href="/aggiungi"');
 	};
 
 	test('on every page but the home, in the header before the site name, with the popover markup', () => {
@@ -65,9 +65,9 @@ test.describe('site menu', () => {
 	test('marks the entry of the current page only', () => {
 		expect(current(htmls['/schedario'])).toEqual(['Ricette']);
 		expect(current(htmls['/ingredienti'])).toEqual(['Ingredienti']);
-		expect(current(htmls['/aggiungi'])).toEqual(['Aggiungi']);
 		for (const path of [
 			'/',
+			'/aggiungi',
 			'/ingredienti/aglio',
 			'/ricette/pasta-aglio-olio',
 			'/aggiungi/ricetta/title'

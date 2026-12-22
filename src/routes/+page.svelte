@@ -1,12 +1,21 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { navigating } from '$app/state';
 	import boxImage from '../lib/assets/home/box.png?no-inline';
 	import lidImage from '../lib/assets/home/box-lid.png?no-inline';
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
-	import { boxClick, lidMs, lidPhases, zoomMs, zoomTarget } from '../lib/home-box.ts';
-	import { openBoxLabel } from '../lib/labels.ts';
+	import {
+		boxClick,
+		lidAngles,
+		lidClip,
+		lidMotion,
+		lidMs,
+		zoomMs,
+		zoomTarget
+	} from '../lib/home-box.ts';
+	import { addLabel, openBoxLabel } from '../lib/labels.ts';
 	import { siteName } from '../lib/site.ts';
-	import { cardIndexPath } from '../lib/urls.ts';
+	import { addPath, cardIndexPath } from '../lib/urls.ts';
 
 	let box: HTMLAnchorElement;
 	let lid: HTMLImageElement;
@@ -18,9 +27,15 @@
 	const reset = () => {
 		opening = false;
 		for (const animation of document.getAnimations()) animation.cancel();
-		box.removeAttribute('style');
+		// Optional: the unit test calls this with no element bound.
+		box?.removeAttribute('style');
 		document.documentElement.style.overflow = '';
 	};
+
+	// Leaving cancels the opening before its goto; that goto itself must not flash the closed box.
+	beforeNavigate(({ type }) => {
+		if (type !== 'goto') reset();
+	});
 
 	$effect(() => () => {
 		document.documentElement.style.overflow = '';
@@ -28,25 +43,33 @@
 
 	const open = async () => {
 		opening = true;
+		if (navigating.to) {
+			// Nothing cancels a navigation, but a newer one aborts it; and until it ends SvelteKit runs no
+			// beforeNavigate, so leaving could not cancel the opening. `/` loads no data: this is immediate.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative
+			await goto('/', { replace: true, reset: false });
+			// It also resolves when superseded in turn: then the person has left again.
+			if (navigating.to || location.pathname !== '/') {
+				opening = false;
+				return;
+			}
+		}
 		document.documentElement.style.overflow = 'hidden';
-		// The lid turns on its back hinge: the closed lid collapses onto its top edge while the open lid
-		// already rises from the hinge line (the phases overlap).
-		const phase = (from: number, to: number, easing: string) => ({
-			delay: from * lidMs,
-			duration: (to - from) * lidMs,
-			easing,
-			fill: 'forwards' as const
-		});
-		await Promise.all([
-			lid.animate(
-				[{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
-				phase(lidPhases.closed.from, lidPhases.closed.to, 'ease-in')
-			).finished,
-			openLid.animate(
-				[{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
-				phase(lidPhases.open.from, lidPhases.open.to, 'ease-out')
-			).finished
-		]);
+		// The lid turns on its back hinge: its outside and its inside follow the same angles.
+		const size = box.getBoundingClientRect();
+		const frames = lidAngles.map((angle) => lidMotion(angle, size));
+		const turn = (image: HTMLImageElement, side: 'closed' | 'open') =>
+			image.animate(
+				frames.map((frame, i) => ({
+					transform: frame[side].transform,
+					visibility: frame[side].shown ? 'visible' : 'hidden',
+					clipPath: lidClip[side],
+					// Across the edge-on view there is nothing to interpolate: hold, then switch.
+					easing: frames[i + 1]?.[side].shown === frame[side].shown ? 'linear' : 'steps(1)'
+				})),
+				{ duration: lidMs, easing: 'ease-in-out', fill: 'forwards' }
+			).finished;
+		await Promise.all([turn(lid, 'closed'), turn(openLid, 'open')]);
 
 		// Lift the box into a fixed layer where it stands, then zoom on its opening until it fills the viewport.
 		const rect = box.getBoundingClientRect();
@@ -77,7 +100,11 @@
 
 	const onclick = (event: MouseEvent) => {
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const decision = boxClick(event, { reducedMotion, opening });
+		const decision = boxClick(event, {
+			reducedMotion,
+			opening,
+			backPending: navigating.type === 'popstate'
+		});
 		if (decision === 'follow') return;
 		event.preventDefault();
 		// A reset cancels the animations, which rejects their `finished`: nothing more to do then.
@@ -129,6 +156,8 @@
 	</div>
 </a>
 <div class="top-view" aria-hidden="true" bind:this={topView}></div>
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+<a class="add" href={addPath}><span aria-hidden="true">+</span> {addLabel}</a>
 
 <style>
 	.title {
@@ -186,19 +215,38 @@
 		width: 100%;
 		height: 100%; /* the height="900" attribute would otherwise win over the aspect ratio */
 	}
-	/* The closed lid collapses onto its top edge: y 140 of the 900 px canvas (lidTopY in src/lib/home-box.ts). */
-	.lid {
-		transform-origin: 50% calc(140 / 900 * 100%);
-	}
-	/* The open lid rises from the hinge line: y 300 (hingeY in src/lib/home-box.ts). */
+	/* The lids turn by the transforms of src/lib/home-box.ts, computed from the top left corner. */
+	.lid,
 	.open-lid {
-		transform-origin: 50% calc(300 / 900 * 100%);
+		transform-origin: 0 0;
 	}
 	.open-lid {
-		transform: scaleY(0);
+		visibility: hidden;
 	}
 	.box:hover .stack {
 		filter: brightness(0.9);
+	}
+
+	/* The look of the back button, mirrored; no z-index, so the zoom layers paint over it. */
+	.add {
+		position: fixed;
+		left: 1rem;
+		bottom: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3.5rem;
+		padding-inline: 1rem;
+		border: 1px solid var(--color-ink);
+		border-radius: 0.5rem;
+		background: var(--color-paper);
+		color: var(--color-ink);
+		text-decoration: none;
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 15%, transparent);
+	}
+	.add:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	/* The open box seen from above: the same plain wood frame and cream inside as the card index box; shown only by the zoom. */

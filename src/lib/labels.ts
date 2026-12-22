@@ -79,6 +79,8 @@ export const newIngredientLabel = 'Nuovo ingrediente';
 export const previousLabel = 'Precedente';
 export const nextLabel = 'Avanti';
 export const skipLabel = 'Salta';
+export const useTitleLabel = (title: string) => `Usa «${title}»`;
+export const keepTitleLabel = (title: string) => `Tieni «${title}»`;
 export const editLabel = 'Modifica';
 export const fixLabel = 'Correggi';
 export const resumeRecipeLabel = 'Riprendi la ricetta iniziata';
@@ -140,6 +142,15 @@ export const createLabel = 'Crea';
 export const completeNewIngredientsError = 'Completa gli ingredienti segnati.';
 export const newIngredientEntryLabel = (name: string) => `Ingrediente nuovo: ${name}`;
 export const saveRecipeLabel = 'Salva la ricetta';
-export const photoHintLabel = 'Per aggiungere una foto, dopo il salvataggio copia il file in:';
-export const photoFileLabel = (path: string) => `${path}.jpg (anche .jpeg, .png, .webp)`;
+export const photosHeading = 'Foto';
+export const photosNote =
+	'Le foto sono facoltative. Se ricarichi la pagina, devi sceglierle di nuovo.';
+export const itemPhotoLabel = (kind: 'recipe' | 'ingredient') =>
+	kind === 'recipe' ? 'Foto della ricetta' : "Foto dell'ingrediente";
+export const newIngredientPhotoLabel = (name: string) => `Foto di "${name}"`;
+export const unreadablePhotoError = (label: string) =>
+	`${label}: il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.`;
+export const photosTooHeavyError = 'Le foto pesano troppo: al massimo 100 MB in tutto.';
+export const uploadFailedError =
+	"L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto).";
 export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
