@@ -18,7 +18,7 @@ const answer = (body: object | Response) => {
 	const token = new TextEncoder().encode(JSON.stringify(body)).toBase64({ alphabet: 'base64url' });
 	const response =
 		body instanceof Response ? body : Response.json({ id_token: `head.${token}.signature` });
-	const fetch = vi.fn(async (...args: [string, RequestInit]) => (args ? response : response));
+	const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => response);
 	vi.stubGlobal('fetch', fetch);
 	return fetch;
 };
