@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines how the app serves the photos of recipes and ingredients stored in the database, safely, and how pages get the URL of a photo.
+
 ## Requirements
+
 ### Requirement: Photo URL helper
 The code SHALL get the URL of a photo only through a shared function of `src/lib/urls.ts`, `photoPath(section, item)`, with `section` `recipes` or `ingredients` and `item` an object with the `id` and the `photo` of a recipe or ingredient row. It returns the path of the photo route for that item, or `undefined` when the item has no photo (`photo` null or undefined), so pages render an image only when there is one.
 
@@ -38,11 +40,11 @@ The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the ph
 - **THEN** the answer is HTTP 200 with exactly the bytes of its file
 
 ### Requirement: Photo response
-The answer SHALL be HTTP 200 with the bytes of the photo, `Content-Type: image/webp` and `X-Content-Type-Options: nosniff`; it SHALL NOT be cached without revalidation (`Cache-Control: no-cache`), because a photo can be replaced under the same name.
+The answer SHALL be HTTP 200 with the bytes of the photo, `Content-Type: image/webp` and `X-Content-Type-Options: nosniff`; only the user's browser may keep it, and never without revalidation (`Cache-Control: private, no-cache`), because a photo can be replaced under the same name and the site is closed.
 
 #### Scenario: Content types
 - **WHEN** an existing photo is requested over HTTP
-- **THEN** the answer has `Content-Type: image/webp`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-cache`
+- **THEN** the answer has `Content-Type: image/webp`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-cache`
 
 ### Requirement: Photo not found
 The photo route SHALL answer HTTP 404 when the id is unknown, when no photo is stored for that recipe or ingredient, and for any section other than `ricette` and `ingredienti`.
@@ -73,4 +75,3 @@ The build SHALL NOT contain the photos of recipes and ingredients, so that they 
 #### Scenario: Build output
 - **WHEN** `npm run build` has run with photos in `content/photos/`
 - **THEN** no file of the build output has the bytes of any of those photos, or contains them encoded as base64
-

@@ -2,9 +2,11 @@
 
 ## Purpose
 Defines how the recipes book is built and run: a web app built for Cloudflare Workers, served for now only on the owner's own machine, in the local Workers runtime.
+
 ## Requirements
+
 ### Requirement: Loopback-only by default
-The server SHALL listen only on the loopback interface unless the `HOST` environment variable says otherwise, because the app has no authentication.
+The server SHALL listen only on the loopback interface unless the `HOST` environment variable says otherwise, because the local server also exposes Cloudflare's local explorer, which reads and changes the database without a login.
 
 #### Scenario: Default binding
 - **WHEN** `npm start` is run without `HOST` set
@@ -18,18 +20,11 @@ The server SHALL listen only on the loopback interface unless the `HOST` environ
 - **WHEN** `npm start` is run with a `PORT` on which another process is listening
 - **THEN** it exits non-zero and does not serve on another port
 
-### Requirement: Single user, no login
-The system SHALL NOT require any login, account or session to use any page.
-
-#### Scenario: Anonymous access
-- **WHEN** a client with no cookies or credentials requests `/`
-- **THEN** it receives the home page directly, with no redirect to a login page
-
 ### Requirement: Site command sequence
-`npm run site [browser]` SHALL show the site of the current checkout in a browser, in this order: (1) bring the data up to date as `npm start` does; (2) build; (3) start the server, with the same `HOST` (default `127.0.0.1`) and `PORT` (default 3000) as `npm start`; (4) once the server answers `GET /` with HTTP 200, open the site, and never before.
+`npm run site [browser]` SHALL show the site of the current checkout in a browser, in this order: (1) bring the data up to date as `npm start` does; (2) build; (3) start the server, with the same `HOST` (default `127.0.0.1`) and `PORT` (default 3000) as `npm start`; (4) once `GET /`, following redirects, answers HTTP 200, open the site, and never before.
 
 #### Scenario: Opened only once the server answers
-- **WHEN** the fake `open` records, at the moment it is called, whether `GET /` on the site's port answers 200
+- **WHEN** the fake `open` records, at the moment it is called, whether `GET /` on the site's port, following redirects, answers 200
 - **THEN** the record says it did
 
 #### Scenario: Whole chain
@@ -98,18 +93,17 @@ If the port is already in use, or the server exits or does not answer within 30 
 The system SHALL build into a Cloudflare Worker, and `npm start` SHALL serve that build on the owner's computer in the Workers runtime. No npm script SHALL publish the site or need a Cloudflare account.
 
 #### Scenario: Build and start
-- **WHEN** `npm run build` and then `npm start` are run on a clean install with `PORT` set to a free port
-- **THEN** `GET /` on that port answers HTTP 200 with an HTML page whose `<title>` contains "Ricettario collaborativo"
+- **WHEN** `npm run build` and then `npm start` are run on a clean install, with no `.env`, with `PORT` set to a free port
+- **THEN** `GET /accesso` on that port answers HTTP 200 with an HTML page whose `<title>` contains "Ricettario collaborativo"
 
 #### Scenario: Same pages as before
-- **WHEN** the repository's content is loaded and `/schedario`, `/ingredienti`, the page of every recipe and the page of every ingredient are requested on the production build
+- **WHEN** the repository's content is loaded and a signed-in user requests `/schedario`, `/ingredienti`, the page of every recipe and the page of every ingredient on the production build
 - **THEN** each answers HTTP 200, and `/schedario` and `/ingredienti` list every recipe and every ingredient of `content/`
 
 #### Scenario: Unknown route
-- **WHEN** a request is made for a path that does not exist
+- **WHEN** a signed-in user requests a path that does not exist
 - **THEN** the server answers HTTP 404
 
 #### Scenario: Nothing is published
 - **WHEN** the scripts of `package.json` are read
 - **THEN** none deploys, logs in to Cloudflare or uses a remote database
-

@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the site menu: the ☰ button in the header of every page shown to a signed-in user and the side drawer it opens, with its entries, how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
+
 ## Requirements
+
 ### Requirement: Current page in the menu
 The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entries (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page, `/aggiungi` and the screens below it included, no entry is current.
 
@@ -48,23 +50,37 @@ The button and the drawer SHALL follow the paper cookbook look of ADR 0003: the 
 - **THEN** the button and the drawer read as part of the paper cookbook; at 1280 px the drawer is a narrow column at the left; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu button
-Every page, including the not-found and error pages, SHALL show in its header, at the top left, a button showing "☰" (hidden from assistive technology) whose accessible name is "Menu". The button SHALL open a side drawer that comes from the left edge of the viewport, as tall as the viewport, over the page; the drawer SHALL NOT be shown until the button is used.
+Every page shown to a signed-in user, including the not-found and error pages, SHALL show in its header, at the top left, a button showing "☰" (hidden from assistive technology) whose accessible name is "Menu". The button SHALL open a side drawer that comes from the left edge of the viewport, as tall as the viewport, over the page; the drawer SHALL NOT be shown until the button is used. A page shown to a visitor without a session SHALL have no menu.
 
 #### Scenario: On every page
 - **WHEN** every page but the home is requested over HTTP: `GET /schedario`, `GET /ingredienti`, `GET /aggiungi`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` for an existing ingredient and recipe
 - **THEN** each HTML has, inside the header and before the site name link, a `button` with `aria-label="Menu"` showing "☰" in an element with `aria-hidden="true"`, and a `nav` with `aria-label="Menu"` containing, in this order, a `button` with `aria-label="Chiudi il menu"` showing "✕" in an element with `aria-hidden="true"`, a link with `href="/schedario"` and the text "Ricette", and a link with `href="/ingredienti"` and the text "Ingredienti", and no link to `/aggiungi`
 
+#### Scenario: Visitor
+- **WHEN** `GET /accesso` is requested with no cookie
+- **THEN** the header has the site name link, centred as on the other pages, and the HTML has no `nav` with `aria-label="Menu"` and no button with `aria-label="Menu"`
+
 ### Requirement: Menu drawer content
 The drawer SHALL be a navigation landmark with the accessible name "Menu" and SHALL hold, from top to bottom:
 - a close button showing "✕" (hidden from assistive technology) whose accessible name is "Chiudi il menu";
-- the entry "Ricette", a link to `/schedario` (`cardIndexPath`, capability `site-urls`);
-- the entry "Ingredienti", a link to `/ingredienti` (`ingredientsPath`, capability `site-urls`).
+- the entry "Ricette", a link to `/schedario`;
+- the entry "Ingredienti", a link to `/ingredienti`;
+- for the owner only, the entry "Gestione utenti", a link to `/utenti`;
+- a button "Esci" that signs out (capability `site-access`).
 
 It SHALL hold no other entry.
 
 #### Scenario: On every page
-- **WHEN** every page but the home is requested over HTTP: `GET /schedario`, `GET /ingredienti`, `GET /aggiungi`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` for an existing ingredient and recipe
-- **THEN** the `nav` with `aria-label="Menu"` of each HTML contains exactly one close button and two links, `/schedario` "Ricette" then `/ingredienti` "Ingredienti"
+- **WHEN** a signed-in user who is not the owner requests every page but the home: `GET /schedario`, `GET /ingredienti`, `GET /aggiungi`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` for an existing ingredient and recipe
+- **THEN** the `nav` with `aria-label="Menu"` of each HTML contains exactly one close button, two links, `/schedario` "Ricette" then `/ingredienti` "Ingredienti", and then a form with `method="post"` and `action="/esci"` whose button is "Esci"
+
+#### Scenario: Owner
+- **WHEN** the owner requests `/utenti`
+- **THEN** the `nav` has a third link, `/utenti` "Gestione utenti", after "Ingredienti" and with `aria-current="page"`
+
+#### Scenario: Look (manual)
+- **WHEN** the owner opens the menu
+- **THEN** "Esci" reads as part of the menu and is told apart from the page links; manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu button at the screen edge
 The menu button SHALL sit at the left edge of the screen, not of the content column: on a wide screen it is not inside the column of limited width the page content sits in, and the header bar spans the full width of the screen.
@@ -107,4 +123,3 @@ On the card index, while an index card is open, the menu button SHALL NOT be rea
 #### Scenario: Card index (manual)
 - **WHEN** on `/schedario` the menu is opened and closed, then a card is opened and Escape is pressed
 - **THEN** the menu opens and closes as on the other pages; with the card open the menu cannot be reached, and Escape closes the card as before; manual step in `docs/manual-steps.md`
-
