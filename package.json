@@ -10,8 +10,6 @@
 		"dev": "npm run data:update && vite dev",
 		"build": "vite build",
 		"data:update": "npm run db:migrate && (node scripts/import-content.ts || echo 'Content import failed: the site goes on without the content.' >&2)",
-		"start": "npm run data:update && vite preview --host ${HOST:-127.0.0.1} --port ${PORT:-3000} --strictPort",
-		"site": "npm run data:update && npm run build && node scripts/site.ts",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
 		"format": "prettier --write .",
@@ -21,7 +19,6 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/migrate.ts",
 		"content:import": "node scripts/import-content.ts",
-		"content:add": "node scripts/add-content.ts",
 		"home-box:compress": "node scripts/compress-home-box.ts",
 		"icons:render": "node scripts/render-app-icons.ts",
 		"prepare": "git config --local core.hooksPath .githooks || echo 'git hooks not installed' >&2"

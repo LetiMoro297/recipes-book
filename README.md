@@ -68,8 +68,7 @@ then stop with a message, without starting them.
 nvm use                # Node 26, from .nvmrc
 npm ci
 cp .env.example .env    # then fill it in: docs/google-login.md
-npm run build
-npm start              # creates the local database, loads the content into it once, then serves http://localhost:3000
+npm run dev            # applies the migrations, loads the content once, then serves http://localhost:3000
 ```
 
 `npm ci` compiles nothing. It also installs the git hooks: its `prepare` script sets `core.hooksPath` to `.githooks` in the
@@ -82,8 +81,6 @@ The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md
 | Variable        | Default          | Meaning                                                                        |
 | --------------- | ---------------- | ------------------------------------------------------------------------------ |
 | `D1_STATE_PATH` | `data/d1`        | Folder of the local D1 database (created if missing, git-ignored)              |
-| `HOST`          | `127.0.0.1`      | Interface to listen on: see the warning below                                  |
-| `PORT`          | `3000`           | Port to listen on; if it is taken, the start fails                             |
 | `CONTENT_PATH`  | `content`        | Folder of the content files of the first load (see [Content](docs/content.md)) |
 | `PHOTOS_PATH`   | `content/photos` | Folder of the photos of the first load (see [Content](docs/content.md))        |
 
@@ -91,7 +88,9 @@ The access is configured by three more variables, read from the environment or f
 environment wins): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `OWNER_EMAIL`, the Google account of the
 owner. Without all three the site starts and nobody can sign in.
 
-**Change `HOST` only on a network you trust.** The local server also answers under
+`npm run dev` listens only on this computer, on port 3000, the address registered with Google; if the port
+is taken, it fails. **Open it to the network (`npm run dev -- --host 0.0.0.0`) only on a network you trust.** The
+local server also answers under
 `/cdn-cgi/` with Cloudflare's local explorer, which reads and changes the local database without a login.
 
 The content is loaded only into an empty database: after that the files are not read again. To start again
@@ -99,19 +98,17 @@ from the files, stop the server and delete the folder `data/d1`: **everything in
 and invites included.
 A database loaded before photos were stored in it has none (they answer 404): load it again the same way.
 
-`npm start` serves the build in the Workers runtime (`vite preview`), one at a time for each checkout.
+`npm run dev` first updates the data (`npm run data:update`: the pending migrations, then the content into an
+empty database), then starts the Vite dev server. An error in the content is printed and the site starts without
+the content.
 
-`npm run site [browser]` shows the site of the current checkout: it applies the migrations, loads the
-content if the database is empty (`npm run data:update`), builds, starts the server (same `HOST` and `PORT` as `npm start`) and,
-once the server answers, opens the site in a browser. The browser is the optional argument, written
-without `--`: `chrome` (default), `firefox`, `safari`, `edge` or `brave`. An unknown name or a browser
-that is not installed gives a warning and the site opens in the system default browser. It needs macOS
-(`open`); elsewhere it prints the address. Ctrl+C stops the server.
+To try the production build in the Workers runtime: `npm run build && npm run data:update && npx vite preview`
+(same address, one at a time for each checkout).
 
-`npm run dev` does the same data update, then starts the Vite dev server (server code in Node, same local
-database). In all of them an error in the content is printed and the site starts without the content.
+`npm run db:migrate` only applies the migrations.
 
-`npm run db:migrate` only applies the migrations. `npm run content:add` adds nothing: it points to the page "Aggiungi" of the site.
+The content of the online database is copied every week to the branch `backup`: see
+[Backup](docs/content.md#backup).
 
 `npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 
@@ -119,5 +116,5 @@ database). In all of them an error in the content is printed and the site starts
 
 - [Conventions and checks](docs/conventions.md): coding conventions, PR template, project checks and CI
 - [Sign-in with Google](docs/google-login.md): how to create the Google client and configure the access
-- [Content](docs/content.md): the database, the YAML files of the first load, photos, adding
+- [Content](docs/content.md): the database, the YAML files of the first load, photos, adding, backup
 - [Manual steps](docs/manual-steps.md): what to check by hand in the browser and in the repository, and how to publish the site

@@ -28,7 +28,8 @@
 
 `.github/workflows/deploy.yml` publishes the site on every push to `master`; its settings are GitHub secrets
 ([Publishing online](manual-steps.md#publishing-online)). It runs no checks: the pull request's CI did. Only it
-touches the online database (`scripts/update-online-db.ts`).
+changes the online database (`scripts/update-online-db.ts`); the weekly [backup](content.md#backup)
+(`.github/workflows/backup.yml`, `scripts/backup.ts`) only reads it.
 
 ## Project checks
 
@@ -48,9 +49,9 @@ run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failu
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
 free port, picked at every run, with a throw-away database (`data/e2e-d1`), send HTTP requests and spawn
-`npm start`; they need no browser. They cannot use Google: `signIn()` in `e2e/support.ts` puts a user and a
+servers (`vite preview`, `npm run dev`); they need no browser. They cannot use Google: `signIn()` in `e2e/support.ts` puts a user and a
 session in the database; `request` and the `get` of `serve()` already send one. The configuration is fake, set in `playwright.config.ts`. They run one at a time: servers that start together clash on the debug port.
-Stop a running `npm start` of the same checkout first, or the tests of `npm run site` fail.
+The test of the default address is skipped while port 3000 is taken.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
 Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.

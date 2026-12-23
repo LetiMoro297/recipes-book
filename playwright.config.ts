@@ -29,8 +29,8 @@ export default defineConfig({
 	// The production build, so the tests see what is shipped.
 	webServer: {
 		// `--bypass-lock`: Vite allows one preview per project, the tests start others (see `start`).
-		command: 'rm -rf data/e2e-d1 && npm run build && npm start -- --bypass-lock',
-		env: { PORT: port, D1_STATE_PATH: 'data/e2e-d1' },
+		command: `rm -rf data/e2e-d1 && npm run build && npm run data:update && npx vite preview --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
+		env: { D1_STATE_PATH: 'data/e2e-d1' },
 		url: `http://localhost:${port}`,
 		timeout: 120_000
 	}

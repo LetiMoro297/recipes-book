@@ -8,15 +8,15 @@
 
 ## 2. Removal of the old commands
 
-- [ ] 2.1 `vite.config.ts` port 3000 for dev and preview; e2e `start` helper and Playwright `webServer` without `npm start`; move binding, port, migration and import-at-start tests as in the design
-- [ ] 2.2 Remove `start` from `package.json`
-- [ ] 2.3 Remove `site`: script, `scripts/site.ts`, `site-command.ts` and tests; keep the dev-server tests of `site-command.spec.ts`; update the browser test in `src/project.test.ts`
-- [ ] 2.4 Remove `content:add`: script, `scripts/add-content.ts`, its tests
+- [x] 2.1 `vite.config.ts` port 3000 for dev and preview; e2e `start` helper and Playwright `webServer` without `npm start`; move binding, port, migration and import-at-start tests as in the design
+- [x] 2.2 Remove `start` from `package.json`
+- [x] 2.3 Remove `site`: script, `scripts/site.ts`, `site-command.ts` and tests; keep the dev-server tests of `site-command.spec.ts`; update the browser test in `src/project.test.ts`
+- [x] 2.4 Remove `content:add`: script, `scripts/add-content.ts`, its tests
 
 ## 3. Documentation
 
-- [ ] 3.1 `README.md` (run, variables), `docs/content.md`, `docs/conventions.md`, comments that name the removed commands
-- [ ] 3.2 `docs/manual-steps.md`: serve with `npm run build && npm run data:update && npx vite preview`, drop the site command, add the backup steps
+- [x] 3.1 `README.md` (run, variables), `docs/content.md`, `docs/conventions.md`, comments that name the removed commands
+- [x] 3.2 `docs/manual-steps.md`: serve with `npm run build && npm run data:update && npx vite preview`, drop the site command, add the backup steps
 
 ## 4. Checks
 

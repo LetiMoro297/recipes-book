@@ -96,13 +96,18 @@ it('makes Prettier ignore the hand-written content', () => {
 	expect(read('.prettierignore').split('\n')).toContain('content/');
 });
 
-it('installs no browser and launches one only from scripts/site.ts, through open', () => {
+it('installs, downloads or opens no browser', () => {
 	const scripts = Object.values(JSON.parse(read('package.json')).scripts as Record<string, string>);
 	for (const command of scripts)
 		expect(command).not.toMatch(/playwright install|puppeteer|browsers install/);
-	const launchers = readdirSync('scripts').filter((file) =>
-		/['"]open['"]/.test(read(`scripts/${file}`))
-	);
-	expect(launchers).toEqual(['site.ts']);
-	expect(read('scripts/site.ts')).toMatch(/spawnSync\('open'/);
+	for (const file of readdirSync('scripts'))
+		expect(read(`scripts/${file}`), file).not.toMatch(/['"]open['"]|playwright|puppeteer/);
+});
+
+it('has no command to start or show the site, or to add from the terminal', () => {
+	const { scripts } = JSON.parse(read('package.json'));
+	for (const name of ['start', 'site', 'content:add']) expect(scripts[name]).toBeUndefined();
+	expect(scripts['content:import']).toBeDefined();
+	for (const file of ['scripts/site.ts', 'scripts/add-content.ts'])
+		expect(existsSync(file), file).toBe(false);
 });

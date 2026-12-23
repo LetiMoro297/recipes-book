@@ -4,7 +4,7 @@ The database (Cloudflare D1) is the only source of truth for recipes and ingredi
 ([ADR 0005](adr/0005-database-as-single-source-of-truth.md)). Texts are Italian, keys are English.
 
 **Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add: it goes straight to the
-database and no file is written. `npm run content:add` adds nothing and only points there.
+database and no file is written.
 
 The YAML files in `content/` are loaded once, into an empty database. **Editing them has no effect once they
 are loaded.** The rest of this page describes them as the format of that first load.
@@ -65,5 +65,20 @@ are loaded.** The rest of this page describes them as the format of that first l
   content, checks every file and writes everything, or nothing if there is an error. It prints
   `Content imported: N recipes and M ingredients.`, that the content is already loaded, or every error as
   `<file>:<line>: <message>` on the standard error (exit code 1). `npm run data:update` (migrations, then
-  import; an import error is printed and it still exits 0) runs before `npm start`, `npm run dev` and
-  `npm run site`. To load again: [starting again from the files](../README.md#setup-and-run).
+  import; an import error is printed and it still exits 0) runs before `npm run dev`. To load again: [starting again from the files](../README.md#setup-and-run).
+
+## Backup
+
+The database recovers by itself only the last 7 days, so the content is also copied to the branch `backup` of
+this repository ([ADR 0007](adr/0007-weekly-backup-in-the-repository.md)).
+
+- **Holds**: every recipe (with its `author`, the first name) and ingredient, the four lists and the photos, each
+  as `.webp` and `.jpg`, laid out as `content/`. Each commit mirrors the database.
+- **Leaves out**: everything about accounts (users, emails, invites, sessions, the activity log).
+- **When**: every Monday, early morning UTC (`.github/workflows/backup.yml`). No commit when nothing changed. An
+  empty database, an unreadable photo or any other error fails the run and leaves the branch as it was.
+- **By hand**: on GitHub, "Actions" > "Backup" > "Run workflow". **Check**: the run is green and the branch
+  `backup` holds the files.
+- GitHub switches off the scheduled workflows of a public repository after 60 days without activity: turn
+  "Backup" on again in "Actions".
+- **Nothing imports it**: it is a copy to read. The import refuses its `author` field and `.jpg` photos.
