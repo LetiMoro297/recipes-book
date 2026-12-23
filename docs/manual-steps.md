@@ -177,7 +177,7 @@ Done once, in this order. Every merge into `master` then publishes the site by i
 
 Keep the values you copy in a private note until step 7, then delete it. Never put them in a file of the project or in a chat.
 
-1. **Cloudflare account.** Sign up at <https://dash.cloudflare.com/sign-up> (free plan) and open the link in the verification email. Then turn on two-step verification: "My Profile" > "Authentication".
+1. **Cloudflare account.** Sign up at <https://dash.cloudflare.com/sign-up> (free plan, no payment card) and open the link in the verification email. Then turn on two-step verification: "My Profile" > "Authentication".
 2. **Address of the site.** In the dashboard open "Workers & Pages". "Your subdomain" (with "Change") is the middle part of the address: `https://recipes-book.<subdomain>.workers.dev`. If you are asked to choose one first, choose it.
 3. **Database.** Open "D1 SQL database" > "Create Database". Name: `recipes-book`, exactly. As location choose Western Europe (no jurisdiction needed). "Create", then copy the database ID shown on its page.
 4. **Account ID.** "Workers & Pages" > "Account Details" > copy button next to "Account ID".
@@ -210,3 +210,5 @@ Keep the values you copy in a private note until step 7, then delete it. Never p
     ```sql
     DELETE FROM ingredient WHERE id IN ('prova-uno', 'prova-due');
     ```
+
+    The log keeps its line about the save (`activity`: `add_recipe`, `detail = 'prova-limiti'`), by design.
