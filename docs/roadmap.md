@@ -10,7 +10,7 @@ Agreed with the human and not yet integrated into the session branch.
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
 | `user-roles` | feat | Levels: read; read + add; read + add + edit; owner (also manages users, cannot be blocked). Owner-only "Gestione utenti" screen to change levels, block and make invite links. Activity log (sign-ins, recipes added, level changes, blocks) in a D1 table, not shown by the site. | `google-login` | medium |
-| `cloud-add` | feat | "Aggiungi" writes to D1 for users allowed to add; photos shrunk in the browser (`sharp` does not run on Workers). | `d1-photos`, `user-roles` | hard |
+| `cloud-add` | feat | "Aggiungi" writes to D1 for users allowed to add; photos shrunk in the browser (`sharp` does not run on Workers). Each added recipe is recorded in the activity log. | `d1-photos`, `user-roles` | hard |
 | `recipe-origin` | feat | "Autore": who added the recipe, set automatically (existing recipes: Letizia). "Ideatore": who invented it, person, book or site, optional free text (today's `source` values). New optional link to the recipe on another site. | `cloud-add` | easy |
 | `cloud-deploy` | feat | Merge into `master` deploys with GitHub Actions (D1 migrations, build, `wrangler deploy`) on a free `workers.dev` address. Zero cost, no payment card. | `recipe-origin` | medium |
 | `yaml-backup` | feat | Automatic one-way YAML export of the recipes to a `backup` branch of this repository, never emails. Remove the old local commands (`site`, `content:add`, `content:import`, `start`). | `cloud-deploy` | medium |
