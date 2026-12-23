@@ -111,3 +111,37 @@ it('has no command to start or show the site, or to add from the terminal', () =
 	for (const file of ['scripts/site.ts', 'scripts/add-content.ts'])
 		expect(existsSync(file), file).toBe(false);
 });
+
+/** The text under a heading, up to the next one of level 2, with the line breaks as spaces. */
+const section = (path: string, heading: string) =>
+	read(path).split(`\n## ${heading}\n`)[1].split('\n## ')[0].replace(/\s+/g, ' ');
+
+it('documents what the backup holds and leaves out, when it runs, and how to start and check it', () => {
+	const content = section('docs/content.md', 'Backup');
+	for (const said of [
+		/Holds\*\*: every recipe \(with its `author`.*ingredient, the four lists and the photos.*`\.webp` and `\.jpg`/,
+		/Leaves out\*\*: everything about accounts/,
+		/every Monday/,
+		/"Actions" > "Backup" > "Run workflow"/,
+		/Check\*\*: the run is green and the branch `backup` holds the files/,
+		/switches off the scheduled workflows of a public repository after 60 days without activity/,
+		/Nothing imports it/
+	])
+		expect(content).toMatch(said);
+	expect(read('README.md')).toContain('(docs/content.md#backup)');
+	expect(section('docs/manual-steps.md', 'Backup')).toMatch(
+		/reaches `master`.*"Run workflow".*the branch `backup` appears/
+	);
+});
+
+it('documents npm run dev and none of the removed commands', () => {
+	expect(section('README.md', 'Setup and run')).toMatch(
+		/npm run dev # applies the migrations, loads the content once, then serves http:\/\/localhost:3000/
+	);
+	expect(read('docs/manual-steps.md')).toMatch(/adds a migration, run `npm run dev`/);
+	const docs = readdirSync('docs', { recursive: true, encoding: 'utf8' })
+		.filter((file) => file.endsWith('.md') && !/^(adr|agents)\//.test(file))
+		.map((file) => `docs/${file}`);
+	for (const file of ['README.md', ...docs])
+		expect(read(file), file).not.toMatch(/npm start|npm run (site|content:add)/);
+});
