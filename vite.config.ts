@@ -4,7 +4,12 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import { defaultStatePath } from './src/lib/server/db/local-state.ts';
 
+// The address registered with Google (`http://localhost:3000`): a taken port stops the server.
+const address = { port: 3000, strictPort: true };
+
 export default defineConfig({
+	server: address,
+	preview: address,
 	plugins: [
 		sveltekit({
 			// Unit tests open their own databases: with the adapter, Vitest would start the default one.

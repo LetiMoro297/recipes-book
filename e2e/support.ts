@@ -60,21 +60,12 @@ export async function signIn(
 	return `session=${token}`;
 }
 
-/**
- * Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is
- * stdout and stderr. Vite allows one server per project: `--bypass-lock` lets the tests run several, each on its own
- * database.
- */
-export function start(
-	env: Record<string, string>,
-	args = ['start', '--', '--bypass-lock'],
-	cwd = process.cwd()
-) {
+/** Runs a command that starts a server. `output()` is stdout and stderr. */
+function run(command: string, args: string[], env: Record<string, string>, cwd = process.cwd()) {
 	const base = { ...process.env };
-	delete base.HOST;
 	// Playwright forces colours, which would split the addresses of the output.
 	delete base.FORCE_COLOR;
-	const child = spawn('npm', args, {
+	const child = spawn(command, args, {
 		cwd,
 		env: { ...base, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
@@ -84,10 +75,28 @@ export function start(
 	for (const stream of [child.stdout!, child.stderr!])
 		stream.on('data', (chunk) => (stdout += chunk));
 	const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
-	// npm start runs the server as a grandchild: stop the whole process group.
+	// The server is a grandchild: stop the whole process group.
 	const stop = () => process.kill(-child.pid!, 'SIGTERM');
 	return { exited, stop, output: () => stdout };
 }
+
+// Vite allows one server per project: `--bypass-lock` lets the tests run several, each on its own database.
+
+/** Serves the existing build as production: `data:update`, then `vite preview`. */
+export const start = (port: number, env: Record<string, string>, cwd?: string) =>
+	run(
+		'sh',
+		[
+			'-c',
+			`npm run data:update && exec npx vite preview --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`
+		],
+		env,
+		cwd
+	);
+
+/** `npm run dev` with these arguments. */
+export const startDev = (args: string[], env: Record<string, string>) =>
+	run('npm', ['run', 'dev', '--', ...args, '--bypass-lock'], env);
 
 export const reachable = async (host: string, port: number) => {
 	try {
@@ -245,11 +254,10 @@ export async function serve(
 	}
 	const port = await freePort();
 	const statePath = `${root}/d1`;
-	const server = start({
+	const server = start(port, {
 		D1_STATE_PATH: statePath,
 		PHOTOS_PATH: photosPath,
 		CONTENT_PATH: contentPath,
-		PORT: String(port),
 		...env
 	});
 	await waitUntilReachable('127.0.0.1', port);

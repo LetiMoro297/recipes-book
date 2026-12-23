@@ -1,6 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { content, freePort, query, serve, signIn, start, waitUntilReachable } from './support.ts';
+import {
+	content,
+	freePort,
+	query,
+	serve,
+	signIn,
+	startDev,
+	waitUntilReachable
+} from './support.ts';
 
 const clean = (html: string) =>
 	html.replace(/<!--.*?-->/g, '').replace(/ ?class="svelte-\w+"/g, '');
@@ -259,15 +267,14 @@ test('keeps an added recipe when the site is stopped and started again', async (
 	}
 	await site.exited;
 	const port = await freePort();
-	const again = start({
+	const again = startDev(['--port', String(port)], {
 		D1_STATE_PATH: site.statePath,
 		PHOTOS_PATH: site.photosPath,
-		CONTENT_PATH: dir,
-		PORT: String(port)
+		CONTENT_PATH: dir
 	});
 	try {
-		await waitUntilReachable('127.0.0.1', port);
-		const response = await fetch(`http://127.0.0.1:${port}/ricette/torta-al-limone`, {
+		await waitUntilReachable('localhost', port);
+		const response = await fetch(`http://localhost:${port}/ricette/torta-al-limone`, {
 			headers: { Cookie: site.cookie }
 		});
 		expect(response.status).toBe(200);

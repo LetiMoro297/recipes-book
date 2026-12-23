@@ -4,7 +4,7 @@ Browser behaviour has no automated test until a future CI change adds browser te
 
 ## Look and layout
 
-Run `npm run build && npm start` with some content imported and open `http://localhost:3000`, at 360 and 1280 px.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported and open `http://localhost:3000`, at 360 and 1280 px.
 
 - **Look**: cream background, warm brown text, serif headings and the site name in the header, on every page.
 - **Colours**: in DevTools, the six `--diet-*` colours in `:root` read as the diets: vegan green, vegetarian lighter green with warm yellow, none red/orange, told apart at a glance.
@@ -17,7 +17,7 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 
 ## Access
 
-Configure the Google client first ([`google-login.md`](google-login.md)), then run `npm run build && npm start` and open `http://localhost:3000`.
+Configure the Google client first ([`google-login.md`](google-login.md)), then run `npm run build && npm run data:update && npx vite preview` and open `http://localhost:3000`.
 
 - **Owner and guest**: "Accedi con Google" with the owner's account opens the home, and the menu has "Gestione utenti". Make an invite there, open its link in a private window and sign in with another Google account: it sees the recipes, and its menu has no "Gestione utenti".
 - **Look**: at 360 and 1280 px `/accesso`, an invite page and `/utenti` (with a new link, a long name and an error) read as part of the paper cookbook and nothing overflows; the link can be copied whole.
@@ -25,7 +25,7 @@ Configure the Google client first ([`google-login.md`](google-login.md)), then r
 
 ## Menu
 
-Run `npm run build && npm start` with some content imported.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
 - **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through the links and "Esci" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
@@ -38,7 +38,7 @@ Run `npm run build && npm start` with some content imported.
 
 ## Aggiungi
 
-Run `npm run build && npm start` with some content imported.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
 - **Home button**: on the home, "+ Aggiungi" shows the choice page.
 - **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
@@ -75,7 +75,7 @@ Run `npm run build && npm start` with some content imported.
 
 ## Back button
 
-Run `npm run build && npm start` with some content imported.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
 - **Look**: on a long recipe, at 360 and 1280 px, a rounded cream-and-brown button with a drawn return arrow stays at the bottom right and hides no control.
 - **Ways back**: through the site it goes back page by page, as the browser's Back does; on a page opened directly in a new tab, and with JavaScript disabled, it goes to the home.
@@ -87,14 +87,14 @@ Run `npm run build && npm start` with some content imported.
 
 ## Ingredient page
 
-Run `npm run build && npm start` with ingredients imported (some with a photo, some without, with different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
+Run `npm run build && npm run data:update && npx vite preview` with ingredients imported (some with a photo, some without, with different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
 
 - **Months strip**: the cells of the months the ingredient is in are highlighted, all twelve when it has none. Their initials use the darker shade of the diet colour (`--accent-ink`), readable on the pale background; the others do not.
 - **Collapsed by default**: with recipes, only the summary shows; a click opens the list and a second click closes it.
 
 ## Recipe page
 
-Run `npm run build && npm start` with recipes imported (some with a photo, some without, with different diets, difficulties and units) and open `/ricette/<id>`.
+Run `npm run build && npm run data:update && npx vite preview` with recipes imported (some with a photo, some without, with different diets, difficulties and units) and open `/ricette/<id>`.
 
 - **Servings control**: type, click and clear the field and use "+" and "−": the field and the quantities follow each value live; an empty or out-of-range value falls back to the last valid one; letters are dropped. "−" and "+" are disabled at their limits.
 - **Without JavaScript**: the page shows the recipe's own servings and quantities, complete and readable.
@@ -103,7 +103,7 @@ Run `npm run build && npm start` with recipes imported (some with a photo, some 
 
 ## Home
 
-Run `npm run build && npm start` and open `http://localhost:3000`.
+Run `npm run build && npm run data:update && npx vite preview` and open `http://localhost:3000`.
 
 - **Embroidered title**: "Ricettario collaborativo" reads as embroidery in pastel thread, with visible stitches, vintage and readable at a glance.
 - **Box at rest**: the box is centred under the title and shows the painted chest (box and closed lid). Nothing moves while the page is idle; on hover the whole image gets slightly darker and returns afterwards.
@@ -122,7 +122,7 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 
 ## Card index
 
-Run `npm run build && npm start` with recipes imported under several letters (some with an `index_title`), with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
+Run `npm run build && npm run data:update && npx vite preview` with recipes imported under several letters (some with an `index_title`), with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
 
 - **Open and close**: a click on a tab makes the card rise from its tab and grow over the box while the dimming fades in. Back shrinks the card into its tab, and Forward slides it out again; the box does not move.
 - **Click inside, outside and Escape**: a click inside keeps the card open; a click outside or Escape slides it back into its tab. Back then leaves the card index: no card reopens.
@@ -136,18 +136,14 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 - **Phone**: at 360 px a tab opens its card, and a click outside slides it out and back in; a tall card scrolls inside once at rest.
 - **Tabs across the divider**: at 360 and 1280 px the tab of `A` touches the left end of its divider and the tab of `Z` the right end, the tabs in between step evenly, and no tab leaves the divider. Resizing the window (no reload) keeps this.
 
-## Site command
-
-- **Run**: `npm run site` loads the content if the database is empty, builds the site and opens Chrome at `http://localhost:3000` only once the server answers; Ctrl+C stops the server too. `npm run site firefox` opens Firefox; an unknown name, such as `npm run site nonsense`, gives a warning and the system default browser opens the site.
-- **Migration**: check out a branch that adds a migration and run `npm run dev` without `npm run db:migrate` first: `/schedario` answers 200, not 500.
-
 ## Service worker and PWA install
 
-- **Service worker**: run `npm run build && npm start`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
+- **Service worker**: run `npm run build && npm run data:update && npx vite preview`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
 - **Install**: Chromium's address bar shows the install icon. Installing opens the app in its own window, and the install prompt and the installed app show the chest icon (not a white disc on green). Installing from the iPhone home screen needs HTTPS and is not supported yet.
 
 ## Repository
 
+- **Migration**: after a pull or a checkout that adds a migration, run `npm run dev`: `/schedario` answers 200, not 500.
 - **Caches**: after `npm ci`, `npm config get cache` and `npm config get devdir` point under `.cache/`, and `git status` is clean.
 - **Nothing left behind**: after `npm run build` and all the project checks, `git status --porcelain` is empty.
 - **Other worktrees**: a copy of the project in `.worktrees/other/` with errors makes no check fail and does not show in `git status`; delete the copy after.
@@ -212,3 +208,10 @@ Keep the values you copy in a private note until step 7, then delete it. Never p
     ```
 
     The log keeps its line about the save (`activity`: `add_recipe`, `detail = 'prova-limiti'`), by design.
+
+## Backup
+
+Once, after `.github/workflows/backup.yml` reaches `master` (see [Backup](content.md#backup)):
+
+- **First run**: "Actions" > "Backup" > "Run workflow". The run is green and the branch `backup` appears, with `recipes/`, `ingredients/`, the four lists and `photos/` in both formats; a recipe has its `author` and no file has an email. The other branches are unchanged.
+- **Second run**: run it again with nothing added: green, with no new commit.

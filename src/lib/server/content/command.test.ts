@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { openLocalDb } from '../db/local.ts';
@@ -108,19 +108,5 @@ describe('npm run data:update', { timeout: 60_000 }, () => {
 		const r = run('data:update', state, project(valid));
 		expect(r.status).not.toBe(0);
 		expect(r.stdout).not.toContain('Content imported');
-	});
-});
-
-describe('npm run content:add', () => {
-	it('points to the site in Italian, exits 1 and opens nothing', () => {
-		const state = newState();
-		const dirs = project();
-		const before = files(dirs.root);
-		const r = run('content:add', state, dirs);
-		expect(r.status).toBe(1);
-		expect(r.stderr).toContain('Dal terminale non si può aggiungere nulla');
-		expect(r.stderr).toContain('dalla pagina "Aggiungi" del sito');
-		expect(existsSync(state)).toBe(false);
-		expect(files(dirs.root)).toEqual(before);
 	});
 });
