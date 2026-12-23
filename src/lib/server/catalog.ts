@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { byIndexKey, cardIngredients } from '../card-index.ts';
 import type { CountryCode } from '../content-codes.ts';
 import { recipeDiet } from '../recipe-view.ts';
@@ -66,6 +66,34 @@ export const getIngredient = async (db: Db, id: string) => {
 		recipes: recipes.sort(byName).map(({ id, name }) => ({ id, title: name }))
 	};
 };
+
+/** What the ingredient card shows of the given ingredients. */
+export const listIngredientCards = async (db: Db, ids: string[]) => {
+	// One JSON parameter: D1 takes at most 100 per statement.
+	const asked = sql`(select value from json_each(${JSON.stringify(ids)}))`;
+	const [rows, allergens] = await db.batch([
+		db
+			.select({
+				id: ingredient.id,
+				name: ingredient.name,
+				// An alias for the reason given in `getIngredient`.
+				categoryName: sql<string>`${ingredientCategory.name}`.as('category_name'),
+				diet: ingredient.diet,
+				cost: ingredient.cost,
+				photo: ingredient.photo
+			})
+			.from(ingredient)
+			.innerJoin(ingredientCategory, eq(ingredient.categoryId, ingredientCategory.id))
+			.where(inArray(ingredient.id, asked)),
+		db.select().from(ingredientAllergen).where(inArray(ingredientAllergen.ingredientId, asked))
+	]);
+	return rows.map((i) => ({
+		...i,
+		allergens: allergens.filter((a) => a.ingredientId === i.id).map((a) => a.allergen)
+	}));
+};
+
+export type IngredientCardData = Awaited<ReturnType<typeof listIngredientCards>>[number];
 
 /** The queries `assembleRecipes` needs, for one recipe or, without `id`, for all: always the same number. */
 const recipeQueries = (db: Db, id?: string) =>

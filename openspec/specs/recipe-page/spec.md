@@ -4,11 +4,11 @@
 Defines the recipe page `/ricette/<id>`: the parts shown, in order, the servings control that rescales the quantities, the unit plurals and the look.
 ## Requirements
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the back link (capability `site-layout`); the photo; the course with the diet badge; the title and the description; the difficulty; the times; the inventor; the link; the author; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
+The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the inventor; the link; the author; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
 #### Scenario: Full recipe
 - **WHEN** a recipe with a photo, a description, a cooking time, an inventor, a link, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
-- **THEN** in the HTML the back link, the photo, the course, the `h1`, the description, the difficulty, the times, "Ideatore", "Link", "Autore", the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
+- **THEN** in the HTML the photo, the course, the `h1`, the description, the difficulty, the times, "Ideatore", "Link", "Autore", the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
 
 ### Requirement: Photo
 The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text; the frame's position and size follow the capability `photo-frame`. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.

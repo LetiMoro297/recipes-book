@@ -19,6 +19,17 @@ const line = (changes: Partial<Line> = {}): Line => ({
 	group: null,
 	...changes
 });
+const ingredients: Data['ingredients'] = [
+	{
+		id: 'pasta',
+		name: 'Pasta',
+		categoryName: 'Cereali',
+		diet: 'vegan',
+		cost: 'low',
+		photo: null,
+		allergens: []
+	}
+];
 const steps = (...texts: string[]) => texts.map((text) => ({ text, group: null }));
 const grouped = (...pairs: [string, string][]) => pairs.map(([group, text]) => ({ group, text }));
 const base: Recipe = {
@@ -46,13 +57,14 @@ const base: Recipe = {
 
 /** The body without comments and without the scoping classes of Svelte. */
 const body = (changes: Partial<Recipe> = {}) =>
-	render(Page, { props: { data: { recipe: { ...base, ...changes } } } })
+	render(Page, { props: { data: { recipe: { ...base, ...changes }, ingredients } } })
 		.body.replace(/<!--.*?-->/g, '')
 		.replace(/ ?svelte-\w+/g, '')
 		.replace(/class=" +/g, 'class="')
-		.replace(/ class=""/g, '');
+		.replace(/ class=""/g, '')
+		.replace(/ data-ingredient-name=""/g, '');
 const head = (changes: Partial<Recipe> = {}) =>
-	render(Page, { props: { data: { recipe: { ...base, ...changes } } } }).head;
+	render(Page, { props: { data: { recipe: { ...base, ...changes }, ingredients } } }).head;
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
 const inOrder = (text: string, parts: string[]) => {
 	const at = parts.map((p) => text.indexOf(p));
@@ -70,13 +82,6 @@ const lines = (text: string) =>
 const names = (text: string) => all(text, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g);
 
 describe('recipe page', () => {
-	it('starts with the back link to the card of the recipe', () => {
-		expect(body()).toMatch(
-			/^<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>/
-		);
-		expect(body()).not.toContain('Torna alla home');
-	});
-
 	it('shows every part in order', () => {
 		inOrder(
 			body({
@@ -90,7 +95,6 @@ describe('recipe page', () => {
 				steps: steps('Uno', 'Due')
 			}),
 			[
-				'Scheda ricetta',
 				'<img',
 				'Primo',
 				'<h1>',
@@ -109,6 +113,12 @@ describe('recipe page', () => {
 				'Note'
 			]
 		);
+	});
+
+	it('renders plain ingredient links and no ingredient card', () => {
+		const text = body();
+		expect(text).toContain('<a href="/ingredienti/pasta">Pasta</a>');
+		expect(text).not.toContain('ingredient-card');
 	});
 
 	it('has the title and one h1', () => {

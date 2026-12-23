@@ -19,7 +19,7 @@ A visitor has no menu and sees only two pages: the sign-in `/accesso` and the in
 also sees the users, changes their level (read; read and add; read, add and edit: new users get "read and add", and
 editing does not exist yet), blocks and unblocks them. Sign-ins, level changes, blocks, unblocks and added recipes are logged in the
 `activity` table of the database, which the site never shows. Every page except the
-home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
+home also has the site name in the header, linking to the home, and a back button at the bottom right: it always goes up one level, whatever the history (a recipe to the card index, an ingredient to the ingredient list, an "Aggiungi" step to `/aggiungi`, everything else to the home), and it is faded and does nothing while a card is open. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). At its bottom left a "+ Aggiungi" button, a plain link, opens
@@ -33,13 +33,13 @@ The card index `/schedario` is a box of
 index cards: a divider for every letter A–Z and, filed under its index letter, a tab for every recipe with its
 title (index part in bold) coloured by diet. The divider tabs are spread from left (`A`) to right (`Z`) with equal steps. A tab opens the recipe's index card over the box at
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
-recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
+recipe page. Where there is room on the right of this card, or of the recipe page, a click on an ingredient name opens an ingredient card beside it (photo, category, diet, cost, allergens, link to the ingredient page). The recipe card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
 difficulty, times, inventor ("Ideatore"), link to the original page, author (who added it), allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
-once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
+once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,
-diet, cost, season, origin, allergens and the recipes using it; its back link "← Ingredienti" opens the list. `/aggiungi` asks whether to add a recipe or an ingredient
+diet, cost, season, origin, allergens and the recipes using it. `/aggiungi` asks whether to add a recipe or an ingredient
 and opens a guided flow, one question per screen at `/aggiungi/<ricetta|ingrediente>/<screen>`, ending in a
 summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups question, then a list screen
 where entries are added, edited, removed and reordered, each entry written one field per screen at

@@ -9,6 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or
@@ -19,7 +20,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Home, slow network: with a browser Back still loading, a second click on the box animates and overwrites the history entry gone back to (`home-add-button` evaluation, iteration 4; accepted by the human, to be handled with the back buttons refactor). | low | low |
+| Home, slow network: with a browser Back still loading, a second click on the box animates and overwrites the history entry gone back to (`home-add-button` evaluation, iteration 4; accepted by the human). | low | low |
 | Photo upload leftovers (`site-photo-upload` evaluation): the send error stays after removing photos; a huge image (>270 MP) is reported as unreadable. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
 | `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
@@ -32,7 +33,6 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Back buttons refactor: there are too many ways to go back and they are confusing. To be explored in its own session. | mid | high |
 | Inside of the `/schedario` box (and of the home zoom's top view) in the floral paper of the open lid, as a small repeating image, instead of plain cream. | low | low |
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 | Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |

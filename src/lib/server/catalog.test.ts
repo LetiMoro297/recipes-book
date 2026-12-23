@@ -9,7 +9,13 @@ import {
 	y
 } from './content/test-support.ts';
 import { writeContent } from './content/write.ts';
-import { getIngredient, getRecipe, listCards, listIngredients } from './catalog.ts';
+import {
+	getIngredient,
+	getRecipe,
+	listCards,
+	listIngredientCards,
+	listIngredients
+} from './catalog.ts';
 
 const { db, binding, empty } = await testDb();
 
@@ -38,6 +44,35 @@ it('lists ingredients sorted', async () => {
 
 it('lists nothing from empty tables', async () => {
 	expect(await listIngredients(db)).toEqual([]);
+});
+
+describe('listIngredientCards', () => {
+	it('reads the card data of the asked ingredients only, each once', async () => {
+		await writeContent(
+			db,
+			validContent({
+				ingredients: {
+					pomodoro: ingredientWith('category: latticini', 'allergens: [milk, gluten]'),
+					aglio: ingredientWith('name: Aglio')
+				}
+			})
+		);
+		// More ids than the parameters a D1 statement takes.
+		const unknown = Array.from({ length: 101 }, (_, i) => `nope-${i}`);
+		const found = await listIngredientCards(db, ['pomodoro', 'pomodoro', ...unknown]);
+		expect(found).toEqual([
+			{
+				id: 'pomodoro',
+				name: 'Pomodoro',
+				categoryName: 'Latticini',
+				diet: 'vegan',
+				cost: 'low',
+				photo: null,
+				allergens: expect.arrayContaining(['milk', 'gluten'])
+			}
+		]);
+		expect(await listIngredientCards(db, [])).toEqual([]);
+	});
 });
 
 describe('getIngredient', () => {
