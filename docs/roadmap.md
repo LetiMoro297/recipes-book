@@ -9,7 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `yaml-backup` | feat | Automatic one-way YAML export of the recipes to a `backup` branch of this repository, never emails, photos in both formats (`.webp`, `.jpg`). Remove the old local commands (`site`, `content:add`, `content:import`, `start`). | `cloud-deploy` | medium |
+| `yaml-backup` | feat | Automatic one-way YAML export of the recipes to a `backup` branch of this repository, never emails, photos in both formats (`.webp`, `.jpg`), once a week. Remove the old local commands (`site`, `content:add`, `start`). | `cloud-deploy` | medium |
 
 ## Ideas
 
@@ -54,10 +54,11 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Process: make the repository public, with `master` protected (PR and green CI required). The human does it on GitHub after a check of the history for secrets; update `AGENTS.md` ("private repository"). | mid | mid |
-| Process: remove the Chef and the content sessions once `cloud-add` is online (YAML files stop being the source of truth). | mid | mid |
+| Process: remove the Chef and the content sessions once `cloud-add` is online (YAML files stop being the source of truth), and the `content:import` command with them. Next step after this session. | mid | high |
 | Process, after `d1-read`: `chef.md`, `orchestrator.md` and the `pr-description` skill still name `data/photos/`; `npm run content:import` no longer checks a content batch on an already loaded database (it needs a fresh `D1_STATE_PATH`); `chef.md` does not mention the recipe `link`. | mid | mid |
 | Process: move "Git conventions" out of `AGENTS.md` into its own file, read only by the agents that need it. | mid | low |
 | Process: the Chef follows the recipe title casing rule (upper case only for the first letter and proper names), like the add wizard and terminal. | mid | low |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
+| Agents stop for manual approval on some tests (backup tests write a `.git/config`, "loopback only" e2e tests need the LAN): the sandbox blocks both, so they run outside it. Make them run without approval. | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
