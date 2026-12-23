@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
 import { sql } from 'drizzle-orm';
+import type { Level } from '../src/lib/content-codes.ts';
 import { hashToken } from '../src/lib/server/access/tokens.ts';
 import { openLocalDb } from '../src/lib/server/db/local.ts';
 import { session, user } from '../src/lib/server/db/schema.ts';
@@ -39,12 +40,14 @@ export async function query(statePath: string, text: string) {
  */
 export async function signIn(
 	statePath: string,
-	{ email = 'guest@example.com', token = randomUUID() as string } = {}
+	{ email = 'guest@example.com', token = randomUUID() as string, level = 'add' as Level } = {}
 ) {
 	const { db, close } = await openLocalDb(statePath);
 	try {
 		await db.batch([
-			db.insert(user).values({ googleId: token, email, name: 'Prova', createdAt: new Date() }),
+			db
+				.insert(user)
+				.values({ googleId: token, email, name: 'Prova', createdAt: new Date(), level }),
 			db.insert(session).values({
 				tokenHash: await hashToken(token),
 				userId: sql`(select id from user where google_id = ${token})`,
