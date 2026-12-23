@@ -1,6 +1,6 @@
 ## 1. Database
 
-- [ ] 1.1 Add `author` (required, default `Letizia`) and `link` (optional) to `recipe`, and `given_name` (optional, declared last) to `user`, in the Drizzle schema and generate the migration (only three added columns, no table rebuild); tests: schema, and a migration of a database that already has a recipe, a user and a session.
+- [x] 1.1 Add `author` (required, default `Letizia`) and `link` (optional) to `recipe`, and `given_name` (optional, declared last) to `user`, in the Drizzle schema and generate the migration (only three added columns, no table rebuild); tests: schema, and a migration of a database that already has a recipe, a user and a session.
 
 ## 2. Link and questions
 
