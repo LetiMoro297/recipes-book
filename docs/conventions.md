@@ -21,7 +21,7 @@
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
-- Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
+- Commits: Conventional Commits (see `docs/git.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
 - Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
 
 ## Deploy

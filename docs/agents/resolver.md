@@ -16,10 +16,9 @@ findings of an evaluation round (the report is in your prompt).
 2. Run `git merge --no-ff develop` and resolve every conflict keeping the intent
    of both sides. To understand that intent, read the history and the specs of
    both sides (`git log`, `openspec/specs/`, archived changes).
-3. Run the local checks (`AGENTS.md`) and `npm run content:import`, and fix
-   what the merge broke.
-4. Commit the merge. The message body lists the conflicting files and how each
-   was resolved, one short line each.
+3. Run the local checks (`AGENTS.md`) and fix what the merge broke.
+4. Commit the merge (`docs/git.md`). The message body lists the conflicting
+   files and how each was resolved, one short line each.
 
 ## Fix findings
 
