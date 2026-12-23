@@ -35,6 +35,7 @@ None.
 - `content-add-save`: a saved recipe records its author.
 - `site-add-wizard`: the recipe flow has the new `link` screen.
 - `recipe-page`: "Ideatore", "Link" and "Autore" replace "Fonte".
+- `site-access`: sign-in also stores the given name.
 
 ## Impact
 
