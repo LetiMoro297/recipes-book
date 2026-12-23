@@ -1,7 +1,7 @@
 ## 1. Configuration
 
-- [ ] 1.1 Database id from `D1_DATABASE_ID`, placeholder when unset; `cloudflare.config.ts` sets `workersDev: true`, `previewUrls: false` and observability (design 4, 7). Unit tests for the id and the addresses.
-- [ ] 1.2 Add dev dependency `cf`. After `npm run build`, run `npx cf deploy --prebuilt --dry-run` with no token, telemetry off and its settings under `.cache/`: it must succeed. Check nothing is written outside the repository (e.g. `HOME` pointed at an empty folder in `$TMPDIR`). Confirm from `npx cf deploy --help` the flags `--secrets-file` and `--no-provision`; if the dry run fails or a flag differs, stop and report.
+- [x] 1.1 Database id from `D1_DATABASE_ID`, placeholder when unset; `cloudflare.config.ts` sets `workersDev: true`, `previewUrls: false` and observability (design 4, 7). Unit tests for the id and the addresses.
+- [x] 1.2 Add dev dependency `cf`. After `npm run build`, run `npx cf deploy --prebuilt --dry-run` with no token, telemetry off and its settings under `.cache/`: it must succeed. Check nothing is written outside the repository (e.g. `HOME` pointed at an empty folder in `$TMPDIR`). Confirm from `npx cf deploy --help` the flags `--secrets-file` and `--no-provision`; if the dry run fails or a flag differs, stop and report.
 
 ## 2. Online database
 
