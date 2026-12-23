@@ -5,8 +5,8 @@
 
 ## 2. Online database
 
-- [ ] 2.1 Database update steps (migrations, then first load; fail on content errors) taking a database as parameter. Unit tests on a local D1: empty, second run, content added since, invalid content, failing migration.
-- [ ] 2.2 Script that checks the three settings, opens the remote database (design 3) and runs 2.1; no npm script; `openLocalDb` stays local. Test: without settings it exits non-zero and creates nothing.
+- [x] 2.1 Database update steps (migrations, then first load; fail on content errors) taking a database as parameter. Unit tests on a local D1: empty, second run, content added since, invalid content, failing migration.
+- [x] 2.2 Script that checks the three settings, opens the remote database (design 3) and runs 2.1; no npm script; `openLocalDb` stays local. Test: without settings it exits non-zero and creates nothing.
 
 ## 3. Workflow
 
