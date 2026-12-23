@@ -110,3 +110,6 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | google-login | Evaluator | claude-sonnet-5-6 | medium | 9 | 154882 |
 | 20261222-1459 | google-login | Evaluator | claude-sonnet-5-6 | medium | 9 | 127725 |
 | 20261222-1459 | google-login | Evaluator | claude-sonnet-5-6 | medium | 9 | 142723 |
+| 20261222-1459 | user-roles | Planner | claude-sonnet-5-6 | medium | 9 | 114357 |
+| 20261222-1459 | user-roles | Generator | claude-sonnet-5-6 | medium | 9 | 131124 |
+| 20261222-1459 | user-roles | Evaluator | claude-sonnet-5-6 | medium | 9 | 108497 |

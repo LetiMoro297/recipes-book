@@ -215,11 +215,15 @@ The motion SHALL be computed by pure functions of `src/lib/home-box.ts`: from th
 - **THEN** it lands at about (64, -12.4), the point of the 1200 × 900 px box scaled by 0.32
 
 ### Requirement: Add button on the home
-The home SHALL show a plain link to `/aggiungi` (`addPath`) after the box link, reading "+ Aggiungi", with the accessible name "Aggiungi": the "+" is hidden from assistive technology. "Aggiungi" comes from `src/lib/labels.ts` (`addLabel`). No other page shows this button, the error page shown at `/` included.
+For a user who can add (capability `user-levels`) the home SHALL show a plain link to `/aggiungi` (`addPath`) after the box link, reading "+ Aggiungi", with the accessible name "Aggiungi": the "+" is hidden from assistive technology. "Aggiungi" comes from `src/lib/labels.ts` (`addLabel`). Other users SHALL not get it. No other page shows this button, the error page shown at `/` included.
 
 #### Scenario: Markup
-- **WHEN** `GET /` is requested over HTTP
+- **WHEN** `GET /` is requested over HTTP by a user who can add
 - **THEN** the page content has, after the box link, one `a` with `href="/aggiungi"` holding "+" in an element with `aria-hidden="true"` followed by the text "Aggiungi", with no `aria-label`
+
+#### Scenario: Reader
+- **WHEN** a `read` user requests `GET /`
+- **THEN** the HTML has the box link and no link to `/aggiungi`
 
 #### Scenario: Only on the home
 - **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /aggiungi` and `GET /no-such-page` are requested over HTTP

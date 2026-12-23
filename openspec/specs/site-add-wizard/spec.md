@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the guided add of content on the site, under `/aggiungi`: the choice page (recipe or ingredient), the wizard mechanism (one question per screen, hints, back and next, errors, progress), the groups question and the list screens (ingredient lines and steps), the draft kept in the browser until the end, the summary, and the save, suspended for now: it is refused and the draft stays in the browser.
-
 ## Requirements
-
 ### Requirement: Flow of screens
 A flow SHALL be an ordered list of screens, each with an id and a type, built by `flowOf(kind, draft)` from the field catalogue in its order: a `field` screen per field that is not a `list`, in the place of each `list` field a `groups` screen then a `list` screen, then, only when the draft has a pending new ingredient, the `create` screen `new_ingredients`, and last `riepilogo` (`summary`). Question and hint are the catalogue's, not copied.
 
@@ -589,7 +587,7 @@ The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "
 - **THEN** the choice page is shown; manual step in `docs/manual-steps.md`
 
 ### Requirement: Saving is suspended
-The save action of the flow SHALL refuse every request with HTTP 503 and one general error, "Per ora non si può aggiungere: la funzione tornerà presto.", without reading the request's body. It SHALL write nothing. The summary SHALL show the error like any other, and the draft SHALL stay in the browser.
+The save action of the flow SHALL refuse every request of a user who can add (capability `user-levels`) with HTTP 503 and one general error, "Per ora non si può aggiungere: la funzione tornerà presto.", without reading the request's body. It SHALL write nothing. The summary SHALL show the error like any other, and the draft SHALL stay in the browser.
 
 #### Scenario: Complete draft refused
 - **WHEN** a complete ingredient draft is posted to `?/save` of `/aggiungi/ingrediente/riepilogo`, and a complete recipe draft with a photo to `?/save` of `/aggiungi/ricetta/riepilogo`, on the production build
@@ -602,3 +600,4 @@ The save action of the flow SHALL refuse every request with HTTP 503 and one gen
 #### Scenario: Unknown place
 - **WHEN** the action `?/save` is posted at `/aggiungi/piatto/riepilogo`
 - **THEN** the answer is HTTP 404
+

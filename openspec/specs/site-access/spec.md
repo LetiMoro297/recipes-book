@@ -3,9 +3,7 @@
 ## Purpose
 
 Defines who can use the site: everything is closed except the sign-in pages, users sign in with their Google account, and sessions, the owner and blocked users are checked at every request.
-
 ## Requirements
-
 ### Requirement: Closed site
 Every request that reaches the site's code without a valid session SHALL be answered with a redirect (HTTP 303) to `/accesso`, whatever its path or method, and SHALL run no page code. The only exceptions are `/accesso`, `/accesso/google` and `/invito/<token>`. The static files of the build (scripts, styles, icons, manifest, service worker) stay public. Scenarios of other capabilities that request a page without saying who asks SHALL be read as made by a signed-in user.
 
@@ -108,7 +106,7 @@ A signed-in user SHALL be able to sign out with a form posted to `/esci`. It SHA
 - **THEN** the session is still valid
 
 ### Requirement: Blocked users
-A user marked as blocked in the database SHALL be treated at every request as having no session, and at sign-in SHALL be refused with "Il tuo accesso è stato bloccato.", also with a valid invite, which stays unused.
+A blocked user SHALL be treated at every request as having no session, and at sign-in SHALL be refused with "Il tuo accesso è stato bloccato.", also with a valid invite, which stays unused. The owner SHALL never be treated as blocked, whatever the database says.
 
 #### Scenario: Open session
 - **WHEN** a user with a valid session is marked as blocked and then requests `/schedario`
@@ -117,6 +115,10 @@ A user marked as blocked in the database SHALL be treated at every request as ha
 #### Scenario: New sign-in
 - **WHEN** a blocked user signs in with Google, with and without a valid invite
 - **THEN** `/accesso` shows the message, there is no new session and the invite is still valid
+
+#### Scenario: Owner marked as blocked
+- **WHEN** the configuration names as owner a user marked as blocked, who signs in and then requests `/utenti`
+- **THEN** they get a session and HTTP 200
 
 ### Requirement: Owner
 The owner SHALL be the signed-in user whose stored email equals, ignoring case, the one set in the configuration, checked at every request. Pages and actions reserved to the owner SHALL answer HTTP 404 to any other signed-in user.
@@ -157,3 +159,4 @@ The whole sign-in SHALL work with real Google accounts on `http://localhost:3000
 #### Scenario: Owner and guest (manual)
 - **WHEN** the human configures the Google client, signs in as the owner, makes an invite, opens it in a private window and signs in with another Google account
 - **THEN** both see the recipes, and only the owner has "Gestione utenti"; manual step in `docs/manual-steps.md`
+
