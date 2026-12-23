@@ -70,9 +70,9 @@ test.describe('add wizard', () => {
 		expect(html).not.toContain('non è ancora disponibile');
 	});
 
-	test('counts 15 questions and serves the screens of the lists', async () => {
+	test('counts 16 questions and serves the screens of the lists', async () => {
 		const title = main(await (await site.get('/aggiungi/ricetta/title')).text());
-		expect(title).toContain('Domanda 1 di 15');
+		expect(title).toContain('Domanda 1 di 16');
 		for (const [path, question] of [
 			['lines_grouped', 'Vuoi dividere gli ingredienti in gruppi?'],
 			['ingredients', 'Ingredienti?'],

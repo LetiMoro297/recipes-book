@@ -33,6 +33,8 @@ const base: Recipe = {
 	courseId: 'primo',
 	courseName: 'Primo',
 	source: null,
+	link: null,
+	author: 'Letizia',
 	notes: null,
 	photo: null,
 	tools: [],
@@ -81,6 +83,7 @@ describe('recipe page', () => {
 				photo: 'p.jpg',
 				cookMinutes: 20,
 				source: 'Nonna Maria',
+				link: 'https://example.com/pasta',
 				notes: 'Si conserva.',
 				allergens: ['milk'],
 				tools: ['Pentola', 'Forno'],
@@ -95,7 +98,9 @@ describe('recipe page', () => {
 				'Difficoltà 2 su 5',
 				'Preparazione',
 				'Cottura',
-				'Fonte',
+				'>Ideatore<',
+				'>Link<',
+				'>Autore<',
 				'Allergeni',
 				'Ingredienti',
 				'Persone',
@@ -150,10 +155,23 @@ describe('recipe page', () => {
 		expect(body({ cookMinutes: 0 })).toContain('0 min');
 	});
 
-	it('shows source and notes only when present', () => {
-		const text = body({ source: 'Nonna Maria', notes: 'Si conserva due giorni.' });
-		inOrder(text, ['Fonte', 'Nonna Maria', 'Procedimento', 'Note', 'Si conserva due giorni.']);
-		expect(body()).not.toMatch(/Fonte|Note/);
+	it('shows inventor, link, author and notes', () => {
+		const link = 'https://www.example.com/ricette/pasta';
+		const notes = 'Si conserva due giorni.';
+		const text = body({ source: 'Nonna Maria', link, author: 'Anna', notes });
+		inOrder(text, ['>Ideatore<', 'Nonna Maria', '>Link<', '>Autore<', 'Anna', '>Note<', notes]);
+		expect(text).toMatch(
+			/<a href="https:\/\/www\.example\.com\/ricette\/pasta" target="_blank" rel="noopener noreferrer">\s*example\.com\s*<\/a>/
+		);
+	});
+
+	it('shows only the author without inventor, link and notes', () => {
+		expect(body()).toMatch(/Autore<\/span>\s*<span>Letizia</);
+		expect(body()).not.toMatch(/>(Ideatore|Link|Note|Fonte)</);
+	});
+
+	it('escapes the author', () => {
+		expect(body({ author: '<i>Anna</i>' })).toContain('&lt;i>Anna&lt;/i>');
 	});
 
 	it('lists the allergens once, in EU order, or nothing', () => {

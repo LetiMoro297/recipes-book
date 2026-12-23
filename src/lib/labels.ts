@@ -165,6 +165,7 @@ export const justAddedError = (name: string) =>
 	`"${name}" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.`;
 export const indexTitleError =
 	'Il titolo per lo schedario non è una parte del titolo: copialo uguale.';
+export const webAddressError = 'Scrivi un indirizzo che inizia con https:// o http://.';
 export const indexLetterError =
 	'Deve iniziare con una lettera: scrivi i numeri in lettere ("Quattro formaggi").';
 export const repeatedChoiceError = 'La stessa scelta è ripetuta.';

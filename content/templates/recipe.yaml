@@ -41,8 +41,11 @@ difficulty: 2
 # Required. An id of content/courses.yaml.
 course: primo
 
-# source: where the recipe comes from (a person, a book, a site).
+# source: who invented the recipe (a person, a book, a site).
 # source: Nonna Maria
+
+# link: the recipe on another site, an address starting with https:// or http://.
+# link: https://example.com/ricetta
 
 # notes: anything else worth knowing.
 # notes: Si conserva due giorni in frigorifero.

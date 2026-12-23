@@ -32,6 +32,7 @@ function attachPhotos({ recipes, ingredients }: Rows, photos: Map<string, Uint8A
 export async function saveAddition(
 	db: Db,
 	userId: number,
+	author: string,
 	addition: Addition,
 	form: FormData
 ): Promise<SaveResult> {
@@ -50,6 +51,8 @@ export async function saveAddition(
 	const errors = [...(checked.ok ? [] : checked.errors), ...photoErrors];
 	if (!checked.ok || errors.length) return { ok: false, status: 400, errors };
 	attachPhotos(checked.rows, photos);
+	// Set here, after the check: no request can choose it.
+	for (const row of checked.rows.recipes) row.author = author;
 
 	const statements = contentStatements(db, checked.rows);
 	if (recipeId)

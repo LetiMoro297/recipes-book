@@ -122,6 +122,13 @@ describe('recipeToYaml', () => {
 		expect(text).toContain('cook_minutes: 0\n');
 		expect(text).not.toContain('source');
 	});
+
+	it('writes a link, and not a blank one', () => {
+		expect(recipeToYaml(recipe({ link: 'https://example.com/pasta' }))).toContain(
+			'link: https://example.com/pasta\n'
+		);
+		expect(recipeToYaml(recipe({ link: '  ' }))).not.toContain('link');
+	});
 });
 
 describe('ingredientToYaml', () => {
@@ -211,6 +218,7 @@ it('the template example values, as drafts, serialize to files that import', asy
 			difficulty: 2,
 			course: 'primo',
 			source: 'Nonna Maria',
+			link: 'https://example.com/ricetta',
 			notes: 'Si conserva due giorni in frigorifero.',
 			tools: ['forno'],
 			lines_grouped: true,

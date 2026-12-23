@@ -1,7 +1,7 @@
 import type { AccessConfig } from './config.ts';
 
 /** The Google account of who is signing in. */
-export type Identity = { googleId: string; email: string; name: string };
+export type Identity = { googleId: string; email: string; name: string; givenName?: string };
 
 /** Google's page where the user chooses the account. */
 export const authorizationUrl = (
@@ -39,7 +39,7 @@ export async function readIdentity(
 		// Straight from Google over HTTPS: its guide lets us skip the signature.
 		const payload = Uint8Array.fromBase64(id_token.split('.')[1], { alphabet: 'base64url' });
 		const claims = JSON.parse(new TextDecoder().decode(payload)) as Record<string, unknown>;
-		const { iss, aud, exp, sub, email, name } = claims;
+		const { iss, aud, exp, sub, email, name, given_name } = claims;
 		const valid =
 			(iss === 'https://accounts.google.com' || iss === 'accounts.google.com') &&
 			aud === clientId &&
@@ -48,7 +48,12 @@ export async function readIdentity(
 			claims.nonce === nonce &&
 			claims.email_verified === true;
 		if (!valid || typeof sub !== 'string' || !sub || typeof email !== 'string') return undefined;
-		return { googleId: sub, email, name: typeof name === 'string' && name ? name : email };
+		return {
+			googleId: sub,
+			email,
+			name: typeof name === 'string' && name ? name : email,
+			givenName: typeof given_name === 'string' && given_name ? given_name : undefined
+		};
 	} catch {
 		// Google unreachable, or an answer that is not what it should be.
 		return undefined;

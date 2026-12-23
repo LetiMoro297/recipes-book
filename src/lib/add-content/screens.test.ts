@@ -50,8 +50,8 @@ describe('field screen', () => {
 		expect(html.match(/<h1[^>]*>([^<]*)</g)).toEqual(['<h1 id="question">Titolo?<']);
 		expect(html).toContain('Deve iniziare con una lettera');
 		expect(html).toMatch(/<input id="answer" type="text"/);
-		expect(html).toContain('Domanda 1 di 15');
-		expect(html).toMatch(/<progress value="1" max="15">/);
+		expect(html).toContain('Domanda 1 di 16');
+		expect(html).toMatch(/<progress value="1" max="16">/);
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		expect(html).toContain('href="/aggiungi"');
 	});
@@ -198,7 +198,7 @@ describe('lists in the summary', () => {
 
 	it('has one link per section and none per entry', () => {
 		for (const [kind, path, draft, count] of [
-			['recipe', 'ricetta', recipe, 16],
+			['recipe', 'ricetta', recipe, 17],
 			['ingredient', 'ingrediente', {}, 8]
 		] as const) {
 			const links = edits(summary(kind, draft, choices));
@@ -251,11 +251,11 @@ describe('groups screen', () => {
 		expect(html).toMatch(/value="yes"[^>]*\/>Sì/);
 		expect(html).toMatch(/value="no"[^>]*\/>No/);
 		expect(html).not.toContain('checked');
-		expect(html).toContain('Domanda 12 di 15');
+		expect(html).toContain('Domanda 13 di 16');
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		const steps = groups('steps_grouped');
 		expect(steps).toContain('Vuoi dividere i passaggi in gruppi?');
-		expect(steps).toContain('Domanda 14 di 15');
+		expect(steps).toContain('Domanda 15 di 16');
 	});
 
 	it('checks a stored answer and shows the error', () => {
@@ -402,7 +402,7 @@ describe('created ingredients', () => {
 		expect(html).toMatch(
 			/class="action primary"\s+href="\/aggiungi\/ricetta\/new_ingredients\/2\/category"/
 		);
-		expect(html).toContain('Domanda 16 di 16');
+		expect(html).toContain('Domanda 17 di 17');
 		expect(buttons(html).map((b) => b.trim())).toEqual([
 			'Modifica',
 			'Crea',

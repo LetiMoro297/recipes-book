@@ -59,6 +59,9 @@ export type Recipe = {
 	difficulty: number;
 	courseId: string;
 	source?: string;
+	link?: string;
+	/** Who added it, set on save; absent on the first load, which takes the column's default. */
+	author?: string;
 	notes?: string;
 	photo?: string;
 	photoBytes?: Uint8Array;

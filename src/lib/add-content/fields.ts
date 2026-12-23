@@ -1,5 +1,6 @@
 import { allergens, costs, countryCodes, diets } from '../content-codes.ts';
-import { allergenLabels, costLabels, countryName, monthName } from '../labels.ts';
+import { isWebAddress } from '../web-address.ts';
+import { allergenLabels, costLabels, countryName, monthName, webAddressError } from '../labels.ts';
 import type { ChoiceSource } from './choices.ts';
 
 /**
@@ -21,6 +22,8 @@ export type Field = {
 	options?: Option[];
 	source?: ChoiceSource;
 	fields?: Field[];
+	/** A `text` that must be a web address. */
+	address?: boolean;
 };
 
 const field = (
@@ -115,7 +118,15 @@ export const recipeFields: Field[] = [
 		max: 5
 	}),
 	field('course', 'choice', true, 'Portata?', 'Scegli una portata.', { source: 'courses' }),
-	field('source', 'text', false, 'Da dove viene la ricetta?', 'Una persona, un libro, un sito.'),
+	field('source', 'text', false, "Chi l'ha ideata?", 'Una persona, un libro o un sito.'),
+	field(
+		'link',
+		'text',
+		false,
+		'Link alla ricetta su un altro sito?',
+		"L'indirizzo della pagina, che inizia con https:// o http://.",
+		{ address: true }
+	),
 	field('notes', 'longtext', false, 'Note?', 'Altro da sapere, ad esempio come si conserva.'),
 	field('tools', 'choices', false, 'Strumenti?', 'Quelli che servono, senza ripetizioni.', {
 		source: 'tools'
@@ -217,6 +228,7 @@ export function checkAnswer(f: Field, value: unknown, options = f.options): stri
 				: Number.isInteger(n) && n >= (f.min ?? -Infinity) && n <= (f.max ?? Infinity));
 		return ok ? undefined : numberError(f);
 	}
+	if (f.address && !(typeof value === 'string' && isWebAddress(value))) return webAddressError;
 	if (options && (f.kind === 'choice' || f.kind === 'choices')) {
 		const values = options.map((o) => o.value);
 		const bad = [value].flat().find((v) => !values.includes(v as string | number));

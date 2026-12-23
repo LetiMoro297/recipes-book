@@ -32,7 +32,7 @@ describe('templates', () => {
 		const names = [
 			...['name', 'category', 'cost', 'diet', 'description', 'months', 'origin', 'allergens'],
 			...['title', 'index_title', 'servings', 'prep_minutes', 'cook_minutes', 'difficulty'],
-			...['course', 'source'],
+			...['course', 'source', 'link'],
 			...['notes', 'tools', 'ingredients', 'steps', 'ingredient', 'quantity', 'unit', 'note'],
 			...['group', 'text']
 		];

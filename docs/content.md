@@ -37,6 +37,10 @@ are loaded.** The rest of this page describes them as the format of that first l
   the title or name (accents folded, `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error, also
   when someone else takes it during the save: nothing is overwritten. The draft leaves the browser only after a
   successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`.
+- **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
+  signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
+  have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another
+  site, `http` or `https` only (`src/lib/web-address.ts`).
 - **Photos of the site**: the browser turns each chosen photo into an upright JPEG with no metadata, at most
   1200 px on the longest side and 400 000 bytes (`src/lib/add-content/shrink.ts`). At most 20 photos and
   10 000 000 bytes per save; the server refuses a photo that is not a JPEG or is too heavy.

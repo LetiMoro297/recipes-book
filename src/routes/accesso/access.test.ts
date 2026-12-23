@@ -19,7 +19,7 @@ const counts = async () =>
 	(await query('select (select count(*) from user) u, (select count(*) from session) s'))[0];
 const invites = async () => (await query('select recipient from invite')).map((r) => r.recipient);
 
-type Account = { sub: string; email: string; name?: string };
+type Account = { sub: string; email: string; name?: string; given_name?: string };
 const page = async (query = '') => {
 	const data = (await outcome(() => load(event(`/accesso${query}`, {})))) as never;
 	return render(Page, { props: { data } });
@@ -190,6 +190,18 @@ it('registers the owner at the first sign-in, ignoring case, also twice at once'
 	expect((await signIn(owner)).location).toBe('/');
 	expect((await signIn(owner)).location).toBe('/');
 	expect(await counts()).toEqual({ u: 1, s: 2 });
+});
+
+it('stores the given name at every sign-in: owner, invited and returning user', async () => {
+	await addInvite('ok');
+	const owner = { sub: 'o', email: 'owner@example.com' };
+	const stored = () => query('select given_name from user order by id');
+	await signIn({ ...owner, given_name: 'Capo' });
+	await signIn({ ...guest, given_name: 'Zia Pia' }, { invite: 'ok' });
+	expect(await stored()).toEqual([{ given_name: 'Capo' }, { given_name: 'Zia Pia' }]);
+	await signIn({ ...owner, given_name: 'Nuovo' });
+	await signIn(guest);
+	expect(await stored()).toEqual([{ given_name: 'Nuovo' }, { given_name: null }]);
 });
 
 it('refuses an unknown account without an invite, also with the email of a user', async () => {

@@ -35,7 +35,7 @@ title (index part in bold) coloured by diet. The divider tabs are spread from le
 `/schedario#<id>`: title, photo, ingredients, times, tools, difficulty, course, allergens and a link to the
 recipe page. The card slides out of its tab and back into it (0.45 s, with the dimming); under
 `prefers-reduced-motion`, or when the page arrives with a card open, it appears and disappears at once. The recipe page shows photo, course, diet (derived from the ingredients),
-difficulty, times, source, allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
+difficulty, times, inventor ("Ideatore"), link to the original page, author (who added it), allergens, ingredients (sorted by name, inside each group when there are groups) with a servings control that rescales the quantities,
 a "🛒 Lista della spesa" button for a recipe with ingredient groups (a ruled-paper sheet with each ingredient
 once, its quantities summed by unit at the chosen servings; different units are joined), tools, steps and notes; its back link "← Scheda ricetta" opens its card in the card index. The ingredient list `/ingredienti` shows every
 ingredient in Italian alphabetical order, as links to their pages. The ingredient page shows photo, category,

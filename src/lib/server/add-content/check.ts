@@ -45,6 +45,7 @@ const recipeRow = (d: RecipeDraft): Recipe => ({
 	difficulty: d.difficulty!,
 	courseId: d.course!,
 	source: d.source,
+	link: d.link,
 	notes: d.notes,
 	tools: d.tools ?? [],
 	lines: d.ingredients.map((l) => ({

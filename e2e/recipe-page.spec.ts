@@ -46,6 +46,7 @@ test.describe('recipe page', () => {
 						cookMinutes: 90,
 						difficulty: 3,
 						source: 'Nonna Maria',
+						link: 'https://www.example.com/ricette/pasta',
 						notes: 'Si conserva due giorni.',
 						tools: ['pentola', 'forno'],
 						ingredients: [
@@ -168,7 +169,9 @@ test.describe('recipe page', () => {
 			'Difficoltà 3 su 5',
 			'Preparazione',
 			'Cottura',
-			'Fonte',
+			'>Ideatore<',
+			'>Link<',
+			'>Autore<',
 			'Allergeni',
 			'Ingredienti',
 			'Persone',
@@ -186,16 +189,21 @@ test.describe('recipe page', () => {
 		expect(html).not.toContain('Torna alla home');
 	});
 
-	test('times, source, notes, tools and steps', async () => {
+	test('times, origin, notes, tools and steps', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		expect(html).toMatch(/Preparazione<\/span>\s*<span>15 min/);
 		expect(html).toMatch(/Cottura<\/span>\s*<span>1 h 30 min/);
 		expect(html).toContain('Nonna Maria');
+		expect(html).toMatch(
+			/<a href="https:\/\/www\.example\.com\/ricette\/pasta" target="_blank" rel="noopener noreferrer">\s*example\.com/
+		);
+		expect(html).toMatch(/Autore<\/span>\s*<span>Letizia</);
 		expect(html).toContain('Si conserva due giorni.');
 		inOrder(html, ['Strumenti', 'Pentola', 'Forno']);
 		expect(html).toMatch(/<ol[^>]*>\s*<li>Bollire l'acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/);
 		const bare = await page(site, '/ricette/torta');
-		expect(bare).not.toMatch(/Cottura|Fonte|Note|Strumenti|Allergeni/);
+		expect(bare).not.toMatch(/Cottura|>Ideatore<|>Link<|Note|Strumenti|Allergeni/);
+		expect(bare).toContain('>Autore<');
 	});
 
 	test('groups: subheadings for lines, bold names where the step group changes, continuous numbering', async () => {

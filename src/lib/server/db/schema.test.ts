@@ -218,8 +218,20 @@ describe('recipe', () => {
 	it('accepts a minimal row, with null optional columns', () => {
 		recipe.ok();
 		expect(
-			all("SELECT index_title, cook_minutes, source, notes, photo FROM recipe WHERE id = 'r2'")
-		).toEqual([{ index_title: null, cook_minutes: null, source: null, notes: null, photo: null }]);
+			all(
+				"SELECT index_title, cook_minutes, source, notes, photo, link, author FROM recipe WHERE id = 'r2'"
+			)
+		).toEqual([
+			{
+				index_title: null,
+				cook_minutes: null,
+				source: null,
+				notes: null,
+				photo: null,
+				link: null,
+				author: 'Letizia'
+			}
+		]);
 	});
 
 	it('stores the index title as written', () => {
@@ -500,6 +512,29 @@ describe('migration', () => {
 			].sort()
 		);
 		expect(all('PRAGMA foreign_key_check')).toEqual([]);
+	});
+
+	it('adds origin and given name to a database in use, keeping its rows', () => {
+		const old = new DatabaseSync(':memory:');
+		const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' });
+		const apply = (from: number, to?: number) => {
+			for (const { sql } of migrations.slice(from, to)) for (const s of sql) old.exec(s);
+		};
+		apply(0, 9);
+		old.exec(`
+			INSERT INTO course VALUES ('co1', 'Dolce', 0);
+			INSERT INTO recipe (id, title, description, servings, prep_minutes, difficulty, course_id, source)
+				VALUES ('r1', 'Pane', 'Pane', 2, 5, 1, 'co1', 'Nonna Maria');
+			INSERT INTO user (id, google_id, email, name, created_at) VALUES (1, 'g', 'a@b.it', 'Anna', 0);
+			INSERT INTO session VALUES ('hash', 1, 0);
+		`);
+		apply(9);
+		expect(old.prepare('SELECT author, source, link FROM recipe').all()).toEqual([
+			{ author: 'Letizia', source: 'Nonna Maria', link: null }
+		]);
+		expect(old.prepare('SELECT given_name FROM user').all()).toEqual([{ given_name: null }]);
+		expect(old.prepare('SELECT user_id FROM session').all()).toEqual([{ user_id: 1 }]);
+		old.close();
 	});
 
 	it('agrees with the schema: generate creates no file', () => {

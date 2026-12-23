@@ -140,7 +140,10 @@ export const recipe = sqliteTable(
 			.references(() => course.id, { onDelete: 'restrict' }),
 		source: text(),
 		notes: text(),
-		photo: text()
+		photo: text(),
+		// No `check` on these two: drizzle-kit would rebuild `recipe`, cascading over its lines, steps and photo.
+		link: text(),
+		author: text().notNull().default('Letizia')
 	},
 	(t) => [
 		check('recipe_servings_check', intIn(t.servings, '> 0')),
@@ -245,7 +248,9 @@ export const user = sqliteTable('user', {
 	/** Null: not blocked. */
 	blockedAt: integer('blocked_at', { mode: 'timestamp' }),
 	// No `check`: drizzle-kit would rebuild `user`, and dropping the old table cascades to `session`.
-	level: text({ enum: levels }).notNull().default('add')
+	level: text({ enum: levels }).notNull().default('add'),
+	/** Google's `given_name` at the last sign-in. Last: the invite registration inserts every column in order. */
+	givenName: text('given_name')
 });
 
 /** Who did what, for the owner to look up in the database: the site never shows it. */
