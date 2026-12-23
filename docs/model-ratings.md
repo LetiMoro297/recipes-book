@@ -142,3 +142,4 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | — | Evaluator | claude-sonnet-5-6 | medium | 9 | 90179 |
 | 20261222-1459 | — | Orchestrator | claude-sonnet-5-6 | low | 9 | 1009677 |
 | 20261223-1508 | — | Orchestrator | claude-sonnet-5-6 | low | 7.5 | 121453 |
+| 20261223-1525 | — | Orchestrator | claude-sonnet-5-6 | low | 7.5 | 201798 |

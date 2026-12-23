@@ -27,14 +27,13 @@ that the session follows until it closes.
   Then move this thread there (bb's `update_environment_directory`) and end
   the turn; from the next turn on, follow the session worktree's documents. If
   your model is not `claude-opus-5-6`, tell the human (do not stop).
-- **One topic**: a session changes the process (`AGENTS.md`, `docs/agents/`,
-  `.claude/`), the product or the content (`content/`), never more than one.
+- **One topic**: a session changes the process (`AGENTS.md`, `docs/git.md`,
+  `docs/agents/`, `.claude/`) or the product, never both.
   Another topic needs its own session: tell the human and add it to the
   **Ideas** of `docs/roadmap.md`.
-- **Process sessions** (no OpenSpec, no agents: `AGENTS.md`, "Git
-  conventions"): commit the edits the human approved directly on the session
+- **Process sessions** (no OpenSpec, no agents: `AGENTS.md`, "Changing the
+  process"): commit the edits the human approved directly on the session
   branch, then close the session (§4.8).
-- **Content sessions** have no OpenSpec change: §7.
 - A session stays open, across days if needed, until all its changes are
   integrated into the session branch.
 - The project checkout always stays on `develop`, used only to merge a session
@@ -60,7 +59,6 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 | Generator, hard change | `claude-opus-5-6` | low |
 | Evaluator | `claude-sonnet-5-6` | medium |
 | Resolver | `claude-sonnet-5-6` | low |
-| Chef | `claude-haiku-5-5` | low |
 
 - Difficulty (easy, medium, hard) is agreed per change in §4.2. Never use a
   reasoning level above the table without the human's approval (e.g. Opus
@@ -84,9 +82,8 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 - **Brief files**: every prompt, follow-up messages included
   (`bb thread tell <id> --message-file <file>`), goes to a new file
   `$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md` (`NN`: progressive
-  within the change, e.g. `01-planner.md`; Resolver and hand-over (§8):
-  `briefs/<session>/`; content batch: `briefs/<batch-id>/`). Never overwrite a
-  brief. Nothing else is written there.
+  within the change, e.g. `01-planner.md`; Resolver and hand-over (§7):
+  `briefs/<session>/`). Never overwrite a brief. Nothing else is written there.
 
 Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
 
@@ -149,7 +146,7 @@ fully specified by its scope), **medium** or **hard**. The human confirms.
 
 Record the agreed changes in `docs/roadmap.md` on the session branch (one row
 per change: id, type, scope, dependencies, difficulty) and commit. Then hand
-over to the execution thread (§8).
+over to the execution thread (§7).
 
 ### 4.3 Plan
 1. Create the change worktree and spawn the Planner (§2, by difficulty).
@@ -201,7 +198,7 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 2. From the session worktree: `git merge --no-ff <type>/<change-id>`.
 3. Archive the change with the `openspec-archive-change` skill, always syncing
    the main specs. Remove the change's row from `docs/roadmap.md`, then commit
-   and check your context size (§8).
+   and check your context size (§7).
 4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
    the first time).
 5. Rate the change's agents (§4.10), then archive its bb threads. The
@@ -213,9 +210,8 @@ Only when all the session's changes are integrated (§4.7).
    commit the ratings on the session branch and archive the remaining bb
    threads.
 2. If `develop` has advanced since the session started, merge it into the
-   session branch from the session worktree and run the local checks and
-   `npm run content:import` (content added on `develop` must still fit the
-   session's code). On conflicts or failing checks, `git merge --abort`, then:
+   session branch from the session worktree and run the local checks. On
+   conflicts or failing checks, `git merge --abort`, then:
    - spawn a **new** Resolver in the session worktree to do the merge;
    - spawn a **new** Evaluator for every round to judge the merge
      (`docs/agents/evaluator.md`, "Session merge"), with the integrity check of
@@ -243,8 +239,9 @@ Only when all the session's changes are integrated (§4.7).
 A session with no commits skips steps 2–3 and the push block.
 
 ### 4.9 PR to `master`
-The human opens the PR `develop` → `master` on GitHub when they choose, reads
-the CI result there and merges it (`AGENTS.md`, "Git conventions").
+The human opens the PR `develop` → `master` on GitHub when they choose. CI runs
+on it; the human merges it by hand ("Create a merge commit") only when CI is
+green. Nobody else merges into `master`.
 - The human drafts its title and description with the `pr-description` skill.
 - You never read CI yourself: the human pastes the failures. They are fixed in
   a new session.
@@ -260,7 +257,7 @@ Read the file only to append to it.
 At the session close, also ask the human for a score of your own work and add
 one row for yourself: Change `—`, Role `Orchestrator`, your model and
 reasoning, the human's score, your tokens: the sum over every Orchestrator thread of the
-session, hand-overs included (§8).
+session, hand-overs included (§7).
 
 ## 5. Escalation
 
@@ -289,36 +286,7 @@ When escalating, state the situation, the options and a recommendation.
 - Merges happen one at a time: into the session branch (§4.7) and into
   `develop` (§4.8).
 
-## 7. Content sessions
-
-A content session adds recipes and ingredients from sources the human gives
-(sites, texts, notes). The work is split into **batches**: one batch = one
-branch `content/<batch-id>` taken from the session branch, with its own
-worktree in `.worktrees/<batch-id>`. Batches run one at a time, so two of them
-never write the same new ingredient.
-
-1. Agree the batch with the human: the sources and what to take from each.
-2. Create the worktree. The human gives the photos, under any name, in one of
-   two ways: pasted in the chat, or dropped into its `data/photos/recipes/` and
-   `data/photos/ingredients/` (give them the command that creates the folders,
-   and wait). Then spawn the Chef (§2) with the batch id, the branch, the
-   sources, what each photo shows and the file path of each pasted one.
-3. Note the branch head and spawn a **new** Evaluator for every round
-   (`docs/agents/evaluator.md`, "Content batch") with the batch id, the branch,
-   the base branch, the iteration number and the same sources: never the
-   Chef's hand-over. Integrity check as in §4.5. There is no report file.
-4. FAIL: the Chef (same thread) fixes the blocking findings, which you put in
-   its brief; then a new round. A `[source]` finding goes to the human. Limits:
-   §5.
-5. PASS: `git merge --no-ff content/<batch-id>` from the session worktree, then
-   tell the human in a few lines: recipes and ingredients added, new list
-   entries, values the Chef estimated, recipes and ingredients still without a
-   photo. The originals in `data/photos/` disappear with the worktree; the
-   shrunk copies in `content/photos/` stay in git (`docs/content.md`).
-
-Close the session as in §4.8.
-
-## 8. Hand-over
+## 7. Hand-over
 
 Every call rereads the whole thread context, so a long Orchestrator thread
 costs more at every step. Hand over to a new Orchestrator thread:

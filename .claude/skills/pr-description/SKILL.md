@@ -27,7 +27,6 @@ Walk `git log --first-parent --format='%H %s' <base>..develop`:
 
 Describe each item in one line, from:
 - a change: `openspec/changes/archive/*-<id>/proposal.md`;
-- a content batch: the recipes and ingredients it adds in `content/`;
 - anything else: its commit subjects.
 
 ## 3. Classify
@@ -74,11 +73,6 @@ npm run dev
 # before
 git worktree add .worktrees/pr-before origin/master
 cd .worktrees/pr-before && npm ci
-# photos, only of what exists there: a photo without its YAML stops the import
-for f in ../../data/photos/*/*; do
-  kind=$(basename "$(dirname "$f")"); name=$(basename "$f")
-  [ -f "content/$kind/${name%.*}.yaml" ] && mkdir -p "data/photos/$kind" && cp -p "$f" "data/photos/$kind/"
-done
 npm run dev -- --port 5174
 # when done
 git worktree remove .worktrees/pr-before
