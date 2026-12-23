@@ -8,7 +8,6 @@
 		addLabel,
 		addQuestion,
 		addRecipeLabel,
-		addSuspendedNotice,
 		restartLabel,
 		resumeIngredientLabel,
 		resumeRecipeLabel
@@ -37,7 +36,6 @@
 </svelte:head>
 
 <h1>{addQuestion}</h1>
-<p>{addSuspendedNotice}</p>
 <ul>
 	{#each kinds as { kind, label, resume: resumeLabel } (kind)}
 		<li>

@@ -21,7 +21,7 @@ export const rightType = (f: Field, v: unknown) =>
 		: f.kind === 'choices'
 			? Array.isArray(v) && (f.options ? true : v.every(isString))
 			: f.kind === 'choice' && f.options
-				? true
+				? !Array.isArray(v)
 				: isString(v);
 
 /**

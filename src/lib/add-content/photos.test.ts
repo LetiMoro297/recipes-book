@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { photoSlots, photosSizeError } from './photos.ts';
+import { photoSlots, photosCountError } from './photos.ts';
 
 it('names and labels the photo of the item and of each new ingredient', () => {
 	expect(photoSlots('ingredient', [])).toEqual([
@@ -11,10 +11,7 @@ it('names and labels the photo of the item and of each new ingredient', () => {
 	]);
 });
 
-it('accepts photos of 100 MB in total and refuses one byte more', () => {
-	expect(photosSizeError([])).toBeUndefined();
-	expect(photosSizeError([{ size: 60_000_000 }, { size: 40_000_000 }])).toBeUndefined();
-	expect(photosSizeError([{ size: 60_000_000 }, { size: 40_000_001 }])).toBe(
-		'Le foto pesano troppo: al massimo 100 MB in tutto.'
-	);
+it('accepts 20 photos and refuses 21', () => {
+	expect(photosCountError(20)).toBeUndefined();
+	expect(photosCountError(21)).toBe('Troppe foto: al massimo 20 per volta.');
 });

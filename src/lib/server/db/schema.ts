@@ -252,12 +252,12 @@ export const user = sqliteTable('user', {
 export const activity = sqliteTable('activity', {
 	id: integer().primaryKey(),
 	at: integer({ mode: 'timestamp' }).notNull(),
-	action: text({ enum: ['sign_in', 'level', 'block', 'unblock'] }).notNull(),
+	action: text({ enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe'] }).notNull(),
 	userId: integer('user_id')
 		.notNull()
 		.references(() => user.id),
 	targetUserId: integer('target_user_id').references(() => user.id),
-	/** The new level. */
+	/** The new level, or the id of the added recipe: no foreign key, so the entry outlives the recipe. */
 	detail: text()
 });
 

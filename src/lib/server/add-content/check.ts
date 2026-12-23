@@ -1,111 +1,132 @@
-import { join } from 'node:path';
-import { stringify } from 'yaml';
-import { draftId, pendingIngredients } from '../../add-content/draft.ts';
+import { draftId } from '../../add-content/draft.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
-import type { ContentError } from '../content/errors.ts';
-import type { Source } from '../content/types.ts';
-import { validate } from '../content/validate.ts';
+import type { PageError } from '../../add-content/page-error.ts';
+import { indexKey, indexLetter } from '../../index-key.ts';
+import {
+	idExistsError,
+	idRepeatedError,
+	indexLetterError,
+	indexTitleError,
+	justAddedError,
+	nameExistsError,
+	noIdError,
+	repeatedChoiceError
+} from '../../labels.ts';
+import type { Ingredient, Recipe } from '../content/types.ts';
 import type { Existing } from './existing.ts';
-import { ingredientToYaml, recipeToYaml } from './serialize.ts';
 
+/** A recipe with the ingredients it creates, or one ingredient alone, as the parsers of `submit.ts` give them. */
 export type Addition = { recipe?: RecipeDraft; ingredients: IngredientDraft[] };
-export type Target = { kind: 'recipe' | 'ingredient'; id: string };
-/** The file of a new recipe or ingredient: `path` is `<contentPath>/recipes|ingredients/<id>.yaml`. */
-export type NewFile = Target & { path: string; text: string };
-/** An error on a new file: `field` is the top-level YAML key of its line (none for the core's own errors). */
-export type CheckError = { target: Target; field?: string; line?: number; message: string };
-export type CheckResult =
-	| { ok: true; files: NewFile[]; pending: { id: string; name: string }[] }
-	| { ok: false; errors: CheckError[]; contentErrors: ContentError[] };
+export type Rows = { recipes: Recipe[]; ingredients: Ingredient[] };
+export type CheckResult = { ok: true; rows: Rows } | { ok: false; errors: PageError[] };
 
-/** The top-level key of the YAML line `line` (1-based), or of the closest one above it. */
-function fieldAt(text: string, line?: number) {
-	if (!line) return;
-	const lines = text.split('\n');
-	for (let i = line - 1; i >= 0; i--) {
-		const key = /^([a-z_]+):/.exec(lines[i])?.[1];
-		if (key) return key;
-	}
+const repeats = (values: unknown[] = []) => new Set(values).size < values.length;
+
+// The parsers made sure that the required answers are there.
+const ingredientRow = (d: IngredientDraft): Ingredient => ({
+	id: draftId(d),
+	name: d.name!,
+	categoryId: d.category!,
+	cost: d.cost!,
+	diet: d.diet!,
+	description: d.description,
+	months: d.months ?? [],
+	origin: d.origin ?? [],
+	allergens: d.allergens ?? []
+});
+const recipeRow = (d: RecipeDraft): Recipe => ({
+	id: draftId(d),
+	title: d.title!,
+	indexTitle: d.index_title,
+	description: d.description!,
+	servings: d.servings!,
+	prepMinutes: d.prep_minutes!,
+	cookMinutes: d.cook_minutes,
+	difficulty: d.difficulty!,
+	courseId: d.course!,
+	source: d.source,
+	notes: d.notes,
+	tools: d.tools ?? [],
+	lines: d.ingredients.map((l) => ({
+		ingredientId: l.ingredient!,
+		quantity: l.quantity,
+		unitId: l.unit,
+		note: l.note,
+		group: l.group
+	})),
+	steps: d.steps.map((s) => ({ text: s.text!, group: s.group }))
+});
+
+function recipeErrors(d: RecipeDraft, { recipeExists }: Existing): PageError[] {
+	const id = draftId(d);
+	const errors: PageError[] = [];
+	if (!id) errors.push({ field: 'title', message: noIdError });
+	else if (recipeExists) errors.push({ field: 'title', message: idExistsError(id) });
+	if (d.index_title && !d.title!.includes(d.index_title))
+		errors.push({ field: 'index_title', message: indexTitleError });
+	else if (id && !indexLetter(indexKey(d.title!, d.index_title)))
+		errors.push({ field: d.index_title ? 'index_title' : 'title', message: indexLetterError });
+	if (repeats(d.tools)) errors.push({ field: 'tools', message: repeatedChoiceError });
+	return errors;
 }
 
 /**
- * Checks an addition with the import's own rules, on the existing content plus the drafts' file texts.
- * A pending new ingredient gets a placeholder file whose errors are dropped. Writes nothing.
+ * The rows of an addition already parsed, or all its Italian errors: the rules that need the existing content or more
+ * than one answer, with the same verdict as the import. `retry` says that a write has just failed: a new ingredient of
+ * a recipe that exists was then added by someone else in the meantime. Reads and writes nothing.
  */
-export function checkAddition(addition: Addition, existing: Existing): CheckResult {
-	const { contentPath, snapshot } = existing;
-	const errors: CheckError[] = [];
-	const files: NewFile[] = [];
-	const sources = { recipes: [] as Source[], ingredients: [] as Source[] };
-	const drafts = [
-		...addition.ingredients.map((d) => ({
-			kind: 'ingredient' as const,
-			d,
-			text: ingredientToYaml(d)
-		})),
-		...(addition.recipe
-			? [{ kind: 'recipe' as const, d: addition.recipe, text: recipeToYaml(addition.recipe) }]
-			: [])
-	];
-	for (const { kind, d, text } of drafts) {
+export function checkAddition(
+	{ recipe, ingredients }: Addition,
+	existing: Existing,
+	retry = false
+): CheckResult {
+	const existingIds = new Set(existing.ingredients.map((i) => i.id));
+	const names = new Set(existing.ingredients.map((i) => i.name.toLowerCase()));
+	const newIds = new Set<string>();
+	const errors = recipe ? recipeErrors(recipe, existing) : [];
+
+	for (const [i, d] of ingredients.entries()) {
 		const id = draftId(d);
-		const folder = `${kind}s` as const;
-		const target = { kind, id };
-		const field = kind === 'recipe' ? 'title' : 'name';
-		const path = join(contentPath, folder, `${id}.yaml`);
-		if (!id) {
-			errors.push({
-				target,
-				field,
-				message: 'Il nome non dà un id: usa almeno una lettera o una cifra.'
-			});
-		} else if (snapshot[folder].some((s) => s.id === id)) {
-			errors.push({ target, field, message: `L'id "${id}" esiste già: scegli un altro nome.` });
-		} else if (sources[folder].some((s) => s.id === id)) {
-			errors.push({
-				target,
-				field,
-				message: `L'id "${id}" è già di un'altra bozza di questa aggiunta.`
-			});
-		} else {
-			sources[folder].push({ id, path, text });
-			files.push({ ...target, path, text });
+		const name = d.name!;
+		let nameError: string | undefined;
+		if (!id) nameError = noIdError;
+		else if (existingIds.has(id))
+			nameError = recipe && retry ? justAddedError(name) : idExistsError(id);
+		else if (newIds.has(id)) nameError = idRepeatedError(id);
+		else if (names.has(name.toLowerCase())) nameError = nameExistsError(name);
+		if (nameError) {
+			// The name of a recipe's new ingredient is written in its lines; one just added needs no correction.
+			const line = recipe?.ingredients.findIndex((l) => l.ingredient === id) ?? -1;
+			if (!recipe) errors.push({ field: 'name', message: nameError });
+			else if (line < 0 || (retry && existingIds.has(id))) errors.push({ message: nameError });
+			else
+				errors.push({
+					field: 'ingredients',
+					entry: { number: line + 1, field: 'ingredient' },
+					message: nameError
+				});
 		}
-	}
+		newIds.add(id);
+		names.add(name.toLowerCase());
 
-	const pending = addition.recipe
-		? pendingIngredients(
-				addition.recipe,
-				snapshot.ingredients.map((s) => s.id),
-				addition.ingredients
-			)
-		: [];
-	const placeholders = new Set<string>();
-	for (const { id, name } of pending) {
-		const path = join(contentPath, 'ingredients', `${id}.yaml`);
-		placeholders.add(path);
-		sources.ingredients.push({ id, path, text: stringify({ name }) });
+		for (const field of ['months', 'origin', 'allergens'] as const)
+			if (repeats(d[field]))
+				errors.push(
+					recipe
+						? {
+								field: 'new_ingredients',
+								entry: { number: i + 1, field },
+								message: `${name}: ${repeatedChoiceError}`
+							}
+						: { field, message: repeatedChoiceError }
+				);
 	}
-
-	const checked = validate({
-		...snapshot,
-		recipes: [...snapshot.recipes, ...sources.recipes],
-		ingredients: [...snapshot.ingredients, ...sources.ingredients],
-		photos: { dir: snapshot.photos.dir, recipes: [], ingredients: [] }
-	});
-	const contentErrors = [...existing.errors];
-	for (const e of checked.errors) {
-		const file = files.find((f) => f.path === e.path);
-		if (file) {
-			const { kind, id, text } = file;
-			errors.push({
-				target: { kind, id },
-				field: fieldAt(text, e.line),
-				line: e.line,
-				message: e.message
-			});
-		} else if (!placeholders.has(e.path)) contentErrors.push(e);
-	}
-	if (errors.length || contentErrors.length) return { ok: false, errors, contentErrors };
-	return { ok: true, files, pending };
+	if (errors.length) return { ok: false, errors };
+	return {
+		ok: true,
+		rows: {
+			recipes: recipe ? [recipeRow(recipe)] : [],
+			ingredients: ingredients.map(ingredientRow)
+		}
+	};
 }

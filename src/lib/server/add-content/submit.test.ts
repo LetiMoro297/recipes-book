@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Choices } from '../../add-content/choices.ts';
-import { pageErrors, parseIngredientDraft, parseRecipeDraft } from './submit.ts';
+import { parseIngredientDraft, parseRecipeDraft } from './submit.ts';
 
 const choices: Choices = {
 	courses: [],
@@ -38,49 +38,20 @@ describe('parseIngredientDraft', () => {
 		});
 	});
 
+	it('trims the texts and refuses a list where one choice is asked', () => {
+		expect(parse({ ...valid, name: '  Zenzero ', description: ' \n ' })).toEqual({
+			ok: true,
+			draft: valid
+		});
+		expect(parse({ ...valid, cost: ['low'] })).toMatchObject({ errors: [{ field: 'cost' }] });
+	});
+
 	it('refuses what is not a JSON object, without throwing', () => {
 		for (const text of ['{', 'null', '[]', '"x"', undefined, 3])
 			expect(parseIngredientDraft(text, choices)).toEqual({
 				ok: false,
 				errors: [{ message: 'La bozza inviata non è valida.' }]
 			});
-	});
-});
-
-describe('pageErrors', () => {
-	it('lists the errors of a check', () => {
-		const target = { kind: 'ingredient' as const, id: 'zenzero' };
-		expect(
-			pageErrors({
-				ok: false,
-				errors: [{ target, field: 'name', message: 'Esiste.' }],
-				contentErrors: [{ path: 'content/x.yaml', line: 2, message: 'bad' }]
-			})
-		).toEqual([
-			{ field: 'name', message: 'Esiste.' },
-			{ message: 'content/x.yaml:2: bad\n1 error: the database was not changed.' }
-		]);
-	});
-
-	it('links an error of a pending ingredient to its entry', () => {
-		const pending = [{ id: 'peperoncino', name: 'Peperoncino' }];
-		const at = (field: string, message: string) => ({
-			ok: false as const,
-			errors: [{ target: { kind: 'ingredient' as const, id: 'peperoncino' }, field, message }],
-			contentErrors: []
-		});
-		expect(pageErrors(at('cost', 'Manca.'), pending)).toEqual([
-			{ field: 'new_ingredients', entry: { number: 1, field: 'cost' }, message: 'Manca.' }
-		]);
-		expect(pageErrors(at('name', 'Esiste.'), pending)).toEqual([{ message: 'Esiste.' }]);
-		const recipe = {
-			ok: false as const,
-			errors: [
-				{ target: { kind: 'recipe' as const, id: 'torta' }, field: 'title', message: 'No.' }
-			],
-			contentErrors: []
-		};
-		expect(pageErrors(recipe, pending)).toEqual([{ field: 'title', message: 'No.' }]);
 	});
 });
 
@@ -223,6 +194,28 @@ describe('parseRecipeDraft', () => {
 		]);
 		expect(errorsOf({ ...recipe, steps: [{ text: 'y'.repeat(5001) }] })).toEqual([
 			{ message: 'La bozza inviata non è valida.' }
+		]);
+	});
+
+	it('trims every text and takes one of only spaces as missing', () => {
+		expect(
+			parse({
+				...recipe,
+				title: ' Torta al limone\n',
+				source: '   ',
+				ingredients: [
+					{ ingredient: 'farina', quantity: 200, unit: 'g', note: '  ' },
+					{ ingredient: ' peperoncino ' }
+				],
+				new_ingredients: { peperoncino: ' Peperoncino ' },
+				steps: [{ text: ' Mescola. ' }]
+			})
+		).toEqual(parse(recipe));
+		expect(errorsOf({ ...recipe, description: '   ' })).toEqual([
+			{ field: 'description', message: 'Questa risposta è obbligatoria.' }
+		]);
+		expect(errorsOf({ ...recipe, steps: [{ text: '   ' }] })).toMatchObject([
+			{ field: 'steps', entry: { number: 1, field: 'text' } }
 		]);
 	});
 

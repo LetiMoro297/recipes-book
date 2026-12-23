@@ -46,6 +46,7 @@
 			errors={form?.errors}
 			onsaved={() => wizard.discard()}
 			photos={wizard.photosToSend(data.choices)}
+			photoStatus={wizard.photoStatus}
 			onphoto={(entry, file) => wizard.setPhoto(entry, file)}
 		/>
 	{/key}

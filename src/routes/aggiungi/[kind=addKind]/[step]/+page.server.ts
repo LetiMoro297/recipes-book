@@ -1,8 +1,18 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { hasScreen, summaryId } from '../../../../lib/add-content/flow.ts';
-import { addSuspendedError } from '../../../../lib/labels.ts';
+import { uploadFailedError } from '../../../../lib/labels.ts';
 import { requireCanAdd } from '../../../../lib/server/access/sign-in.ts';
-import { addKindOf } from '../../../../lib/urls.ts';
+import { readChoices } from '../../../../lib/server/add-content/choices.ts';
+import { saveAddition } from '../../../../lib/server/add-content/save.ts';
+import {
+	parseIngredientDraft,
+	parseRecipeDraft
+} from '../../../../lib/server/add-content/submit.ts';
+import { getDb } from '../../../../lib/server/db/site.ts';
+import { addKindOf, ingredientPath, recipePath } from '../../../../lib/urls.ts';
+
+/** The most bytes of the body of a save: 20 photos of 400 000 bytes, and the texts. */
+const maxBodyBytes = 10_000_000;
 
 export const load = ({ locals, params }) => {
 	requireCanAdd(locals);
@@ -11,10 +21,29 @@ export const load = ({ locals, params }) => {
 };
 
 export const actions = {
-	/** Saving is suspended: every request of who can add is refused, its body unread, so the draft stays in the browser. */
-	save: ({ locals, params }) => {
+	/** Saves the draft with its photos and opens the page of the new item, or answers why nothing was saved. */
+	save: async ({ locals, params, request }) => {
 		requireCanAdd(locals);
-		if (!addKindOf(params.kind) || params.step !== summaryId) error(404);
-		return fail(503, { errors: [{ message: addSuspendedError }] });
+		const kind = addKindOf(params.kind);
+		if (!kind || params.step !== summaryId) error(404);
+		if (Number(request.headers.get('Content-Length')) > maxBodyBytes)
+			return fail(413, { errors: [{ message: uploadFailedError }] });
+		let form: FormData;
+		try {
+			form = await request.formData();
+		} catch {
+			return fail(400, { errors: [{ message: uploadFailedError }] });
+		}
+
+		const db = getDb();
+		const choices = await readChoices(db);
+		const draft = form.get('draft');
+		const parsed =
+			kind === 'recipe' ? parseRecipeDraft(draft, choices) : parseIngredientDraft(draft, choices);
+		if (!parsed.ok) return fail(400, { errors: parsed.errors });
+		const addition = 'recipe' in parsed.draft ? parsed.draft : { ingredients: [parsed.draft] };
+		const saved = await saveAddition(db, locals.user!.id, addition, form);
+		if (!saved.ok) return fail(saved.status, { errors: saved.errors });
+		redirect(303, kind === 'recipe' ? recipePath(saved.id) : ingredientPath(saved.id));
 	}
 };
