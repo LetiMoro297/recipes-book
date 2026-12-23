@@ -9,6 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| e2e-server-ci | fix | Make the two `e2e/server.spec.ts` tests failing in CI pass: `--host 0.0.0.0` (URL in the output but not matched, likely ANSI colour codes) and "nothing written in the home and temporary folders" (`node-compile-cache` left in `TMPDIR`). | — | easy |
 
 ## Ideas
 
