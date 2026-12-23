@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { content, picture, serve, tempDir } from './support.ts';
+import { content, query, serve } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -46,6 +46,7 @@ test.describe('recipe page', () => {
 						cookMinutes: 90,
 						difficulty: 3,
 						source: 'Nonna Maria',
+						link: 'https://www.example.com/ricette/pasta',
 						notes: 'Si conserva due giorni.',
 						tools: ['pentola', 'forno'],
 						ingredients: [
@@ -124,7 +125,7 @@ test.describe('recipe page', () => {
 					acini: 'Àcini'
 				}
 			),
-			{ 'recipes/pasta-aglio-olio.png': await picture('png') }
+			['recipes/pasta-aglio-olio.webp']
 		);
 	});
 	test.afterAll(() => site.stop());
@@ -167,7 +168,9 @@ test.describe('recipe page', () => {
 			'Difficoltà 3 su 5',
 			'Preparazione',
 			'Cottura',
-			'Fonte',
+			'>Ideatore<',
+			'>Link<',
+			'>Autore<',
 			'Allergeni',
 			'Ingredienti',
 			'Persone',
@@ -177,16 +180,21 @@ test.describe('recipe page', () => {
 		]);
 	});
 
-	test('times, source, notes, tools and steps', async () => {
+	test('times, origin, notes, tools and steps', async () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		expect(html).toMatch(/Preparazione<\/span>\s*<span>15 min/);
 		expect(html).toMatch(/Cottura<\/span>\s*<span>1 h 30 min/);
 		expect(html).toContain('Nonna Maria');
+		expect(html).toMatch(
+			/<a href="https:\/\/www\.example\.com\/ricette\/pasta" target="_blank" rel="noopener noreferrer">\s*example\.com/
+		);
+		expect(html).toMatch(/Autore<\/span>\s*<span>Letizia</);
 		expect(html).toContain('Si conserva due giorni.');
 		inOrder(html, ['Strumenti', 'Pentola', 'Forno']);
 		expect(html).toMatch(/<ol[^>]*>\s*<li>Bollire l'acqua\.<\/li>\s*<li>Scolare la pasta\.<\/li>/);
 		const bare = await page(site, '/ricette/torta');
-		expect(bare).not.toMatch(/Cottura|Fonte|Note|Strumenti|Allergeni/);
+		expect(bare).not.toMatch(/Cottura|>Ideatore<|>Link<|Note|Strumenti|Allergeni/);
+		expect(bare).toContain('>Autore<');
 	});
 
 	test('groups: subheadings for lines, bold names where the step group changes, continuous numbering', async () => {
@@ -313,18 +321,13 @@ test.describe('recipe page', () => {
 	});
 });
 
-test('the page reflects a re-import without a restart', async () => {
-	const site = await serve(content({ pasta: 'Pasta' }, { aglio: 'Aglio' }));
+test('the page shows the database at every request, not the YAML files', async () => {
+	const folder = content({ pasta: 'Pasta' }, { aglio: 'Aglio' });
+	const site = await serve(folder);
 	try {
+		writeFileSync(`${folder}/recipes/pasta.yaml`, 'title: Dal file\n');
 		expect(await (await site.get('/ricette/pasta')).text()).toContain('>Pasta<');
-		execFileSync('node', ['scripts/import-content.ts'], {
-			env: {
-				...process.env,
-				...site.env,
-				PHOTOS_PATH: tempDir(),
-				CONTENT_PATH: content({ pasta: 'Pasta nuova' }, { aglio: 'Aglio' })
-			}
-		});
+		await query(site.statePath, "update recipe set title = 'Pasta nuova' where id = 'pasta'");
 		expect(await (await site.get('/ricette/pasta')).text()).toContain('>Pasta nuova<');
 	} finally {
 		site.stop();

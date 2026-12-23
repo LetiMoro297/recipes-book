@@ -1,7 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Db } from './db/index.ts';
-import { migratedDb, recipeWith, ingredientWith, validContent, y } from './content/test-support.ts';
-import { replaceContent } from './content/write.ts';
+import {
+	countedDb,
+	testDb,
+	recipeWith,
+	ingredientWith,
+	validContent,
+	y
+} from './content/test-support.ts';
+import { writeContent } from './content/write.ts';
 import {
 	getIngredient,
 	getRecipe,
@@ -10,12 +17,10 @@ import {
 	listIngredients
 } from './catalog.ts';
 
-let db: Db;
-afterEach(() => db.$client.close());
+const { db, binding, empty } = await testDb();
 
-it('lists ingredients sorted', () => {
-	db = migratedDb();
-	replaceContent(
+it('lists ingredients sorted', async () => {
+	await writeContent(
 		db,
 		validContent({
 			recipes: {
@@ -30,22 +35,20 @@ it('lists ingredients sorted', () => {
 			}
 		})
 	);
-	expect(listIngredients(db)).toEqual([
+	expect(await listIngredients(db)).toEqual([
 		{ id: 'aglio', name: 'aglio' },
 		{ id: 'pomodoro', name: 'Pomodoro' },
 		{ id: 'zucca', name: 'Zucca' }
 	]);
 });
 
-it('lists nothing from empty tables', () => {
-	db = migratedDb();
-	expect(listIngredients(db)).toEqual([]);
+it('lists nothing from empty tables', async () => {
+	expect(await listIngredients(db)).toEqual([]);
 });
 
 describe('listIngredientCards', () => {
-	it('reads the card data of the asked ingredients only, each once', () => {
-		db = migratedDb();
-		replaceContent(
+	it('reads the card data of the asked ingredients only, each once', async () => {
+		await writeContent(
 			db,
 			validContent({
 				ingredients: {
@@ -54,7 +57,9 @@ describe('listIngredientCards', () => {
 				}
 			})
 		);
-		const found = listIngredientCards(db, ['pomodoro', 'pomodoro', 'nope']);
+		// More ids than the parameters a D1 statement takes.
+		const unknown = Array.from({ length: 101 }, (_, i) => `nope-${i}`);
+		const found = await listIngredientCards(db, ['pomodoro', 'pomodoro', ...unknown]);
 		expect(found).toEqual([
 			{
 				id: 'pomodoro',
@@ -66,7 +71,7 @@ describe('listIngredientCards', () => {
 				allergens: expect.arrayContaining(['milk', 'gluten'])
 			}
 		]);
-		expect(listIngredientCards(db, [])).toEqual([]);
+		expect(await listIngredientCards(db, [])).toEqual([]);
 	});
 });
 
@@ -74,9 +79,8 @@ describe('getIngredient', () => {
 	const uses = (...ids: string[]) =>
 		`ingredients:\n${ids.map((id) => `  - ingredient: ${id}`).join('\n')}`;
 
-	it('reads the category name, months, origin in written order and allergens', () => {
-		db = migratedDb();
-		replaceContent(
+	it('reads the category name, months, origin in written order and allergens', async () => {
+		await writeContent(
 			db,
 			validContent({
 				ingredients: {
@@ -89,7 +93,7 @@ describe('getIngredient', () => {
 				}
 			})
 		);
-		const found = getIngredient(db, 'pomodoro')!;
+		const found = (await getIngredient(db, 'pomodoro'))!;
 		expect(found).toMatchObject({
 			id: 'pomodoro',
 			name: 'Pomodoro',
@@ -102,15 +106,13 @@ describe('getIngredient', () => {
 		expect([...found.allergens].sort()).toEqual(['gluten', 'milk']);
 	});
 
-	it('is undefined for an unknown id', () => {
-		db = migratedDb();
-		expect(getIngredient(db, 'nope')).toBeUndefined();
+	it('is undefined for an unknown id', async () => {
+		expect(await getIngredient(db, 'nope')).toBeUndefined();
 	});
 
-	it('has empty lists for an ingredient with nothing optional and no recipe', () => {
-		db = migratedDb();
-		replaceContent(db, validContent({ recipes: {} }));
-		expect(getIngredient(db, 'pomodoro')).toMatchObject({
+	it('has empty lists for an ingredient with nothing optional and no recipe', async () => {
+		await writeContent(db, validContent({ recipes: {} }));
+		expect(await getIngredient(db, 'pomodoro')).toMatchObject({
 			months: [],
 			origin: [],
 			allergens: [],
@@ -118,9 +120,8 @@ describe('getIngredient', () => {
 		});
 	});
 
-	it('lists the recipes using it once each, in Italian order, and no other', () => {
-		db = migratedDb();
-		replaceContent(
+	it('lists the recipes using it once each, in Italian order, and no other', async () => {
+		await writeContent(
 			db,
 			validContent({
 				ingredients: { pomodoro: ingredientWith(), aglio: ingredientWith('name: Aglio') },
@@ -131,11 +132,11 @@ describe('getIngredient', () => {
 				}
 			})
 		);
-		expect(getIngredient(db, 'pomodoro')!.recipes).toEqual([
+		expect((await getIngredient(db, 'pomodoro'))!.recipes).toEqual([
 			{ id: 'aglio-olio', title: 'Pasta aglio e olio' },
 			{ id: 'zuppa', title: 'Zuppa' }
 		]);
-		expect(getIngredient(db, 'aglio')!.recipes).toEqual([{ id: 'torta', title: 'Torta' }]);
+		expect((await getIngredient(db, 'aglio'))!.recipes).toEqual([{ id: 'torta', title: 'Torta' }]);
 	});
 });
 
@@ -169,14 +170,17 @@ describe('getRecipe', () => {
 		].join('\n'),
 		'steps:\n  - Secondo\n  - Primo'
 	);
-	const read = (text = full) => {
-		db = migratedDb();
-		replaceContent(db, validContent({ lists: { units }, ingredients, recipes: { pasta: text } }));
-		return getRecipe(db, 'pasta')!;
+	const read = async (text = full) => {
+		await empty();
+		await writeContent(
+			db,
+			validContent({ lists: { units }, ingredients, recipes: { pasta: text } })
+		);
+		return (await getRecipe(db, 'pasta'))!;
 	};
 
-	it('reads the recipe row and the course name', () => {
-		expect(read()).toMatchObject({
+	it('reads the recipe row and the course name', async () => {
+		expect(await read()).toMatchObject({
 			id: 'pasta',
 			title: 'Pasta',
 			description: 'Semplice',
@@ -191,8 +195,8 @@ describe('getRecipe', () => {
 		});
 	});
 
-	it('reads the lines in written order with quantity, unit and note', () => {
-		expect(read().ingredients).toEqual([
+	it('reads the lines in written order with quantity, unit and note', async () => {
+		expect((await read()).ingredients).toEqual([
 			{
 				id: 'aglio',
 				name: 'Aglio',
@@ -214,8 +218,8 @@ describe('getRecipe', () => {
 		]);
 	});
 
-	it('reads tools and steps in written order', () => {
-		const found = read();
+	it('reads tools and steps in written order', async () => {
+		const found = await read();
 		expect(found.tools).toEqual(['Padella', 'Forno']);
 		expect(found.steps).toEqual([
 			{ text: 'Secondo', group: null },
@@ -223,8 +227,8 @@ describe('getRecipe', () => {
 		]);
 	});
 
-	it('reads the groups of lines and steps in written order', () => {
-		const found = read(
+	it('reads the groups of lines and steps in written order', async () => {
+		const found = await read(
 			recipeWith(
 				'ingredients:\n  - {ingredient: farina, group: Impasto}\n  - {ingredient: sale, group: Crema}\n  - {ingredient: aglio, group: Impasto}',
 				'steps:\n  - {group: Impasto, text: Uno}\n  - {group: Cottura, text: Due}'
@@ -241,40 +245,38 @@ describe('getRecipe', () => {
 		]);
 	});
 
-	it('gives each allergen of the ingredients once', () => {
-		expect([...read().allergens].sort()).toEqual(['gluten', 'milk']);
+	it('gives each allergen of the ingredients once', async () => {
+		expect([...(await read()).allergens].sort()).toEqual(['gluten', 'milk']);
 	});
 
-	it('has no allergens when the ingredients have none', () => {
-		expect(read(recipeWith()).allergens).toEqual([]);
+	it('has no allergens when the ingredients have none', async () => {
+		expect((await read(recipeWith())).allergens).toEqual([]);
 	});
 
-	it('derives the diet from the ingredients', () => {
-		expect(read().diet).toBe('none');
-		expect(read(recipeWith()).diet).toBe('vegan');
+	it('derives the diet from the ingredients', async () => {
+		expect((await read()).diet).toBe('none');
+		expect((await read(recipeWith())).diet).toBe('vegan');
 		expect(
-			read(recipeWith('ingredients:\n  - ingredient: aglio\n  - ingredient: aglio')).diet
+			(await read(recipeWith('ingredients:\n  - ingredient: aglio\n  - ingredient: aglio'))).diet
 		).toBe('vegetarian');
 	});
 
-	it('is undefined for an unknown id', () => {
-		db = migratedDb();
-		expect(getRecipe(db, 'nope')).toBeUndefined();
+	it('is undefined for an unknown id', async () => {
+		expect(await getRecipe(db, 'nope')).toBeUndefined();
 	});
 
 	describe('listCards', () => {
-		it('gives only the card fields, with each ingredient once in first-appearance order', () => {
-			db = migratedDb();
-			replaceContent(
+		it('gives only the card fields, with each ingredient once in first-appearance order', async () => {
+			await writeContent(
 				db,
 				validContent({
 					lists: { units },
 					ingredients,
 					recipes: { pasta: full },
-					photos: { recipes: ['pasta.jpg'] }
+					photos: { recipes: ['pasta.webp'] }
 				})
 			);
-			const [card] = listCards(db);
+			const [card] = await listCards(db);
 			expect({ ...card, allergens: [...card.allergens].sort() }).toEqual({
 				id: 'pasta',
 				title: 'Pasta',
@@ -295,9 +297,8 @@ describe('getRecipe', () => {
 			});
 		});
 
-		it('sorts the cards by index key', () => {
-			db = migratedDb();
-			replaceContent(
+		it('sorts the cards by index key', async () => {
+			await writeContent(
 				db,
 				validContent({
 					ingredients,
@@ -308,12 +309,70 @@ describe('getRecipe', () => {
 					}
 				})
 			);
-			expect(listCards(db).map((c) => c.id)).toEqual(['zuppa', 'bigne', 'pane']);
+			expect((await listCards(db)).map((c) => c.id)).toEqual(['zuppa', 'bigne', 'pane']);
 		});
 
-		it('is empty without recipes', () => {
-			db = migratedDb();
-			expect(listCards(db)).toEqual([]);
+		it('is empty without recipes', async () => {
+			expect(await listCards(db)).toEqual([]);
 		});
+	});
+});
+
+describe('bounded calls to D1', () => {
+	it('makes at most 5 for each read with 120 recipes, and lists them all', async () => {
+		const ids = ['pomodoro', 'aglio', 'sale'];
+		await writeContent(
+			db,
+			validContent({
+				ingredients: Object.fromEntries(ids.map((id) => [id, ingredientWith(`name: ${id}`)])),
+				recipes: Object.fromEntries(
+					Array.from({ length: 120 }, (_, i) => [
+						`r-${i}`,
+						recipeWith(
+							`title: Ricetta ${i}`,
+							`ingredients:\n${ids.map((id) => `  - ingredient: ${id}`).join('\n')}`
+						)
+					])
+				)
+			})
+		);
+		const reads = {
+			cards: async (db: Db) => (await listCards(db)).length,
+			recipe: async (db: Db) => (await getRecipe(db, 'r-7'))!.ingredients.length,
+			ingredient: async (db: Db) => (await getIngredient(db, 'aglio'))!.recipes.length
+		};
+		const found: Record<string, number> = {};
+		for (const [name, read] of Object.entries(reads)) {
+			const { calls, db } = countedDb(binding);
+			found[name] = await read(db);
+			expect(calls.mock.calls.length, name).toBeGreaterThan(0);
+			expect(calls.mock.calls.length, name).toBeLessThanOrEqual(5);
+		}
+		expect(found).toEqual({ cards: 120, recipe: 3, ingredient: 120 });
+	});
+
+	it('gives the card and the page of a recipe the same diet, allergens, course and tools', async () => {
+		await writeContent(
+			db,
+			validContent({
+				ingredients: {
+					pomodoro: ingredientWith('allergens: [milk, gluten]'),
+					aglio: ingredientWith('name: Aglio', 'diet: vegetarian', 'allergens: [celery, milk]')
+				},
+				recipes: {
+					altra: recipeWith('title: Altra'),
+					pasta: recipeWith(
+						'course: dolce',
+						'tools: [padella, forno]',
+						'ingredients:\n  - ingredient: pomodoro\n  - ingredient: aglio'
+					)
+				}
+			})
+		);
+		const card = (await listCards(db)).find((c) => c.id === 'pasta')!;
+		const { diet, allergens, courseName, tools } = (await getRecipe(db, 'pasta'))!;
+		expect(card).toMatchObject({ diet, allergens, courseName, tools });
+		expect(tools).toEqual(['Padella', 'Forno']);
+		expect(allergens).toHaveLength(3);
 	});
 });

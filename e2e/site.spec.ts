@@ -1,15 +1,7 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import sharp from 'sharp';
-import {
-	content,
-	freePort,
-	picture,
-	serve,
-	start,
-	tempDir,
-	waitUntilReachable
-} from './support.ts';
+import { content, serve } from './support.ts';
 
 test.describe('home with content', () => {
 	let site: Awaited<ReturnType<typeof serve>>;
@@ -60,62 +52,42 @@ test('the home is served with an empty database', async () => {
 
 test.describe('photos', () => {
 	let site: Awaited<ReturnType<typeof serve>>;
+	// Not in the repository, so not there when the site was built; as big as a photo may be.
+	const pasta = randomBytes(400_000);
+	const aglio = randomBytes(1000);
 
 	test.beforeAll(async () => {
 		site = await serve(
-			content(
-				{ pasta: 'Pasta', torta: 'Torta', aglio: 'Aglio' },
-				{ aglio: 'Aglio', olio: 'Olio', limone: 'Limone' }
-			),
-			{
-				'recipes/pasta.jpg': await picture('jpeg', 4000, 3000),
-				'ingredients/aglio.png': await picture('png'),
-				'recipes/aglio.webp': await picture('webp'),
-				'ingredients/olio.JPG': await picture('jpeg'),
-				'ingredients/limone.jpeg': await picture('jpeg')
-			}
+			content({ pasta: 'Pasta', torta: 'Torta', aglio: 'Aglio' }, { aglio: 'Aglio' }),
+			[
+				['recipes/pasta.webp', pasta],
+				['ingredients/aglio.webp', aglio]
+			]
 		);
 	});
 	test.afterAll(() => site.stop());
 
-	/** The photo the import left in the photos folder: every photo is a WebP named after its id. */
-	const stored = (section: 'recipes' | 'ingredients', id: string) =>
-		readFileSync(`${site.env.PHOTOS_PATH}/${section}/${id}.webp`);
-
-	const photo = async (path: string) => {
-		const response = await site.get(path);
-		return [response.status, response.headers.get('content-type'), await response.text()];
-	};
-
-	test('serves the converted WebP bytes, by section', async () => {
-		for (const [path, section, id] of [
-			['/foto/ricette/pasta', 'recipes', 'pasta'],
-			['/foto/ingredienti/aglio', 'ingredients', 'aglio'],
-			['/foto/ricette/aglio', 'recipes', 'aglio'],
-			['/foto/ingredienti/olio', 'ingredients', 'olio'],
-			['/foto/ingredienti/limone', 'ingredients', 'limone']
+	test('serves the loaded bytes with their headers, by section, also without their files', async () => {
+		rmSync(site.photosPath, { recursive: true });
+		for (const [path, bytes] of [
+			['/foto/ricette/pasta', pasta],
+			['/foto/ingredienti/aglio', aglio]
 		] as const) {
 			const response = await site.get(path);
 			expect(response.status, path).toBe(200);
-			expect(response.headers.get('content-type'), path).toBe('image/webp');
-			expect(Buffer.from(await response.arrayBuffer()), path).toEqual(stored(section, id));
+			expect(response.headers.get('content-type')).toBe('image/webp');
+			expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+			expect(response.headers.get('cache-control')).toBe('private, no-cache');
+			expect(Buffer.from(await response.arrayBuffer()).equals(bytes), path).toBe(true);
 		}
-		const headers = (await site.get('/foto/ricette/pasta')).headers;
-		expect(headers.get('content-length')).toBe(String(stored('recipes', 'pasta').length));
-		expect(headers.get('x-content-type-options')).toBe('nosniff');
-		expect(headers.get('cache-control')).toBe('no-cache');
-	});
-
-	test('a large JPEG is served as a WebP of at most 1200 px', async () => {
-		const bytes = Buffer.from(await (await site.get('/foto/ricette/pasta')).arrayBuffer());
-		const { format, width, height } = await sharp(bytes).metadata();
-		expect([format, width, height]).toEqual(['webp', 1200, 900]);
 	});
 
 	test('answers 404 for unknown ids, items without photo and other sections', async () => {
 		for (const path of [
 			'/foto/ricette/nope',
 			'/foto/ricette/torta',
+			// Only the ingredient of this id has a photo.
+			'/foto/ricette/aglio',
 			'/foto/recipes/pasta',
 			'/foto/ricette',
 			'/foto/ricette/pasta/extra'
@@ -123,38 +95,42 @@ test.describe('photos', () => {
 			expect((await site.get(path)).status, path).toBe(404);
 	});
 
-	test('answers 404 for path traversal and never sends another file', async () => {
+	test('answers 404 for path traversal and never sends a file', async () => {
 		for (const path of [
 			'/foto/ricette/..%2F..%2Fingredients%2Faglio',
 			'/foto/ricette/%2e%2e',
-			'/foto/ricette/..%2Fpackage.json',
-			'/foto/ricette/..%2F..%2Fsecret.txt'
+			'/foto/ricette/..%2Fpackage.json'
 		]) {
-			const [status, , body] = await photo(path);
-			expect(status, path).toBe(404);
-			expect(body, path).not.toContain('secret');
+			const response = await site.get(path);
+			expect(response.status, path).toBe(404);
+			const body = await response.text();
 			expect(body, path).not.toContain('recipes-book');
+			expect(body, path).not.toContain('WEBP');
 		}
 	});
+});
 
-	test('answers 404 when the file was removed after the import', async () => {
-		rmSync(`${site.env.PHOTOS_PATH}/recipes/pasta.webp`);
-		expect((await site.get('/foto/ricette/pasta')).status).toBe(404);
-	});
-
-	test('with PHOTOS_PATH unset, serves the tracked photos of content/photos', async () => {
-		const port = await freePort();
-		const server = start({ DATABASE_PATH: `${tempDir()}/app.db`, PORT: String(port) });
-		try {
-			await waitUntilReachable('127.0.0.1', port);
-			const response = await fetch(`http://127.0.0.1:${port}/foto/ricette/pasta-aglio-olio`);
-			expect(response.status).toBe(200);
-			expect(response.headers.get('content-type')).toBe('image/webp');
-			expect(Buffer.from(await response.arrayBuffer())).toEqual(
-				readFileSync('content/photos/recipes/pasta-aglio-olio.webp')
-			);
-		} finally {
-			server.stop();
+test('the content of the repository: every page and every photo is served', async ({ request }) => {
+	const ids = (folder: string) =>
+		readdirSync(folder)
+			.filter((name) => !name.startsWith('.'))
+			.map((name) => name.replace(/\.\w+$/, ''));
+	for (const [kind, section, list] of [
+		['recipes', 'ricette', '/schedario'],
+		['ingredients', 'ingredienti', '/ingredienti']
+	]) {
+		const listed = await request.get(list);
+		expect(listed.status()).toBe(200);
+		const html = await listed.text();
+		for (const id of ids(`content/${kind}`)) {
+			expect(html, id).toMatch(new RegExp(`href="[^"]*[#/]${id}"`));
+			expect((await request.get(`/${section}/${id}`)).status(), id).toBe(200);
 		}
-	});
+		for (const id of ids(`content/photos/${kind}`)) {
+			const photo = await request.get(`/foto/${section}/${id}`);
+			expect(photo.status(), id).toBe(200);
+			const bytes = readFileSync(`content/photos/${kind}/${id}.webp`);
+			expect((await photo.body()).equals(bytes), id).toBe(true);
+		}
+	}
 });

@@ -4,6 +4,7 @@ import type { Choices } from './choices.ts';
 import { entryScreen, flowOf, screenById } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
 import type { PageError } from './page-error.ts';
+import type { PhotoStatus } from './photos.ts';
 import { progress } from './wizard.ts';
 
 vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
@@ -49,8 +50,8 @@ describe('field screen', () => {
 		expect(html.match(/<h1[^>]*>([^<]*)</g)).toEqual(['<h1 id="question">Titolo?<']);
 		expect(html).toContain('Deve iniziare con una lettera');
 		expect(html).toMatch(/<input id="answer" type="text"/);
-		expect(html).toContain('Domanda 1 di 15');
-		expect(html).toMatch(/<progress value="1" max="15">/);
+		expect(html).toContain('Domanda 1 di 16');
+		expect(html).toMatch(/<progress value="1" max="16">/);
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		expect(html).toContain('href="/aggiungi"');
 	});
@@ -197,7 +198,7 @@ describe('lists in the summary', () => {
 
 	it('has one link per section and none per entry', () => {
 		for (const [kind, path, draft, count] of [
-			['recipe', 'ricetta', recipe, 16],
+			['recipe', 'ricetta', recipe, 17],
 			['ingredient', 'ingrediente', {}, 8]
 		] as const) {
 			const links = edits(summary(kind, draft, choices));
@@ -250,11 +251,11 @@ describe('groups screen', () => {
 		expect(html).toMatch(/value="yes"[^>]*\/>Sì/);
 		expect(html).toMatch(/value="no"[^>]*\/>No/);
 		expect(html).not.toContain('checked');
-		expect(html).toContain('Domanda 12 di 15');
+		expect(html).toContain('Domanda 13 di 16');
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		const steps = groups('steps_grouped');
 		expect(steps).toContain('Vuoi dividere i passaggi in gruppi?');
-		expect(steps).toContain('Domanda 14 di 15');
+		expect(steps).toContain('Domanda 15 di 16');
 	});
 
 	it('checks a stored answer and shows the error', () => {
@@ -401,7 +402,7 @@ describe('created ingredients', () => {
 		expect(html).toMatch(
 			/class="action primary"\s+href="\/aggiungi\/ricetta\/new_ingredients\/2\/category"/
 		);
-		expect(html).toContain('Domanda 16 di 16');
+		expect(html).toContain('Domanda 17 di 17');
 		expect(buttons(html).map((b) => b.trim())).toEqual([
 			'Modifica',
 			'Crea',
@@ -529,6 +530,32 @@ describe('photo section of the summary', () => {
 			/<button type="button" aria-label="Togli Foto della ricetta">\s*Togli\s*<\/button>/
 		);
 		expect(html.match(/>\s*Togli\s*</g)).toHaveLength(1);
+	});
+
+	it('waits for a photo being prepared, and tells an unreadable one', () => {
+		const photos = { photo: new File(['a'], 'IMG_1234.jpg') };
+		const html = (status: PhotoStatus, entry = 'photo') =>
+			clean(
+				render(SummaryScreen, {
+					props: {
+						...props('recipe', 'riepilogo', draft, choices),
+						photos,
+						photoStatus: { [entry]: status }
+					}
+				}).body
+			);
+		const preparing = html('preparing');
+		expect(preparing).toContain('Preparo la foto…');
+		expect(preparing).toMatch(/<button type="submit" disabled/);
+		expect(preparing).toContain('aria-label="Togli Foto della ricetta"');
+		const unreadable = html('unreadable');
+		expect(unreadable).toMatch(
+			/id="photo-error"[^>]*>Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.</
+		);
+		expect(unreadable).toContain('IMG_1234.jpg</span>');
+		expect(unreadable).toMatch(/<button type="submit">/);
+		// The photo of an ingredient no longer in the recipe is not waited for.
+		expect(html('preparing', 'photo:altro')).toMatch(/<button type="submit">/);
 	});
 
 	it('sends the form as multipart', () => {

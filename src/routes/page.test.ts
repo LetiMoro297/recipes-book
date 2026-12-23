@@ -6,7 +6,8 @@ const beforeNavigate = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ beforeNavigate, goto: vi.fn() }));
 const { default: Page } = await import('./+page.svelte');
 
-const { body } = render(Page);
+const show = (canAdd: boolean) => render(Page, { props: { data: { canAdd } } as never }).body;
+const body = show(true);
 // Read now: the calls of a mock are cleared before each test.
 const [[leave]] = beforeNavigate.mock.calls;
 const hidden = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, '');
@@ -48,6 +49,12 @@ it('has the add button after the box link, named "Aggiungi"', () => {
 	expect(add).toMatch(/href="\/aggiungi"/);
 	expect(add).not.toContain('aria-label');
 	expect(add).toMatch(/<span aria-hidden="true"[^>]*>\+<\/span> Aggiungi<\/a>$/);
+});
+
+it('has no add button for who cannot add', () => {
+	const read = show(false);
+	expect(read).toContain('href="/schedario"');
+	expect(read).not.toContain('href="/aggiungi"');
 });
 
 it('fixes the add button at the bottom left, in the palette', () => {

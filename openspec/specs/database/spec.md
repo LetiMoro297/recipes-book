@@ -1,33 +1,14 @@
 # database Specification
 
 ## Purpose
-Defines the app's persistence foundation: a server-side SQLite database in a local file and a migration mechanism that later features use to add tables. The domain tables are defined by the `recipe-schema` capability.
+Defines the app's persistence foundation: a Cloudflare D1 database, emulated locally, read only by server-side code within D1's limits, and a migration mechanism that later features use to add tables. The domain tables are defined by the `recipe-schema` capability.
 ## Requirements
-### Requirement: Server-side SQLite database file
-The system SHALL open a SQLite database from server-side code only. The DB file path SHALL come from the `DATABASE_PATH` environment variable and default to `data/recipes.db` relative to the project root. The directory of the DB file SHALL be created if missing. The default `data/` directory SHALL be git-ignored.
-
-#### Scenario: Default location
-- **WHEN** migrations are applied with `DATABASE_PATH` unset
-- **THEN** the file `data/recipes.db` exists and `git status` does not list it; test `src/lib/server/db/migrate.test.ts` runs the migration script on an empty temporary location and asserts the file and its tables, and asserts the default path and that it is git-ignored
-
-#### Scenario: Custom location
-- **WHEN** migrations are applied with `DATABASE_PATH` pointing to a file in a directory that does not exist yet
-- **THEN** the directory and the DB file are created and `data/recipes.db` is not touched
-
-#### Scenario: Foreign keys enforced
-- **WHEN** a connection is opened by the system
-- **THEN** SQLite foreign key enforcement is on for that connection
-
-#### Scenario: Not reachable from the browser
-- **WHEN** the production client bundle is built
-- **THEN** it contains no code of the database module
-
 ### Requirement: Migrations are generated and applied
-The system SHALL keep its schema in code and provide npm scripts to generate migration files from schema changes (`npm run db:generate`) and to apply pending migrations to the database (`npm run db:migrate`). Migration files SHALL be committed. The initial migration is an empty one that exercises the mechanism; the domain tables (see the `recipe-schema` capability) come in later migrations.
+The system SHALL keep its schema in code and provide npm scripts to generate migration files from schema changes (`npm run db:generate`) and to apply pending migrations to the local D1 database (`npm run db:migrate`). Migration files SHALL be committed. If a migration fails, none of the pending ones SHALL be applied.
 
 #### Scenario: Apply on a new database
-- **WHEN** `npm run db:migrate` is run with `DATABASE_PATH` pointing to a file that does not exist
-- **THEN** the command exits with code 0, the file exists, and every committed migration is recorded as applied
+- **WHEN** `npm run db:migrate` is run with `D1_STATE_PATH` pointing to a folder that does not exist
+- **THEN** the command exits with code 0 and every committed migration is recorded as applied
 
 #### Scenario: Apply is idempotent
 - **WHEN** `npm run db:migrate` is run twice on the same database
@@ -37,14 +18,56 @@ The system SHALL keep its schema in code and provide npm scripts to generate mig
 - **WHEN** a table is added to the schema and `npm run db:generate` is run
 - **THEN** a new migration file appears in the migrations directory and applying it creates that table
 
+#### Scenario: Failure applies nothing
+- **WHEN** two migrations are pending and the second is not valid SQL
+- **THEN** applying them fails, and neither the tables of the first nor its record exist
+
 ### Requirement: Migrations applied at start
-`npm start` SHALL apply pending migrations before the server accepts requests, and SHALL NOT start the server if a migration fails.
+`npm run dev` SHALL apply pending migrations before the server accepts requests, and SHALL NOT start the server if a migration fails.
 
 #### Scenario: Start on a new database
-- **WHEN** `npm start` is run with `DATABASE_PATH` pointing to a file that does not exist
-- **THEN** the DB file exists with the migration applied once the server answers requests
+- **WHEN** `npm run dev` is run with `D1_STATE_PATH` pointing to a folder that does not exist
+- **THEN** once the server answers requests, `GET /schedario` answers HTTP 200
 
 #### Scenario: Failing migration
-- **WHEN** `npm start` is run and applying a migration fails
+- **WHEN** `npm run dev` is run on a database with no migration recorded and a table `recipe` already in it
 - **THEN** the process exits with a non-zero code and no server is listening
+
+### Requirement: Database in D1
+The system SHALL read its data only from a Cloudflare D1 database, reached from server-side code only. Locally D1 SHALL be emulated, with its data in the folder given by `D1_STATE_PATH`, default `data/d1` relative to the project root, created if missing and git-ignored. The commands and the site SHALL use the same local database.
+
+#### Scenario: Default location
+- **WHEN** `D1_STATE_PATH` is unset and the default folder is asked for
+- **THEN** it is `data/d1`, and git ignores it
+
+#### Scenario: Custom location
+- **WHEN** `npm run db:migrate` is run with `D1_STATE_PATH` set to a folder that does not exist
+- **THEN** the folder is created with the database in it, and `data/d1` is not created or modified
+
+#### Scenario: Commands and site share the database
+- **WHEN** `npm run data:update` is run with a `D1_STATE_PATH` and a valid content, then the production build and the dev server are each started with the same `D1_STATE_PATH`
+- **THEN** `GET /schedario` on each shows the recipes that were loaded
+
+#### Scenario: Foreign keys enforced
+- **WHEN** a row naming a recipe that does not exist is inserted in `recipe_step`
+- **THEN** the insert is refused
+
+#### Scenario: YAML files not read by the site
+- **WHEN** a recipe's YAML file is changed after the load and its page is requested
+- **THEN** the page shows the content of the database
+
+#### Scenario: Not reachable from the browser
+- **WHEN** the production client bundle is built
+- **THEN** it contains no code of the database module
+
+### Requirement: Bounded database calls per page
+Every page SHALL make at most 5 calls to D1 per request, whatever the number of recipes and ingredients; statements sent together in one batch count as one call. No statement SHALL have more than 100 bound parameters.
+
+#### Scenario: Many recipes
+- **WHEN** the database holds 120 recipes, each with 3 ingredients, and the data of the card index, of one recipe page and of one ingredient page used by all 120 are read
+- **THEN** each read makes at most 5 calls, counted on the D1 binding, and the card index has the 120 recipes
+
+#### Scenario: Card and page agree
+- **WHEN** the same recipe is read for the card index and for its page
+- **THEN** its diet, allergens, course and tools are the same
 

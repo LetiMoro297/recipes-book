@@ -1,10 +1,10 @@
 # Manual steps
 
-Browser behaviour has no automated test until a future CI change adds browser tests.
+Browser behaviour has no automated test until a future CI change adds browser tests. The site is closed: sign in first ([`google-login.md`](google-login.md)).
 
 ## Look and layout
 
-Run `npm run build && npm start` with some content imported and open `http://localhost:3000`, at 360 and 1280 px.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported and open `http://localhost:3000`, at 360 and 1280 px.
 
 - **Look**: cream background, warm brown text, serif headings and the site name in the header, on every page.
 - **Colours**: in DevTools, the six `--diet-*` colours in `:root` read as the diets: vegan green, vegetarian lighter green with warm yellow, none red/orange, told apart at a glance.
@@ -14,13 +14,22 @@ Run `npm run build && npm start` with some content imported and open `http://loc
 - **Short and long pages**: a short page (`/no-such-page`, an ingredient with few parts) fills the viewport with no scrolling; a long recipe ends right after its content.
 - **404 and header**: on every page but the home the header link goes to `/`; `/no-such-page` shows "Pagina non trovata" in the same style.
 
+## Access
+
+Configure the Google client first ([`google-login.md`](google-login.md)), then run `npm run build && npm run data:update && npx vite preview` and open `http://localhost:3000`.
+
+- **Owner and guest**: "Accedi con Google" with the owner's account opens the home, and the menu has "Gestione utenti". Make an invite there, open its link in a private window and sign in with another Google account: it sees the recipes, and its menu has no "Gestione utenti".
+- **Look**: at 360 and 1280 px `/accesso`, an invite page and `/utenti` (with a new link, a long name and an error) read as part of the paper cookbook and nothing overflows; the link can be copied whole.
+- **Users list**: at 360 and 1280 px `/utenti`, with a user who has a long name and email (and is blocked), overflows nowhere and the rows are easy to tell apart.
+
 ## Menu
 
-Run `npm run build && npm start` with some content imported.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
 - **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through "Ricette" and "Ingredienti" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through the links and "Esci" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
 - **Current entry**: on `/schedario` and `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
+- **Esci**: it reads as part of the menu and is told apart from the page links; it leads to `/accesso`.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
@@ -28,7 +37,7 @@ Run `npm run build && npm start` with some content imported.
 
 ## Aggiungi
 
-Run `npm run build && npm start` with some content imported.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
 - **Home button**: on the home, "+ Aggiungi" shows the choice page.
 - **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
@@ -38,7 +47,7 @@ Run `npm run build && npm start` with some content imported.
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
 - **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
-- **Ingredient save**: save an ingredient whose name exists: the error shows with "Correggi"; reload: the answers are still there. Save a new name: the new ingredient's page opens (not the first screen of an empty draft) and `/aggiungi` offers no "Riprendi" for the ingredient.
+- **Saving**: complete a recipe with a new ingredient and press "Salva la ricetta": its page opens, and `/aggiungi` offers "Una ricetta" and no "Riprendi".
 - **Groups question**: on "Vuoi dividere gli ingredienti in gruppi?" "Avanti" with no answer shows "Scegli una risposta."; "No" leads to the list with no group asked; going back and choosing "Sì" marks every line "Da completare: Gruppo?" and "Avanti" on the list shows "Completa le voci segnate." until each has its group; choosing "No" again removes the groups.
 - **A line and a step**: "Aggiungi un ingrediente", answer each field ("Unità di misura?" appears only after a quantity) and return to the list showing the line; the same for a step. Inside an entry "Precedente" and "Avanti" and the browser's Back show each answer given; "Precedente" on the first field returns to the list.
 - **Edit, remove, move**: "Modifica" opens the entry's first field with its answers; "Togli" asks "Sì, togli" / "Annulla" (cancel once, confirm once); "Su" and "Giù" move entries, disabled at the ends. Each change shows at once and again after a reload.
@@ -48,23 +57,24 @@ Run `npm run build && npm start` with some content imported.
 - **Suggestions**: the ingredient input suggests the database's ingredients; a second step of a grouped list suggests the group of the first.
 - **Lists after reload and closed tab**: with two lines, two steps and a new ingredient, reload and close/reopen the tab: everything is restored, "Riprendi la ricetta iniziata" goes to the first screen not done.
 - **Entry address typed**: with an empty draft, type `/aggiungi/ricetta/ingredients/1/ingredient`: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address; with the list reached, `/aggiungi/ricetta/ingredients/9/ingredient` ends on the list screen.
-- **Save a recipe**: answer a recipe to the end, with no new ingredient, and press "Salva la ricetta": the new recipe's page opens, and `/aggiungi` offers no "Riprendi" for it.
 - **New ingredients, one at a time**: write a recipe whose lines name two new ingredients. After the steps the hub lists them in order of first use, "Crea" opens the first field with "Ingrediente nuovo: <nome>" and no progress line. "Avanti" on the hub is refused with "Completa gli ingredienti segnati." until both are described. Inside an ingredient, "Precedente" and the browser's Back show each answer; after its last field the hub offers the next one. Then "Avanti" goes to the summary, which shows both with their answers.
 - **Rename a line**: with a new ingredient described, change its line to another name: that ingredient disappears from the hub, and its answers with it.
-- **Refused save**: save a recipe whose title exists: "La ricetta non è stata salvata:" shows the error with "Correggi" to the title; reload: the answers are still there. An error on an entry (for example a unit that is not a unit) shows "Correggi" to that entry's own screen.
+- **Draft kept on a refused save**: complete a recipe with the title of an existing one and press "Salva la ricetta": "La ricetta non è stata salvata:" says that the id already exists, and "Correggi" opens the title; reload: the answers are still there, and `/aggiungi` offers "Riprendi la ricetta iniziata".
 - **Title suggestion**: type `torta al Cioccolato` in "Titolo?" and press "Avanti": the screen stays, with the focus on "Usa «Torta al cioccolato»", next to "Tieni «Torta al Cioccolato»"; "Usa" moves on and the summary shows "Torta al cioccolato". "Avanti" on the title asks again after "Tieni".
 - **Title proper name**: type `torta Sacher`, "Avanti", then "Tieni «Torta Sacher»": the next screen opens and the summary shows "Torta Sacher".
 - **Title changed**: with the two buttons shown, change the title to `Torta al limone`: they disappear and "Avanti" moves on.
 - **Title with no suggestion**: type `torta al limone` and press "Avanti": the next screen opens at once and the summary shows "Torta al limone".
 - **Photos**: in the summary choose a photo for the recipe, open "Modifica" and come back: its name is still shown. Choose another file: the new name replaces it. "Togli" removes it, with the focus on its control. Choose one again and reload: no photo is shown and the answers are still there.
-- **Photos and server stopped**: choose a photo, stop the server and press "Salva la ricetta": the summary stays with "L'invio non è riuscito: …" and the photo still chosen. Start the server and press it again: the recipe's page opens with its photo.
+- **Photos and server stopped**: choose a photo, stop the server and press "Salva la ricetta": the summary shows "L'invio non è riuscito. Controlla la connessione e riprova." with the photo still chosen. Start the server and press it again: the recipe is saved with its photo.
+- **Photos prepared**: in Chrome and in Safari, add a recipe with a photo taken in portrait with a phone, with the place recorded: "Preparo la foto…" shows for a moment and the save button waits; the recipe page shows the photo upright. Save the served file (`/foto/ricette/<id>`): it is a JPEG of at most 1200 px and 400 000 bytes, with no place (Preview, Inspector). Repeat from Safari on an iPhone once the site is reachable from it over HTTPS.
+- **Unreadable photo**: with a photo chosen, choose a text file renamed `.jpg`: "Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP." shows at the control and the photo chosen before stays.
 - **Look and phone** for the new screens: at 360 and 1280 px the hub, an ingredient's entry screen and the recipe summary with errors, two new ingredients and a chosen photo with a long file name read as part of the paper cookbook, nothing overflows, and the buttons are easy to tap.
 - **Look and phone**: at 360 and 1280 px a screen (also the groups, list and entry screens with several long entries) reads as part of the paper cookbook (palette, serif headings), the input and buttons are easy to tap, nothing overflows.
 - **JavaScript disabled**: the choice page and the menu work; a screen shows the question and a note that JavaScript is needed.
 
 ## Back button
 
-Run `npm run build && npm start` with some content imported.
+Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
 - **Look**: on a long recipe, at 360 and 1280 px, a rounded cream-and-brown button with a drawn return arrow stays at the bottom right and hides no control.
 - **Ways back**: open an ingredient, then one of its recipes, and press the button twice: `/schedario` shows with no card open, then the home. Open a recipe in a new tab, press the button and then the browser's Back: `/schedario`, then the recipe again. With JavaScript disabled, reload an ingredient page and click the button: the ingredient list shows.
@@ -77,14 +87,14 @@ Run `npm run build && npm start` with some content imported.
 
 ## Ingredient page
 
-Run `npm run build && npm start` with ingredients imported (some with a photo, some without, with different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
+Run `npm run build && npm run data:update && npx vite preview` with ingredients imported (some with a photo, some without, with different diets, costs, months, origins and recipes) and open `/ingredienti/<id>`.
 
 - **Months strip**: the cells of the months the ingredient is in are highlighted, all twelve when it has none. Their initials use the darker shade of the diet colour (`--accent-ink`), readable on the pale background; the others do not.
 - **Collapsed by default**: with recipes, only the summary shows; a click opens the list and a second click closes it.
 
 ## Recipe page
 
-Run `npm run build && npm start` with recipes imported (some with a photo, some without, with different diets, difficulties and units) and open `/ricette/<id>`.
+Run `npm run build && npm run data:update && npx vite preview` with recipes imported (some with a photo, some without, with different diets, difficulties and units) and open `/ricette/<id>`.
 
 - **Servings control**: type, click and clear the field and use "+" and "−": the field and the quantities follow each value live; an empty or out-of-range value falls back to the last valid one; letters are dropped. "−" and "+" are disabled at their limits.
 - **Without JavaScript**: the page shows the recipe's own servings and quantities, complete and readable.
@@ -93,7 +103,7 @@ Run `npm run build && npm start` with recipes imported (some with a photo, some 
 
 ## Home
 
-Run `npm run build && npm start` and open `http://localhost:3000`.
+Run `npm run build && npm run data:update && npx vite preview` and open `http://localhost:3000`.
 
 - **Embroidered title**: "Ricettario collaborativo" reads as embroidery in pastel thread, with visible stitches, vintage and readable at a glance.
 - **Box at rest**: the box is centred under the title and shows the painted chest (box and closed lid). Nothing moves while the page is idle; on hover the whole image gets slightly darker and returns afterwards.
@@ -112,7 +122,7 @@ Run `npm run build && npm start` and open `http://localhost:3000`.
 
 ## Card index
 
-Run `npm run build && npm start` with recipes imported under several letters (some with an `index_title`), with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
+Run `npm run build && npm run data:update && npx vite preview` with recipes imported under several letters (some with an `index_title`), with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
 
 - **Open and close**: a click on a tab makes the card rise from its tab and grow over the box while the dimming fades in. Back shrinks the card into its tab, and Forward slides it out again; the box does not move.
 - **Click inside, outside and Escape**: a click inside keeps the card open; a click outside or Escape slides it back into its tab. Back then leaves the card index: no card reopens.
@@ -128,7 +138,7 @@ Run `npm run build && npm start` with recipes imported under several letters (so
 
 ## Ingredient card
 
-Run `npm run build && npm start` with recipes whose ingredients cover the three diets, one with a photo and many allergens. Use a window 1280 px wide unless a step says otherwise.
+Run `npm run build && npm run data:update && npx vite preview` with recipes whose ingredients cover the three diets, one with a photo and many allergens. Use a window 1280 px wide unless a step says otherwise.
 
 - **Open from the card index**: with a recipe card open on `/schedario`, click "Aglio": its card appears to the right of the recipe card, which does not move; the address is still `/schedario#<id>`.
 - **Open from the recipe page**: click "Aglio" on a recipe page: its card appears to the right of the page column; the page is not dimmed, does not move or scroll, and the address is unchanged.
@@ -144,41 +154,14 @@ Run `npm run build && npm start` with recipes whose ingredients cover the three 
 - **Faded arrow**: with an ingredient card open on a recipe page, a click on the faded arrow changes nothing; after Escape the arrow is in full colour and goes to `/schedario`.
 - **Keyboard**: Tab to an ingredient name and press Enter: focus is on the ingredient card; Escape puts it back on the name.
 
-## Site command
-
-- **Run**: `npm run site` imports the content, builds the site and opens Chrome at `http://localhost:3000` only once the server answers; Ctrl+C stops the server too. `npm run site firefox` opens Firefox; an unknown name, such as `npm run site nonsense`, gives a warning and the system default browser opens the site.
-- **Migration**: check out a branch that adds a migration and run `npm run dev` without `npm run db:migrate` first: `/schedario` answers 200, not 500.
-
 ## Service worker and PWA install
 
-- **Service worker**: run `npm run build && npm start`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
+- **Service worker**: run `npm run build && npm run data:update && npx vite preview`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
 - **Install**: Chromium's address bar shows the install icon. Installing opens the app in its own window, and the install prompt and the installed app show the chest icon (not a white disc on green). Installing from the iPhone home screen needs HTTPS and is not supported yet.
-
-## Adding content
-
-Run the command on a copy of the content, so that the real `content/` and `data/` stay as they are. From the
-repository root, with a copy in `$TMPDIR` (outside the repository):
-
-```sh
-cp -R content "$TMPDIR/content-copy"
-CONTENT_PATH="$TMPDIR/content-copy" PHOTOS_PATH="$TMPDIR/content-copy/photos" \
-  PHOTOS_INBOX_PATH="$TMPDIR/inbox" DATABASE_PATH="$TMPDIR/recipes.db" npm run content:add
-```
-
-- **Questions**: `1` is a recipe and `2` an ingredient; a wrong answer is refused at once with its message and
-  asked again; a list is chosen by its number, its name or part of it; Invio skips an optional question.
-- **Broken content**: put an invalid file (for example `name: x`) in `$TMPDIR/content-copy/ingredients/`: the
-  errors are printed, no question is asked, the exit code is 1.
-- **New ingredient**: in a recipe, name an ingredient that does not exist and answer `s` to "crearlo come nuovo
-  ingrediente?". After the recipe its questions come; the summary lists `ingredients/<id>.yaml` before
-  `recipes/<id>.yaml`. A `s` saves both and the import shows them.
-- **Declined and stopped**: `n` at "Salvo?" writes nothing and exits with 0; Ctrl+D at any question says that
-  nothing was written and exits with 1.
-- **Photo and commit**: after a save the command names the folder of each photo and says that the files are not
-  committed. `git status` of the repository is unchanged by the run.
 
 ## Repository
 
+- **Migration**: after a pull or a checkout that adds a migration, run `npm run dev`: `/schedario` answers 200, not 500.
 - **Caches**: after `npm ci`, `npm config get cache` and `npm config get devdir` point under `.cache/`, and `git status` is clean.
 - **Nothing left behind**: after `npm run build` and all the project checks, `git status --porcelain` is empty.
 - **Other worktrees**: a copy of the project in `.worktrees/other/` with errors makes no check fail and does not show in `git status`; delete the copy after.
@@ -201,3 +184,52 @@ Make every test commit in a throw-away clone, never on a real branch and never c
 ## CI (first PR)
 
 On the first PR to `master`, the run shows the jobs `checks`, `content`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
+
+## Publishing online
+
+Done once, in this order. Every merge into `master` then publishes the site by itself (`.github/workflows/deploy.yml`, run "Deploy"). Everything is on free plans: **if a page asks for a payment card, stop and do not add it**.
+
+Keep the values you copy in a private note until step 7, then delete it. Never put them in a file of the project or in a chat.
+
+1. **Cloudflare account.** Sign up at <https://dash.cloudflare.com/sign-up> (free plan, no payment card) and open the link in the verification email. Then turn on two-step verification: "My Profile" > "Authentication".
+2. **Address of the site.** In the dashboard open "Workers & Pages". "Your subdomain" (with "Change") is the middle part of the address: `https://recipes-book.<subdomain>.workers.dev`. If you are asked to choose one first, choose it.
+3. **Database.** Open "D1 SQL database" > "Create Database". Name: `recipes-book`, exactly. As location choose Western Europe (no jurisdiction needed). "Create", then copy the database ID shown on its page.
+4. **Account ID.** "Workers & Pages" > "Account Details" > copy button next to "Account ID".
+5. **API token** (lets GitHub publish for you). Profile icon, top right > "Settings" > "API tokens" > "Create token".
+   - Choose the template "Edit Cloudflare Workers".
+   - Add one permission: "Account", "D1", "Edit".
+   - As account resources include only your account. If zones are asked, choose all zones of that account (you have none).
+   - "Continue to summary" > "Create token". Copy it now: it is shown only once.
+6. **Google.** On the page of your Google client ([`google-login.md`](google-login.md)) add a second "Authorized redirect URI": `https://recipes-book.<subdomain>.workers.dev/accesso/google`. Keep the local one.
+7. **GitHub secrets**, before the first merge. In the repository: "Settings" > "Secrets and variables" > "Actions" > "New repository secret", once for each name:
+
+   | Name                    | Value                                            |
+   | ----------------------- | ------------------------------------------------ |
+   | `CLOUDFLARE_API_TOKEN`  | the token of step 5                              |
+   | `CLOUDFLARE_ACCOUNT_ID` | step 4                                           |
+   | `D1_DATABASE_ID`        | step 3                                           |
+   | `GOOGLE_CLIENT_ID`      | as in your `.env`                                |
+   | `GOOGLE_CLIENT_SECRET`  | as in your `.env`                                |
+   | `OWNER_EMAIL`           | your Google email: that account manages the site |
+
+8. **Publish.** Merge the pull request into `master` when CI is green, then open "Actions" > "Deploy" and follow the run. A red step says what is wrong: "Check the settings" names the missing secrets. After fixing a setting: "Re-run jobs" > "Re-run all jobs". The first run also puts everything in `content/` online; later changes to those files do not reach the site.
+9. **First visit.** Open the address of step 2 and sign in with the owner's account (a new Google address can take a few hours to work). Check: the lists and the photos are there; an invite from "Gestione utenti" lets a second Google account in; the site works on a phone.
+10. **Free plan limits.** Add a long recipe titled `Prova limiti`: 30 ingredient lines, two of them new ingredients called `Prova uno` and `Prova due`, 10 long steps, and a photo for the recipe and for each new ingredient. It must save and open. Then "Workers & Pages" > `recipes-book` > "Observability": open the `POST` request to `/aggiungi/ricetta/riepilogo` and read `$workers.cpuTimeMs`. It should be under 10, with no error 1102. If it is not, or the save fails, report it.
+11. **Remove the test recipe.** "D1 SQL database" > `recipes-book` > "Console". Run these one at a time, in this order, with "Execute":
+
+    ```sql
+    DELETE FROM recipe WHERE id = 'prova-limiti';
+    ```
+
+    ```sql
+    DELETE FROM ingredient WHERE id IN ('prova-uno', 'prova-due');
+    ```
+
+    The log keeps its line about the save (`activity`: `add_recipe`, `detail = 'prova-limiti'`), by design.
+
+## Backup
+
+Once, after `.github/workflows/backup.yml` reaches `master` (see [Backup](content.md#backup)):
+
+- **First run**: "Actions" > "Backup" > "Run workflow". The run is green and the branch `backup` appears, with `recipes/`, `ingredients/`, the four lists and `photos/` in both formats; a recipe has its `author` and no file has an email. The other branches are unchanged.
+- **Second run**: run it again with nothing added: green, with no new commit.

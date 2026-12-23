@@ -1,4 +1,5 @@
 import type { Allergen, Cost, CountryCode, Diet } from './content-codes.ts';
+import type { Level } from './content-codes.ts';
 
 /** The lowercase masculine or feminine label of a diet; `undefined` for `none`. */
 export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
@@ -148,9 +149,73 @@ export const photosNote =
 export const itemPhotoLabel = (kind: 'recipe' | 'ingredient') =>
 	kind === 'recipe' ? 'Foto della ricetta' : "Foto dell'ingrediente";
 export const newIngredientPhotoLabel = (name: string) => `Foto di "${name}"`;
-export const unreadablePhotoError = (label: string) =>
-	`${label}: il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.`;
-export const photosTooHeavyError = 'Le foto pesano troppo: al massimo 100 MB in tutto.';
-export const uploadFailedError =
-	"L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto).";
+export const preparingPhotoNote = 'Preparo la foto…';
+export const unreadablePhotoError = "Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.";
+export const tooManyPhotosError = 'Troppe foto: al massimo 20 per volta.';
+export const invalidPhotoError = (label: string) =>
+	`${label}: la foto non è valida. Toglila e sceglila di nuovo.`;
+export const uploadFailedError = "L'invio non è riuscito. Controlla la connessione e riprova.";
+export const saveFailedError = 'Il salvataggio non è riuscito: non è stato salvato nulla. Riprova.';
+export const idExistsError = (id: string) => `L'id "${id}" esiste già: scegli un altro nome.`;
+export const idRepeatedError = (id: string) =>
+	`L'id "${id}" è già di un'altra bozza di questa aggiunta.`;
+export const nameExistsError = (name: string) =>
+	`Esiste già un ingrediente di nome "${name}": scegli un altro nome.`;
+export const justAddedError = (name: string) =>
+	`"${name}" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.`;
+export const indexTitleError =
+	'Il titolo per lo schedario non è una parte del titolo: copialo uguale.';
+export const webAddressError = 'Scrivi un indirizzo che inizia con https:// o http://.';
+export const indexLetterError =
+	'Deve iniziare con una lettera: scrivi i numeri in lettere ("Quattro formaggi").';
+export const repeatedChoiceError = 'La stessa scelta è ripetuta.';
 export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
+
+export const signInTitle = 'Accedi';
+export const signInLabel = 'Accedi con Google';
+export const signOutLabel = 'Esci';
+export const accessNotConfiguredError = "L'accesso non è ancora configurato.";
+/** Why a sign-in was refused, by the code in the query of the sign-in page. */
+export const signInErrors = {
+	google: 'Accesso non riuscito. Riprova.',
+	invito: 'Per entrare serve un invito: chiedilo a chi gestisce il sito.',
+	bloccato: 'Il tuo accesso è stato bloccato.'
+};
+export type SignInError = keyof typeof signInErrors;
+export const inviteTitle = 'Invito';
+export const invitedNote =
+	'Hai un invito per entrare nel ricettario. Accedi con il tuo account Google per usarlo.';
+export const invalidInviteError = 'Questo invito non è più valido: chiedine uno nuovo.';
+export const usersLabel = 'Gestione utenti';
+export const newInviteLabel = 'Nuovo invito';
+export const inviteRecipientLabel = "Per chi è l'invito?";
+export const createInviteLabel = "Crea l'invito";
+export const inviteRecipientError = "Scrivi per chi è l'invito (al massimo 60 caratteri).";
+export const inviteLinkLabel = (recipient: string) => `Link di invito per ${recipient}`;
+export const inviteLinkNote =
+	'Copialo adesso: non sarà più mostrato. Vale 7 giorni, per una sola persona.';
+export const openInvitesLabel = 'Inviti aperti';
+export const noInvitesLabel = 'Nessun invito aperto.';
+export const inviteExpiryLabel = (date: string) => `Scade il ${date}`;
+export const revokeLabel = 'Revoca';
+export const revokeInviteLabel = (recipient: string) => `Revoca l'invito per ${recipient}`;
+export const userListLabel = 'Utenti';
+export const ownerLabel = 'Proprietario';
+export const blockedLabel = 'Bloccato';
+export const levelLabels: Record<Level, string> = {
+	read: 'Solo lettura',
+	add: 'Lettura e aggiunta',
+	edit: 'Lettura, aggiunta e modifica'
+};
+export const levelOfLabel = (name: string) => `Livello di ${name}`;
+export const saveLevelLabel = 'Salva';
+export const saveLevelOfLabel = (name: string) => `Salva il livello di ${name}`;
+export const blockLabel = 'Blocca';
+export const blockUserLabel = (name: string) => `Blocca ${name}`;
+export const unblockLabel = 'Sblocca';
+export const unblockUserLabel = (name: string) => `Sblocca ${name}`;
+
+const longDate = new Intl.DateTimeFormat('it', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+
+/** A date as "22 dicembre 2026", in Italian time. */
+export const dateLabel = (date: Date) => longDate.format(date);

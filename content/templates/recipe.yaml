@@ -8,8 +8,8 @@
 # Texts that contain `: ` or start with a special character (`"`, `[`, `{`, `*`, `&`, `-`, `?`)
 # go in double quotes. For a long text use `|` and indent the lines below it.
 #
-# Photo (optional): put the file in data/photos/recipes/<id>.jpg (also .jpeg, .png, .webp).
-# The import shrinks it to <id>.webp (at most 1200 px, no metadata, 400 KB) and replaces it.
+# Photo (optional): content/photos/recipes/<id>.webp, already in its final form (WebP, at most
+# 1200 px on the longest side and 400 KB).
 # There is no `photo` field: the file is found by its name.
 #
 # After editing run `npm run content:import`: it checks everything and reports all the errors.
@@ -41,8 +41,11 @@ difficulty: 2
 # Required. An id of content/courses.yaml.
 course: primo
 
-# source: where the recipe comes from (a person, a book, a site).
+# source: who invented the recipe (a person, a book, a site).
 # source: Nonna Maria
+
+# link: the recipe on another site, an address starting with https:// or http://.
+# link: https://example.com/ricetta
 
 # notes: anything else worth knowing.
 # notes: Si conserva due giorni in frigorifero.

@@ -15,7 +15,7 @@ The project SHALL require Node 26 through `engines.node` in `package.json` and `
 - **THEN** `engines.node` accepts only 26.x versions and `.npmrc` sets `engine-strict=true`, so npm refuses to install on any other Node version
 
 ### Requirement: Caches and ignored paths
-The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output, `node_modules`, test reports, the default database directory and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored.
+The npm cache and the node-gyp headers (used if a native module must be compiled) SHALL be stored in `.cache/` inside the repository, which SHALL be git-ignored, using only files committed in the repository (no manual environment setup). Build output (`.cloudflare/` included), `node_modules`, test reports, the default local database folder and the `.worktrees/` directory (change worktrees created inside the repository) SHALL be git-ignored.
 
 #### Scenario: Caches inside the repository
 - **WHEN** `npm ci` has been run on a fresh clone, and `npm config get cache` and `npm config get devdir` are run from the project root
@@ -30,14 +30,14 @@ The npm cache and the node-gyp headers (used if a native module must be compiled
 - **THEN** all checks still pass and `git status --porcelain` is empty
 
 ### Requirement: No browser downloaded
-No browser SHALL be downloaded by any project command, and the only command that launches one is `npm run site` (capability `app-runtime`), which opens a browser already installed on the machine.
+No project command SHALL download or launch a browser.
 
 #### Scenario: Browsers only from the site command
 - **WHEN** the scripts of `package.json` and the files of `scripts/` are read
-- **THEN** no script installs or downloads a browser, and only `scripts/site.ts` (run by `npm run site`) launches one, through the system `open` command
+- **THEN** none installs, downloads or opens a browser
 
 ### Requirement: README contents
-`README.md` SHALL contain the project description, the tech stack, how to set up and run the app (`npm start`, `npm run site [browser]` and `npm run dev`, with what each does before serving) and an index linking each part moved to `docs/`: `docs/conventions.md` (coding conventions and project checks, with their exact commands, what CI runs and the Dependabot manual step), `docs/content.md` and `docs/manual-steps.md`.
+`README.md` SHALL contain the project description, the tech stack, how to set up and run the app (`npm run dev`, with what it does before serving) and an index linking each part moved to `docs/`: `docs/conventions.md` (coding conventions and project checks, with their exact commands, what CI runs and the Dependabot manual step), `docs/content.md` and `docs/manual-steps.md`.
 
 #### Scenario: README sections
 - **WHEN** `README.md` is read
@@ -56,11 +56,11 @@ No browser SHALL be downloaded by any project command, and the only command that
 - **THEN** they describe CI as the `ci-checks` capability requires: the workflow, what fails the PR and what only warns, the Dependabot alerts manual step and the manual step for the first PR
 
 #### Scenario: Run commands documented
-- **WHEN** the README's setup and run section and `docs/manual-steps.md` are read
-- **THEN** they describe `npm run site [browser]` (the known browsers, Chrome as the default, the warning and the system default browser as fallback, macOS), say that `npm run dev` applies the migrations and imports the content before starting, and the manual steps include running the site command and `npm run dev` after a pull that adds a migration
+- **WHEN** `README.md` and the files of `docs/` outside `adr/` and `agents/` are read
+- **THEN** the README's setup and run section says that `npm run dev` applies the migrations, imports the content and serves `http://localhost:3000`, the manual steps include running it after a pull that adds a migration, and none mentions `npm start`, `npm run site` or `npm run content:add`
 
 ### Requirement: README hooks and manual steps
-`README.md` SHALL also contain the git hooks (installed by `npm ci`, not by `npm ci --ignore-scripts`; what each checks; that they are never bypassed). `docs/manual-steps.md` SHALL contain the manual steps (service worker active and controlling the page, installing the app as a PWA from a desktop browser, the site command, the hook checks, the first CI run).
+`README.md` SHALL also contain the git hooks (installed by `npm ci`, not by `npm ci --ignore-scripts`; what each checks; that they are never bypassed). `docs/manual-steps.md` SHALL contain the manual steps (service worker active and controlling the page, installing the app as a PWA from a desktop browser, the backup, the hook checks, the first CI run).
 
 #### Scenario: Hooks documented
 - **WHEN** the README's setup section is read
@@ -87,4 +87,19 @@ No browser SHALL be downloaded by any project command, and the only command that
 #### Scenario: One sentence
 - **WHEN** the paragraph on the site header in `README.md` is read
 - **THEN** "Every page except the home" appears once for the site name and the back button together
+
+### Requirement: Cloudflare tools stay inside the repository
+Every project command that uses Cloudflare's tools SHALL keep their settings, logs, caches, temporary files and local data inside the repository, in git-ignored folders, with no manual setup. Their telemetry SHALL be off, and no command SHALL contact Cloudflare to run the site locally.
+
+#### Scenario: Settings applied
+- **WHEN** the environment module used by `vite.config.ts` and by the database scripts is loaded
+- **THEN** the folders of the tools' configuration, logs, registry, cache and temporary files are all inside the project's `.cache/`, and telemetry and the request metadata download are off
+
+#### Scenario: Nothing written outside
+- **WHEN** `HOME` and `TMPDIR` are set to empty folders inside `.cache/test/` and `npm run build`, `npm run data:update` and `npx vite preview` are run
+- **THEN** both folders hold no file of the Cloudflare tools afterwards
+
+#### Scenario: Home folder of the tools exists
+- **WHEN** a command that uses the tools is run with `HOME` set to a folder that contains `.wrangler/`
+- **THEN** it exits non-zero before starting them, with a message that names the folder and says that they would write there
 

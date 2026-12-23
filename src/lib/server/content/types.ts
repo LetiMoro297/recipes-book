@@ -11,16 +11,17 @@ export type ListName = keyof typeof listFiles;
 /** The text of a file with its path (and its id, for recipes and ingredients). */
 export type Source = { id: string; path: string; text: string };
 
-/** The photo file names of one folder, by kind. */
-export type PhotoFolder = { dir: string; recipes: string[]; ingredients: string[] };
+export type PhotoFile = { name: string; bytes: Buffer };
 
-/** What `read` found on disk: file contents and photo file names, nothing checked yet. */
+/** The photo files of one folder, by kind. */
+export type PhotoFolder = { dir: string; recipes: PhotoFile[]; ingredients: PhotoFile[] };
+
+/** What `read` found on disk: the files with their contents, nothing checked yet. */
 export type Snapshot = {
 	lists: Partial<Record<ListName, Source>>;
 	recipes: Source[];
 	ingredients: Source[];
 	photos: PhotoFolder;
-	inbox: PhotoFolder;
 };
 
 export type Entry = { id: string; name: string; plural?: string };
@@ -33,6 +34,7 @@ export type Ingredient = {
 	diet: Diet;
 	description?: string;
 	photo?: string;
+	photoBytes?: Uint8Array;
 	months: number[];
 	origin: CountryCode[];
 	allergens: Allergen[];
@@ -57,15 +59,16 @@ export type Recipe = {
 	difficulty: number;
 	courseId: string;
 	source?: string;
+	link?: string;
+	/** Who added it, set on save; absent on the first load, which takes the column's default. */
+	author?: string;
 	notes?: string;
 	photo?: string;
+	photoBytes?: Uint8Array;
 	tools: string[];
 	lines: RecipeLine[];
 	steps: { text: string; group?: string }[];
 };
-
-/** A photo to shrink into `target`, in the photos folder. An inbox photo is never deleted: its original stays. */
-export type PhotoFile = { path: string; target: string; inbox: boolean };
 
 /** Validated content, ready to be written to the database. */
 export type Content = Record<ListName, Entry[]> & { ingredients: Ingredient[]; recipes: Recipe[] };

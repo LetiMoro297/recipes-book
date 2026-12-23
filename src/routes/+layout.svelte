@@ -15,7 +15,12 @@
 </script>
 
 <header>
-	<SiteMenu />
+	{#if page.data.isOwner === undefined}
+		<!-- A visitor has no menu. -->
+		<span class="spacer"></span>
+	{:else}
+		<SiteMenu isOwner={page.data.isOwner} />
+	{/if}
 	{#if page.route.id !== '/' || page.error}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
 		<a href="/">{siteName}</a>

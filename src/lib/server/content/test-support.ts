@@ -1,35 +1,21 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import sharp from 'sharp';
-import { expect } from 'vitest';
+import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types';
+import { getTableName, sql } from 'drizzle-orm';
+import { afterAll, beforeEach, expect, vi } from 'vitest';
 import { createDb } from '../db/index.ts';
+import type { Db } from '../db/index.ts';
+import { openLocalDb } from '../db/local.ts';
 import { runMigrations } from '../db/migrate.ts';
 import { tempDir } from '../db/temp-dir.ts';
 import { byLocation } from './errors.ts';
 import type { ContentError } from './errors.ts';
-import type { ListName, Snapshot } from './types.ts';
+import type { ListName, PhotoFile, Snapshot } from './types.ts';
 import { validate } from './validate.ts';
+import { contentTables } from './write.ts';
 
 /** YAML text from lines (the line number of a line is its index + 1). */
 export const y = (...lines: string[]) => lines.join('\n') + '\n';
-
-/** A real picture (the import decodes photos, so photo fixtures must be images). */
-export const image = (format: 'jpeg' | 'png' | 'webp' = 'png', width = 800, height = 600) =>
-	sharp({ create: { width, height, channels: 3, background: '#c33' } })[format]().toBuffer();
-
-/** A picture of noise, too heavy for the photo limit once shrunk: 1200 × 900 as WebP. */
-export const heavyImage = () =>
-	sharp({
-		create: {
-			width: 1200,
-			height: 900,
-			channels: 3,
-			background: '#000',
-			noise: { type: 'gaussian', mean: 128, sigma: 60 }
-		}
-	})
-		.png()
-		.toBuffer();
 
 export const fixtureLists: Record<ListName, string> = {
 	categories: y('- {id: verdura, name: Verdura}', '- {id: latticini, name: Latticini}'),
@@ -74,9 +60,12 @@ type Overrides = {
 	lists?: Partial<Record<ListName, string>>;
 	recipes?: Record<string, string>;
 	ingredients?: Record<string, string>;
-	photos?: { recipes?: string[]; ingredients?: string[] };
-	inbox?: { recipes?: string[]; ingredients?: string[] };
+	/** By name, or with its bytes (the name itself otherwise). */
+	photos?: { recipes?: (string | PhotoFile)[]; ingredients?: (string | PhotoFile)[] };
 };
+
+const photoFiles = (files: (string | PhotoFile)[] = []) =>
+	files.map((f) => (typeof f === 'string' ? { name: f, bytes: Buffer.from(f) } : f));
 
 const lists = {
 	categories: 'ingredient-categories',
@@ -101,13 +90,8 @@ export function snap(o: Overrides = {}): Snapshot {
 		ingredients: sources('ingredients', o.ingredients ?? { pomodoro: ingredientWith() }),
 		photos: {
 			dir: 'content/photos',
-			recipes: o.photos?.recipes ?? [],
-			ingredients: o.photos?.ingredients ?? []
-		},
-		inbox: {
-			dir: 'data/photos',
-			recipes: o.inbox?.recipes ?? [],
-			ingredients: o.inbox?.ingredients ?? []
+			recipes: photoFiles(o.photos?.recipes),
+			ingredients: photoFiles(o.photos?.ingredients)
 		}
 	};
 }
@@ -144,8 +128,7 @@ export function project(files: Record<string, string | Buffer | null> = {}) {
 	return {
 		root,
 		contentPath: join(root, 'content'),
-		photosPath: join(root, 'photos'),
-		photosInboxPath: join(root, 'inbox')
+		photosPath: join(root, 'photos')
 	};
 }
 
@@ -156,30 +139,59 @@ export function validContent(overrides: Parameters<typeof snap>[0] = {}) {
 	return content!;
 }
 
-/** A new migrated database in a temporary folder. */
-export function migratedDb() {
-	const db = createDb(join(tempDir(), 'test.db'));
-	runMigrations(db);
-	return db;
+/** The migrated local D1 of a test file, with empty content tables at the start of each test. */
+export async function testDb() {
+	const { db, binding, close } = await openLocalDb(tempDir());
+	await runMigrations(db);
+	const empty = async () => {
+		for (const table of contentTables.toReversed()) await db.delete(table);
+	};
+	beforeEach(empty);
+	afterAll(close);
+	return { db, binding, empty };
 }
 
-const contentTables = [
-	'ingredient_category',
-	'course',
-	'tool',
-	'unit',
-	'ingredient',
-	'ingredient_month',
-	'ingredient_origin',
-	'ingredient_allergen',
-	'recipe',
-	'recipe_tool',
-	'recipe_ingredient',
-	'recipe_step'
-];
+/** The rows of a query. */
+export const rows = (db: Db, query: string) => db.all<Record<string, unknown>>(sql.raw(query));
 
 /** Every row of every content table. */
-export const dump = (db: ReturnType<typeof migratedDb>) =>
-	Object.fromEntries(
-		contentTables.map((t) => [t, db.$client.prepare(`select * from ${t} order by rowid`).all()])
+export async function dump(db: Db) {
+	const tables = contentTables.map(getTableName);
+	return Object.fromEntries(
+		await Promise.all(
+			tables.map(async (t) => [t, await rows(db, `select * from ${t} order by rowid`)] as const)
+		)
 	);
+}
+
+/** `db` on a binding that counts its calls: a batch is one, and so is a statement run alone. */
+export const countedDb = (binding: D1Database) => {
+	const calls = vi.fn();
+	const originals = new WeakMap<object, D1PreparedStatement>();
+	const wrap = (original: D1PreparedStatement): object => {
+		const run = (method: 'all' | 'raw' | 'run' | 'first') => () => {
+			calls();
+			return (original[method] as () => unknown)();
+		};
+		const wrapped = {
+			bind: (...params: unknown[]) => {
+				expect(params.length).toBeLessThanOrEqual(100);
+				return wrap(original.bind(...params));
+			},
+			all: run('all'),
+			raw: run('raw'),
+			run: run('run'),
+			first: run('first')
+		};
+		originals.set(wrapped, original);
+		return wrapped;
+	};
+	const counting = {
+		prepare: (query: string) => wrap(binding.prepare(query)),
+		batch: (statements: object[]) => {
+			calls();
+			return binding.batch(statements.map((s) => originals.get(s)!));
+		}
+	};
+	return { calls, db: createDb(counting as unknown as D1Database) };
+};

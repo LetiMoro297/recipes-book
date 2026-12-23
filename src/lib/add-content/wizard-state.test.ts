@@ -31,17 +31,17 @@ describe('wizard state', () => {
 			ingredients: [{ ingredient: 'peperoncino' }],
 			new_ingredients: { peperoncino: 'Peperoncino' }
 		};
-		const withPhotos = (storage = fakeStorage()) => {
-			const wizard = new WizardState('recipe', storage);
+		const withPhotos = async (storage = fakeStorage()) => {
+			const wizard = new WizardState('recipe', storage, async (file) => file);
 			wizard.move(draft);
-			wizard.setPhoto('photo', photo);
-			wizard.setPhoto('photo:peperoncino', other);
+			await wizard.setPhoto('photo', photo);
+			await wizard.setPhoto('photo:peperoncino', other);
 			return wizard;
 		};
 
-		it('keeps them across screens, with no trace in the storage', () => {
+		it('keeps them across screens, with no trace in the storage', async () => {
 			const items = new Map<string, string>();
-			const wizard = withPhotos(fakeStorage(items));
+			const wizard = await withPhotos(fakeStorage(items));
 			const moved = { ...draft, title: 'Crostata' };
 			wizard.move(moved);
 			expect(wizard.photosToSend(noChoices)).toEqual({ photo, 'photo:peperoncino': other });
@@ -50,24 +50,74 @@ describe('wizard state', () => {
 			expect(items).toEqual(reference);
 		});
 
-		it('replaces and removes one', () => {
-			const wizard = withPhotos();
-			wizard.setPhoto('photo', other);
+		it('replaces and removes one', async () => {
+			const wizard = await withPhotos();
+			await wizard.setPhoto('photo', other);
 			expect(wizard.photosToSend(noChoices).photo).toBe(other);
-			wizard.setPhoto('photo');
+			await wizard.setPhoto('photo');
 			expect(wizard.photosToSend(noChoices)).toEqual({ 'photo:peperoncino': other });
 		});
 
-		it('does not send the photo of an ingredient no longer pending', () => {
-			const wizard = withPhotos();
+		it('does not send the photo of an ingredient no longer pending', async () => {
+			const wizard = await withPhotos();
 			wizard.move({ ...draft, ingredients: [] });
 			expect(wizard.photosToSend(noChoices)).toEqual({ photo });
 		});
 
-		it('drops them after the save', () => {
-			const wizard = withPhotos();
+		it('drops them after the save', async () => {
+			const wizard = await withPhotos();
 			wizard.discard();
 			expect(wizard.photos).toEqual({});
+		});
+
+		/** A wizard whose preparations end when told: `ends[i]` settles the i-th choice. */
+		const slow = () => {
+			const ends: { resolve: (file: File) => void; reject: (e: Error) => void }[] = [];
+			const wizard = new WizardState('recipe', fakeStorage(), () => {
+				const { promise, resolve, reject } = Promise.withResolvers<File>();
+				ends.push({ resolve, reject });
+				return promise;
+			});
+			return { wizard, ends };
+		};
+
+		it('tells one being prepared, and keeps the one before when it is unreadable', async () => {
+			const { wizard, ends } = slow();
+			const first = wizard.setPhoto('photo', photo);
+			expect(wizard.photoStatus).toEqual({ photo: 'preparing' });
+			expect(wizard.photos).toEqual({});
+			ends[0].resolve(photo);
+			await first;
+			expect(wizard.photoStatus).toEqual({});
+			const second = wizard.setPhoto('photo', other);
+			ends[1].reject(new Error('unreadable'));
+			await second;
+			expect(wizard.photoStatus).toEqual({ photo: 'unreadable' });
+			expect(wizard.photos.photo).toBe(photo);
+		});
+
+		it('keeps the last choice, whichever preparation ends last', async () => {
+			const { wizard, ends } = slow();
+			const choices = [wizard.setPhoto('photo', photo), wizard.setPhoto('photo', other)];
+			ends[1].resolve(other);
+			await choices[1];
+			ends[0].resolve(photo);
+			await choices[0];
+			expect(wizard.photos.photo).toBe(other);
+			expect(wizard.photoStatus).toEqual({});
+		});
+
+		it('keeps none when it is removed, or the draft saved, while being prepared', async () => {
+			for (const leave of ['remove', 'save']) {
+				const { wizard, ends } = slow();
+				const choice = wizard.setPhoto('photo', photo);
+				if (leave === 'remove') await wizard.setPhoto('photo');
+				else wizard.discard();
+				ends[0].resolve(photo);
+				await choice;
+				expect(wizard.photos, leave).toEqual({});
+				expect(wizard.photoStatus, leave).toEqual({});
+			}
 		});
 	});
 

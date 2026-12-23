@@ -1,0 +1,38 @@
+## Purpose
+
+Defines the log of who did what on the site, kept in the database for the owner to look up and never shown by the site.
+
+## ADDED Requirements
+
+### Requirement: Sign-ins are recorded
+Every successful sign-in, the first one included, SHALL add one entry with the time and the user. A refused sign-in SHALL add none.
+
+#### Scenario: Sign-ins
+- **WHEN** a guest registers through an invite, signs out and signs in again
+- **THEN** the log has two sign-in entries of that user, each with its time
+
+#### Scenario: Refused
+- **WHEN** a blocked user, or an unknown account without an invite, tries to sign in
+- **THEN** the log has no new entry
+
+### Requirement: Level changes and blocks are recorded
+A change of level, a block and an unblock SHALL each add one entry with the time, who did it, the user concerned and, for a level, the new level. An action that changes nothing SHALL add none.
+
+#### Scenario: Changes
+- **WHEN** the owner sets "zoe" to `read`, blocks them and unblocks them
+- **THEN** the log has three entries, in order, with the owner as author and "zoe" as concerned, the first with `read`
+
+#### Scenario: Nothing changed
+- **WHEN** the owner saves the level "zoe" already has, blocks a user already blocked, or aims at the owner or at an unknown id
+- **THEN** the log has no new entry
+
+### Requirement: The log is not shown
+No page, page data or action of the site SHALL return log entries. Entries SHALL hold users by their id, without name or email.
+
+#### Scenario: Owner's pages
+- **WHEN** the log holds entries and the owner requests `/utenti` and its `__data.json`
+- **THEN** neither contains any entry
+
+#### Scenario: No personal data
+- **WHEN** the columns of the log are read
+- **THEN** none holds a name or an email

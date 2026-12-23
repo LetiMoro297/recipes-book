@@ -1,28 +1,16 @@
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { project } from '../content/test-support.ts';
+import { countedDb, testDb, validContent } from '../content/test-support.ts';
+import { writeContent } from '../content/write.ts';
 import { readExisting } from './existing.ts';
 
-it('reads the lists and files as the import does, photos left out', () => {
-	const { contentPath } = project({
-		'photos/recipes/nobody.txt': 'not a photo',
-		'inbox/stray.jpg': 'misplaced'
-	});
-	const { snapshot, errors } = readExisting(contentPath);
-	expect(errors).toEqual([]);
-	expect(Object.keys(snapshot.lists).sort()).toEqual(['categories', 'courses', 'tools', 'units']);
-	expect(snapshot.recipes.map((s) => s.id)).toEqual(['pasta']);
-	expect(snapshot.ingredients.map((s) => s.path)).toEqual([
-		join(contentPath, 'ingredients/pomodoro.yaml')
-	]);
-	expect(snapshot.photos.recipes).toEqual([]);
-	expect(snapshot.inbox.recipes).toEqual([]);
-});
+const { db, binding } = await testDb();
 
-it('reports a missing content folder', () => {
-	const { root } = project();
-	const contentPath = join(root, 'missing');
-	expect(readExisting(contentPath).errors).toEqual([
-		{ path: contentPath, message: 'content folder not found' }
-	]);
+it('reads the ingredients and whether the recipe exists, in one call', async () => {
+	await writeContent(db, validContent());
+	const ingredients = [{ id: 'pomodoro', name: 'Pomodoro' }];
+	const { db: counted, calls } = countedDb(binding);
+	expect(await readExisting(counted, 'pasta')).toEqual({ ingredients, recipeExists: true });
+	expect(calls).toHaveBeenCalledOnce();
+	expect(await readExisting(db, 'pomodoro')).toEqual({ ingredients, recipeExists: false });
+	expect(await readExisting(db)).toEqual({ ingredients, recipeExists: false });
 });

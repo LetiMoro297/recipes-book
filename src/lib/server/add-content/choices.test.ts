@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
-import { ingredientWith, migratedDb, validContent, y } from '../content/test-support.ts';
-import { replaceContent } from '../content/write.ts';
+import { ingredientWith, testDb, validContent, y } from '../content/test-support.ts';
+import { writeContent } from '../content/write.ts';
 import { readChoices } from './choices.ts';
 
-it('reads the choices from the database only, courses in file order and the rest by name', () => {
-	const db = migratedDb();
-	replaceContent(
+const { db } = await testDb();
+
+it('reads the choices from the database only, courses in file order and the rest by name', async () => {
+	await writeContent(
 		db,
 		validContent({
 			lists: {
@@ -19,7 +20,7 @@ it('reads the choices from the database only, courses in file order and the rest
 		})
 	);
 	// No content folder exists for this database: nothing is read from files.
-	expect(readChoices(db)).toEqual({
+	expect(await readChoices(db)).toEqual({
 		courses: [
 			{ id: 'primo', name: 'Primo' },
 			{ id: 'dolce', name: 'Dolce' }

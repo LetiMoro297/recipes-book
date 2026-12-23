@@ -182,7 +182,9 @@
 				? 'numeric'
 				: field.kind === 'number'
 					? 'decimal'
-					: undefined}
+					: field.address
+						? 'url'
+						: undefined}
 			bind:this={control}
 			bind:value={input}
 			aria-labelledby="question"

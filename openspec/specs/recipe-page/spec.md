@@ -4,11 +4,11 @@
 Defines the recipe page `/ricette/<id>`: the parts shown, in order, the servings control that rescales the quantities, the unit plurals and the look.
 ## Requirements
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the source; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
+The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the inventor; the link; the author; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
 #### Scenario: Full recipe
-- **WHEN** a recipe with a photo, a description, a cooking time, a source, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
-- **THEN** in the HTML the photo, the course, the `h1`, the description, the difficulty, the times, the source, the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
+- **WHEN** a recipe with a photo, a description, a cooking time, an inventor, a link, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
+- **THEN** in the HTML the photo, the course, the `h1`, the description, the difficulty, the times, "Ideatore", "Link", "Autore", the allergens, the "Ingredienti" heading with the "Persone" control, the "Strumenti" heading, the "Procedimento" heading and the notes appear in this order
 
 ### Requirement: Photo
 The page SHALL show the recipe's photo at the top, as an image whose source is `photoPath('recipes', …)`, cropped to a landscape 4:3 frame (`object-fit: cover`), with the recipe title as its alternative text; the frame's position and size follow the capability `photo-frame`. A recipe without photo SHALL show a decorative placeholder in the same frame, drawn with CSS or inline SVG, hidden from assistive technology, with no `img` element.
@@ -57,17 +57,6 @@ The page SHALL show the preparation time under the label "Preparazione" and, onl
 #### Scenario: No cooking
 - **WHEN** a recipe has no `cook_minutes`
 - **THEN** the page shows "Preparazione" and the HTML does not contain the label "Cottura"
-
-### Requirement: Source and notes
-When the recipe has a source, the page SHALL show it under the label "Fonte"; when it has notes, the page SHALL show them under the label "Note", at the bottom of the page, after the steps. Line breaks in the notes are preserved. Without source (respectively notes) the label is not shown.
-
-#### Scenario: Both present
-- **WHEN** a recipe has the source "Nonna Maria" and the notes "Si conserva due giorni."
-- **THEN** the page shows "Fonte" with "Nonna Maria" after the times, and "Note" with "Si conserva due giorni." after the steps
-
-#### Scenario: Both absent
-- **WHEN** a recipe has neither source nor notes
-- **THEN** the HTML contains neither the label "Fonte" nor the label "Note"
 
 ### Requirement: Allergens
 When at least one ingredient of the recipe has allergens, the page SHALL show, under the label "Allergeni", the Italian names from `src/lib/labels.ts` of the union of the allergens of its ingredients, each once, in the order of the EU list of `src/lib/content-codes.ts` (the logic of the ingredient page, reused). Without allergens the line, with its label, is not shown.
@@ -164,10 +153,10 @@ The site SHALL serve, at `/ricette/<id>` (the path of `recipePath(id)`), a page 
 - **THEN** the page shows the new title without restarting the server
 
 ### Requirement: Recipe page text escaping
-All text from the content (title, description, source, notes, ingredient names and notes, tool names, steps) SHALL be shown on the recipe page as text: markup in it is escaped.
+All text from the content (title, description, source, link, author, notes, ingredient names and notes, tool names, steps) SHALL be shown on the recipe page as text: markup in it is escaped.
 
 #### Scenario: Texts are text
-- **WHEN** a recipe is titled `Pane & <burro>` with the description `<b>buono</b>`, a step `Mescolare <i>piano</i>` and an ingredient note `a <cubetti>`
+- **WHEN** a recipe is titled `Pane & <burro>` with the description `<b>buono</b>`, the author `<i>Anna</i>`, a step `Mescolare <i>piano</i>` and an ingredient note `a <cubetti>`
 - **THEN** the page shows them literally and the HTML contains them escaped (`&amp;`, `&lt;`), not as markup
 
 ### Requirement: Course and diet badge
@@ -333,4 +322,15 @@ The lines of a run SHALL be in Italian alphabetical order of the ingredient name
 #### Scenario: Sorting function
 - **WHEN** the ingredient order helper receives lines in the order `zucchero`, `Àcini`, `burro` and the input array
 - **THEN** it returns `Àcini`, `burro`, `zucchero` and leaves the input array unchanged
+
+### Requirement: Origin and notes
+The page SHALL show the recipe's author under the label "Autore"; its `source`, when present, under "Ideatore"; its `link`, when present, under "Link", as a link whose text is the address's host without `www.`, opening in a new tab with `rel="noopener noreferrer"`; its notes, when present, under "Note" at the bottom, after the steps, keeping line breaks. Without a value, its label is not shown.
+
+#### Scenario: Both present
+- **WHEN** a recipe has the author "Anna", the source "Nonna Maria", the link `https://www.example.com/ricette/pasta` and the notes "Si conserva due giorni."
+- **THEN** the page shows "Ideatore" with "Nonna Maria", "Link" with a link to that address reading `example.com` (`target="_blank"`, `rel="noopener noreferrer"`), "Autore" with "Anna", and "Note" with the notes after the steps
+
+#### Scenario: Both absent
+- **WHEN** a recipe has no source, no link and no notes
+- **THEN** the page shows "Autore" and the HTML contains none of "Ideatore", "Link", "Note" or "Fonte" as a label
 

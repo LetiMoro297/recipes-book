@@ -1,14 +1,15 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { expect } from '@playwright/test';
-import sharp from 'sharp';
+import { sql } from 'drizzle-orm';
+import type { Level } from '../src/lib/content-codes.ts';
+import { hashToken } from '../src/lib/server/access/tokens.ts';
+import { openLocalDb } from '../src/lib/server/db/local.ts';
+import { session, user } from '../src/lib/server/db/schema.ts';
 
-/** A real picture file, as the import needs (it decodes the photos): `width` × `height` pixels in `format`. */
-export const picture = (format: 'jpeg' | 'png' | 'webp' = 'png', width = 800, height = 600) =>
-	sharp({ create: { width, height, channels: 3, background: '#c33' } })
-		[format]()
-		.toBuffer();
+export const ownerEmail = 'owner@example.com';
 
 export const freePort = () =>
 	new Promise<number>((resolve) => {
@@ -23,12 +24,49 @@ export const tempDir = () => {
 	return mkdtempSync('.cache/test/e2e-');
 };
 
-/** Starts an npm script, `start` by default (against the existing build); `HOST` is only set when given. `output()` is stdout and stderr. */
-export function start(env: Record<string, string>, args = ['start']) {
-	// An empty inbox by default: the developer's own data/photos must not change the tests.
-	const base: NodeJS.ProcessEnv = { ...process.env, PHOTOS_INBOX_PATH: tempDir() };
-	delete base.HOST;
-	const child = spawn('npm', args, {
+/** Runs a query on the database of a state folder, also while a server is using it. */
+export async function query(statePath: string, text: string) {
+	const { db, close } = await openLocalDb(statePath);
+	try {
+		return await db.all<Record<string, unknown>>(sql.raw(text));
+	} finally {
+		await close();
+	}
+}
+
+/**
+ * Adds a user with a session to the migrated database of a state folder, also while a server is using it: the tests
+ * have no Google account. Returns the `Cookie` header of the session.
+ */
+export async function signIn(
+	statePath: string,
+	{ email = 'guest@example.com', token = randomUUID() as string, level = 'add' as Level } = {}
+) {
+	const { db, close } = await openLocalDb(statePath);
+	try {
+		await db.batch([
+			db
+				.insert(user)
+				.values({ googleId: token, email, name: 'Prova', createdAt: new Date(), level }),
+			db.insert(session).values({
+				tokenHash: await hashToken(token),
+				userId: sql`(select id from user where google_id = ${token})`,
+				expiresAt: new Date(Date.now() + 3_600_000)
+			})
+		]);
+	} finally {
+		await close();
+	}
+	return `session=${token}`;
+}
+
+/** Runs a command that starts a server. `output()` is stdout and stderr. */
+function run(command: string, args: string[], env: Record<string, string>, cwd = process.cwd()) {
+	const base = { ...process.env };
+	// Playwright forces colours, which would split the addresses of the output.
+	delete base.FORCE_COLOR;
+	const child = spawn(command, args, {
+		cwd,
 		env: { ...base, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		detached: true
@@ -37,10 +75,28 @@ export function start(env: Record<string, string>, args = ['start']) {
 	for (const stream of [child.stdout!, child.stderr!])
 		stream.on('data', (chunk) => (stdout += chunk));
 	const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
-	// npm start runs the server as a grandchild: stop the whole process group.
+	// The server is a grandchild: stop the whole process group.
 	const stop = () => process.kill(-child.pid!, 'SIGTERM');
 	return { exited, stop, output: () => stdout };
 }
+
+// Vite allows one server per project: `--bypass-lock` lets the tests run several, each on its own database.
+
+/** Serves the existing build as production: `data:update`, then `vite preview`. */
+export const start = (port: number, env: Record<string, string>, cwd?: string) =>
+	run(
+		'sh',
+		[
+			'-c',
+			`npm run data:update && exec npx vite preview --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`
+		],
+		env,
+		cwd
+	);
+
+/** `npm run dev` with these arguments. */
+export const startDev = (args: string[], env: Record<string, string>) =>
+	run('npm', ['run', 'dev', '--', ...args, '--bypass-lock'], env);
 
 export const reachable = async (host: string, port: number) => {
 	try {
@@ -83,6 +139,7 @@ export type RecipeFields = {
 	cookMinutes?: number;
 	difficulty?: number;
 	source?: string;
+	link?: string;
 	notes?: string;
 	tools?: string[];
 	ingredients?: Line[];
@@ -130,6 +187,7 @@ const recipe = ({
 	cookMinutes,
 	difficulty = 1,
 	source,
+	link,
 	notes,
 	tools,
 	ingredients = ['aglio'],
@@ -145,6 +203,7 @@ const recipe = ({
 		`difficulty: ${difficulty}`,
 		`course: ${course}`,
 		...(source ? [`source: ${JSON.stringify(source)}`] : []),
+		...(link ? [`link: ${JSON.stringify(link)}`] : []),
 		...(notes ? [`notes: ${JSON.stringify(notes)}`] : []),
 		...(tools ? [`tools: [${tools}]`] : []),
 		'ingredients:',
@@ -176,37 +235,40 @@ export function content(
 }
 
 /**
- * Starts a server on a fresh database; `photos` maps `<section>/<file>` to its bytes (see `picture`), in the photos
- * folder, `inbox` the same for the photo inbox; `extra` are more environment variables.
+ * Starts a server on a fresh database with the content of `contentPath`. `photos` are the photos the import finds, as
+ * `<section>/<id>.webp`, with their bytes (empty when only the name is given). `get` asks as a
+ * signed-in user who is not the owner, unless given another `cookie`.
  */
 export async function serve(
 	contentPath: string,
-	photos: Record<string, Buffer> = {},
-	inbox: Record<string, Buffer> = {},
-	extra: Record<string, string> = {}
+	photos: (string | [string, Buffer])[] = [],
+	env: Record<string, string> = {}
 ) {
 	const root = tempDir();
 	const photosPath = `${root}/photos`;
-	const inboxPath = `${root}/inbox`;
 	mkdirSync(`${photosPath}/recipes`, { recursive: true });
-	mkdirSync(`${photosPath}/ingredients`, { recursive: true });
-	mkdirSync(`${inboxPath}/recipes`, { recursive: true });
-	mkdirSync(`${inboxPath}/ingredients`, { recursive: true });
-	for (const [file, bytes] of Object.entries(photos)) writeFileSync(`${photosPath}/${file}`, bytes);
-	for (const [file, bytes] of Object.entries(inbox)) writeFileSync(`${inboxPath}/${file}`, bytes);
-	writeFileSync(`${root}/secret.txt`, 'secret');
+	mkdirSync(`${photosPath}/ingredients`);
+	for (const photo of photos) {
+		const [file, bytes] = typeof photo === 'string' ? [photo, ''] : photo;
+		writeFileSync(`${photosPath}/${file}`, bytes);
+	}
 	const port = await freePort();
-	const env = {
-		DATABASE_PATH: `${root}/app.db`,
+	const statePath = `${root}/d1`;
+	const server = start(port, {
+		D1_STATE_PATH: statePath,
 		PHOTOS_PATH: photosPath,
-		PHOTOS_INBOX_PATH: inboxPath
-	};
-	const server = start({ ...extra, ...env, PORT: String(port), CONTENT_PATH: contentPath });
+		CONTENT_PATH: contentPath,
+		...env
+	});
 	await waitUntilReachable('127.0.0.1', port);
+	const cookie = await signIn(statePath);
 	return {
 		...server,
-		env,
-		url: `http://localhost:${port}`,
-		get: (path: string) => fetch(`http://localhost:${port}${path}`)
+		statePath,
+		cookie,
+		photosPath,
+		url: `http://127.0.0.1:${port}`,
+		get: (path: string, as = cookie) =>
+			fetch(`http://127.0.0.1:${port}${path}`, { headers: { Cookie: as }, redirect: 'manual' })
 	};
 }

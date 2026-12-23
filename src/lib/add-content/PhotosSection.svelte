@@ -1,16 +1,25 @@
 <script lang="ts">
-	import { photosHeading, photosNote, removeChoiceLabel, removeLabel } from '../labels.ts';
+	import {
+		photosHeading,
+		photosNote,
+		preparingPhotoNote,
+		removeChoiceLabel,
+		removeLabel,
+		unreadablePhotoError
+	} from '../labels.ts';
 	import { photoTypes } from './photos.ts';
-	import type { PhotoSlot } from './photos.ts';
+	import type { PhotoSlot, PhotoStatus } from './photos.ts';
 
 	let {
 		slots,
 		photos,
+		status = {},
 		onphoto
 	}: {
 		slots: PhotoSlot[];
 		/** The chosen files, by entry name. */
 		photos: Record<string, File>;
+		status?: Record<string, PhotoStatus>;
 		/** Keeps the file chosen for an entry, or removes it. */
 		onphoto?: (entry: string, file?: File) => void;
 	} = $props();
@@ -34,6 +43,8 @@
 	<p id="photos-note">{photosNote}</p>
 	{#each slots as { entry, label } (entry)}
 		{@const file = photos[entry]}
+		{@const preparing = status[entry] === 'preparing'}
+		{@const unreadable = status[entry] === 'unreadable'}
 		<div class="photo">
 			<label for={entry}>{label}</label>
 			<!-- No `name`: the summary adds the kept files to the form when it is sent. -->
@@ -41,12 +52,24 @@
 				type="file"
 				id={entry}
 				accept={photoTypes}
-				aria-describedby={file ? `${entry}-file` : 'photos-note'}
+				aria-describedby={unreadable
+					? `${entry}-error`
+					: file || preparing
+						? `${entry}-file`
+						: 'photos-note'}
+				aria-invalid={unreadable || undefined}
 				onchange={(e) => pick(entry, e.currentTarget)}
 			/>
-			{#if file}
+			{#if unreadable}
+				<p id={`${entry}-error`} class="error" role="alert">{unreadablePhotoError}</p>
+			{/if}
+			{#if file || preparing}
 				<p class="file">
-					<span id={`${entry}-file`}>{file.name}</span>
+					{#if preparing}
+						<span id={`${entry}-file`} role="status">{preparingPhotoNote}</span>
+					{:else}
+						<span id={`${entry}-file`}>{file.name}</span>
+					{/if}
 					<button type="button" aria-label={removeChoiceLabel(label)} onclick={() => remove(entry)}>
 						{removeLabel}
 					</button>
@@ -84,6 +107,10 @@
 		color: var(--color-accent);
 		font: inherit;
 		cursor: pointer;
+	}
+	.error {
+		margin: 0.5rem 0 0;
+		color: var(--color-accent);
 	}
 	.file {
 		display: flex;

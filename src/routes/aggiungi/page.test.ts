@@ -14,4 +14,5 @@ it('renders the choice page with two plain links', () => {
 		['/aggiungi/ingrediente', 'Un ingrediente']
 	]);
 	expect(html).toContain('da solo');
+	expect(html).not.toMatch(/salvare|sospes/);
 });

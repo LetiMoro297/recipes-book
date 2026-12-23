@@ -1,4 +1,9 @@
-import { createDb, defaultDatabasePath } from '../src/lib/server/db/index.ts';
+import { openLocalDb } from '../src/lib/server/db/local.ts';
 import { runMigrations } from '../src/lib/server/db/migrate.ts';
 
-runMigrations(createDb(defaultDatabasePath()));
+const { db, close } = await openLocalDb();
+try {
+	await runMigrations(db);
+} finally {
+	await close();
+}

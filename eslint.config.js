@@ -9,6 +9,7 @@ export default defineConfig(
 	globalIgnores([
 		'.svelte-kit/',
 		'build/',
+		'.cloudflare/',
 		'.cache/',
 		'data/',
 		'drizzle/',

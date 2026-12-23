@@ -1,7 +1,7 @@
 # content-files Specification
 
 ## Purpose
-Defines the content files: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. The files are the source of truth (ADR 0002).
+Defines the content files, the format of the first load of the database: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. Once loaded, the database is the source of truth (ADR 0005).
 ## Requirements
 ### Requirement: Ids
 The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml` extension. The `id` of an entry of a list file is its `id` field. Every id SHALL be made only of lowercase letters `a`–`z`, digits and hyphens (no spaces, no accents, no uppercase, not empty). Ids are Italian words (`verdura`, `primo`, `spaghetti-aglio-olio-peperoncino`); the codes fixed by the code stay English (`low`, `vegan`, `gluten`).
@@ -47,27 +47,16 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **WHEN** the templates are copied as `content/recipes/ricetta-esempio.yaml` and `content/ingredients/ingrediente-esempio.yaml` into a content folder whose lists have the entries `verdura`, `primo` and `g`, and the import runs
 - **THEN** it succeeds with one recipe and one ingredient
 
-### Requirement: Configurable paths
-The content folder SHALL come from the environment variable `CONTENT_PATH` (default `content`), the photos folder from `PHOTOS_PATH` (default `content/photos`) and the photo inbox from `PHOTOS_INBOX_PATH` (default `data/photos`), all relative to the project root when not absolute, as `DATABASE_PATH` is.
-
-#### Scenario: Custom paths
-- **WHEN** the import runs with `CONTENT_PATH`, `PHOTOS_PATH` and `PHOTOS_INBOX_PATH` pointing to other folders
-- **THEN** it reads and writes only those folders
-
-#### Scenario: Default photos folder
-- **WHEN** `PHOTOS_PATH` is unset
-- **THEN** the photos folder is `content/photos`
-
-#### Scenario: Default photo inbox
-- **WHEN** `PHOTOS_INBOX_PATH` is unset
-- **THEN** the photo inbox is `data/photos`
-
 ### Requirement: Recipe optional fields
-A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source` and `notes` (non-empty text), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
+A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source`, `link` and `notes` (non-empty text; `link` a web address), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
 
 #### Scenario: Optional fields kept
-- **WHEN** a recipe file has `cook_minutes: 10`, `source: Nonna`, `notes: Servire caldo` and `tools: [pentola, padella]`
+- **WHEN** a recipe file has `cook_minutes: 10`, `source: Nonna`, `link: https://example.com/pasta`, `notes: Servire caldo` and `tools: [pentola, padella]`
 - **THEN** after the import the recipe has these values and the tools `pentola` at position 0 and `padella` at position 1
+
+#### Scenario: Wrong link
+- **WHEN** a recipe file has `link: javascript:alert(1)`, or `link: example.com/pasta`
+- **THEN** the import reports an error on the line of `link` and writes nothing
 
 ### Requirement: Recipe ingredient lines
 An ingredient line SHALL be a mapping with the fields `ingredient` (required: id of an ingredient file), `quantity` (optional: number > 0, decimals allowed), `unit` (optional: id of `units.yaml`, only with a `quantity`), `note` (optional: non-empty text) and `group` (optional: non-empty text, see "Recipe groups"). The same ingredient MAY appear in several lines, also in different groups. The order of the lines is kept (positions from 0).
@@ -214,29 +203,6 @@ After the import the `index_title` column of `recipe` SHALL hold the field as wr
 - **WHEN** a recipe has `title: Pasta aglio e olio` and `index_title: "  aglio e olio  "`
 - **THEN** the import succeeds and `recipe.index_title` is `aglio e olio`
 
-### Requirement: Photo files in git
-Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfolders `recipes/` and `ingredients/`. The photo of a recipe or ingredient is the file whose name without extension is its id and whose extension is `.jpg`, `.jpeg`, `.png` or `.webp` (compared ignoring case); the import turns it into `<id>.webp` (capability `content-import`). A photo is optional, and the YAML files have no `photo` field.
-
-#### Scenario: Recipe with a photo
-- **WHEN** `content/recipes/lasagne.yaml` and `content/photos/recipes/lasagne.webp` exist
-- **THEN** after the import the recipe has `photo` `lasagne.webp`
-
-#### Scenario: Photo in another format
-- **WHEN** `content/recipes/lasagne.yaml` and `content/photos/recipes/lasagne.jpg` exist
-- **THEN** after the import the recipe has `photo` `lasagne.webp` and `lasagne.jpg` no longer exists
-
-#### Scenario: Photos are in git
-- **WHEN** a photo is added to `content/photos/recipes/`
-- **THEN** `git status` lists it as a new file (it is not ignored)
-
-#### Scenario: Existing photos moved
-- **WHEN** the repository is checked out
-- **THEN** the 3 photos that were in `data/photos/` are tracked under `content/photos/recipes/` or `content/photos/ingredients/`, each a `.webp` of at most 1200 px on the longest side and at most 400 000 bytes, and a first import leaves them unchanged
-
-#### Scenario: Templates name the new place
-- **WHEN** the text of the templates and of the ingredient files with a photo comment is read
-- **THEN** the photo place they give is `data/photos/recipes/<id>` or `data/photos/ingredients/<id>` and none says to put the photo in `content/photos`
-
 ### Requirement: Photo column
 After the import the `photo` column SHALL hold the name of the photo file with its extension (`spaghetti.webp`), or null.
 
@@ -244,14 +210,29 @@ After the import the `photo` column SHALL hold the name of the photo file with i
 - **WHEN** an ingredient file has no file with its id in `content/photos/ingredients/`, or `content/photos/` does not exist
 - **THEN** its `photo` is null and no error is reported
 
-### Requirement: Photo inbox
-A photo not uploaded on the site (capability `site-add-wizard`) SHALL be dropped by the human in the photo inbox, `data/photos/`, in the subfolders `recipes/` and `ingredients/`, as `<id>.<ext>` with `<ext>` `.jpg`, `.jpeg`, `.png` or `.webp` (ignoring case). The inbox is git-ignored and never changed by the import or by the site; the import writes the shrunk photo to `content/photos/` (capability `content-import`).
+### Requirement: Content paths
+The content folder SHALL come from the environment variable `CONTENT_PATH` (default `content`) and the photos folder from `PHOTOS_PATH` (default `content/photos`), both relative to the project root when not absolute, as `D1_STATE_PATH` is.
 
-#### Scenario: Inbox is ignored
-- **WHEN** `data/photos/recipes/lasagne.jpg` is created
-- **THEN** `git status` does not list it
+#### Scenario: Custom paths
+- **WHEN** the import runs with `CONTENT_PATH` and `PHOTOS_PATH` pointing to other folders
+- **THEN** it reads only those folders, and writes in neither
 
-#### Scenario: No inbox
-- **WHEN** the folder `data/photos/` does not exist and the import runs
-- **THEN** no error is reported
+#### Scenario: Default photos folder
+- **WHEN** `PHOTOS_PATH` is unset
+- **THEN** the photos folder is `content/photos`
+
+### Requirement: Final photos in git
+Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfolders `recipes/` and `ingredients/`, already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes. The photo of a recipe or ingredient is the file `<id>.webp`. A photo is optional, and the YAML files have no `photo` field.
+
+#### Scenario: Recipe with a photo
+- **WHEN** `content/recipes/lasagne.yaml` and `content/photos/recipes/lasagne.webp` exist
+- **THEN** after the import the recipe has `photo` `lasagne.webp`
+
+#### Scenario: Photos are in git
+- **WHEN** a photo is added to `content/photos/recipes/`
+- **THEN** `git status` lists it as a new file (it is not ignored)
+
+#### Scenario: Existing photos in final form
+- **WHEN** the photos of the repository are read
+- **THEN** each is a WebP named `<id>.webp` of at most 1200 px on the longest side and at most 400 000 bytes, and this change modifies none of them
 

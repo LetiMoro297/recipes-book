@@ -6,6 +6,7 @@ import type { Draft, Flow, Screen } from './flow.ts';
 import GroupsScreen from './GroupsScreen.svelte';
 import ListScreen from './ListScreen.svelte';
 import type { PageError } from './page-error.ts';
+import type { PhotoStatus } from './photos.ts';
 import SummaryScreen from './SummaryScreen.svelte';
 
 /** The props every screen component takes. */
@@ -26,7 +27,9 @@ export type ScreenProps = {
 	onsaved?: () => void;
 	/** The photos to send with the save, by entry name (`photoSlots`). */
 	photos?: Record<string, File>;
-	/** Keeps the photo chosen for an entry, or removes it when no file is given. */
+	/** The photos being prepared, or that could not be read, by entry name. */
+	photoStatus?: Record<string, PhotoStatus>;
+	/** Prepares and keeps the photo chosen for an entry, or removes it when no file is given. */
 	onphoto?: (entry: string, file?: File) => void;
 };
 

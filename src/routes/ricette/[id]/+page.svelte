@@ -107,8 +107,18 @@
 	</div>
 
 	{#if recipe.source}
-		<div class="line"><span class="label">Fonte</span> <span>{recipe.source}</span></div>
+		<div class="line"><span class="label">Ideatore</span> <span>{recipe.source}</span></div>
 	{/if}
+	{#if recipe.link}
+		<div class="line">
+			<span class="label">Link</span>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another site -->
+			<a href={recipe.link} target="_blank" rel="noopener noreferrer">
+				{new URL(recipe.link).host.replace(/^www\./, '')}
+			</a>
+		</div>
+	{/if}
+	<div class="line"><span class="label">Autore</span> <span>{recipe.author}</span></div>
 
 	{#if recipe.allergens.length}
 		<div class="line">

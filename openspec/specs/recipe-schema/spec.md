@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the domain tables of recipes, ingredients and their extensible lists, and the constraints the database enforces on them. The database is filled by the content import; checks SQLite cannot do simply are left to it.
-
 ## Requirements
-
 ### Requirement: Names are unique ignoring case
 The `name` of an ingredient and the `name` of an entry of each list table SHALL be unique within its table, ignoring case. The recipe `title` SHALL NOT be constrained.
 
@@ -211,7 +209,7 @@ The database SHALL have a `recipe` table with `id` (text, primary key), `title` 
 - **THEN** the insert is rejected
 
 ### Requirement: Recipe classification columns
-The `recipe` table SHALL also have `difficulty` (integer 1 to 5, required), `course_id` (required, foreign key to `course`), `source` (text, optional), `notes` (text, optional) and `photo` (text, optional, as for ingredients). Integer columns SHALL reject non-integer values.
+The `recipe` table SHALL also have `difficulty` (integer 1 to 5, required), `course_id` (required, foreign key to `course`), `source` (text, optional: who invented the recipe), `link` (text, optional), `author` (text, required, default `Letizia`: who added it), `notes` (text, optional) and `photo` (text, optional, as for ingredients). Integer columns SHALL reject non-integer values.
 
 #### Scenario: Non-integer values
 - **WHEN** a recipe is inserted with `servings` 2.5, or `difficulty` 2.5, or `prep_minutes` `abc`
@@ -224,6 +222,14 @@ The `recipe` table SHALL also have `difficulty` (integer 1 to 5, required), `cou
 #### Scenario: Unknown course
 - **WHEN** a recipe is inserted with a `course_id` that is not in `course`
 - **THEN** the insert is rejected
+
+#### Scenario: Recipes already in the database
+- **WHEN** a database with a recipe whose `source` is `Nonna Maria` is migrated
+- **THEN** that recipe has `author` `Letizia`, `source` `Nonna Maria` and a null `link`
+
+#### Scenario: Recipes of the first load
+- **WHEN** the content files are imported into an empty database
+- **THEN** every recipe has `author` `Letizia`
 
 ### Requirement: Recipe ordered rows
 The database SHALL store, per recipe, ordered rows in `recipe_tool`, `recipe_ingredient` and `recipe_step`; in all of them `position` is an integer >= 0 giving the order, unique per recipe.
@@ -292,3 +298,19 @@ The database SHALL NOT require a recipe to have at least one ingredient line or 
 #### Scenario: Recipe without lines or steps
 - **WHEN** a recipe is inserted and no tool, ingredient line or step is added
 - **THEN** the insert succeeds (the import enforces "at least one line and one step")
+
+### Requirement: Photo bytes tables
+The database SHALL have a `recipe_photo` table and an `ingredient_photo` table, each holding at most one photo per item: the id of the recipe or ingredient (primary key and foreign key, deleted with it) and the photo bytes encoded as base64 text (required). The `photo` column of the item stays the sign that it has a photo.
+
+#### Scenario: One photo per item
+- **WHEN** a second row is inserted in `recipe_photo` for the same recipe, or in `ingredient_photo` for the same ingredient
+- **THEN** the insert fails
+
+#### Scenario: Photo of a missing item
+- **WHEN** a photo row is inserted for an id that no recipe (respectively ingredient) has
+- **THEN** the insert fails
+
+#### Scenario: Deleted with its item
+- **WHEN** a recipe that has a photo row is deleted
+- **THEN** its `recipe_photo` row is gone
+

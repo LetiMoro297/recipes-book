@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the GitHub Actions workflow that checks every PR to `master`: project checks, OpenSpec validation, commit messages and a dependency audit that only warns.
-
 ## Requirements
-
 ### Requirement: CI runs on PRs to master
 The repository SHALL contain the GitHub Actions workflow `.github/workflows/ci.yml`. It SHALL run on `pull_request` events targeting `master` and on no other event (no `push`, no `pull_request_target`, no schedule). Its token permissions SHALL be `contents: read` and no job SHALL use a secret. A newer run for the same PR SHALL cancel the one in progress. Every job SHALL have a `timeout-minutes`.
 
@@ -90,16 +88,17 @@ The repository SHALL NOT contain `.github/dependabot.yml`. Dependabot alerts are
 - **THEN** its statements on CI ("CI runs all of them on every PR to `master`", the human merges when CI is green) are true of the workflow, and the file is unchanged by this change
 
 ### Requirement: Content validated
-The workflow SHALL have a job `content` that runs `npm run db:migrate` then `npm run content:import`, as separate steps, with `DATABASE_PATH` set to a file in the runner's temporary directory. An import error SHALL fail the PR. The local `data:update` is not affected.
+The workflow SHALL have a job `content` that runs `npm run db:migrate` then `npm run content:import`, as separate steps, with `D1_STATE_PATH` set to a folder in the runner's temporary directory. An import error SHALL fail the PR. The local `data:update` is not affected.
 
 #### Scenario: Content job
 - **WHEN** the `content` job is read
-- **THEN** after `npm ci` it runs `npm run db:migrate` and then `npm run content:import`, `DATABASE_PATH` is `${{ runner.temp }}/…` (not `data/recipes.db`), and there is no `continue-on-error`
+- **THEN** after `npm ci` it runs `npm run db:migrate` and then `npm run content:import`, `D1_STATE_PATH` is `${{ runner.temp }}/…` (not `data/d1`), and there is no `continue-on-error`
 
 #### Scenario: Invalid content fails
-- **WHEN** `DATABASE_PATH` is a temporary file, `npm run db:migrate` succeeds and `npm run content:import` runs on invalid content
+- **WHEN** `D1_STATE_PATH` is a temporary folder, `npm run db:migrate` succeeds and `npm run content:import` runs on invalid content
 - **THEN** it exits non-zero
 
 #### Scenario: Valid content passes
 - **WHEN** the same two commands run locally on the current `content/`
 - **THEN** both exit 0
+

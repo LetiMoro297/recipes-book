@@ -1,27 +1,28 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { allergens } from '../../content-codes.ts';
-import { createDb, type Db } from './index.ts';
-import { runMigrations } from './migrate.ts';
 import { tempDir } from './temp-dir.ts';
 
-let db: Db;
+// Only the SQL constraints are tested here: Node's SQLite is enough, and much faster than D1.
+let db: DatabaseSync;
 beforeEach(() => {
-	db = createDb(join(tempDir(), 'test.db'));
-	runMigrations(db);
+	db = new DatabaseSync(':memory:');
+	for (const { sql } of readMigrationFiles({ migrationsFolder: 'drizzle' }))
+		for (const statement of sql) db.exec(statement);
 });
-afterEach(() => db.$client.close());
+afterEach(() => db.close());
 
 type Param = string | number | null;
-const run = (sql: string, ...params: Param[]) => db.$client.prepare(sql).run(...params);
-const all = (sql: string, ...params: Param[]) => db.$client.prepare(sql).all(...params);
+const run = (sql: string, ...params: Param[]) => db.prepare(sql).run(...params);
+const all = (sql: string, ...params: Param[]) => db.prepare(sql).all(...params);
 const ok = (sql: string, ...params: Param[]) => expect(() => run(sql, ...params)).not.toThrow();
 const rejected = (sql: string, ...params: Param[]) => expect(() => run(sql, ...params)).toThrow();
 const count = (table: string, where = '1') =>
-	(db.$client.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get() as { n: number })
-		.n;
+	(db.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get() as { n: number }).n;
 
 // Insert helpers: `over` replaces defaults; a value of `undefined` leaves the column out.
 type Row = Record<string, Param | undefined>;
@@ -217,8 +218,20 @@ describe('recipe', () => {
 	it('accepts a minimal row, with null optional columns', () => {
 		recipe.ok();
 		expect(
-			all("SELECT index_title, cook_minutes, source, notes, photo FROM recipe WHERE id = 'r2'")
-		).toEqual([{ index_title: null, cook_minutes: null, source: null, notes: null, photo: null }]);
+			all(
+				"SELECT index_title, cook_minutes, source, notes, photo, link, author FROM recipe WHERE id = 'r2'"
+			)
+		).toEqual([
+			{
+				index_title: null,
+				cook_minutes: null,
+				source: null,
+				notes: null,
+				photo: null,
+				link: null,
+				author: 'Letizia'
+			}
+		]);
 	});
 
 	it('stores the index title as written', () => {
@@ -422,8 +435,55 @@ describe('deletion', () => {
 	});
 });
 
+describe('users, sessions and invites', () => {
+	const user = make('user', { id: 1, google_id: 'g1', email: 'a@b.it', name: 'A', created_at: 1 });
+	const session = make('session', { token_hash: 'h1', user_id: 1, expires_at: 1 });
+	const invite = make('invite', { token_hash: 'h1', recipient: 'Zia', expires_at: 1 });
+
+	it('has unique Google ids and token hashes, not emails', () => {
+		user.ok();
+		user.rejected({ id: 2 });
+		user.ok({ id: 2, google_id: 'g2' });
+		session.ok();
+		session.rejected();
+		invite.ok();
+		invite.rejected();
+	});
+
+	it('deletes the sessions of a deleted user, and needs a user for a session', () => {
+		session.rejected();
+		user.ok();
+		session.ok();
+		run('DELETE FROM user');
+		expect(count('session')).toBe(0);
+	});
+});
+
+describe.each([
+	['recipe_photo', 'recipe_id', 'r1', 'recipe'],
+	['ingredient_photo', 'ingredient_id', 'i1', 'ingredient']
+])('%s', (table, column, id, owner) => {
+	const photo = make(table, { [column]: id, data: 'AAAA' });
+
+	it('holds one photo per item', () => {
+		photo.ok();
+		photo.rejected();
+	});
+
+	it('rejects a photo of a missing item, or without bytes', () => {
+		photo.rejected({ [column]: 'nope' });
+		photo.rejected({ data: undefined });
+	});
+
+	it('is deleted with its item', () => {
+		photo.ok();
+		run(`DELETE FROM ${owner} WHERE id = ?`, id);
+		expect(count(table)).toBe(0);
+	});
+});
+
 describe('migration', () => {
-	it('creates the twelve tables, with no foreign key violation', () => {
+	it('creates the eighteen tables, with no foreign key violation', () => {
 		const names = (
 			all(
 				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '%drizzle%' AND name NOT LIKE 'sqlite_%'"
@@ -431,21 +491,50 @@ describe('migration', () => {
 		).map((r) => r.name);
 		expect(names.sort()).toEqual(
 			[
+				'activity',
 				'course',
 				'ingredient',
 				'ingredient_allergen',
 				'ingredient_category',
 				'ingredient_month',
 				'ingredient_origin',
+				'ingredient_photo',
+				'invite',
 				'recipe',
 				'recipe_ingredient',
+				'recipe_photo',
 				'recipe_step',
 				'recipe_tool',
+				'session',
 				'tool',
-				'unit'
+				'unit',
+				'user'
 			].sort()
 		);
-		expect(db.$client.pragma('foreign_key_check')).toEqual([]);
+		expect(all('PRAGMA foreign_key_check')).toEqual([]);
+	});
+
+	it('adds origin and given name to a database in use, keeping its rows', () => {
+		const old = new DatabaseSync(':memory:');
+		const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' });
+		const apply = (from: number, to?: number) => {
+			for (const { sql } of migrations.slice(from, to)) for (const s of sql) old.exec(s);
+		};
+		apply(0, 9);
+		old.exec(`
+			INSERT INTO course VALUES ('co1', 'Dolce', 0);
+			INSERT INTO recipe (id, title, description, servings, prep_minutes, difficulty, course_id, source)
+				VALUES ('r1', 'Pane', 'Pane', 2, 5, 1, 'co1', 'Nonna Maria');
+			INSERT INTO user (id, google_id, email, name, created_at) VALUES (1, 'g', 'a@b.it', 'Anna', 0);
+			INSERT INTO session VALUES ('hash', 1, 0);
+		`);
+		apply(9);
+		expect(old.prepare('SELECT author, source, link FROM recipe').all()).toEqual([
+			{ author: 'Letizia', source: 'Nonna Maria', link: null }
+		]);
+		expect(old.prepare('SELECT given_name FROM user').all()).toEqual([{ given_name: null }]);
+		expect(old.prepare('SELECT user_id FROM session').all()).toEqual([{ user_id: 1 }]);
+		old.close();
 	});
 
 	it('agrees with the schema: generate creates no file', () => {

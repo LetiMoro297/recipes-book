@@ -1,7 +1,7 @@
 # content-add-core Specification
 
 ## Purpose
-Defines the core shared by the terminal command and the site wizard for adding a recipe or an ingredient: the draft, the field catalogue, the id from the name, the choices from the database, the YAML text and the check with the import's own rules. It writes nothing.
+Defines the core of adding a recipe or an ingredient: the draft, the field catalogue, the id from the name, the choices from the database, the YAML text and the check of an addition against the database. It writes nothing.
 ## Requirements
 ### Requirement: Draft model
 The core SHALL represent a recipe or an ingredient being added as a draft: plain JSON data whose keys are the YAML keys of `docs/content.md` (`prep_minutes`, `index_title`, ...), with every optional field skippable (left undefined or empty). A recipe draft has `lines_grouped` and `steps_grouped` (default false). A draft has no `id` and no photo.
@@ -83,7 +83,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 
 #### Scenario: Unused or unregistered
 - **WHEN** a registered ingredient is used by no line, or a line uses an id that is neither existing nor registered
-- **THEN** the first is not pending and the second is not pending (the check reports it as an unknown ingredient)
+- **THEN** the first is not pending and the second is not pending (the draft parser reports it as an unknown ingredient)
 
 ### Requirement: Recipe YAML
 `recipeToYaml(draft)` SHALL write the recipe file text: the fields in the order of the template, texts trimmed, skipped optional fields not written, lines as `ingredient`, `quantity`, `unit`, `note`, `group`, steps as plain texts or, when `steps_grouped`, as `group` and `text`, `group` written on lines only when `lines_grouped`. The text SHALL parse, with the import's reader, to the draft's values.
@@ -102,7 +102,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 
 #### Scenario: Group missing when grouped
 - **WHEN** `steps_grouped` is true and one step has no group
-- **THEN** that step is written without `group`, and the check reports the import's "needs a group" error
+- **THEN** that step is written without `group`, and the import's validation of the text reports its "needs a group" error
 
 #### Scenario: Optional values
 - **WHEN** `cook_minutes` is 0 and `source` is `   `
@@ -115,68 +115,27 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **WHEN** the draft has name `Limone`, category `frutta`, cost `low`, diet `vegan`, months 11 and 12, origin `IT`, allergens none
 - **THEN** the text is exactly `name: Limone`, `category: frutta`, `cost: low`, `diet: vegan`, `months: [11, 12]`, `origin: [IT]`, each on its own line, with a final newline
 
-### Requirement: Check with the import rules
-`checkAddition({recipe?, ingredients}, existing)` SHALL write the YAML of the drafts, add it to the existing content and run the existing `validate` on it, reporting its errors with no rule of its own about the file contents. An error on a new file carries the file's kind and id, its line and the top-level YAML key of that line as `field`; errors on other files go in `contentErrors`. The result is `ok` only with neither.
-
-#### Scenario: Valid recipe
-- **WHEN** a complete recipe draft uses only existing ingredients, units, tools and a course
-- **THEN** the result is `ok` with one file, `<contentPath>/recipes/<id>.yaml`, whose text is `recipeToYaml(draft)`
-
-#### Scenario: Same errors as the import
-- **WHEN** the draft has `course: primi` (unknown), a line with a `unit` and no `quantity`, and `index_title` not part of the title
-- **THEN** the result has exactly the errors the import reports for that file (same lines and messages), each with its `field` (`course`, `ingredients`, `index_title`)
-
-#### Scenario: Name already used
-- **WHEN** an ingredient draft has the name `LIMONE` and an ingredient `Limone` exists under another id
-- **THEN** the result is not `ok`, with the import's "name repeats the name of" error on the new file
-
-#### Scenario: Broken existing content
-- **WHEN** an existing file has an error and the draft is valid
-- **THEN** the result is not `ok`, `errors` is empty and `contentErrors` holds the error of the existing file
-
-### Requirement: Recipe and new ingredients together
-The check SHALL validate a recipe and its new ingredients in one run, so that a line referring to a new ingredient is valid. A pending ingredient with no draft yet SHALL be accepted as an incomplete placeholder: the result is `ok` when nothing else is wrong and lists it in `pending`; `files` has only the given drafts, the ingredients first, then the recipe.
-
-#### Scenario: Recipe with its new ingredients
-- **WHEN** a recipe uses the new `peperoncino` and its ingredient draft is given
-- **THEN** the result is `ok`, `pending` is empty and `files` is `ingredients/peperoncino.yaml` then `recipes/<id>.yaml`
-
-#### Scenario: Recipe first
-- **WHEN** the recipe uses the new `peperoncino` and no ingredient draft is given
-- **THEN** the result is `ok` when the recipe is otherwise valid, `pending` is `peperoncino`, `files` has only the recipe, and no error mentions `peperoncino`
-
-#### Scenario: Unknown ingredient
-- **WHEN** a line uses `peperoncino`, which is neither existing nor registered as new
-- **THEN** the result has the import's unknown-ingredient error on that line, `field` `ingredients`
-
-#### Scenario: Invalid new ingredient
-- **WHEN** the draft of the new ingredient has an unknown `category`
-- **THEN** the result is not `ok`, the error has the target ingredient and `field` `category`
-
 ### Requirement: Existing ids are never overwritten
-The check SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the existing content, or by another draft of the same addition. Nothing is renamed and no existing file is a candidate for editing.
+The check SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed and no existing item is a candidate for editing.
 
 #### Scenario: Existing recipe
 - **WHEN** a recipe draft has the title `Pasta aglio olio` and `pasta-aglio-olio` exists
-- **THEN** the result is not `ok` and the error names the id, with target `recipe`
+- **THEN** the check refuses it with `L'id "pasta-aglio-olio" esiste già: scegli un altro nome.`, linked to the title
 
 #### Scenario: Existing ingredient and empty id
 - **WHEN** an ingredient draft has the name `Aglio` and `aglio` exists, and another has the name `!!!`
-- **THEN** each gives its own error, and neither is given to the import's validation
+- **THEN** each gives its own error, linked to the name
 
-### Requirement: Existing content read
-`readExisting(contentPath)` SHALL read the existing content from the files as the import does, with the photo folders left out, and the check SHALL take it as a parameter; no other function of the core reads files.
-
-#### Scenario: Photos are not the core's business
-- **WHEN** the content folder has a recipe with a photo problem and a valid draft is checked
-- **THEN** the result is `ok`
+#### Scenario: Recipe and ingredient with the same id
+- **WHEN** a recipe `Pesto` is checked and only an ingredient `pesto` exists
+- **THEN** there is no error about the id
 
 ### Requirement: The core writes nothing
-No function of the core SHALL create, change or delete a file, nor write the database.
+The draft, the catalogue, the parsers and the check of an addition SHALL write no file and no row of the database: only the save does (capability `content-add-save`).
 
 #### Scenario: Content folder unchanged
-- **WHEN** `checkAddition` runs, ok or not, on a temporary content folder
-- **THEN** the files of the folder and of `data/photos/` are the same before and after, and the database is unchanged
+- **WHEN** an addition is checked, with errors or without
+- **THEN** the database and the content folder are unchanged, and no file is created
 
 ### Requirement: Recipe title casing
 The core SHALL give, for a trimmed recipe title, the kept title (its first letter upper case, the rest as typed) and a suggested title (the same with every other letter lower case). The first letter is the first letter of any alphabet, whatever precedes it (quote, apostrophe, bracket, digit). The suggestion SHALL exist only when it differs from the kept title. Ids are not affected by casing.
@@ -192,4 +151,63 @@ The core SHALL give, for a trimmed recipe title, the kept title (its first lette
 #### Scenario: Words with a capital or all caps
 - **WHEN** the title is `torta Sacher`, `Torta al Cioccolato`, `TORTA AL LIMONE` or `Pasta all'Amatriciana`
 - **THEN** the kept titles are "Torta Sacher", "Torta al Cioccolato", "TORTA AL LIMONE" and "Pasta all'Amatriciana", and the suggestions "Torta sacher", "Torta al cioccolato", "Torta al limone" and "Pasta all'amatriciana"
+
+### Requirement: Rules of the full check
+An addition whose answers are valid one by one SHALL also be refused, in Italian and with the field to correct, when: an ingredient's name is used by another ingredient, ignoring case; the index title is not a part of the title; the index key does not start with a letter; tools, months, origins or allergens repeat a value. The verdict SHALL be the import's for the same content.
+
+#### Scenario: Name already used
+- **WHEN** the ingredient `LIMONE` is checked and an ingredient `Limone` exists under the id `agrume`
+- **THEN** it is refused, with an error on the name
+
+#### Scenario: Index title
+- **WHEN** recipes titled `Pasta al limone` with the index title `Limone`, `4 formaggi` with none, and `4 formaggi` with the index title `formaggi` are checked
+- **THEN** the first has an error on `index_title`, the second on `title`, and the third none
+
+#### Scenario: Repeated values
+- **WHEN** a recipe has the tools `forno`, `forno`, and an ingredient the months 1, 1
+- **THEN** each is refused, with an error on `tools` and on `months`
+
+#### Scenario: Same verdict as the import
+- **WHEN** the valid and wrong drafts of these scenarios are checked, and their YAML is validated by the import beside the same existing content
+- **THEN** the check accepts a draft exactly when the import reports no error
+
+### Requirement: Recipe checked with its new ingredients
+A recipe and the ingredients it creates SHALL be checked together, and all their errors reported at once. An error on an answer of a new ingredient SHALL name its entry in the list of new ingredients.
+
+#### Scenario: Errors in both
+- **WHEN** a recipe has an index title that is not in its title and its second new ingredient repeats an allergen
+- **THEN** there are two errors, one on `index_title` and one on `new_ingredients`, entry 2, field `allergens`
+
+### Requirement: Blank texts are missing answers
+The parsers of untrusted drafts SHALL trim every text and treat one of only spaces as not answered.
+
+#### Scenario: Required and optional
+- **WHEN** a recipe is posted with the description `   `, and another with the source `   `
+- **THEN** the first is refused with "Questa risposta è obbligatoria." on `description`, and the second is saved without a source
+
+### Requirement: Inventor and link questions
+In the recipe catalogue, `source` SHALL ask "Chi l'ha ideata?" with the hint "Una persona, un libro o un sito.", followed by `link`, which SHALL ask "Link alla ricetta su un altro sito?" with the hint "L'indirizzo della pagina, che inizia con https:// o http://.". Both SHALL be optional `text` fields.
+
+#### Scenario: Catalogue order
+- **WHEN** `recipeFields` is read
+- **THEN** the keys `course`, `source`, `link`, `notes` follow one another, `source` and `link` optional with these questions and hints
+
+#### Scenario: Link written
+- **WHEN** the YAML of a recipe draft with `link: 'https://example.com/pasta'` is produced, and of one with a blank `link`
+- **THEN** the first has `link` with that value and the second has no `link`
+
+### Requirement: Web address check
+A link SHALL be accepted only when, once trimmed, it is an absolute `http` or `https` address with a host and without spaces; otherwise the error is "Scrivi un indirizzo che inizia con https:// o http://.". The answer check, the check of a stored or posted draft and the import SHALL use the same rule.
+
+#### Scenario: Accepted
+- **WHEN** `parseAnswer` reads `  https://www.example.com/ricette/pasta?porzioni=4  ` and `http://example.com` for `link`
+- **THEN** both are accepted, trimmed
+
+#### Scenario: Refused
+- **WHEN** `parseAnswer` reads `example.com`, `javascript:alert(1)`, `mailto:a@example.com`, `https://` and `https://example.com/a b`
+- **THEN** each gives the error above
+
+#### Scenario: Posted draft
+- **WHEN** a recipe is posted with `link: 'javascript:alert(1)'`
+- **THEN** it is refused with that error on `link` and nothing is written
 

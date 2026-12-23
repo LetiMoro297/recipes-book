@@ -9,7 +9,7 @@ import {
 	uniqueIndex,
 	type AnySQLiteColumn
 } from 'drizzle-orm/sqlite-core';
-import { allergens, costs, diets } from '../../content-codes.ts';
+import { allergens, costs, diets, levels } from '../../content-codes.ts';
 
 // SQLite column types are only affinities: integer ranges also check `typeof`.
 const intIn = (col: AnySQLiteColumn, range: string) =>
@@ -140,7 +140,10 @@ export const recipe = sqliteTable(
 			.references(() => course.id, { onDelete: 'restrict' }),
 		source: text(),
 		notes: text(),
-		photo: text()
+		photo: text(),
+		// No `check` on these two: drizzle-kit would rebuild `recipe`, cascading over its lines, steps and photo.
+		link: text(),
+		author: text().notNull().default('Letizia')
 	},
 	(t) => [
 		check('recipe_servings_check', intIn(t.servings, '> 0')),
@@ -216,3 +219,65 @@ export const recipeStep = sqliteTable(
 		check('recipe_step_group_name_check', groupCheck(t.group))
 	]
 );
+
+// Photo bytes, apart from their owners so that queries of whole rows do not load them.
+export const recipePhoto = sqliteTable('recipe_photo', {
+	recipeId: text('recipe_id')
+		.primaryKey()
+		.references(() => recipe.id, { onDelete: 'cascade' }),
+	/** Base64. */
+	data: text().notNull()
+});
+
+export const ingredientPhoto = sqliteTable('ingredient_photo', {
+	ingredientId: text('ingredient_id')
+		.primaryKey()
+		.references(() => ingredient.id, { onDelete: 'cascade' }),
+	/** Base64. */
+	data: text().notNull()
+});
+
+// Access. Not content: these tables are not in `contentTables`.
+
+export const user = sqliteTable('user', {
+	id: integer().primaryKey(),
+	googleId: text('google_id').notNull().unique(),
+	email: text().notNull(),
+	name: text().notNull(),
+	createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+	/** Null: not blocked. */
+	blockedAt: integer('blocked_at', { mode: 'timestamp' }),
+	// No `check`: drizzle-kit would rebuild `user`, and dropping the old table cascades to `session`.
+	level: text({ enum: levels }).notNull().default('add'),
+	/** Google's `given_name` at the last sign-in. Last: the invite registration inserts every column in order. */
+	givenName: text('given_name')
+});
+
+/** Who did what, for the owner to look up in the database: the site never shows it. */
+export const activity = sqliteTable('activity', {
+	id: integer().primaryKey(),
+	at: integer({ mode: 'timestamp' }).notNull(),
+	action: text({ enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe'] }).notNull(),
+	userId: integer('user_id')
+		.notNull()
+		.references(() => user.id),
+	targetUserId: integer('target_user_id').references(() => user.id),
+	/** The new level, or the id of the added recipe: no foreign key, so the entry outlives the recipe. */
+	detail: text()
+});
+
+export const session = sqliteTable('session', {
+	tokenHash: text('token_hash').primaryKey(),
+	userId: integer('user_id')
+		.notNull()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull()
+});
+
+// A used or revoked invite is deleted.
+export const invite = sqliteTable('invite', {
+	id: integer().primaryKey(),
+	tokenHash: text('token_hash').notNull().unique(),
+	recipient: text().notNull(),
+	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull()
+});
