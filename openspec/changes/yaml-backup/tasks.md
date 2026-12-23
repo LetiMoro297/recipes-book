@@ -20,4 +20,4 @@
 
 ## 4. Checks
 
-- [ ] 4.1 Local checks, `npm run content:import` on a fresh database, and the e2e files changed
+- [x] 4.1 Local checks, `npm run content:import` on a fresh database, and the e2e files changed
