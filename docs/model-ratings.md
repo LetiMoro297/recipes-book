@@ -138,3 +138,5 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | yaml-backup | Generator | claude-sonnet-5-6 | medium | 8.5 | 198840 |
 | 20261222-1459 | yaml-backup | Evaluator | claude-sonnet-5-6 | medium | 9 | 134138 |
 | 20261222-1459 | yaml-backup | Evaluator | claude-sonnet-5-6 | medium | 9 | 137133 |
+| 20261222-1459 | — | Resolver | claude-sonnet-5-6 | low | 9.5 | 98885 |
+| 20261222-1459 | — | Evaluator | claude-sonnet-5-6 | medium | 9 | 90179 |
