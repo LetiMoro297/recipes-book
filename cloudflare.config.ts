@@ -5,6 +5,11 @@ export default defineConfig({
 	worker: {
 		name: 'recipes-book',
 		compatibilityDate: '2026-12-01',
+		// Served on `<name>.<subdomain>.workers.dev` only, without a second address per version.
+		workersDev: true,
+		previewUrls: false,
+		// Logs, where the CPU time of each request is read. Query strings carry the Google sign-in code.
+		observability: { enabled: true, redactQueryString: true },
 		env: {
 			DB: bindings.d1({ name: 'recipes-book', id: databaseId }),
 			// From the environment or `.env` (see `.env.example`).

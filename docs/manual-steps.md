@@ -170,3 +170,45 @@ Make every test commit in a throw-away clone, never on a real branch and never c
 ## CI (first PR)
 
 On the first PR to `master`, the run shows the jobs `checks`, `content`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
+
+## Publishing online
+
+Done once, in this order. Every merge into `master` then publishes the site by itself (`.github/workflows/deploy.yml`, run "Deploy"). Everything is on free plans: **if a page asks for a payment card, stop and do not add it**.
+
+Keep the values you copy in a private note until step 7, then delete it. Never put them in a file of the project or in a chat.
+
+1. **Cloudflare account.** Sign up at <https://dash.cloudflare.com/sign-up> (free plan, no payment card) and open the link in the verification email. Then turn on two-step verification: "My Profile" > "Authentication".
+2. **Address of the site.** In the dashboard open "Workers & Pages". "Your subdomain" (with "Change") is the middle part of the address: `https://recipes-book.<subdomain>.workers.dev`. If you are asked to choose one first, choose it.
+3. **Database.** Open "D1 SQL database" > "Create Database". Name: `recipes-book`, exactly. As location choose Western Europe (no jurisdiction needed). "Create", then copy the database ID shown on its page.
+4. **Account ID.** "Workers & Pages" > "Account Details" > copy button next to "Account ID".
+5. **API token** (lets GitHub publish for you). Profile icon, top right > "Settings" > "API tokens" > "Create token".
+   - Choose the template "Edit Cloudflare Workers".
+   - Add one permission: "Account", "D1", "Edit".
+   - As account resources include only your account. If zones are asked, choose all zones of that account (you have none).
+   - "Continue to summary" > "Create token". Copy it now: it is shown only once.
+6. **Google.** On the page of your Google client ([`google-login.md`](google-login.md)) add a second "Authorized redirect URI": `https://recipes-book.<subdomain>.workers.dev/accesso/google`. Keep the local one.
+7. **GitHub secrets**, before the first merge. In the repository: "Settings" > "Secrets and variables" > "Actions" > "New repository secret", once for each name:
+
+   | Name                    | Value                                            |
+   | ----------------------- | ------------------------------------------------ |
+   | `CLOUDFLARE_API_TOKEN`  | the token of step 5                              |
+   | `CLOUDFLARE_ACCOUNT_ID` | step 4                                           |
+   | `D1_DATABASE_ID`        | step 3                                           |
+   | `GOOGLE_CLIENT_ID`      | as in your `.env`                                |
+   | `GOOGLE_CLIENT_SECRET`  | as in your `.env`                                |
+   | `OWNER_EMAIL`           | your Google email: that account manages the site |
+
+8. **Publish.** Merge the pull request into `master` when CI is green, then open "Actions" > "Deploy" and follow the run. A red step says what is wrong: "Check the settings" names the missing secrets. After fixing a setting: "Re-run jobs" > "Re-run all jobs". The first run also puts everything in `content/` online; later changes to those files do not reach the site.
+9. **First visit.** Open the address of step 2 and sign in with the owner's account (a new Google address can take a few hours to work). Check: the lists and the photos are there; an invite from "Gestione utenti" lets a second Google account in; the site works on a phone.
+10. **Free plan limits.** Add a long recipe titled `Prova limiti`: 30 ingredient lines, two of them new ingredients called `Prova uno` and `Prova due`, 10 long steps, and a photo for the recipe and for each new ingredient. It must save and open. Then "Workers & Pages" > `recipes-book` > "Observability": open the `POST` request to `/aggiungi/ricetta/riepilogo` and read `$workers.cpuTimeMs`. It should be under 10, with no error 1102. If it is not, or the save fails, report it.
+11. **Remove the test recipe.** "D1 SQL database" > `recipes-book` > "Console". Run these one at a time, in this order, with "Execute":
+
+    ```sql
+    DELETE FROM recipe WHERE id = 'prova-limiti';
+    ```
+
+    ```sql
+    DELETE FROM ingredient WHERE id IN ('prova-uno', 'prova-due');
+    ```
+
+    The log keeps its line about the save (`activity`: `add_recipe`, `detail = 'prova-limiti'`), by design.
