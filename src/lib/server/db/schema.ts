@@ -9,7 +9,7 @@ import {
 	uniqueIndex,
 	type AnySQLiteColumn
 } from 'drizzle-orm/sqlite-core';
-import { allergens, costs, diets } from '../../content-codes.ts';
+import { allergens, costs, diets, levels } from '../../content-codes.ts';
 
 // SQLite column types are only affinities: integer ranges also check `typeof`.
 const intIn = (col: AnySQLiteColumn, range: string) =>
@@ -243,7 +243,22 @@ export const user = sqliteTable('user', {
 	name: text().notNull(),
 	createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 	/** Null: not blocked. */
-	blockedAt: integer('blocked_at', { mode: 'timestamp' })
+	blockedAt: integer('blocked_at', { mode: 'timestamp' }),
+	// No `check`: drizzle-kit would rebuild `user`, and dropping the old table cascades to `session`.
+	level: text({ enum: levels }).notNull().default('add')
+});
+
+/** Who did what, for the owner to look up in the database: the site never shows it. */
+export const activity = sqliteTable('activity', {
+	id: integer().primaryKey(),
+	at: integer({ mode: 'timestamp' }).notNull(),
+	action: text({ enum: ['sign_in', 'level', 'block', 'unblock'] }).notNull(),
+	userId: integer('user_id')
+		.notNull()
+		.references(() => user.id),
+	targetUserId: integer('target_user_id').references(() => user.id),
+	/** The new level. */
+	detail: text()
 });
 
 export const session = sqliteTable('session', {

@@ -471,7 +471,7 @@ describe.each([
 });
 
 describe('migration', () => {
-	it('creates the seventeen tables, with no foreign key violation', () => {
+	it('creates the eighteen tables, with no foreign key violation', () => {
 		const names = (
 			all(
 				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '%drizzle%' AND name NOT LIKE 'sqlite_%'"
@@ -479,6 +479,7 @@ describe('migration', () => {
 		).map((r) => r.name);
 		expect(names.sort()).toEqual(
 			[
+				'activity',
 				'course',
 				'ingredient',
 				'ingredient_allergen',

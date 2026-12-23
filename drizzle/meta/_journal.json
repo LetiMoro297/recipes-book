@@ -57,6 +57,13 @@
       "when": 1797967542825,
       "tag": "0007_add_access",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798013062058,
+      "tag": "0008_add_levels_activity",
+      "breakpoints": true
     }
   ]
 }

@@ -2,11 +2,12 @@
 declare namespace App {
 	interface Locals {
 		/** Who is asking: nobody on the open pages. */
-		user?: { id: number; isOwner: boolean };
+		user?: { id: number; isOwner: boolean; canAdd: boolean };
 	}
 	interface PageData {
 		/** Undefined for a visitor. */
 		isOwner?: boolean;
+		canAdd?: boolean;
 	}
 }
 

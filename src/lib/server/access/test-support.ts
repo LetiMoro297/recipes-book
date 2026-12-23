@@ -21,7 +21,8 @@ export async function accessDb() {
 	beforeEach(async () => {
 		Object.assign(site.env, config);
 		vi.unstubAllGlobals();
-		for (const table of ['session', 'user', 'invite']) await rows(db, `delete from ${table}`);
+		for (const table of ['activity', 'session', 'user', 'invite'])
+			await rows(db, `delete from ${table}`);
 	});
 	const query = (text: string) => rows(db, text);
 	/** A user with a session: the value of its cookie. */

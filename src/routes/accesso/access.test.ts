@@ -207,8 +207,8 @@ it('registers an unknown account through a valid invite, which is used up', asyn
 	const { location, jar } = await signIn(guest, { invite: 'ok' });
 	expect(location).toBe('/');
 	expect(jar.get('session')).toBeTruthy();
-	expect(await query('select google_id, email, name, blocked_at from user')).toEqual([
-		{ google_id: 'new', email: 'zia@example.com', name: 'Zia', blocked_at: null }
+	expect(await query('select google_id, email, name, blocked_at, level from user')).toEqual([
+		{ google_id: 'new', email: 'zia@example.com', name: 'Zia', blocked_at: null, level: 'add' }
 	]);
 	expect(await invites()).toEqual([]);
 	expect((await signIn({ ...guest, sub: 'second' }, { invite: 'ok' })).location).toBe(noInvite);
@@ -276,6 +276,32 @@ it('refuses a blocked user, with and without an invite, which stays valid', asyn
 	}
 	expect(await counts()).toEqual({ u: 1, s: 1 });
 	expect(await invites()).toEqual(['ok']);
+});
+
+it('lets the owner in also when marked as blocked', async () => {
+	const owner = { sub: 'o', email: 'owner@example.com' };
+	await signIn(owner);
+	await query('update user set blocked_at = 1');
+	const { location, jar } = await signIn(owner);
+	expect(location).toBe('/');
+	expect(jar.has('session')).toBe(true);
+});
+
+it('logs the registration and the later sign-in, and no refused one', async () => {
+	await addInvite('ok');
+	const { jar } = await signIn(guest, { invite: 'ok' });
+	await outcome(() =>
+		signOut(event('/esci', { cookies: browser(Object.fromEntries(jar)).cookies }))
+	);
+	await signIn(guest);
+	const [{ id }] = await query('select id from user');
+	const log = () => query('select action, user_id from activity');
+	const entry = { action: 'sign_in', user_id: id };
+	expect(await log()).toEqual([entry, entry]);
+	await query('update user set blocked_at = 1');
+	await signIn(guest);
+	await signIn({ sub: 'other', email: 'other@example.com' });
+	expect(await log()).toEqual([entry, entry]);
 });
 
 it('signs out', async () => {

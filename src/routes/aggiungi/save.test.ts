@@ -1,12 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { actions } from './[kind=addKind]/[step]/+page.server.ts';
+
+vi.mock('cloudflare:workers', () => ({ env: {} }));
+
+const locals = { user: { id: 1, isOwner: false, canAdd: true } };
 
 /** The outcome of the save action: what it returned, or what it threw. */
 const post = async (kind: string, step: string, request: Request) => {
 	try {
-		return await actions.save({ params: { kind, step }, request } as never);
+		return await actions.save({ locals, params: { kind, step }, request } as never);
 	} catch (thrown) {
 		return thrown;
 	}

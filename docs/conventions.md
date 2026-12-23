@@ -12,7 +12,8 @@
 - The site gets the database from `getDb()` (`src/lib/server/db/site.ts`); scripts and unit tests from
   `openLocalDb()` (`src/lib/server/db/local.ts`), which they must close.
 - The site is closed by default: `src/hooks.server.ts` sends visitors to `/accesso` from every route not in its
-  short list, so a new route needs nothing. Pages, and each action, reserved to the owner call `requireOwner()`.
+  short list, so a new route needs nothing. Pages, and each action, reserved to the owner call `requireOwner()`;
+  every load and action under `/aggiungi` calls `requireCanAdd()`.
 - D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
   `batch()`, two selected columns with the same name need an alias.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.

@@ -17,6 +17,8 @@
 	import { siteName } from '../lib/site.ts';
 	import { addPath, cardIndexPath } from '../lib/urls.ts';
 
+	let { data } = $props();
+
 	let box: HTMLAnchorElement;
 	let lid: HTMLImageElement;
 	let openLid: HTMLImageElement;
@@ -156,8 +158,10 @@
 	</div>
 </a>
 <div class="top-view" aria-hidden="true" bind:this={topView}></div>
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-<a class="add" href={addPath}><span aria-hidden="true">+</span> {addLabel}</a>
+{#if data.canAdd}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+	<a class="add" href={addPath}><span aria-hidden="true">+</span> {addLabel}</a>
+{/if}
 
 <style>
 	.title {

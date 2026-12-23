@@ -21,6 +21,7 @@ Configure the Google client first ([`google-login.md`](google-login.md)), then r
 
 - **Owner and guest**: "Accedi con Google" with the owner's account opens the home, and the menu has "Gestione utenti". Make an invite there, open its link in a private window and sign in with another Google account: it sees the recipes, and its menu has no "Gestione utenti".
 - **Look**: at 360 and 1280 px `/accesso`, an invite page and `/utenti` (with a new link, a long name and an error) read as part of the paper cookbook and nothing overflows; the link can be copied whole.
+- **Users list**: at 360 and 1280 px `/utenti`, with a user who has a long name and email (and is blocked), overflows nowhere and the rows are easy to tell apart.
 
 ## Menu
 
