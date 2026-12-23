@@ -17,7 +17,7 @@ and "Ingredienti" (`/ingredienti`), for the owner "Gestione utenti" (`/utenti`),
 A visitor has no menu and sees only two pages: the sign-in `/accesso` and the invite `/invito/<token>`. On
 `/utenti` the owner makes invite links (one person, 7 days), sees the open ones and revokes them; there the owner
 also sees the users, changes their level (read; read and add; read, add and edit: new users get "read and add", and
-editing does not exist yet), blocks and unblocks them. Sign-ins, level changes, blocks and unblocks are logged in the
+editing does not exist yet), blocks and unblocks them. Sign-ins, level changes, blocks, unblocks and added recipes are logged in the
 `activity` table of the database, which the site never shows. Every page except the
 home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
@@ -44,8 +44,8 @@ and opens a guided flow, one question per screen at `/aggiungi/<ricetta|ingredie
 summary (`riepilogo`). A recipe's ingredients and steps are lists: a groups question, then a list screen
 where entries are added, edited, removed and reordered, each entry written one field per screen at
 `/aggiungi/ricetta/<ingredients|steps>/<number>/<field>`. A recipe's ingredients that do not exist yet are
-described one field at a time on a screen after the steps. Saving is suspended for now: the choice page says
-so, the summary refuses, and the answers stay in the browser (see [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
+described one field at a time on a screen after the steps. The summary takes the photos, saves everything in the
+database and opens the new page; a refused save says what to correct and keeps the answers (see [Content](docs/content.md)). The colours and fonts are defined in `src/app.css`; the paths in `src/lib/urls.ts`;
 the Italian texts of the codes (diet, cost, allergens, months, countries) in `src/lib/labels.ts`.
 
 ## Stack
@@ -110,7 +110,7 @@ that is not installed gives a warning and the site opens in the system default b
 `npm run dev` does the same data update, then starts the Vite dev server (server code in Node, same local
 database). In all of them an error in the content is printed and the site starts without the content.
 
-`npm run db:migrate` only applies the migrations. `npm run content:add` is suspended and only says so.
+`npm run db:migrate` only applies the migrations. `npm run content:add` adds nothing: it points to the page "Aggiungi" of the site.
 
 `npm run db:generate` generates a migration after a schema change in `src/lib/server/db/schema.ts`.
 
