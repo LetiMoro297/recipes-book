@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or

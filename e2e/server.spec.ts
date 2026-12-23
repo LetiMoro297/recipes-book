@@ -167,7 +167,8 @@ test('build, data:update and vite preview write nothing in the home and temporar
 	}
 	symlinkSync(resolve('node_modules'), `${copy}/node_modules`);
 	const [home, tmp] = [resolve(tempDir()), resolve(tempDir())];
-	const env = { HOME: home, TMPDIR: tmp };
+	// Node's compile cache, which npm and Vite enable, is not a file of the Cloudflare tools.
+	const env = { HOME: home, TMPDIR: tmp, NODE_DISABLE_COMPILE_CACHE: '1' };
 	for (const script of ['build', 'data:update']) {
 		const run = spawnSync('npm', ['run', script], {
 			cwd: copy,

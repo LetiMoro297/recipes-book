@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { stripVTControlCharacters } from 'node:util';
 import { expect } from '@playwright/test';
 import { sql } from 'drizzle-orm';
 import type { Level } from '../src/lib/content-codes.ts';
@@ -60,14 +61,11 @@ export async function signIn(
 	return `session=${token}`;
 }
 
-/** Runs a command that starts a server. `output()` is stdout and stderr. */
+/** Runs a command that starts a server. `output()` is stdout and stderr, without colour codes. */
 function run(command: string, args: string[], env: Record<string, string>, cwd = process.cwd()) {
-	const base = { ...process.env };
-	// Playwright forces colours, which would split the addresses of the output.
-	delete base.FORCE_COLOR;
 	const child = spawn(command, args, {
 		cwd,
-		env: { ...base, ...env },
+		env: { ...process.env, ...env },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		detached: true
 	});
@@ -77,7 +75,7 @@ function run(command: string, args: string[], env: Record<string, string>, cwd =
 	const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
 	// The server is a grandchild: stop the whole process group.
 	const stop = () => process.kill(-child.pid!, 'SIGTERM');
-	return { exited, stop, output: () => stdout };
+	return { exited, stop, output: () => stripVTControlCharacters(stdout) };
 }
 
 // Vite allows one server per project: `--bypass-lock` lets the tests run several, each on its own database.

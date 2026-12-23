@@ -143,3 +143,7 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | — | Orchestrator | claude-sonnet-5-6 | low | 9 | 1009677 |
 | 20261223-1508 | — | Orchestrator | claude-sonnet-5-6 | low | 7.5 | 121453 |
 | 20261223-1525 | — | Orchestrator | claude-sonnet-5-6 | low | 7.5 | 201798 |
+| 20261223-1928 | e2e-server-ci | Planner | claude-sonnet-5-6 | medium | 9 | 86154 |
+| 20261223-1928 | e2e-server-ci | Generator | claude-sonnet-5-6 | low | 8 | 52864 |
+| 20261223-1928 | e2e-server-ci | Evaluator | claude-sonnet-5-6 | medium | 9 | 70676 |
+| 20261223-1928 | — | Orchestrator | claude-sonnet-5-6 | low | 8 | 152609 |
