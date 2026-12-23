@@ -202,12 +202,28 @@ describe('save action', () => {
 		expect(await everything()).toEqual(before);
 	});
 
-	it('refuses a declared body over 10 000 000 bytes without reading it', async () => {
-		const request = (length: number) =>
-			requestOf({ body: 'x', headers: { 'Content-Length': String(length) } });
+	it('refuses a declared body over 10 000 000 bytes, discarding it', async () => {
+		const request = (length: number, body: BodyInit = 'x') =>
+			requestOf({
+				body,
+				headers: { 'Content-Length': String(length) },
+				duplex: 'half'
+			} as RequestInit);
+		const before = await everything();
 		const over = request(10_000_001);
+		const parsed = vi.spyOn(over, 'formData');
 		expect(await send('ricetta', 'riepilogo', over)).toMatchObject({ status: 413 });
-		expect(over.bodyUsed).toBe(false);
+		expect(over.bodyUsed).toBe(true);
+		expect(parsed).not.toHaveBeenCalled();
+		const cut = new ReadableStream({
+			pull: () => {
+				throw new Error('disconnected');
+			}
+		});
+		expect(await send('ricetta', 'riepilogo', request(10_000_001, cut))).toMatchObject({
+			status: 413
+		});
+		expect(await everything()).toEqual(before);
 		expect(await send('ricetta', 'riepilogo', request(10_000_000))).toMatchObject({ status: 400 });
 	});
 });

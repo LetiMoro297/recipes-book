@@ -26,8 +26,11 @@ export const actions = {
 		requireCanAdd(locals);
 		const kind = addKindOf(params.kind);
 		if (!kind || params.step !== summaryId) error(404);
-		if (Number(request.headers.get('Content-Length')) > maxBodyBytes)
+		if (Number(request.headers.get('Content-Length')) > maxBodyBytes) {
+			// Discarded as it arrives, never kept in memory: an answer with the body unread can cut the connection.
+			await request.body?.pipeTo(new WritableStream()).catch(() => {});
 			return fail(413, { errors: [{ message: uploadFailedError }] });
+		}
 		let form: FormData;
 		try {
 			form = await request.formData();
