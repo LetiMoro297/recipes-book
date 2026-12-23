@@ -11,7 +11,9 @@ Read this before you create a branch, commit or merge.
   Nothing is committed on them directly, except merges (and the initial setup
   commit).
 - `develop` reaches `master` only through a PR
-  (`docs/agents/orchestrator.md`, §4.9).
+  (`docs/agents/orchestrator.md`, §4.9). GitHub enforces it: a ruleset on
+  `master` requires a PR and a green `checks` job, and blocks force pushes and
+  deletion.
 - **Branch names**: `feat/`, `fix/`, `chore/`, `docs/` + `<change-id>`
   (kebab-case, the same as the OpenSpec change); sessions:
   `session/<YYYYMMDD-HHMM>`.

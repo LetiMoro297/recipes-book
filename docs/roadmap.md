@@ -52,10 +52,8 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Process: make the repository public, with `master` protected (PR and green CI required). The human does it on GitHub after a check of the history for secrets; update `AGENTS.md` ("private repository"). | mid | mid |
 | Remove the `content:import` command (YAML files are no longer the source of truth): check what still uses it (CI, tests, first load, staging idea). | mid | mid |
 | Staging site: every push to `develop` runs the checks and, only if green, publishes a second Worker with its own D1 database (GitHub secrets, Google redirect URI, publishing guide). No PR and no new branch; no backup; data from `content/`. After the first publication. | mid | mid |
-| Deploy of `master`: it does not wait for the CI checks, only the manual "merge when green" protects it (see also the public repository idea). | low | low |
 | Browser e2e tests (Chromium, WebKit) in CI, after the staging site. First: sign-in and menu, adding a recipe with a photo, cards, at 360 and 1280 px, with a ready-made session instead of Google; drop the covered manual steps. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
 | Agents stop for manual approval on some tests (backup tests write a `.git/config`, "loopback only" e2e tests need the LAN): the sandbox blocks both, so they run outside it. Make them run without approval. | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
