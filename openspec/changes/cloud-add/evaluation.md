@@ -82,3 +82,78 @@ The code follows the design. There is one writer of content rows, no new depende
 - The 10 ms CPU limit and real JPEG encoding in Safari remain unverified, as the design's risks already say.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-23 — PASS
+
+### Alignment
+Proposal, design, delta specs, tasks, main specs and ADR 0005 agree, apart from one stale sentence in a main spec (note 1). The Purpose texts of the main specs are left to the archive, as the design says.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate cloud-add --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 804/804 (78 files) |
+| `npm run test:e2e -- e2e/add-wizard.spec.ts e2e/bundle.spec.ts e2e/access.spec.ts` | 28/28 |
+| `npm run db:generate` | no schema changes |
+| `git status` afterwards | clean |
+
+### Completeness
+Tasks: 15/15. Requirements: 22/22 added or modified. The removed ones have no leftover code or texts in the source and docs.
+
+### Scenarios
+Short names: `save` = `src/routes/aggiungi/save.test.ts`, `check` = `src/lib/server/add-content/check.test.ts`, `e2e` = `e2e/add-wizard.spec.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Recipe YAML | Exact text, awkward texts, groups, group missing, optional values | yes | `serialize.ts` (unchanged), `serialize.test.ts` |
+| Existing ids | Existing recipe | yes | `check.ts` `recipeErrors`; `check:125` |
+| | Ingredient and empty id | yes | `check.ts` `checkAddition`; `check:135` |
+| | Recipe and ingredient with the same id | yes | `check:151` |
+| Core writes nothing | Content unchanged | yes | `check.ts` is pure, `existing.ts` only reads; `save:165` |
+| Rules of the full check | Name used, index title, repeated values, same verdict | yes | `check.ts`; `check:52-122` |
+| Checked with new ingredients | Errors in both | yes | `check:157` |
+| Blank texts | Required and optional | yes | `submit.ts` `trimmed`; `submit.test.ts:200` |
+| Addition saved | Recipe with new ingredient | yes | `save.ts`; `save:81`, `e2e:145` |
+| | Ingredient alone | yes | `save:100` |
+| | Same rows as first load | yes | `write.ts` `contentStatements`; `save:115` |
+| | Groups not used | yes | `submit.ts` `entriesIn`; `save:157` |
+| All or nothing | Failure in the middle | yes | `save.ts` batch; `save:338` |
+| Conflict | Same recipe at once | yes | `save.ts` second check; `save:355`, `save:371` |
+| | Same new ingredient | yes | `save:391` (also at most 5 D1 calls) |
+| Photos saved | Both photos, no photo, photo of something else | yes | `add-content/photos.ts`; `save:243-280`, `e2e:145` |
+| Received photos checked | Not a JPEG, at the limit | yes | `save:281`, `save:293` |
+| Content files untouched | No file written, restart | yes | `e2e:145`, `e2e:252` |
+| | Documented | yes | `docs/content.md:6-10` (read) |
+| Add choice page | Page over HTTP, no notice | yes | `aggiungi/+page.svelte`; `e2e:20`, `page.test.ts:5` |
+| | Home button (manual) | manual | not run |
+| One write seam | No file writes | yes | `save:418` |
+| Save action | Recipe, ingredient, refused, unknown place | yes | `[step]/+page.server.ts`; `e2e:145-250`, `save:165`, `save:182` |
+| | From the browser (manual) | manual | step "Saving"; not run |
+| Photos prepared | Size, heavy photo | yes | `shrink.ts`; `shrink.test.ts:4`, `:19` |
+| | Real browsers (manual) | manual | step "Photos prepared"; not run |
+| Being prepared or unreadable | States, two quick choices | yes | `wizard-state.svelte.ts` `setPhoto`; `wizard-state.test.ts:84-121`, `screens.test.ts:535` |
+| Limits of an upload | Number of photos, server | yes | `photos.test.ts:14`, `save:205`, `save:300`, `e2e:184` |
+| Save not answered | Body that fails | yes | `save:188` |
+| | Server stopped (manual) | manual | step updated; not run |
+| Photo response | Content types | yes | photo route; `photo.test.ts:13`, `e2e:145` |
+| Added recipes recorded | Recorded, nothing recorded | yes | `save.ts`; `save:81`, `:100`, `:338`, `:391` |
+| Command points to the site | Command run | yes | `scripts/add-content.ts`; `command.test.ts:115` |
+
+The unchanged main-spec requirements still hold, including the draft parser, the limits, photos kept in memory and at most 5 D1 calls per page.
+
+### Quality
+The code follows the design and the conventions. `save.ts` is the only module of the site that writes content, and the first load shares its statements. There are no new dependencies, no migration and no changes outside the scope. The added `!Array.isArray` in `draft-store.ts` closes a type hole and is tested (`submit.test.ts:46`).
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `openspec/specs/content-add-core/spec.md`, scenario "Unused or unregistered": it says "the check reports it as an unknown ingredient". Now the draft parser reports it (`submit.ts`, `entryProblem`), not `checkAddition`. Reword it when convenient.
+2. `docs/roadmap.md:34` still lists leftovers that this change resolves: the "Saving is suspended" wording and the old e2e test for a removed requirement.
+3. The design assumes a D1 `batch()` counts as one query towards the free plan's limit of 50 per request. A long recipe writes more than 50 statements. I did not verify this assumption, and local tests cannot show it, so check it after `cloud-deploy`.
+4. The canvas and `createImageBitmap` part of `shrink.ts` has no automated test, as the design says. The manual browser steps are still to be done.
+
+Temporary files: none left
