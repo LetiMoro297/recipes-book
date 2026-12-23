@@ -59,5 +59,6 @@ urgency, then impact.
 | Process: move "Git conventions" out of `AGENTS.md` into its own file, read only by the agents that need it. | mid | low |
 | Process: the Chef follows the recipe title casing rule (upper case only for the first letter and proper names), like the add wizard and terminal. | mid | low |
 | Browser e2e tests (Chromium, WebKit) in CI, when the cookbook page arrives. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
+| Agents stop for manual approval on some tests (backup tests write a `.git/config`, "loopback only" e2e tests need the LAN): the sandbox blocks both, so they run outside it. Make them run without approval. | mid | low |
 | Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
