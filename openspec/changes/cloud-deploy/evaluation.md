@@ -66,3 +66,58 @@ Tasks: 8/8. Requirements: 8/8.
 - **Content error exit code:** no test checks that `update-online-db.ts` itself exits non-zero on invalid content. The test stops at `updateDatabase`, and the exit code comes from `reportImport`.
 - **Not verified:** I did not check the dashboard button names in `docs/manual-steps.md` against Cloudflare's current documentation, and the real remote database path can only be tested by the first deploy.
 - **README:** the rewritten Description paragraph has uneven line lengths (`README.md:5-7`).
+
+## Iteration 2 — 2026-12-23 — PASS
+
+### Alignment
+Proposal, delta spec, design and tasks agree. The delta spec adds only the new `cloud-deploy` capability and contradicts no main spec or ADR. `app-runtime`'s "Nothing is published" still holds: no npm script deploys or uses a remote database.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate cloud-deploy --strict` | valid |
+| `npm run lint` | no errors reported |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 839/839 pass |
+| `npm run test:e2e -- e2e/deploy.spec.ts` | 1/1 pass |
+| `cf deploy --prebuilt --no-provision --secrets-file … --dry-run`, empty `HOME` | exit 0, flags accepted |
+| `node scripts/update-online-db.ts`, fake credentials, Cloudflare blocked by the sandbox | exit 1; the remote connection fails, with no sign of a fallback to the local database |
+| `git status --short` after the runs | clean |
+
+### Completeness
+Tasks: 8/8. Requirements: 8/8.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Deploy on master | Trigger | yes | `deploy.yml`; `src/deploy.test.ts:37` |
+| Deploy order | Order of the steps | yes | `deploy.yml`; `src/deploy.test.ts:44` |
+| Deploy order | Publishable build | yes | `e2e/deploy.spec.ts:9` |
+| Deploy settings | Missing settings | yes | "Check the settings" step; `src/deploy.test.ts:70` |
+| Deploy settings | All set | yes | `src/deploy.test.ts:84` |
+| Migrations | New database | yes | `src/lib/server/db/update.ts`; `update.test.ts:29` |
+| Migrations | Nothing pending | yes | `update.test.ts:29` |
+| Migrations | Failing migration | yes | `migrate.ts`; `update.test.ts:67` |
+| First load | First deploy | yes | `update.test.ts:29` |
+| First load | Later deploy | yes | `update.test.ts:29` |
+| First load | Content error | yes | `content/report.ts`; `update.test.ts:56`; exit code covered by `content/command.test.ts:68` |
+| Only from the deploy | Run without settings | yes | `scripts/update-online-db.ts`; `update.test.ts:89` |
+| Only from the deploy | Local commands unchanged | yes | `db/local-state.ts`; `src/cloudflare-config.test.ts:18` (placeholder id) |
+| Address and secrets | Configuration | yes | `cloudflare.config.ts`; `cloudflare-config.test.ts:14` |
+| Address and secrets | Database id | yes | `cloudflare-config.test.ts:18` |
+| Address and secrets | Secrets passed to the deploy | yes | "Publish" step; `src/deploy.test.ts:90` |
+| Steps for the human | Complete list | yes | `docs/manual-steps.md:174`; `src/deploy.test.ts:111` |
+
+### Quality
+The code follows `design.md` and the conventions. Import reporting moved to one place (`report.ts`) instead of being duplicated. The only new dependency is `cf`, a dev dependency listed in the design. I found no dead code and no out-of-scope changes.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `docs/roadmap.md:12` still says `wrangler deploy`, while the change uses `cf`. This file is the Orchestrator's to update.
+2. The remote path (migrations and first load through remote bindings, then the real publish) cannot be tested before the merge. The design lists this as a risk.
+3. I did not check the Cloudflare dashboard button names in `docs/manual-steps.md` against current documentation. Step 1 says "My Profile" (`:180`), while step 5 says "Profile icon > Settings" (`:184`). It is worth checking that both match today's dashboard.
+4. I checked the step 11 SQL against the foreign keys in `drizzle/*.sql` (cascades are consistent with the delete order). I did not run it.
+5. The "First deploy" test (`update.test.ts:29`) checks only some content tables for rows, not every list or `ingredient_photo`.
