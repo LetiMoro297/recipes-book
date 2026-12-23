@@ -53,6 +53,13 @@ it('exchanges the code for the identity', async () => {
 	});
 });
 
+it('reads the given name when Google sends one', async () => {
+	answer({ ...claims, given_name: 'Maria Grazia' });
+	expect(await read()).toMatchObject({ givenName: 'Maria Grazia' });
+	answer(claims);
+	expect((await read())?.givenName).toBeUndefined();
+});
+
 it('accepts the other issuer name, and an account without a name', async () => {
 	answer({ ...claims, iss: 'accounts.google.com', name: undefined });
 	expect(await read()).toMatchObject({ name: claims.email });

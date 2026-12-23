@@ -3,6 +3,7 @@ import { basename, extname, join } from 'node:path';
 import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
+import { isWebAddress } from '../../web-address.ts';
 import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
@@ -123,6 +124,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		difficulty: true,
 		course: true,
 		source: false,
+		link: false,
 		notes: false,
 		tools: false,
 		ingredients: true,
@@ -181,6 +183,9 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 			);
 		}
 	}
+	const link = text(ctx, m.link);
+	if (m.link && link !== undefined && !isWebAddress(link))
+		bad(ctx, m.link, 'must be a web address starting with https:// or http://');
 	const value = {
 		id: src.id,
 		title,
@@ -192,6 +197,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		difficulty: int(ctx, m.difficulty, 1, 5),
 		courseId: ref(ctx, m.course, refs.courses, 'courses.yaml'),
 		source: text(ctx, m.source),
+		link,
 		notes: text(ctx, m.notes),
 		tools: unique(ctx, items(ctx, m.tools), (c, f) => ref(c, f, refs.tools, 'tools.yaml')),
 		lines,

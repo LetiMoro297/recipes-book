@@ -30,7 +30,14 @@ export async function readSession(db: Db, cookies: Cookies): Promise<App.Locals[
 	const token = cookies.get(cookieName);
 	if (!token) return undefined;
 	const found = await db
-		.select({ id: user.id, email: user.email, level: user.level, blockedAt: user.blockedAt })
+		.select({
+			id: user.id,
+			email: user.email,
+			name: user.name,
+			givenName: user.givenName,
+			level: user.level,
+			blockedAt: user.blockedAt
+		})
 		.from(session)
 		.innerJoin(user, eq(user.id, session.userId))
 		.where(and(eq(session.tokenHash, await hashToken(token)), gt(session.expiresAt, new Date())))
@@ -38,7 +45,8 @@ export async function readSession(db: Db, cookies: Cookies): Promise<App.Locals[
 	if (!found) return undefined;
 	const owner = isOwner(found.email);
 	if (found.blockedAt && !owner) return undefined;
-	return { id: found.id, isOwner: owner, canAdd: owner || found.level !== 'read' };
+	const { id, name, givenName } = found;
+	return { id, name, givenName, isOwner: owner, canAdd: owner || found.level !== 'read' };
 }
 
 /** Signs the browser out. */

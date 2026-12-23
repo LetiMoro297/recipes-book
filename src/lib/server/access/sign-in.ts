@@ -42,13 +42,13 @@ export function takePending(cookies: Cookies, state: string | null): Pending | u
 /** The id of the user to sign in, registering them if they may enter, or why they may not. */
 export async function admit(
 	db: Db,
-	{ googleId, email, name }: Identity,
+	{ googleId, email, name, givenName }: Identity,
 	inviteToken?: string
 ): Promise<number | SignInError> {
 	const update = () =>
 		db
 			.update(user)
-			.set({ email, name })
+			.set({ email, name, givenName: givenName ?? null })
 			.where(eq(user.googleId, googleId))
 			.returning({ id: user.id, blockedAt: user.blockedAt })
 			.get();
@@ -57,10 +57,10 @@ export async function admit(
 		if (isOwner(email)) {
 			await db
 				.insert(user)
-				.values({ googleId, email, name, createdAt: new Date() })
+				.values({ googleId, email, name, givenName, createdAt: new Date() })
 				.onConflictDoNothing();
 		} else if (inviteToken) {
-			await useInvite(db, { googleId, email, name }, await hashToken(inviteToken));
+			await useInvite(db, { googleId, email, name, givenName }, await hashToken(inviteToken));
 		} else return 'invito';
 		found = await update();
 	}
@@ -69,14 +69,14 @@ export async function admit(
 }
 
 /** Registers a user only if the invite is valid, and uses it up: one batch, so two people cannot both get in. */
-const useInvite = (db: Db, { googleId, email, name }: Identity, tokenHash: string) => {
+const useInvite = (db: Db, { googleId, email, name, givenName }: Identity, tokenHash: string) => {
 	const now = Math.floor(Date.now() / 1000);
 	return db.batch([
 		// The values are every column of the table, in order.
 		db
 			.insert(user)
 			.select(
-				sql`select null, ${googleId}, ${email}, ${name}, ${now}, null, 'add'
+				sql`select null, ${googleId}, ${email}, ${name}, ${now}, null, 'add', ${givenName ?? null}
 				where exists (select 1 from ${invite} where token_hash = ${tokenHash} and expires_at > ${now})`
 			)
 			.onConflictDoNothing(),

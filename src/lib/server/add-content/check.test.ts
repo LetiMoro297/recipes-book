@@ -74,6 +74,7 @@ describe('same verdict and rows as the import', () => {
 				index_title: 'semplice',
 				cook_minutes: 0,
 				source: 'Nonna',
+				link: 'https://example.com/pasta',
 				notes: 'Buono.',
 				lines_grouped: true,
 				steps_grouped: true,

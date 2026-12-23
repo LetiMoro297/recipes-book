@@ -28,6 +28,7 @@ export const recipeToYaml = (d: RecipeDraft) =>
 			difficulty: d.difficulty,
 			course: clean(d.course),
 			source: clean(d.source),
+			link: clean(d.link),
 			notes: clean(d.notes),
 			tools: list(d.tools?.map((t) => t.trim())),
 			ingredients: d.ingredients.map((l) => ({

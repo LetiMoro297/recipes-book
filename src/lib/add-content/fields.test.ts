@@ -46,6 +46,28 @@ describe('field catalogue', () => {
 		}
 	});
 
+	it('asks the inventor and then the link, both optional', () => {
+		const from = keys(recipeFields).indexOf('course');
+		expect(recipeFields.slice(from, from + 4)).toMatchObject([
+			{ key: 'course' },
+			{
+				key: 'source',
+				kind: 'text',
+				required: false,
+				question: "Chi l'ha ideata?",
+				hint: 'Una persona, un libro o un sito.'
+			},
+			{
+				key: 'link',
+				kind: 'text',
+				required: false,
+				question: 'Link alla ricetta su un altro sito?',
+				hint: "L'indirizzo della pagina, che inizia con https:// o http://."
+			},
+			{ key: 'notes' }
+		]);
+	});
+
 	it('requires what the import requires', () => {
 		expect(required(recipeFields)).toEqual([
 			...['title', 'description', 'servings', 'prep_minutes', 'difficulty', 'course'],
@@ -99,6 +121,24 @@ describe('parseAnswer', () => {
 		expect(parseAnswer(at(recipeFields, 'title'), '  Pasta ')).toEqual({ value: 'Pasta' });
 		expect(parseAnswer(at(recipeFields, 'title'), '   ').error).toMatch(/obbligatoria/);
 		expect(parseAnswer(at(recipeFields, 'source'), '   ')).toEqual({ value: undefined });
+	});
+
+	it('accepts only web addresses as a link', () => {
+		const link = at(recipeFields, 'link');
+		expect(parseAnswer(link, '  https://www.example.com/ricette/pasta?porzioni=4  ')).toEqual({
+			value: 'https://www.example.com/ricette/pasta?porzioni=4'
+		});
+		expect(parseAnswer(link, 'http://example.com')).toEqual({ value: 'http://example.com' });
+		for (const t of [
+			'example.com',
+			'javascript:alert(1)',
+			'mailto:a@example.com',
+			'https://',
+			'https://example.com/a b'
+		])
+			expect(parseAnswer(link, t).error, t).toBe(
+				'Scrivi un indirizzo che inizia con https:// o http://.'
+			);
 	});
 
 	it('reads several choices and checks fixed options', () => {

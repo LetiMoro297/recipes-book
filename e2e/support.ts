@@ -130,6 +130,7 @@ export type RecipeFields = {
 	cookMinutes?: number;
 	difficulty?: number;
 	source?: string;
+	link?: string;
 	notes?: string;
 	tools?: string[];
 	ingredients?: Line[];
@@ -177,6 +178,7 @@ const recipe = ({
 	cookMinutes,
 	difficulty = 1,
 	source,
+	link,
 	notes,
 	tools,
 	ingredients = ['aglio'],
@@ -192,6 +194,7 @@ const recipe = ({
 		`difficulty: ${difficulty}`,
 		`course: ${course}`,
 		...(source ? [`source: ${JSON.stringify(source)}`] : []),
+		...(link ? [`link: ${JSON.stringify(link)}`] : []),
 		...(notes ? [`notes: ${JSON.stringify(notes)}`] : []),
 		...(tools ? [`tools: [${tools}]`] : []),
 		'ingredients:',

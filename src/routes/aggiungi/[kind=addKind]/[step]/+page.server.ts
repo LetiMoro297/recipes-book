@@ -3,6 +3,7 @@ import { hasScreen, summaryId } from '../../../../lib/add-content/flow.ts';
 import { uploadFailedError } from '../../../../lib/labels.ts';
 import { requireCanAdd } from '../../../../lib/server/access/sign-in.ts';
 import { readChoices } from '../../../../lib/server/add-content/choices.ts';
+import { authorName } from '../../../../lib/server/access/author.ts';
 import { saveAddition } from '../../../../lib/server/add-content/save.ts';
 import {
 	parseIngredientDraft,
@@ -45,7 +46,8 @@ export const actions = {
 			kind === 'recipe' ? parseRecipeDraft(draft, choices) : parseIngredientDraft(draft, choices);
 		if (!parsed.ok) return fail(400, { errors: parsed.errors });
 		const addition = 'recipe' in parsed.draft ? parsed.draft : { ingredients: [parsed.draft] };
-		const saved = await saveAddition(db, locals.user!.id, addition, form);
+		const { id, ...names } = locals.user!;
+		const saved = await saveAddition(db, id, authorName(names), addition, form);
 		if (!saved.ok) return fail(saved.status, { errors: saved.errors });
 		redirect(303, kind === 'recipe' ? recipePath(saved.id) : ingredientPath(saved.id));
 	}

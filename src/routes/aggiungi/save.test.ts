@@ -63,8 +63,9 @@ const formOf = (draft: unknown, photos: Photos = {}) => {
 	for (const [entry, photo] of Object.entries(photos)) form.set(entry, photo);
 	return form;
 };
-const send = (kind: string, step: string, request: Request, userId = 1) => {
-	const locals = { user: { id: userId, isOwner: false, canAdd: true } };
+const send = (kind: string, step: string, request: Request, userId = 1, names = {}) => {
+	const user = { id: userId, name: 'Anna Rossi', givenName: null, ...names };
+	const locals = { user: { ...user, isOwner: false, canAdd: true } };
 	return outcome(() => actions.save({ locals, params: { kind, step }, request } as never));
 };
 const requestOf = (init: RequestInit) =>
@@ -95,6 +96,19 @@ describe('save action', () => {
 			{ name: 'Peperoncino' }
 		]);
 		expect(await log()).toEqual([{ action: 'add_recipe', user_id: 1, detail: 'torta-al-limone' }]);
+	});
+
+	it.each([
+		[{ givenName: 'Maria Grazia', name: 'Maria Grazia Rossi' }, 'Maria Grazia'],
+		[{}, 'Anna'],
+		[{ givenName: 'Anna', author: 'Qualcun altro' }, 'Anna'],
+		[{ name: 'anna@example.com' }, 'Utente senza nome']
+	])('signs the recipe of %j as %s, whatever the draft says', async (names, author) => {
+		const request = requestOf({ body: formOf({ ...torta, author: 'Qualcun altro' }) });
+		await send('ricetta', 'riepilogo', request, 1, names);
+		expect(await query("select author from recipe where id = 'torta-al-limone'")).toEqual([
+			{ author }
+		]);
 	});
 
 	it('saves an ingredient alone, with no log entry', async () => {
@@ -128,6 +142,7 @@ describe('save action', () => {
 			index_title: ' limone ',
 			cook_minutes: 0,
 			source: ' Nonna ',
+			link: ' https://example.com/torta ',
 			notes: ' Si conserva: due giorni\nin frigo. ',
 			tools: ['padella', 'forno'],
 			lines_grouped: true,
@@ -150,7 +165,10 @@ describe('save action', () => {
 			},
 			recipes: { ...base.recipes, 'torta-al-limone': recipeToYaml(draft) }
 		});
-		await writeContent(otherDb, loaded);
+		await writeContent(otherDb, {
+			...loaded,
+			recipes: loaded.recipes.map((r) => ({ ...r, author: r.id === 'pasta' ? undefined : 'Anna' }))
+		});
 		expect(await dump(db)).toEqual(await dump(otherDb));
 	});
 
@@ -172,6 +190,12 @@ describe('save action', () => {
 		);
 		expect(await save('ricetta', { ...torta, course: 'zzz' })).toMatchObject(
 			refused(400, { field: 'course' })
+		);
+		expect(await save('ricetta', { ...torta, link: 'javascript:alert(1)' })).toMatchObject(
+			refused(400, {
+				field: 'link',
+				message: 'Scrivi un indirizzo che inizia con https:// o http://.'
+			})
 		);
 		expect(await save('ricetta', '{')).toMatchObject(
 			refused(400, { message: 'La bozza inviata non è valida.' })

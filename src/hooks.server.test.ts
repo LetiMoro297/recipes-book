@@ -37,7 +37,7 @@ it('closes every route but the open ones, running no page code', async () => {
 it('lets a session in and tells the page who it is; an expired one stays out', async () => {
 	const { response, locals } = await ask('/schedario', await addUser(1, 'owner@example.com'));
 	expect(response.status).toBe(200);
-	expect(locals).toEqual({ user: { id: 1, isOwner: true, canAdd: true } });
+	expect(locals).toMatchObject({ user: { id: 1, isOwner: true, canAdd: true } });
 	const expired = await addUser(2, undefined, -1);
 	expect((await ask('/schedario', expired)).response.status).toBe(303);
 });

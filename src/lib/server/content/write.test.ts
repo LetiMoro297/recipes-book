@@ -88,8 +88,8 @@ describe('writeContent', () => {
 			{ position: 1, text: 'Due' },
 			{ position: 2, text: 'Tre' }
 		]);
-		expect(await rows("select cook_minutes, source, photo from recipe where id = 'pizza'")).toEqual([
-			{ cook_minutes: null, source: null, photo: null }
+		expect(await rows("select cook_minutes, source, author, photo from recipe where id = 'pizza'")).toEqual([
+			{ cook_minutes: null, source: null, author: 'Letizia', photo: null }
 		]);
 		expect(await rows('PRAGMA foreign_key_check')).toEqual([]);
 	});

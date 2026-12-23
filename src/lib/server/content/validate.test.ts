@@ -206,6 +206,7 @@ describe('recipe file', () => {
 			'difficulty: 2',
 			'course: primo',
 			'source: Nonna',
+			'link: https://example.com/pasta',
 			'notes: Salare',
 			'tools: [pentola, forno]',
 			'ingredients:',
@@ -236,6 +237,7 @@ describe('recipe file', () => {
 				difficulty: 2,
 				courseId: 'primo',
 				source: 'Nonna',
+				link: 'https://example.com/pasta',
 				notes: 'Salare',
 				tools: ['pentola', 'forno'],
 				lines: [
@@ -288,6 +290,8 @@ describe('recipe file', () => {
 		['a repeated tool', 'tools:\n  - forno\n  - forno', 13, 'repeats'],
 		['a number as a text', 'title: 12', 1, 'quotes'],
 		['an empty source', 'source:', 11, 'remove the field'],
+		['a script as link', 'link: javascript:alert(1)', 11, 'web address'],
+		['a link without protocol', 'link: example.com/pasta', 11, 'web address'],
 		['an empty list of tools', 'tools: []', 11, 'remove the field']
 	])('reports %s', (_, change, line, word) => {
 		expectErrors(errorsOf({ recipes: { pasta: recipeWith(change) } }), [R, line, word]);

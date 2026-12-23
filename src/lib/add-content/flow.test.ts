@@ -39,7 +39,7 @@ describe('flow', () => {
 	it('has the screens of the recipe, a groups and a list screen for each list', () => {
 		const recipe = flowOf('recipe');
 		expect(recipe.screens.map((s) => s.type)).toEqual([
-			...Array(11).fill('field'),
+			...Array(12).fill('field'),
 			'groups',
 			'list',
 			'groups',
@@ -56,6 +56,7 @@ describe('flow', () => {
 			'difficulty',
 			'course',
 			'source',
+			'link',
 			'notes',
 			'tools',
 			'lines_grouped',
@@ -214,14 +215,14 @@ describe('new ingredients in the flow', () => {
 			'new_ingredients',
 			'riepilogo'
 		]);
-		expect(ids({ ...line, new_ingredients: { peperoncino: 'Peperoncino' } })).toHaveLength(17);
-		expect(ids({ ...line, new_ingredients: {} })).toHaveLength(16);
+		expect(ids({ ...line, new_ingredients: { peperoncino: 'Peperoncino' } })).toHaveLength(18);
+		expect(ids({ ...line, new_ingredients: {} })).toHaveLength(17);
 		const unused = {
 			ingredients: [{ ingredient: 'aglio' }],
 			new_ingredients: { peperoncino: 'Peperoncino' }
 		};
-		expect(ids(unused)).toHaveLength(16);
-		expect(ids({})).toHaveLength(16);
+		expect(ids(unused)).toHaveLength(17);
+		expect(ids({})).toHaveLength(17);
 	});
 
 	it('waits for the new ingredients before the summary', () => {

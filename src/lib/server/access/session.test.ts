@@ -21,7 +21,13 @@ it('creates a session of one year, holding only the hash of the cookie', async (
 	expect(JSON.stringify([stored, await query('select * from user')])).not.toContain(token);
 	const days = ((stored[0].expires_at as number) - before) / 86_400;
 	expect(days).toBeCloseTo(365, 2);
-	expect(await readSession(db, cookies)).toEqual({ id: 1, isOwner: false, canAdd: true });
+	expect(await readSession(db, cookies)).toEqual({
+		id: 1,
+		name: 'U1',
+		givenName: null,
+		isOwner: false,
+		canAdd: true
+	});
 });
 
 it('deletes the expired sessions at a sign-in, and only those', async () => {
@@ -43,16 +49,16 @@ it('has no user without a cookie, with a made-up one or an expired session', asy
 
 it('has no user once blocked, with the session still open', async () => {
 	const token = await addUser(1);
-	expect(await read(token)).toEqual({ id: 1, isOwner: false, canAdd: true });
+	expect(await read(token)).toMatchObject({ id: 1, isOwner: false, canAdd: true });
 	await query('update user set blocked_at = 1');
 	expect(await read(token)).toBeUndefined();
 });
 
 it('knows the owner ignoring case, from the configuration of the moment', async () => {
 	const token = await addUser(1, 'owner@EXAMPLE.com');
-	expect(await read(token)).toEqual({ id: 1, isOwner: true, canAdd: true });
+	expect(await read(token)).toMatchObject({ id: 1, isOwner: true, canAdd: true });
 	site.env.OWNER_EMAIL = 'other@example.com';
-	expect(await read(token)).toEqual({ id: 1, isOwner: false, canAdd: true });
+	expect(await read(token)).toMatchObject({ id: 1, isOwner: false, canAdd: true });
 });
 
 it('signs out: the old cookie is useless, the other sessions stay', async () => {
@@ -83,7 +89,7 @@ it('lets who has the level add or edit add, and the owner whatever the level, at
 it('never treats the owner as blocked', async () => {
 	const token = await addUser(1, 'owner@example.com');
 	await query('update user set blocked_at = 1');
-	expect(await read(token)).toEqual({ id: 1, isOwner: true, canAdd: true });
+	expect(await read(token)).toMatchObject({ id: 1, isOwner: true, canAdd: true });
 });
 
 it('logs each sign-in with its time', async () => {
@@ -97,7 +103,7 @@ it('logs each sign-in with its time', async () => {
 });
 
 it('refuses the add pages to who cannot add, and to visitors', () => {
-	const user = { id: 1, isOwner: false, canAdd: true };
+	const user = { id: 1, name: 'U1', givenName: null, isOwner: false, canAdd: true };
 	expect(() => requireCanAdd({ user })).not.toThrow();
 	for (const locals of [{ user: { ...user, canAdd: false } }, {}])
 		expect(() => requireCanAdd(locals)).toThrow(expect.objectContaining({ status: 404 }));
