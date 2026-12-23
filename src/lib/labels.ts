@@ -1,4 +1,5 @@
 import type { Allergen, Cost, CountryCode, Diet } from './content-codes.ts';
+import type { Level } from './content-codes.ts';
 
 /** The lowercase masculine or feminine label of a diet; `undefined` for `none`. */
 export const dietLabel = (diet: Diet, gender: 'm' | 'f') =>
@@ -184,6 +185,21 @@ export const noInvitesLabel = 'Nessun invito aperto.';
 export const inviteExpiryLabel = (date: string) => `Scade il ${date}`;
 export const revokeLabel = 'Revoca';
 export const revokeInviteLabel = (recipient: string) => `Revoca l'invito per ${recipient}`;
+export const userListLabel = 'Utenti';
+export const ownerLabel = 'Proprietario';
+export const blockedLabel = 'Bloccato';
+export const levelLabels: Record<Level, string> = {
+	read: 'Solo lettura',
+	add: 'Lettura e aggiunta',
+	edit: 'Lettura, aggiunta e modifica'
+};
+export const levelOfLabel = (name: string) => `Livello di ${name}`;
+export const saveLevelLabel = 'Salva';
+export const saveLevelOfLabel = (name: string) => `Salva il livello di ${name}`;
+export const blockLabel = 'Blocca';
+export const blockUserLabel = (name: string) => `Blocca ${name}`;
+export const unblockLabel = 'Sblocca';
+export const unblockUserLabel = (name: string) => `Sblocca ${name}`;
 
 const longDate = new Intl.DateTimeFormat('it', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 

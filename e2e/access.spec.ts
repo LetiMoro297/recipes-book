@@ -148,6 +148,43 @@ test.describe('access', () => {
 		expect(await revoked.text()).toContain('Questo invito non è più valido');
 	});
 
+	test('a reader reads but has no add pages; the owner changes level and blocks', async () => {
+		const reader = await signIn(site.statePath, { level: 'read' });
+		for (const path of ['/', '/schedario', '/ingredienti', '/ricette/pasta-aglio-olio'])
+			expect((await site.get(path, reader)).status, path).toBe(200);
+		expect((await site.get('/foto/ricette/pasta-aglio-olio', reader)).status).toBe(200);
+		expect(await (await site.get('/', reader)).text()).not.toContain('href="/aggiungi"');
+		for (const path of [
+			'/aggiungi',
+			'/aggiungi/ricetta',
+			'/aggiungi/ricetta/title',
+			'/aggiungi/ingrediente/riepilogo',
+			'/aggiungi/ricetta/ingredients/1/quantity'
+		])
+			expect((await site.get(path, reader)).status, path).toBe(404);
+		expect((await post('/aggiungi/ricetta/riepilogo?/save', {}, reader)).status).toBe(404);
+		expect((await post('/aggiungi/ricetta/riepilogo?/save', {}, site.cookie)).status).toBe(503);
+
+		const owner = await signIn(site.statePath, { email: ownerEmail, level: 'read' });
+		expect((await site.get('/aggiungi', owner)).status).toBe(200);
+		const [{ user_id: id }] = await query(
+			site.statePath,
+			'select user_id from session order by rowid desc limit 1'
+		);
+		const mine = String(id);
+		const [{ id: guest }] = await query(site.statePath, "select id from user where level = 'read'");
+		expect((await post('/utenti?/block', { id: mine }, owner)).status).toBe(400);
+		expect((await post('/utenti?/block', { id: String(guest) }, site.cookie)).status).toBe(404);
+		expect((await post('/utenti?/level', { id: String(guest), level: 'add' }, owner)).status).toBe(
+			200
+		);
+		expect((await site.get('/aggiungi', reader)).status).toBe(200);
+		expect((await post('/utenti?/block', { id: String(guest) }, owner)).status).toBe(200);
+		expect((await site.get('/schedario', reader)).headers.get('location')).toBe('/accesso');
+		for (const path of ['/utenti', '/utenti/__data.json'])
+			expect(await (await site.get(path, owner)).text()).not.toMatch(/sign_in|activity/);
+	});
+
 	test('signing out makes the cookie useless; a link does not sign out', async () => {
 		const cookie = await signIn(site.statePath);
 		expect((await site.get('/esci', cookie)).status).toBe(405);

@@ -1,15 +1,27 @@
 <script lang="ts">
+	import { levels } from '../../lib/content-codes.ts';
 	import {
+		blockedLabel,
+		blockLabel,
+		blockUserLabel,
 		createInviteLabel,
 		inviteExpiryLabel,
 		inviteLinkLabel,
 		inviteLinkNote,
 		inviteRecipientLabel,
+		levelLabels,
+		levelOfLabel,
 		newInviteLabel,
 		noInvitesLabel,
 		openInvitesLabel,
+		ownerLabel,
 		revokeInviteLabel,
 		revokeLabel,
+		saveLevelLabel,
+		saveLevelOfLabel,
+		unblockLabel,
+		unblockUserLabel,
+		userListLabel,
 		usersLabel
 	} from '../../lib/labels.ts';
 	import { pageTitle } from '../../lib/site.ts';
@@ -71,6 +83,37 @@
 	<p>{noInvitesLabel}</p>
 {/if}
 
+<h2>{userListLabel}</h2>
+<ul class="users">
+	{#each data.users as { id, name, email, level, blocked, isOwner } (id)}
+		<li>
+			<span>
+				<strong>{name}</strong><br />{email}
+				{#if isOwner}<br /><em>{ownerLabel}</em>{:else if blocked}<br /><em>{blockedLabel}</em>{/if}
+			</span>
+			{#if !isOwner}
+				<div class="controls">
+					<form method="post" action="?/level">
+						<input type="hidden" name="id" value={id} />
+						<select name="level" value={level} aria-label={levelOfLabel(name)}>
+							{#each levels as value (value)}
+								<option {value}>{levelLabels[value]}</option>
+							{/each}
+						</select>
+						<button aria-label={saveLevelOfLabel(name)}>{saveLevelLabel}</button>
+					</form>
+					<form method="post" action={blocked ? '?/unblock' : '?/block'}>
+						<input type="hidden" name="id" value={id} />
+						<button aria-label={blocked ? unblockUserLabel(name) : blockUserLabel(name)}>
+							{blocked ? unblockLabel : blockLabel}
+						</button>
+					</form>
+				</div>
+			{/if}
+		</li>
+	{/each}
+</ul>
+
 <style>
 	label {
 		font-weight: 600;
@@ -116,6 +159,26 @@
 	li span {
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.users li {
+		flex-wrap: wrap;
+	}
+	.controls,
+	.controls form:first-child {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		max-width: 100%;
+	}
+	select {
+		max-width: 100%;
+		padding: 0.6rem 0.5rem;
+		border: 1px solid var(--color-line);
+		border-radius: 4px;
+		background: white;
+		color: var(--color-ink);
+		font: inherit;
 	}
 	button {
 		padding: 0.6rem 1.25rem;
