@@ -16,8 +16,8 @@ The page SHALL present these parts, in this order from top to bottom: the back l
 The page SHALL show the recipe's author under the label "Autore"; its `source`, when present, under "Ideatore"; its `link`, when present, under "Link", as a link whose text is the address's host without `www.`, opening in a new tab with `rel="noopener noreferrer"`; its notes, when present, under "Note" at the bottom, after the steps, keeping line breaks. Without a value, its label is not shown.
 
 #### Scenario: Both present
-- **WHEN** a recipe has the author "Anna Rossi", the source "Nonna Maria", the link `https://www.example.com/ricette/pasta` and the notes "Si conserva due giorni."
-- **THEN** the page shows "Ideatore" with "Nonna Maria", "Link" with a link to that address reading `example.com` (`target="_blank"`, `rel="noopener noreferrer"`), "Autore" with "Anna Rossi", and "Note" with the notes after the steps
+- **WHEN** a recipe has the author "Anna", the source "Nonna Maria", the link `https://www.example.com/ricette/pasta` and the notes "Si conserva due giorni."
+- **THEN** the page shows "Ideatore" with "Nonna Maria", "Link" with a link to that address reading `example.com` (`target="_blank"`, `rel="noopener noreferrer"`), "Autore" with "Anna", and "Note" with the notes after the steps
 
 #### Scenario: Both absent
 - **WHEN** a recipe has no source, no link and no notes

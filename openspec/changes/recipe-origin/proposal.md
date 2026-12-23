@@ -7,8 +7,9 @@ needs these values.
 
 ## What Changes
 
-- **Autore**: every recipe has the name of who added it, set by the server on save (the signed-in user's Google
-  name, never an email). Recipes already there, and those of the first load, have "Letizia".
+- **Autore**: every recipe has the first name of who added it, set by the server on save (from the signed-in
+  user's Google account; never a surname from the given name, never an email). Recipes already there, and those
+  of the first load, have "Letizia".
 - **Ideatore**: today's "Fonte" (`source`) is shown and asked as "Ideatore": a person, a book or a site,
   optional free text. Existing values are kept as they are.
 - **Link**: a new optional link to the recipe on another site (`http` or `https` only), asked by the wizard,
@@ -37,8 +38,8 @@ None.
 
 ## Impact
 
-- Database: one migration adding two columns to `recipe`; no data is rewritten.
-- Code: schema, field catalogue and checks, import validation, draft/serialize/save path, session user
-  (`App.Locals`), recipe page.
+- Database: one migration adding two columns to `recipe` and `given_name` to `user`; no data is rewritten.
+- Code: schema, field catalogue and checks, import validation, draft/serialize/save path, Google sign-in and
+  session user (`App.Locals`), recipe page.
 - Docs and templates: `README.md`, `docs/content.md`, `content/templates/recipe.yaml`.
 - No new dependency.

@@ -1,6 +1,6 @@
 ## 1. Database
 
-- [ ] 1.1 Add `author` (required, default `Letizia`) and `link` (optional) to `recipe` in the Drizzle schema and generate the migration (only two added columns, no table rebuild); tests: schema, and a migration of a database that already has a recipe.
+- [ ] 1.1 Add `author` (required, default `Letizia`) and `link` (optional) to `recipe`, and `given_name` (optional, declared last) to `user`, in the Drizzle schema and generate the migration (only three added columns, no table rebuild); tests: schema, and a migration of a database that already has a recipe, a user and a session.
 
 ## 2. Link and questions
 
@@ -10,7 +10,8 @@
 
 ## 3. Author
 
-- [ ] 3.1 Put the user's name in `Locals.user` and set the recipe's `author` in the save path (design 3); tests: name, forged value in the draft, name that is an email, first load gives `Letizia`.
+- [ ] 3.1 Read the `given_name` claim and store it at every sign-in, invite registration included (design 3); tests: claim present and absent, owner, invited and returning user.
+- [ ] 3.2 Add the author function, put what it needs in `Locals.user` and set the recipe's `author` in the save path; tests: given name, fallback to the first word, email as name, forged value in the draft, first load gives `Letizia`.
 
 ## 4. Recipe page
 
