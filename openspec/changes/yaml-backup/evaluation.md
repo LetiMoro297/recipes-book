@@ -73,3 +73,79 @@ The module split, git handling, workflow and reading of the database follow `des
 - The backup workflow itself can only be tried on `master`, through the manual step.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-23 — PASS
+
+### Alignment
+- The proposal, design, tasks, delta specs and ADR 0007 agree with each other.
+- Every mention of `npm start`, `npm run site`, `content:add`, `HOST` and `PORT` in the main specs is covered by a MODIFIED or REMOVED delta.
+- The modified requirements I compared keep all their scenarios, and nothing is duplicated or contradicted.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate yaml-backup --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 846/846 pass outside the sandbox. Inside it, 4 failed because the sandbox refused `git init` writing `.git/config`. |
+| `npm run test:e2e -- server.spec.ts dev.spec.ts add-wizard.spec.ts` | 25/25 pass |
+| `server.spec.ts -g "on loopback only"`, outside the sandbox | pass. Inside, the sandbox blocked the LAN address, so that assertion proved nothing. |
+| YAML round trip of 60,000 random strings (control characters, line separators, indicators) | 0 mismatches |
+
+`git status --porcelain` is empty after the runs.
+
+### Completeness
+Tasks: 12/12. Requirements: 29/29 (21 added or modified implemented, 8 removals done).
+
+### Scenarios
+Test files: `B` = `src/lib/server/backup/backup.test.ts`, `P` = `src/project.test.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Backup schedule | Triggers | yes | `.github/workflows/backup.yml:4-32`; `B:380` |
+| | Missing settings | yes | `scripts/backup.ts:7-13`; `B:361` |
+| Exported content | Every field | yes | `export.ts:96-147`; `B:104` |
+| | Same content | yes | `serialize.ts:22-52`; `B:158` |
+| Photos in both formats | WebP and JPEG | yes | `export.ts:47-67`; `B:179`, `B:203` |
+| Nothing about accounts | Database with users | yes | `export.ts:12-31`; `B:325` |
+| Backup branch | First run | yes | `publish.ts:38-60`; `B:251` |
+| | Nothing changed | yes | `publish.ts:51`; `B:251` |
+| | Added and removed | yes | `publish.ts:46-49`; `B:276` |
+| Failed backup | Empty database | yes | `export.ts:90`; `B:297` |
+| | Broken photo | yes | `export.ts:164-168`; `B:216`, `B:297` |
+| Leaves the database as it is | Read only | yes | selects only; `B:325`, `B:375` |
+| Backup documented | Manual step | yes | `docs/content.md` "Backup", `docs/manual-steps.md` "Backup", `README.md`; `P` |
+| Local run | Address | yes | `vite.config.ts:8-12`; `e2e/server.spec.ts:39` |
+| | Removed commands | yes | `package.json`; `P:107` |
+| Loopback only | Default binding, explicit host, port in use | yes | `e2e/server.spec.ts:39`, `:71`, `:85` |
+| Production build | Build and start | yes | `e2e/server.spec.ts:51` |
+| | Same pages, unknown route, nothing published | yes | requirement behaviour unchanged; unit tests pass. The e2e files covering the first two were not rerun. |
+| Migrations at start | New database, failing migration | yes | `e2e/dev.spec.ts:23`, `e2e/server.spec.ts:98` |
+| Import at start | Valid, invalid, missing, loaded | yes | `e2e/server.spec.ts:109`, `:134` |
+| Data update before serving | Out-of-date database, invalid content | yes | `e2e/dev.spec.ts:23`, `:38` |
+| Content files untouched | No file written, restart | yes | `e2e/add-wizard.spec.ts:153`, `:260` |
+| | Documented | yes | `docs/content.md` |
+| Online database | Run without settings, local commands unchanged | yes | code paths unchanged apart from comments; unit tests pass |
+| E2E setup | Without browsers | yes | `playwright.config.ts:32`; the files run used no browser |
+| No browser downloaded | Scripts read | yes | `P:99` |
+| README contents, hooks and manual steps | all | yes | `README.md`, `docs/`; `P` |
+| Cloudflare tools inside the repository | Nothing written outside | yes | `e2e/server.spec.ts:155` |
+| | Settings applied, tools' home folder | yes | unchanged; unit tests pass |
+
+### Quality
+- The code follows `design.md`: export and publish are separate, content tables are read in one batch, there is no force push and no npm script, and no dependency was added.
+- The removed commands leave no dead code or stale references in `src/`, `e2e/` or `scripts/`.
+- The dev-server tests survived the removal of `site-command.spec.ts`.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `openspec/changes/yaml-backup/specs/dev-environment/spec.md:6`: the scenario is still named "Browsers only from the site command", but that command is removed.
+2. `docs/roadmap.md:12` still says this change removes `content:import`, while the proposal leaves it out of scope. The Orchestrator should update the row.
+3. The workflow can only be tried on `master`. I did not check that `wrangler` and `sharp` work after `npm ci --ignore-scripts`, which needs a fresh install. The first manual run will show it.
+4. `src/lib/server/backup/export.ts:113`: `r.country as never` hides the type of the origin codes; a cast to the real type would be clearer.
+5. `docs/manual-steps.md` is 217 lines, while the main `dev-environment` spec says about 140. It was already far over before this change.
+
+Temporary files: none left
