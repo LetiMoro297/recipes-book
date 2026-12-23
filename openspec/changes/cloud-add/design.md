@@ -40,7 +40,7 @@ The route reads the format from the first bytes (`FF D8 FF` → JPEG, otherwise 
 A photo is prepared when chosen, not at the save: an unreadable file is known at once. `WizardState` holds, per control, the prepared file (with the original name, to show it), and "preparing" or an error; a counter per control makes the last choice win. Preparation goes on when the person moves to another screen.
 
 ### 7. Upload limits
-20 photos of 400 000 bytes are 8 MB, plus the text: 10 MB is enough. The `Content-Length` check comes before the body is read, to keep a hand-made request from filling the 128 MB of memory. Only the photos of the addition count: the ignored ones do not.
+20 photos of 400 000 bytes are 8 MB, plus the text: 10 MB is enough. The `Content-Length` check comes before the body is parsed, to keep a hand-made request from filling the 128 MB of memory. A body over the limit is read and discarded as a stream (`await request.body?.pipeTo(new WritableStream())`), then the answer is 413. Answering while the body is still being sent was tried on the production build (`vite preview`): the client often got 500, `ECONNRESET` or `EPIPE` instead of 413; discarding it first gave 413 40 times out of 40. Only the photos of the addition count: the ignored ones do not.
 
 ### 8. Log entry
 A new value `add_recipe` of `activity.action`, with the recipe id in `detail`. `action` has no `check` in SQL, so there is no migration (`npm run db:generate` must report no change). No foreign key to the recipe: the log survives a deletion.

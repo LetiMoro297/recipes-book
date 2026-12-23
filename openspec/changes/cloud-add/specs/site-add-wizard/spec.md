@@ -86,7 +86,7 @@ While a photo is being prepared the summary SHALL say "Preparo la foto…" at it
 - **THEN** the photo kept is the second, or none
 
 ### Requirement: Limits of an upload
-At most 20 photos SHALL be sent in one save: over that the summary sends nothing and shows "Troppe foto: al massimo 20 per volta.", and the server refuses with HTTP 400 and the same error. A request that declares a body over 10 000 000 bytes SHALL be refused with HTTP 413 without reading it.
+At most 20 photos SHALL be sent in one save: over that the summary sends nothing and shows "Troppe foto: al massimo 20 per volta.", and the server refuses with HTTP 400 and the same error. A request that declares a body over 10 000 000 bytes SHALL be refused with HTTP 413: the server receives the body to its end but discards it, keeping none of it in memory.
 
 #### Scenario: Number of photos (checked on the function)
 - **WHEN** the check gets 20 photos, then 21
@@ -94,7 +94,7 @@ At most 20 photos SHALL be sent in one save: over that the summary sends nothing
 
 #### Scenario: Server
 - **WHEN** a valid recipe with 21 new ingredients and a photo for each is posted, and then a body of 10 000 001 bytes
-- **THEN** the answers are HTTP 400 with that error and HTTP 413, and nothing is written
+- **THEN** the answers are HTTP 400 with that error and HTTP 413, which the client receives with no connection error, and nothing is written
 
 ### Requirement: Save not answered
 When no valid answer to a save arrives, or the server cannot read its body, the error SHALL be "L'invio non è riuscito. Controlla la connessione e riprova.". The summary SHALL stay on the page with the answers and the photos kept.
