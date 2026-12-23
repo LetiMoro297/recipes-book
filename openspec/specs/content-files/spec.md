@@ -48,11 +48,15 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** it succeeds with one recipe and one ingredient
 
 ### Requirement: Recipe optional fields
-A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source` and `notes` (non-empty text), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
+A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source`, `link` and `notes` (non-empty text; `link` a web address), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
 
 #### Scenario: Optional fields kept
-- **WHEN** a recipe file has `cook_minutes: 10`, `source: Nonna`, `notes: Servire caldo` and `tools: [pentola, padella]`
+- **WHEN** a recipe file has `cook_minutes: 10`, `source: Nonna`, `link: https://example.com/pasta`, `notes: Servire caldo` and `tools: [pentola, padella]`
 - **THEN** after the import the recipe has these values and the tools `pentola` at position 0 and `padella` at position 1
+
+#### Scenario: Wrong link
+- **WHEN** a recipe file has `link: javascript:alert(1)`, or `link: example.com/pasta`
+- **THEN** the import reports an error on the line of `link` and writes nothing
 
 ### Requirement: Recipe ingredient lines
 An ingredient line SHALL be a mapping with the fields `ingredient` (required: id of an ingredient file), `quantity` (optional: number > 0, decimals allowed), `unit` (optional: id of `units.yaml`, only with a `quantity`), `note` (optional: non-empty text) and `group` (optional: non-empty text, see "Recipe groups"). The same ingredient MAY appear in several lines, also in different groups. The order of the lines is kept (positions from 0).

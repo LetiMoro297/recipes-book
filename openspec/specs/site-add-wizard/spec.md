@@ -12,11 +12,11 @@ A flow SHALL be an ordered list of screens, each with an id and a type, built by
 
 #### Scenario: Recipe flow
 - **WHEN** `flowOf('recipe')` is read with an empty draft
-- **THEN** its screen ids are `title`, `index_title`, `description`, `servings`, `prep_minutes`, `cook_minutes`, `difficulty`, `course`, `source`, `notes`, `tools`, `lines_grouped`, `ingredients`, `steps_grouped`, `steps`, `riepilogo`, of the types `field` (the first eleven), `groups`, `list`, `groups`, `list` and `summary`
+- **THEN** its screen ids are `title`, `index_title`, `description`, `servings`, `prep_minutes`, `cook_minutes`, `difficulty`, `course`, `source`, `link`, `notes`, `tools`, `lines_grouped`, `ingredients`, `steps_grouped`, `steps`, `riepilogo`, of the types `field` (the first twelve), `groups`, `list`, `groups`, `list` and `summary`
 
 #### Scenario: Recipe flow with a new ingredient
 - **WHEN** `flowOf('recipe', draft)` is read with a line `{ingredient: 'peperoncino'}` and `new_ingredients: {peperoncino: 'Peperoncino'}`, and again with `new_ingredients: {}` or with the registration used by no line
-- **THEN** the first has `new_ingredients` of type `create` between `steps` and `riepilogo` (17 screens), the others have no such screen (16)
+- **THEN** the first has `new_ingredients` of type `create` between `steps` and `riepilogo` (18 screens), the others have no such screen (17)
 
 #### Scenario: Same questions as the catalogue
 - **WHEN** the `field` screens of both flows and the `list` screens of the recipe flow are compared with `recipeFields` and `ingredientFields`
@@ -72,7 +72,7 @@ A `field` screen SHALL show the question as its only `h1`, the hint under it, on
 
 #### Scenario: A text screen
 - **WHEN** the screen `title` of the recipe is rendered with an empty draft
-- **THEN** the `h1` is "Titolo?", the hint is the catalogue's, there is a text input, the progress line reads "Domanda 1 di 15", and the buttons are "Precedente" and "Avanti"
+- **THEN** the `h1` is "Titolo?", the hint is the catalogue's, there is a text input, the progress line reads "Domanda 1 di 16", and the buttons are "Precedente" and "Avanti"
 
 #### Scenario: An optional screen
 - **WHEN** the screen `cook_minutes` is rendered with no answer, and again with the answer `20`
@@ -150,7 +150,7 @@ The progress of a screen SHALL count the question screens (every screen but `rie
 
 #### Scenario: Counts
 - **WHEN** the progress of `name`, `allergens` of the ingredient flow and `tools`, `ingredients` and `steps` of the recipe flow is computed
-- **THEN** it is 1 of 8, 8 of 8, 11 of 15, 13 of 15 and 15 of 15
+- **THEN** it is 1 of 8, 8 of 8, 12 of 16, 14 of 16 and 16 of 16
 
 ### Requirement: Draft in the browser
 The draft SHALL be held in the browser in `localStorage`, one slot per kind (`ricettario:aggiungi:ricetta` and `ricettario:aggiungi:ingrediente`), as JSON with a version, written at every move between screens and read when a screen of the flow is opened. Nothing about the draft SHALL be sent to the server before the final save.
@@ -235,7 +235,7 @@ The recipe flow SHALL ask, right before each list, whether that list has groups:
 
 #### Scenario: The question
 - **WHEN** the screen `lines_grouped` is rendered with an empty draft
-- **THEN** the `h1` is "Vuoi dividere gli ingredienti in gruppi?", the hint is `Ad esempio "Impasto" e "Crema". Se scegli sì, ogni ingrediente avrà un gruppo.`, there are two radio inputs "Sì" and "No" and none is checked, the progress line reads "Domanda 12 di 15", and the buttons are "Precedente" and "Avanti"; the same for `steps_grouped` with "Vuoi dividere i passaggi in gruppi?" and "Domanda 14 di 15"
+- **THEN** the `h1` is "Vuoi dividere gli ingredienti in gruppi?", the hint is `Ad esempio "Impasto" e "Crema". Se scegli sì, ogni ingrediente avrà un gruppo.`, there are two radio inputs "Sì" and "No" and none is checked, the progress line reads "Domanda 13 di 16", and the buttons are "Precedente" and "Avanti"; the same for `steps_grouped` with "Vuoi dividere i passaggi in gruppi?" and "Domanda 15 di 16"
 
 #### Scenario: No answer blocks next
 - **WHEN** `submitGroups` is called next for `lines_grouped` with no answer on a draft with `title: 'Torta'`
@@ -411,7 +411,7 @@ The recipe summary SHALL show each list under the catalogue's question as an ord
 
 #### Scenario: One link per section
 - **WHEN** the recipe summary of the previous scenario is rendered, and the ingredient summary of an empty draft
-- **THEN** the first has 16 links "Modifica" and the second 8, one for each section and each to a different `/aggiungi/<kind>/<screen>`, and none to an entry address
+- **THEN** the first has 17 links "Modifica" and the second 8, one for each section and each to a different `/aggiungi/<kind>/<screen>`, and none to an entry address
 
 #### Scenario: Nothing written
 - **WHEN** the recipe summary is rendered with no list entries
