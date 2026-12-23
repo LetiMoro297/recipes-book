@@ -125,3 +125,7 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | cloud-deploy | Generator | claude-sonnet-5-6 | medium | 8.5 | 161220 |
 | 20261222-1459 | cloud-deploy | Evaluator | claude-sonnet-5-6 | medium | 9 | 108475 |
 | 20261222-1459 | cloud-deploy | Evaluator | claude-sonnet-5-6 | medium | 9 | 104347 |
+| 20261222-1459 | yaml-backup | Planner | claude-sonnet-5-6 | medium | 9 | 162092 |
+| 20261222-1459 | yaml-backup | Generator | claude-sonnet-5-6 | medium | 8.5 | 198840 |
+| 20261222-1459 | yaml-backup | Evaluator | claude-sonnet-5-6 | medium | 9 | 134138 |
+| 20261222-1459 | yaml-backup | Evaluator | claude-sonnet-5-6 | medium | 9 | 137133 |
