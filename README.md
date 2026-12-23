@@ -15,12 +15,15 @@ The interface is in Italian and looks like a paper cookbook ([ADR 0003](docs/adr
 Every page has a header; for who is signed in it has, at its left, a ☰ button opening a side menu with "Ricette" (`/schedario`)
 and "Ingredienti" (`/ingredienti`), for the owner "Gestione utenti" (`/utenti`), and a button "Esci"; the menu works without JavaScript (HTML popover).
 A visitor has no menu and sees only two pages: the sign-in `/accesso` and the invite `/invito/<token>`. On
-`/utenti` the owner makes invite links (one person, 7 days), sees the open ones and revokes them. Every page except the
+`/utenti` the owner makes invite links (one person, 7 days), sees the open ones and revokes them; there the owner
+also sees the users, changes their level (read; read and add; read, add and edit: new users get "read and add", and
+editing does not exist yet), blocks and unblocks them. Sign-ins, level changes, blocks and unblocks are logged in the
+`activity` table of the database, which the site never shows. Every page except the
 home also has the site name in the header, linking to the home, and a back button at the bottom right: it goes back like the browser's Back, or to the home when there is no previous page, and it closes an open card first. The home shows the
 embroidered title "Ricettario collaborativo" and the drawing of a recipe box in three PNG layers (box, closed
 lid, open lid): a click opens the lid, zooms into the box and lands on the card index (nothing moves under
 reduced motion; without JavaScript it is a plain link). At its bottom left a "+ Aggiungi" button, a plain link, opens
-`/aggiungi`. The layers are in `src/lib/assets/home/`
+`/aggiungi` (both only for who can add). The layers are in `src/lib/assets/home/`
 (1200 × 900, transparent, compressed to an 8-bit palette) and the geometry they follow is in
 `src/lib/home-box.ts`. To redraw: keep the uncompressed originals in a folder outside `src/`
 (e.g. `.cache/home-box/original/`, git-ignored), follow the geometry, then run
