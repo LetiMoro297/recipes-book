@@ -1,10 +1,10 @@
 ## 1. Backup
 
-- [ ] 1.1 Export of lists, ingredients and recipes (with `author`) to a folder, with tests: every field, same content after re-import, no account data
-- [ ] 1.2 Export of the photos in both formats, keeping unchanged twins, with tests (WebP, JPEG, transparency, unreadable photo)
-- [ ] 1.3 Publishing to the `backup` branch, with tests on a local bare repository: first run, no change, added and removed content, empty database, failures leave the remote unchanged
-- [ ] 1.4 `scripts/backup.ts`: check the settings, open the online database, export, publish; test the missing settings
-- [ ] 1.5 `.github/workflows/backup.yml` (weekly and manual, `ref: master`, `contents: write`, `npm ci --ignore-scripts`), with a test of the file as for the deploy workflow
+- [x] 1.1 Export of lists, ingredients and recipes (with `author`) to a folder, with tests: every field, same content after re-import, no account data
+- [x] 1.2 Export of the photos in both formats, keeping unchanged twins, with tests (WebP, JPEG, transparency, unreadable photo)
+- [x] 1.3 Publishing to the `backup` branch, with tests on a local bare repository: first run, no change, added and removed content, empty database, failures leave the remote unchanged
+- [x] 1.4 `scripts/backup.ts`: check the settings, open the online database, export, publish; test the missing settings
+- [x] 1.5 `.github/workflows/backup.yml` (weekly and manual, `ref: master`, `contents: write`, `npm ci --ignore-scripts`), with a test of the file as for the deploy workflow
 
 ## 2. Removal of the old commands
 

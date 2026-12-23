@@ -15,8 +15,11 @@ function toYaml(value: Record<string, unknown>, flow: string[]) {
 	return doc.toString({ lineWidth: 0, flowCollectionPadding: false });
 }
 
-/** The recipe file text: fields in template order; groups written only when the list is grouped. Repairs nothing. */
-export const recipeToYaml = (d: RecipeDraft) =>
+/**
+ * The recipe file text: fields in template order; groups written only when the list is grouped. Repairs nothing.
+ * `author` is for the backup only: the import refuses it.
+ */
+export const recipeToYaml = (d: RecipeDraft, author?: string) =>
 	toYaml(
 		{
 			title: clean(d.title),
@@ -42,7 +45,8 @@ export const recipeToYaml = (d: RecipeDraft) =>
 				d.steps_grouped && clean(s.group)
 					? { group: clean(s.group), text: clean(s.text) }
 					: (clean(s.text) ?? '')
-			)
+			),
+			author
 		},
 		['tools']
 	);
