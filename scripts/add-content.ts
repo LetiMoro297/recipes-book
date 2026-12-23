@@ -1,4 +1,4 @@
 console.error(
-	'Aggiungere dal terminale è sospeso: la funzione tornerà sul sito. Non è stato salvato nulla.'
+	'Dal terminale non si può aggiungere nulla: ricette e ingredienti si aggiungono dalla pagina "Aggiungi" del sito.'
 );
 process.exitCode = 1;

@@ -34,7 +34,7 @@ export type Ingredient = {
 	diet: Diet;
 	description?: string;
 	photo?: string;
-	photoBytes?: Buffer;
+	photoBytes?: Uint8Array;
 	months: number[];
 	origin: CountryCode[];
 	allergens: Allergen[];
@@ -61,7 +61,7 @@ export type Recipe = {
 	source?: string;
 	notes?: string;
 	photo?: string;
-	photoBytes?: Buffer;
+	photoBytes?: Uint8Array;
 	tools: string[];
 	lines: RecipeLine[];
 	steps: { text: string; group?: string }[];

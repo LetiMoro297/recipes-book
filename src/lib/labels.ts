@@ -149,12 +149,25 @@ export const photosNote =
 export const itemPhotoLabel = (kind: 'recipe' | 'ingredient') =>
 	kind === 'recipe' ? 'Foto della ricetta' : "Foto dell'ingrediente";
 export const newIngredientPhotoLabel = (name: string) => `Foto di "${name}"`;
-export const photosTooHeavyError = 'Le foto pesano troppo: al massimo 100 MB in tutto.';
-export const uploadFailedError =
-	"L'invio non è riuscito: le foto potrebbero pesare troppo (al massimo 100 MB in tutto).";
-export const addSuspendedNotice =
-	'Per ora non si può salvare: la funzione tornerà presto. Le risposte restano in questo browser.';
-export const addSuspendedError = 'Per ora non si può aggiungere: la funzione tornerà presto.';
+export const preparingPhotoNote = 'Preparo la foto…';
+export const unreadablePhotoError = "Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.";
+export const tooManyPhotosError = 'Troppe foto: al massimo 20 per volta.';
+export const invalidPhotoError = (label: string) =>
+	`${label}: la foto non è valida. Toglila e sceglila di nuovo.`;
+export const uploadFailedError = "L'invio non è riuscito. Controlla la connessione e riprova.";
+export const saveFailedError = 'Il salvataggio non è riuscito: non è stato salvato nulla. Riprova.';
+export const idExistsError = (id: string) => `L'id "${id}" esiste già: scegli un altro nome.`;
+export const idRepeatedError = (id: string) =>
+	`L'id "${id}" è già di un'altra bozza di questa aggiunta.`;
+export const nameExistsError = (name: string) =>
+	`Esiste già un ingrediente di nome "${name}": scegli un altro nome.`;
+export const justAddedError = (name: string) =>
+	`"${name}" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.`;
+export const indexTitleError =
+	'Il titolo per lo schedario non è una parte del titolo: copialo uguale.';
+export const indexLetterError =
+	'Deve iniziare con una lettera: scrivi i numeri in lettere ("Quattro formaggi").';
+export const repeatedChoiceError = 'La stessa scelta è ripetuta.';
 export const noScriptNote = 'Questa pagina ha bisogno di JavaScript per rispondere alle domande.';
 
 export const signInTitle = 'Accedi';

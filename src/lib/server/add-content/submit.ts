@@ -19,8 +19,6 @@ import {
 	unitWithoutQuantityError,
 	wrongTypeError
 } from '../../labels.ts';
-import { formatErrors } from '../content/errors.ts';
-import type { CheckError, CheckResult } from './check.ts';
 
 type Refused = { ok: false; errors: PageError[] };
 type FieldError = { field: string; message: string };
@@ -28,6 +26,8 @@ type FieldError = { field: string; message: string };
 const refuse = (message = invalidDraftError): Refused => ({ ok: false, errors: [{ message }] });
 const isRecord = (v: unknown): v is Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A text without the spaces around it: one of only spaces is then blank. */
+const trimmed = (v: unknown) => (typeof v === 'string' ? v.trim() : v);
 const isBlank = (v: unknown) =>
 	v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 
@@ -43,13 +43,13 @@ function objectOf(text: unknown): Record<string, unknown> | undefined {
 
 /**
  * The answers of `fields` in an untrusted object: only their keys, each of the right type, within the limits and
- * passing `checkAnswer` with the options of the database. A blank one is left out; each error names its field.
+ * passing `checkAnswer` with the options of the database. Texts are trimmed; a blank answer is left out; each error names its field.
  */
 function parseFields(fields: Field[], value: Record<string, unknown>, choices: Choices) {
 	const draft: Record<string, unknown> = {};
 	const errors: FieldError[] = [];
 	for (const f of fields) {
-		const v = Object.hasOwn(value, f.key) ? value[f.key] : undefined;
+		const v = trimmed(Object.hasOwn(value, f.key) ? value[f.key] : undefined);
 		const message = isBlank(v)
 			? checkAnswer(f, undefined)
 			: !rightType(f, v)
@@ -88,7 +88,7 @@ function entriesIn(list: ListKey, value: unknown, grouped: boolean): Entry[] | u
 		if (!isRecord(item)) return undefined;
 		const entry: Entry = {};
 		for (const f of fields) {
-			const v = Object.hasOwn(item, f.key) ? item[f.key] : undefined;
+			const v = trimmed(Object.hasOwn(item, f.key) ? item[f.key] : undefined);
 			if (isBlank(v)) continue;
 			if (!rightType(f, v) || (typeof v === 'string' && textLimitError(v))) return undefined;
 			entry[f.key] = v;
@@ -109,11 +109,13 @@ function groupsErrorOf(key: 'lines_grouped' | 'steps_grouped', v: unknown): Fiel
 function newIngredientsIn(value: unknown): Record<string, string> | undefined {
 	if (value === undefined || value === null) return {};
 	if (!isRecord(value) || Object.keys(value).length > maxEntries) return undefined;
+	const names: [string, string][] = [];
 	for (const [id, name] of Object.entries(value)) {
 		if (typeof name !== 'string' || textLimitError(name) || idFromName(name) !== id)
 			return undefined;
+		names.push([id, name.trim()]);
 	}
-	return value as Record<string, string>;
+	return Object.fromEntries(names);
 }
 
 /** The first answer of an entry missing or wrong, with its field; a unit without a quantity is wrong at the quantity. */
@@ -231,32 +233,4 @@ export function parseRecipeDraft(
 	return errors.length
 		? { ok: false, errors }
 		: { ok: true, draft: { recipe, ingredients: pendingDrafts } };
-}
-
-/** The message of a check error on a new file; an answer of a pending ingredient links to its entry in the hub. */
-function fileError(
-	{ target, field, message }: CheckError,
-	pending: { id: string; name: string }[]
-): PageError {
-	const number =
-		target.kind === 'ingredient' ? pending.findIndex((p) => p.id === target.id) + 1 : 0;
-	if (!number) return { field, message };
-	const answer = createdFields.find((f) => f.key === field)?.key;
-	return answer
-		? { field: 'new_ingredients', entry: { number, field: answer }, message }
-		: { message };
-}
-
-/**
- * The errors of a refused check, as the page shows them; the import's errors as `formatErrors` prints them.
- * `pending` are the recipe's ingredients to create, in order: an error on one of their files links to its entry.
- */
-export function pageErrors(
-	result: Extract<CheckResult, { ok: false }>,
-	pending: { id: string; name: string }[] = []
-): PageError[] {
-	return [
-		...result.errors.map((e) => fileError(e, pending)),
-		...(result.contentErrors.length ? [{ message: formatErrors(result.contentErrors) }] : [])
-	];
 }

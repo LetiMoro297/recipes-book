@@ -163,7 +163,7 @@ test.describe('access', () => {
 		])
 			expect((await site.get(path, reader)).status, path).toBe(404);
 		expect((await post('/aggiungi/ricetta/riepilogo?/save', {}, reader)).status).toBe(404);
-		expect((await post('/aggiungi/ricetta/riepilogo?/save', {}, site.cookie)).status).toBe(503);
+		expect((await post('/aggiungi/ricetta/riepilogo?/save', {}, site.cookie)).status).toBe(400);
 
 		const owner = await signIn(site.statePath, { email: ownerEmail, level: 'read' });
 		expect((await site.get('/aggiungi', owner)).status).toBe(200);

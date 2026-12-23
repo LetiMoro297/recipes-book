@@ -14,8 +14,5 @@ it('renders the choice page with two plain links', () => {
 		['/aggiungi/ingrediente', 'Un ingrediente']
 	]);
 	expect(html).toContain('da solo');
-	const notice =
-		'Per ora non si può salvare: la funzione tornerà presto. Le risposte restano in questo browser.';
-	expect(html).toContain(notice);
-	expect(html.indexOf(notice)).toBeLessThan(html.indexOf('<a '));
+	expect(html).not.toMatch(/salvare|sospes/);
 });

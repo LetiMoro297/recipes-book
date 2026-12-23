@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { content, query, serve } from './support.ts';
+import { content, freePort, query, serve, signIn, start, waitUntilReachable } from './support.ts';
 
 const clean = (html: string) =>
 	html.replace(/<!--.*?-->/g, '').replace(/ ?class="svelte-\w+"/g, '');
@@ -30,10 +30,7 @@ test.describe('add wizard', () => {
 			['/aggiungi/ricetta', 'Una ricetta'],
 			['/aggiungi/ingrediente', 'Un ingrediente']
 		]);
-		const notice =
-			'Per ora non si può salvare: la funzione tornerà presto. Le risposte restano in questo browser.';
-		expect(body).toContain(notice);
-		expect(body.indexOf(notice)).toBeLessThan(body.indexOf('<a '));
+		expect(body).not.toMatch(/salvare|sospes/);
 		expect(clean(html)).not.toContain('href="/aggiungi"');
 		expect(html).not.toContain('aria-current');
 	});
@@ -131,56 +128,150 @@ test.describe('add wizard', () => {
 		expect(statuses).toEqual([200, 200, 404, 404]);
 	});
 
-	test('refuses an ingredient, a recipe with a photo and a broken draft, changing nothing', async () => {
-		const files = () =>
-			['recipes', 'ingredients'].flatMap((kind) =>
-				readdirSync(`${dir}/${kind}`).map((f) => [f, readFileSync(`${dir}/${kind}/${f}`, 'utf8')])
-			);
-		const stored = () =>
-			query(
-				site.statePath,
-				'select id, name from ingredient union all select id, title from recipe'
-			);
-		const before = [files(), await stored()];
-		const ingredient = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
-		const recipe = {
-			title: 'Torta al limone',
-			description: 'Buona.',
-			servings: 6,
-			prep_minutes: 20,
-			difficulty: 2,
-			course: 'dolce',
-			lines_grouped: false,
-			steps_grouped: false,
-			ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }],
-			steps: [{ text: 'Cuoci.' }]
-		};
-		const form = (draft: string, photo?: Buffer) => {
-			const body = new FormData();
-			body.set('draft', draft);
-			if (photo) body.set('photo', new File([new Uint8Array(photo)], 'IMG_1.webp'));
-			return body;
-		};
-		const post = (path: string, body: FormData) =>
-			fetch(`${site.url}${path}?/save`, {
-				method: 'POST',
-				headers: { Cookie: site.cookie, Origin: site.url, Accept: 'text/html' },
-				body,
-				redirect: 'manual'
-			});
-		const photo = readFileSync('content/photos/recipes/pasta-aglio-olio.webp');
-		for (const [path, body] of [
-			['/aggiungi/ingrediente/riepilogo', form(JSON.stringify(ingredient))],
-			['/aggiungi/ricetta/riepilogo', form(JSON.stringify(recipe), photo)],
-			['/aggiungi/ricetta/riepilogo', form('{')]
+	/** Every file under the content and photos folders, with its bytes. */
+	const files = () =>
+		[dir, site.photosPath].flatMap((folder) =>
+			readdirSync(folder, { recursive: true, withFileTypes: true })
+				.filter((f) => f.isFile())
+				.map((f) => [f.name, readFileSync(`${f.parentPath}/${f.name}`, 'base64')])
+		);
+	const stored = () =>
+		query(
+			site.statePath,
+			`select id, name from ingredient union all select id, title from recipe
+			union all select id, detail from activity`
+		);
+
+	test('saves a recipe with a new ingredient and their photos, writing no file', async () => {
+		const before = files();
+		const photo = jpeg(1000);
+		const other = jpeg(2000);
+		const response = await post(site, 'ricetta', torta, { photo, 'photo:peperoncino': other });
+		expect(response.status).toBe(303);
+		expect(response.headers.get('location')).toBe('/ricette/torta-al-limone');
+
+		const index = await (await site.get('/schedario')).text();
+		expect(index).toContain('/schedario#torta-al-limone');
+		for (const [path, name, src, bytes] of [
+			['/ricette/torta-al-limone', 'Torta al limone', '/foto/ricette/torta-al-limone', photo],
+			['/ingredienti/peperoncino', 'Peperoncino', '/foto/ingredienti/peperoncino', other]
 		] as const) {
-			const response = await post(path, body);
-			expect(response.status, path).toBe(503);
-			const html = main(await response.text());
-			expect(html).toContain('Per ora non si può aggiungere: la funzione tornerà presto.');
-			expect(html).not.toContain('Correggi');
+			const page = await site.get(path);
+			expect(page.status, path).toBe(200);
+			const html = main(await page.text());
+			expect(html).toContain(name);
+			expect(html).toContain(`src="${src}"`);
+			const served = await site.get(src);
+			expect(served.status).toBe(200);
+			expect(Object.fromEntries(served.headers)).toMatchObject({
+				'content-type': 'image/jpeg',
+				'cache-control': 'private, no-cache',
+				'x-content-type-options': 'nosniff'
+			});
+			expect(Buffer.from(await served.arrayBuffer()).equals(bytes)).toBe(true);
 		}
-		expect((await post('/aggiungi/piatto/riepilogo', form('{'))).status).toBe(404);
-		expect([files(), await stored()]).toEqual(before);
+		expect(files()).toEqual(before);
 	});
+
+	test('saves an ingredient alone, without a photo', async () => {
+		const response = await post(site, 'ingrediente', zenzero, { photo: Buffer.alloc(0) });
+		expect(response.status).toBe(303);
+		expect(response.headers.get('location')).toBe('/ingredienti/zenzero');
+		expect((await site.get('/ingredienti/zenzero')).status).toBe(200);
+		expect((await site.get('/foto/ingredienti/zenzero')).status).toBe(404);
+	});
+
+	test('refuses wrong drafts, too much data and who cannot add, changing nothing', async () => {
+		const before = await stored();
+		const wrong = { ...torta, title: 'Crostata' };
+		for (const [draft, message, links] of [
+			[{ ...torta, title: 'Pasta aglio olio' }, 'esiste già: scegli un altro nome.', 1],
+			[{ ...wrong, course: 'zzz' }, 'non è tra le scelte possibili.', 1],
+			['{', 'La bozza inviata non è valida.', 0]
+		] as const) {
+			const response = await post(site, 'ricetta', draft);
+			expect(response.status, message).toBe(400);
+			const html = main(await response.text());
+			expect(html).toContain(message);
+			expect(html.match(/>Correggi</g) ?? []).toHaveLength(links);
+		}
+		const text = await post(site, 'ricetta', wrong, { photo: Buffer.from('testo') });
+		expect(text.status).toBe(400);
+		expect(main(await text.text())).toContain('Foto della ricetta: la foto non è valida.');
+		const heavy = await post(site, 'ricetta', wrong, { photo: jpeg(10_000_001) });
+		expect(heavy.status).toBe(413);
+		expect((await post(site, 'piatto', wrong)).status).toBe(404);
+		const reader = await signIn(site.statePath, { email: 'reader@example.com', level: 'read' });
+		expect((await post(site, 'ricetta', wrong, {}, reader)).status).toBe(404);
+		expect(await stored()).toEqual(before);
+	});
+});
+
+const zenzero = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+const torta = {
+	title: 'Torta al limone',
+	description: 'Buona.',
+	servings: 6,
+	prep_minutes: 20,
+	difficulty: 2,
+	course: 'dolce',
+	lines_grouped: false,
+	steps_grouped: false,
+	ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
+	new_ingredients: { peperoncino: 'Peperoncino' },
+	ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+	steps: [{ text: 'Mescola.' }, { text: 'Cuoci.' }]
+};
+/** The first bytes of a JPEG, then zeros. */
+const jpeg = (size: number) => {
+	const bytes = Buffer.alloc(size);
+	bytes.set([0xff, 0xd8, 0xff, 0xe0]);
+	return bytes;
+};
+
+/** Posts a draft, with its photos by entry name, to the save of a kind. */
+function post(
+	site: { url: string; cookie: string },
+	kind: string,
+	draft: unknown,
+	photos: Record<string, Buffer> = {},
+	cookie = site.cookie
+) {
+	const body = new FormData();
+	body.set('draft', typeof draft === 'string' ? draft : JSON.stringify(draft));
+	for (const [entry, bytes] of Object.entries(photos))
+		body.set(entry, new File([new Uint8Array(bytes)], bytes.length ? 'IMG_1.jpg' : ''));
+	return fetch(`${site.url}/aggiungi/${kind}/riepilogo?/save`, {
+		method: 'POST',
+		headers: { Cookie: cookie, Origin: site.url, Accept: 'text/html' },
+		body,
+		redirect: 'manual'
+	});
+}
+
+test('keeps an added recipe when the site is stopped and started again', async () => {
+	const dir = content({}, { aglio: 'Aglio' });
+	const site = await serve(dir);
+	try {
+		expect((await post(site, 'ricetta', torta)).status).toBe(303);
+	} finally {
+		site.stop();
+	}
+	await site.exited;
+	const port = await freePort();
+	const again = start({
+		D1_STATE_PATH: site.statePath,
+		PHOTOS_PATH: site.photosPath,
+		CONTENT_PATH: dir,
+		PORT: String(port)
+	});
+	try {
+		await waitUntilReachable('127.0.0.1', port);
+		const response = await fetch(`http://127.0.0.1:${port}/ricette/torta-al-limone`, {
+			headers: { Cookie: site.cookie }
+		});
+		expect(response.status).toBe(200);
+	} finally {
+		again.stop();
+	}
 });

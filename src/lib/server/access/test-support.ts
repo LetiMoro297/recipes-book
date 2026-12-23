@@ -16,7 +16,7 @@ export const config = {
 };
 
 export async function accessDb() {
-	const { db } = await testDb();
+	const { db, binding } = await testDb();
 	site.db = db;
 	beforeEach(async () => {
 		Object.assign(site.env, config);
@@ -43,7 +43,7 @@ export async function accessDb() {
 			`insert into invite (token_hash, recipient, expires_at) values ('${await hashToken(token)}', '${token}', ${expiresAt})`
 		);
 	};
-	return { db, query, addUser, addInvite };
+	return { db, binding, query, addUser, addInvite };
 }
 
 /** A browser: cookies kept from one request to the next, with the options they were set with. */

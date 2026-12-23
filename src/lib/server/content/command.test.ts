@@ -112,13 +112,14 @@ describe('npm run data:update', { timeout: 60_000 }, () => {
 });
 
 describe('npm run content:add', () => {
-	it('says in Italian that it is suspended, exits 1 and opens nothing', () => {
+	it('points to the site in Italian, exits 1 and opens nothing', () => {
 		const state = newState();
 		const dirs = project();
 		const before = files(dirs.root);
 		const r = run('content:add', state, dirs);
 		expect(r.status).toBe(1);
-		expect(r.stderr).toContain('Aggiungere dal terminale è sospeso: la funzione tornerà sul sito.');
+		expect(r.stderr).toContain('Dal terminale non si può aggiungere nulla');
+		expect(r.stderr).toContain('dalla pagina "Aggiungi" del sito');
 		expect(existsSync(state)).toBe(false);
 		expect(files(dirs.root)).toEqual(before);
 	});

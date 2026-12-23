@@ -4,6 +4,7 @@ import type { Choices } from './choices.ts';
 import { entryScreen, flowOf, screenById } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
 import type { PageError } from './page-error.ts';
+import type { PhotoStatus } from './photos.ts';
 import { progress } from './wizard.ts';
 
 vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
@@ -529,6 +530,32 @@ describe('photo section of the summary', () => {
 			/<button type="button" aria-label="Togli Foto della ricetta">\s*Togli\s*<\/button>/
 		);
 		expect(html.match(/>\s*Togli\s*</g)).toHaveLength(1);
+	});
+
+	it('waits for a photo being prepared, and tells an unreadable one', () => {
+		const photos = { photo: new File(['a'], 'IMG_1234.jpg') };
+		const html = (status: PhotoStatus, entry = 'photo') =>
+			clean(
+				render(SummaryScreen, {
+					props: {
+						...props('recipe', 'riepilogo', draft, choices),
+						photos,
+						photoStatus: { [entry]: status }
+					}
+				}).body
+			);
+		const preparing = html('preparing');
+		expect(preparing).toContain('Preparo la foto…');
+		expect(preparing).toMatch(/<button type="submit" disabled/);
+		expect(preparing).toContain('aria-label="Togli Foto della ricetta"');
+		const unreadable = html('unreadable');
+		expect(unreadable).toMatch(
+			/id="photo-error"[^>]*>Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.</
+		);
+		expect(unreadable).toContain('IMG_1234.jpg</span>');
+		expect(unreadable).toMatch(/<button type="submit">/);
+		// The photo of an ingredient no longer in the recipe is not waited for.
+		expect(html('preparing', 'photo:altro')).toMatch(/<button type="submit">/);
 	});
 
 	it('sends the form as multipart', () => {

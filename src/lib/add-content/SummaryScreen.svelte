@@ -17,7 +17,7 @@
 	import { pendingOf } from './lists.ts';
 	import type { PageError } from './page-error.ts';
 	import type { ScreenProps } from './screens.ts';
-	import { photoSlots, photosSizeError } from './photos.ts';
+	import { photoSlots, photosCountError } from './photos.ts';
 	import PhotosSection from './PhotosSection.svelte';
 	import { summaryRows } from './wizard.ts';
 
@@ -29,11 +29,14 @@
 		errors = [],
 		onsaved,
 		photos = {},
+		photoStatus = {},
 		onphoto
 	}: ScreenProps = $props();
 
 	const rows = $derived(summaryRows(flow, draft, choices));
 	const pending = $derived(flow.kind === 'recipe' ? pendingOf(draft, choices) : []);
+	const slots = $derived(photoSlots(flow.kind, pending));
+	const preparing = $derived(slots.some(({ entry }) => photoStatus[entry] === 'preparing'));
 	/** The error of a save that was not sent, or that got no answer: it replaces the errors of the save before. */
 	let sendError = $state<string>();
 	const shownErrors = $derived(sendError ? [{ message: sendError }] : errors);
@@ -83,7 +86,7 @@
 	{/each}
 </dl>
 
-<PhotosSection slots={photoSlots(flow.kind, pending)} {photos} {onphoto} />
+<PhotosSection {slots} {photos} status={photoStatus} {onphoto} />
 
 {#if shownErrors.length}
 	<div class="errors" role="alert">
@@ -105,7 +108,7 @@
 	action="?/save"
 	enctype="multipart/form-data"
 	use:enhance={({ formData, cancel }) => {
-		sendError = photosSizeError(Object.values(photos));
+		sendError = photosCountError(Object.keys(photos).length);
 		if (sendError) {
 			cancel();
 			return;
@@ -125,7 +128,7 @@
 	<input type="hidden" name="draft" value={JSON.stringify(draft)} />
 	<div class="buttons">
 		<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
-		<button type="submit">
+		<button type="submit" disabled={preparing}>
 			{flow.kind === 'recipe' ? saveRecipeLabel : saveIngredientLabel}
 		</button>
 	</div>
@@ -198,5 +201,9 @@
 	button[type='submit'] {
 		background: var(--color-accent);
 		color: var(--color-paper);
+	}
+	button:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 </style>

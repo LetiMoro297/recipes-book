@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getDb } from '../../../../lib/server/db/site.ts';
-import { findPhoto, sectionOf } from '../../../../lib/server/photos.ts';
+import { findPhoto, isJpeg, sectionOf } from '../../../../lib/server/photos.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params }) => {
@@ -8,7 +8,7 @@ export const GET: RequestHandler = async ({ params }) => {
 	if (!photo) error(404);
 	return new Response(photo, {
 		headers: {
-			'Content-Type': 'image/webp',
+			'Content-Type': isJpeg(photo) ? 'image/jpeg' : 'image/webp',
 			'Cache-Control': 'no-cache',
 			'X-Content-Type-Options': 'nosniff'
 		}

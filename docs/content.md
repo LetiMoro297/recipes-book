@@ -3,8 +3,8 @@
 The database (Cloudflare D1) is the only source of truth for recipes and ingredients
 ([ADR 0005](adr/0005-database-as-single-source-of-truth.md)). Texts are Italian, keys are English.
 
-**Adding is suspended** until it returns on the site: no page and no command adds a recipe or an ingredient.
-The pages of `/aggiungi` can be filled, but their save is refused; `npm run content:add` only says it is suspended.
+**Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add: it goes straight to the
+database and no file is written. `npm run content:add` adds nothing and only points there.
 
 The YAML files in `content/` are loaded once, into an empty database. **Editing them has no effect once they
 are loaded.** The rest of this page describes them as the format of that first load.
@@ -30,11 +30,16 @@ are loaded.** The rest of this page describes them as the format of that first l
   `new_ingredients` and marked "Nuovo". After the steps, the recipe asks the new ingredients one field at a time
   (a hub, then one screen per field; the answers are kept in the draft's `ingredient_drafts`, by id). The
   summary's "Foto" section takes one optional photo for each new item (`src/lib/add-content/photos.ts`), kept in
-  the page's memory: a reload loses them. The action `?/save` refuses everything with 503 without reading it,
-  so the draft stays in the browser.
-- **Kept for when adding returns**: the parser of untrusted drafts (limits of 100 entries and 5000 characters),
-  the YAML and the check of an addition, in `src/lib/server/add-content/`. An id comes from the title or name
-  (accents folded, `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error.
+  the page's memory: a reload loses them.
+- **Save** (`src/lib/server/add-content/`): the action `?/save` parses the untrusted draft (texts trimmed, at most
+  100 entries and 5000 characters), checks it with the rules of the first load, on the names in the database, and
+  writes content, photos and the log entry of a recipe (`activity`) in one batch: all or nothing. An id comes from
+  the title or name (accents folded, `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error, also
+  when someone else takes it during the save: nothing is overwritten. The draft leaves the browser only after a
+  successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`.
+- **Photos of the site**: the browser turns each chosen photo into an upright JPEG with no metadata, at most
+  1200 px on the longest side and 400 000 bytes (`src/lib/add-content/shrink.ts`). At most 20 photos and
+  10 000 000 bytes per save; the server refuses a photo that is not a JPEG or is too heavy.
 - **Title casing**: a recipe title has only its first letter upper case, except proper names (`Torta Sacher`).
   The wizard capitalises the first letter and, when the title has other capitals, suggests the lower
   case title: the person takes it or keeps their own (`src/lib/add-content/title-case.ts`). The import does not
@@ -48,10 +53,10 @@ are loaded.** The rest of this page describes them as the format of that first l
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
   the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
   (the file keeps the order written); step numbering continues across groups.
-- **Photos**: already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes, named
+- **Photos of the first load**: already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes, named
   `<id>.webp`. The import checks only their names, places and size, and stores them in the database with the
   first load. There is no `photo` field. The app serves a photo at `/foto/ricette/<id>` or
-  `/foto/ingredienti/<id>` from the database (404 when there is none); the build holds no photo.
+  `/foto/ingredienti/<id>` from the database (404 when there is none), as JPEG or WebP by its first bytes; the build holds no photo.
 - **First load**: `npm run content:import` applies the pending migrations and, only if the database has no
   content, checks every file and writes everything, or nothing if there is an error. It prints
   `Content imported: N recipes and M ingredients.`, that the content is already loaded, or every error as

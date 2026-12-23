@@ -6,18 +6,27 @@ import { entryReachable, entryScreen, firstOpen, flowOf, reachable, screenById }
 import type { Draft, EntryList, FlowKind } from './flow.ts';
 import { pendingOf } from './lists.ts';
 import { photoSlots } from './photos.ts';
+import type { PhotoStatus } from './photos.ts';
+import { preparePhoto } from './shrink.ts';
 
 /** The draft of one kind while the person answers, kept in the browser's storage at every move. */
 export class WizardState {
 	draft = $state<Draft>({});
-	/** The chosen photos, by entry name (`photoSlots`): only in memory, never in the storage. */
+	/** The chosen photos, prepared to be sent, by entry name (`photoSlots`): only in memory, never in the storage. */
 	photos = $state<Record<string, File>>({});
+	/** The photos being prepared, or whose last choice could not be read, by entry name. */
+	photoStatus = $state<Record<string, PhotoStatus>>({});
+	/** The number of the last choice of each entry: a preparation that ends after a newer choice is dropped. */
+	#choices: Record<string, number> = {};
+	#lastChoice = 0;
 	readonly kind: FlowKind;
 	readonly storage: Storage;
+	readonly #prepare: (file: File) => Promise<File>;
 
-	constructor(kind: FlowKind, storage: Storage) {
+	constructor(kind: FlowKind, storage: Storage, prepare = preparePhoto) {
 		this.kind = kind;
 		this.storage = storage;
+		this.#prepare = prepare;
 	}
 
 	get flow() {
@@ -34,10 +43,25 @@ export class WizardState {
 		saveDraft(this.storage, this.kind, draft);
 	}
 
-	/** Keeps the photo chosen for an entry, or removes it when no file is given. */
-	setPhoto(entry: string, file?: File) {
-		if (file) this.photos[entry] = file;
-		else delete this.photos[entry];
+	/**
+	 * Prepares the photo chosen for an entry and keeps it, or removes it when no file is given. The last choice wins;
+	 * a file that cannot be read leaves the photo chosen before.
+	 */
+	async setPhoto(entry: string, file?: File) {
+		const choice = ++this.#lastChoice;
+		this.#choices[entry] = choice;
+		if (!file) {
+			delete this.photos[entry];
+			delete this.photoStatus[entry];
+			return;
+		}
+		this.photoStatus[entry] = 'preparing';
+		const ready = await this.#prepare(file).catch(() => undefined);
+		if (this.#choices[entry] !== choice) return;
+		if (ready) {
+			this.photos[entry] = ready;
+			delete this.photoStatus[entry];
+		} else this.photoStatus[entry] = 'unreadable';
 	}
 
 	/** The chosen photos that apply to the draft: the item's and those of its pending new ingredients. */
@@ -58,6 +82,8 @@ export class WizardState {
 		this.saved = true;
 		this.draft = {};
 		this.photos = {};
+		this.photoStatus = {};
+		this.#choices = {};
 		discardDraft(this.storage, this.kind);
 	}
 
