@@ -2,9 +2,9 @@
 
 ## Description
 
-A recipes book: a web app (PWA) built for Cloudflare Workers, to be shared with friends and family. For now
-it runs only on the owner's own machine, in the local Workers runtime: nothing is published and no
-Cloudflare account is needed. The whole site is closed: people sign in with their Google account, and only
+A recipes book: a web app (PWA) built for Cloudflare Workers, to be shared with friends and family. It is
+published from `master` on Cloudflare's free plan ([Publishing online](docs/manual-steps.md#publishing-online));
+on your own machine it runs in the local Workers runtime, with no Cloudflare account. The whole site is closed: people sign in with their Google account, and only
 the owner and who has an invite can enter ([ADR 0006](docs/adr/0006-access-by-invitation-with-google-accounts.md)). Setting it up: [`docs/google-login.md`](docs/google-login.md).
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
 
@@ -53,6 +53,7 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Node 26 (`.nvmrc`), npm
 - SvelteKit 3 + Svelte 5 + TypeScript, built with `adapter-cloudflare` for Cloudflare Workers (`cloudflare.config.ts`)
 - Cloudflare D1 (SQLite), emulated locally by `wrangler`, through Drizzle ORM, migrations with Drizzle Kit
+- Published by GitHub Actions with Cloudflare's `cf` CLI
 - PWA: web app manifest, icons, stub service worker
 - ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (e2e, used only as an HTTP-level test runner: no browser is installed or launched)
 
@@ -119,4 +120,4 @@ database). In all of them an error in the content is printed and the site starts
 - [Conventions and checks](docs/conventions.md): coding conventions, PR template, project checks and CI
 - [Sign-in with Google](docs/google-login.md): how to create the Google client and configure the access
 - [Content](docs/content.md): the database, the YAML files of the first load, photos, adding
-- [Manual steps](docs/manual-steps.md): what to check by hand in the browser and in the repository
+- [Manual steps](docs/manual-steps.md): what to check by hand in the browser and in the repository, and how to publish the site

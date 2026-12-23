@@ -14,7 +14,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 `docs/manual-steps.md`, section "Publishing online", simple and in order, button names checked against current documentation:
+- [x] 4.1 `docs/manual-steps.md`, section "Publishing online", simple and in order, button names checked against current documentation:
   1. Cloudflare account: free plan, verify the email, turn on two-step verification; if a payment card is asked, stop and do not add it.
   2. `workers.dev` subdomain (visible in the site's address).
   3. D1 database `recipes-book` from the dashboard, Europe; copy its id.
@@ -26,5 +26,5 @@
   9. Sign in as owner; check lists, photos, an invite from a second account, a phone.
   10. Limits: add a long test recipe (30 ingredient lines, 2 of them new ingredients, 10 long steps, photos for all three); it saves and opens; read the request's CPU time in the Worker's logs or metrics (under 10 ms, no error 1102); if not, report it.
   11. Remove the test recipe and ingredients in the D1 console, with the exact SQL (recipe first), checked on a local database.
-- [ ] 4.2 README (description, stack, documentation list: the site is published from `master`, local run unchanged), `docs/google-login.md` (online redirect address, secrets online) and `docs/conventions.md` (deploy workflow; migrations must not rebuild a table other tables reference, as D1 ignores `PRAGMA foreign_keys=OFF`). Link, do not repeat.
-- [ ] 4.3 Run the local checks and `openspec validate cloud-deploy --strict`.
+- [x] 4.2 README (description, stack, documentation list: the site is published from `master`, local run unchanged), `docs/google-login.md` (online redirect address, secrets online) and `docs/conventions.md` (deploy workflow; migrations must not rebuild a table other tables reference, as D1 ignores `PRAGMA foreign_keys=OFF`). Link, do not repeat.
+- [x] 4.3 Run the local checks and `openspec validate cloud-deploy --strict`.

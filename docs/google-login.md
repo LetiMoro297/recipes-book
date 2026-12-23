@@ -20,6 +20,12 @@ asking only for name, email and profile need no list of test users.
 
 Turn on two-step verification for the owner's Google account: who controls it controls the site.
 
+## Online
+
+The published site uses the same client, with its own redirect address added, and reads the three values from
+GitHub secrets instead of `.env`: [Publishing online](manual-steps.md#publishing-online), steps 6 and 7.
+After changing a secret, re-run the "Deploy" workflow.
+
 ## If something does not work
 
 - **"L'accesso non è ancora configurato."**: one of the three values is missing. Restart the site after changing `.env`.

@@ -9,6 +9,8 @@
   server and client live in `src/lib/`, outside `server/`.
 - Schema changes only through the Drizzle schema plus a generated migration (`npm run db:generate`);
   never edit an applied migration, never change the database by hand.
+- A migration must not rebuild (drop and recreate) a table that other tables reference: D1 ignores
+  `PRAGMA foreign_keys=OFF`, so online it could delete or refuse the rows that point to it.
 - The site gets the database from `getDb()` (`src/lib/server/db/site.ts`); scripts and unit tests from
   `openLocalDb()` (`src/lib/server/db/local.ts`), which they must close.
 - The site is closed by default: `src/hooks.server.ts` sends visitors to `/accesso` from every route not in its
@@ -21,6 +23,12 @@
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
 - Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
+
+## Deploy
+
+`.github/workflows/deploy.yml` publishes the site on every push to `master`; its settings are GitHub secrets
+([Publishing online](manual-steps.md#publishing-online)). It runs no checks: the pull request's CI did. Only it
+touches the online database (`scripts/update-online-db.ts`).
 
 ## Project checks
 
