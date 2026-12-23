@@ -1,7 +1,13 @@
-import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types';
-import { describe, expect, it, vi } from 'vitest';
-import { createDb, type Db } from './db/index.ts';
-import { testDb, recipeWith, ingredientWith, validContent, y } from './content/test-support.ts';
+import { describe, expect, it } from 'vitest';
+import type { Db } from './db/index.ts';
+import {
+	countedDb,
+	testDb,
+	recipeWith,
+	ingredientWith,
+	validContent,
+	y
+} from './content/test-support.ts';
 import { writeContent } from './content/write.ts';
 import { getIngredient, getRecipe, listCards, listIngredients } from './catalog.ts';
 
@@ -278,38 +284,6 @@ describe('getRecipe', () => {
 });
 
 describe('bounded calls to D1', () => {
-	/** `db` on a binding that counts its calls: a batch is one, and so is a statement run alone. */
-	const counted = () => {
-		const calls = vi.fn();
-		const originals = new WeakMap<object, D1PreparedStatement>();
-		const wrap = (original: D1PreparedStatement): object => {
-			const run = (method: 'all' | 'raw' | 'run' | 'first') => () => {
-				calls();
-				return (original[method] as () => unknown)();
-			};
-			const wrapped = {
-				bind: (...params: unknown[]) => {
-					expect(params.length).toBeLessThanOrEqual(100);
-					return wrap(original.bind(...params));
-				},
-				all: run('all'),
-				raw: run('raw'),
-				run: run('run'),
-				first: run('first')
-			};
-			originals.set(wrapped, original);
-			return wrapped;
-		};
-		const counting = {
-			prepare: (query: string) => wrap(binding.prepare(query)),
-			batch: (statements: object[]) => {
-				calls();
-				return binding.batch(statements.map((s) => originals.get(s)!));
-			}
-		};
-		return { calls, db: createDb(counting as unknown as D1Database) };
-	};
-
 	it('makes at most 5 for each read with 120 recipes, and lists them all', async () => {
 		const ids = ['pomodoro', 'aglio', 'sale'];
 		await writeContent(
@@ -334,7 +308,7 @@ describe('bounded calls to D1', () => {
 		};
 		const found: Record<string, number> = {};
 		for (const [name, read] of Object.entries(reads)) {
-			const { calls, db } = counted();
+			const { calls, db } = countedDb(binding);
 			found[name] = await read(db);
 			expect(calls.mock.calls.length, name).toBeGreaterThan(0);
 			expect(calls.mock.calls.length, name).toBeLessThanOrEqual(5);

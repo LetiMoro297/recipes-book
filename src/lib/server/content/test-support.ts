@@ -1,7 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types';
 import { getTableName, sql } from 'drizzle-orm';
-import { afterAll, beforeEach, expect } from 'vitest';
+import { afterAll, beforeEach, expect, vi } from 'vitest';
+import { createDb } from '../db/index.ts';
 import type { Db } from '../db/index.ts';
 import { openLocalDb } from '../db/local.ts';
 import { runMigrations } from '../db/migrate.ts';
@@ -161,3 +163,35 @@ export async function dump(db: Db) {
 		)
 	);
 }
+
+/** `db` on a binding that counts its calls: a batch is one, and so is a statement run alone. */
+export const countedDb = (binding: D1Database) => {
+	const calls = vi.fn();
+	const originals = new WeakMap<object, D1PreparedStatement>();
+	const wrap = (original: D1PreparedStatement): object => {
+		const run = (method: 'all' | 'raw' | 'run' | 'first') => () => {
+			calls();
+			return (original[method] as () => unknown)();
+		};
+		const wrapped = {
+			bind: (...params: unknown[]) => {
+				expect(params.length).toBeLessThanOrEqual(100);
+				return wrap(original.bind(...params));
+			},
+			all: run('all'),
+			raw: run('raw'),
+			run: run('run'),
+			first: run('first')
+		};
+		originals.set(wrapped, original);
+		return wrapped;
+	};
+	const counting = {
+		prepare: (query: string) => wrap(binding.prepare(query)),
+		batch: (statements: object[]) => {
+			calls();
+			return binding.batch(statements.map((s) => originals.get(s)!));
+		}
+	};
+	return { calls, db: createDb(counting as unknown as D1Database) };
+};

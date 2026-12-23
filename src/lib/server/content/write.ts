@@ -31,15 +31,10 @@ export async function hasContent(db: Db) {
 	return (await db.get<{ loaded: number }>(sql`select ${any} as loaded`)).loaded === 1;
 }
 
-/** Writes the whole content into the empty tables in one batch, which D1 commits all or nothing. */
-export async function writeContent(db: Db, c: Content) {
+/** The statements that write ingredients, then recipes, with their photos. */
+export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'recipes'>) {
 	// One row per statement: a statement has at most 100 parameters.
-	const inserts: BatchItem<'sqlite'>[] = [
-		...c.categories.map((e, position) => db.insert(t.ingredientCategory).values({ ...e, position })),
-		...c.courses.map((e, position) => db.insert(t.course).values({ ...e, position })),
-		...c.tools.map((e) => db.insert(t.tool).values(e)),
-		...c.units.map((e) => db.insert(t.unit).values(e)) // `plural` is optional: null when absent
-	];
+	const inserts: BatchItem<'sqlite'>[] = [];
 	for (const { months, origin, allergens, photoBytes, ...row } of c.ingredients) {
 		const ingredientId = row.id;
 		inserts.push(
@@ -53,7 +48,7 @@ export async function writeContent(db: Db, c: Content) {
 			)
 		);
 		if (photoBytes) {
-			const data = photoBytes.toString('base64');
+			const data = photoBytes.toBase64();
 			inserts.push(db.insert(t.ingredientPhoto).values({ ingredientId, data }));
 		}
 	}
@@ -72,10 +67,22 @@ export async function writeContent(db: Db, c: Content) {
 			)
 		);
 		if (photoBytes) {
-			const data = photoBytes.toString('base64');
+			const data = photoBytes.toBase64();
 			inserts.push(db.insert(t.recipePhoto).values({ recipeId, data }));
 		}
 	}
+	return inserts;
+}
+
+/** Writes the whole content into the empty tables in one batch, which D1 commits all or nothing. */
+export async function writeContent(db: Db, c: Content) {
+	const inserts: BatchItem<'sqlite'>[] = [
+		...c.categories.map((e, position) => db.insert(t.ingredientCategory).values({ ...e, position })),
+		...c.courses.map((e, position) => db.insert(t.course).values({ ...e, position })),
+		...c.tools.map((e) => db.insert(t.tool).values(e)),
+		...c.units.map((e) => db.insert(t.unit).values(e)), // `plural` is optional: null when absent
+		...contentStatements(db, c)
+	];
 	// Never empty: valid content has at least one category.
 	await db.batch(inserts as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
 }
