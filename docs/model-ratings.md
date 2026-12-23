@@ -121,3 +121,7 @@ Reasoning `—`: not recorded.
 | 20261222-1459 | recipe-origin | Generator | claude-sonnet-5-6 | low | 9 | 158120 |
 | 20261222-1459 | recipe-origin | Evaluator | claude-sonnet-5-6 | medium | 9 | 96251 |
 | 20261222-1459 | recipe-origin | Evaluator | claude-sonnet-5-6 | medium | 9 | 111461 |
+| 20261222-1459 | cloud-deploy | Planner | claude-sonnet-5-6 | medium | 9 | 148656 |
+| 20261222-1459 | cloud-deploy | Generator | claude-sonnet-5-6 | medium | 8.5 | 161220 |
+| 20261222-1459 | cloud-deploy | Evaluator | claude-sonnet-5-6 | medium | 9 | 108475 |
+| 20261222-1459 | cloud-deploy | Evaluator | claude-sonnet-5-6 | medium | 9 | 104347 |

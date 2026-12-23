@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `cloud-deploy` | feat | Merge into `master` deploys with GitHub Actions (D1 migrations, build, `cf deploy`) on a free `workers.dev` address. Zero cost, no payment card. Once online, check that saving a long recipe stays within the 10 ms CPU limit and the D1 limit of 50 queries per request (a `batch()` is assumed to count as one). | `recipe-origin` | medium |
 | `yaml-backup` | feat | Automatic one-way YAML export of the recipes to a `backup` branch of this repository, never emails, photos in both formats (`.webp`, `.jpg`). Remove the old local commands (`site`, `content:add`, `content:import`, `start`). | `cloud-deploy` | medium |
 
 ## Ideas
