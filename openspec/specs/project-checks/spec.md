@@ -61,7 +61,7 @@ A unit test that spawns a child process SHALL run a locally installed binary dir
 - **THEN** they run `node_modules/.bin/drizzle-kit` and `npx` is not spawned
 
 ### Requirement: End-to-end test setup
-End-to-end tests SHALL run with Playwright as a test runner, without opening a browser: HTTP requests, starting the server, migrations and the built bundle. They SHALL run against the production build started the same way as `npm start`, on a separate throw-away database.
+End-to-end tests SHALL run with Playwright as a test runner, without opening a browser: HTTP requests, starting the server, migrations and the built bundle. They SHALL run against the production build, served by `vite preview` after `npm run data:update`, on a separate throw-away database.
 
 #### Scenario: E2E without browsers
 - **WHEN** `npm run test:e2e` is run on a machine where no Playwright browser is installed

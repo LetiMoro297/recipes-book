@@ -78,7 +78,7 @@ Adding from the site SHALL NOT write any file. `docs/content.md` SHALL say that 
 - **THEN** it says so and no longer says that adding is suspended
 
 #### Scenario: Restart
-- **WHEN** a recipe is added and the site is stopped and started again with `npm start`
+- **WHEN** a recipe is added and the site is stopped and started again with `npm run dev`
 - **THEN** the recipe is still there
 
 ### Requirement: Author of a saved recipe

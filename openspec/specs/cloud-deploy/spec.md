@@ -3,9 +3,7 @@
 ## Purpose
 
 Defines how the recipes book gets online on Cloudflare's free plan, from a merge into `master`, and what the online database receives.
-
 ## Requirements
-
 ### Requirement: Deploy on master
 A GitHub Actions workflow SHALL publish the site on every push to `master` and on no other event. Runs SHALL NOT overlap, and a running one SHALL NOT be cancelled. The workflow SHALL have read-only access to the repository.
 
@@ -66,7 +64,7 @@ After the migrations, the deploy SHALL load `content/`, photos included, only in
 - **THEN** it exits non-zero, naming the file, and writes no content
 
 ### Requirement: Online database only from the deploy
-The online database update SHALL refuse to start without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `D1_DATABASE_ID`, before contacting Cloudflare. No npm script SHALL run it, and the local commands SHALL keep using the local database.
+The online database SHALL be used only by the deploy's update and by the backup, which only reads it (capability `yaml-backup`). The update SHALL refuse to start without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `D1_DATABASE_ID`, before contacting Cloudflare. No npm script SHALL run either, and the local commands SHALL keep using the local database.
 
 #### Scenario: Run without settings
 - **WHEN** the update script is run with none of the three set
@@ -97,3 +95,4 @@ The published site SHALL be served on the Worker's `workers.dev` address, with p
 #### Scenario: Complete list
 - **WHEN** the section on publishing is read
 - **THEN** it covers: the Cloudflare account without a payment card, the `workers.dev` subdomain, the database, the account id, the API token and its permissions, the Google redirect address, the six GitHub secrets, the merge and its log, the first sign-in, the limits check and the removal of the test recipe
+

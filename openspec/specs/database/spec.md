@@ -23,14 +23,14 @@ The system SHALL keep its schema in code and provide npm scripts to generate mig
 - **THEN** applying them fails, and neither the tables of the first nor its record exist
 
 ### Requirement: Migrations applied at start
-`npm start` SHALL apply pending migrations before the server accepts requests, and SHALL NOT start the server if a migration fails.
+`npm run dev` SHALL apply pending migrations before the server accepts requests, and SHALL NOT start the server if a migration fails.
 
 #### Scenario: Start on a new database
-- **WHEN** `npm start` is run with `D1_STATE_PATH` pointing to a folder that does not exist
+- **WHEN** `npm run dev` is run with `D1_STATE_PATH` pointing to a folder that does not exist
 - **THEN** once the server answers requests, `GET /schedario` answers HTTP 200
 
 #### Scenario: Failing migration
-- **WHEN** `npm start` is run on a database with no migration recorded and a table `recipe` already in it
+- **WHEN** `npm run dev` is run on a database with no migration recorded and a table `recipe` already in it
 - **THEN** the process exits with a non-zero code and no server is listening
 
 ### Requirement: Database in D1

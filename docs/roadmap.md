@@ -9,8 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `yaml-backup` | feat | Automatic one-way YAML export of the recipes to a `backup` branch of this repository, never emails, photos in both formats (`.webp`, `.jpg`), once a week. Remove the old local commands (`site`, `content:add`, `start`). | `cloud-deploy` | medium |
-
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or
