@@ -10,7 +10,7 @@
 
 ## 3. Workflow
 
-- [ ] 3.1 `.github/workflows/deploy.yml` (design 2, 5, 6, 8; spec "Deploy order", "Deploy settings"). Tests like `src/ci.test.ts`: trigger, permissions, concurrency, step order, secrets file, `--no-provision`, and the settings check run with missing and complete values.
+- [x] 3.1 `.github/workflows/deploy.yml` (design 2, 5, 6, 8; spec "Deploy order", "Deploy settings"). Tests like `src/ci.test.ts`: trigger, permissions, concurrency, step order, secrets file, `--no-provision`, and the settings check run with missing and complete values.
 
 ## 4. Documentation
 
