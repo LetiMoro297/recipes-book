@@ -48,17 +48,50 @@ describe('runMigrations', () => {
 		expect(await applied(db)).toBe(committed);
 	});
 
-	it('adds group_name to a database holding lines and steps, kept with a null group', async () => {
-		const dir = tempDir();
-		const old = join(dir, 'migrations');
+	/** The committed migrations up to the one before `tag`. */
+	const before = (tag: string) => {
+		const old = join(tempDir(), 'migrations');
 		cpSync('drizzle', old, { recursive: true });
 		const journal = join(old, 'meta/_journal.json');
 		const meta = JSON.parse(readFileSync(journal, 'utf8')) as { entries: { tag: string }[] };
 		meta.entries = meta.entries.slice(
 			0,
-			meta.entries.findIndex((e) => e.tag.startsWith('0004'))
+			meta.entries.findIndex((e) => e.tag.startsWith(tag))
 		);
 		writeFileSync(journal, JSON.stringify(meta));
+		return old;
+	};
+
+	it('gives the users of a database the level add, losing no user or session', async () => {
+		const db = await open();
+		await runMigrations(db, before('0008'));
+		await rows(db, "INSERT INTO user VALUES (1, 'g1', 'a@b.it', 'A', 1, NULL)");
+		await rows(db, "INSERT INTO user VALUES (2, 'g2', 'c@d.it', 'C', 1, 2)");
+		await rows(db, "INSERT INTO session VALUES ('t', 1, 9)");
+		await runMigrations(db);
+		expect(await rows(db, 'SELECT id, level FROM user')).toEqual([
+			{ id: 1, level: 'add' },
+			{ id: 2, level: 'add' }
+		]);
+		expect(await rows(db, 'SELECT token_hash FROM session')).toEqual([{ token_hash: 't' }]);
+	});
+
+	it('keeps no name or email in the log', async () => {
+		const db = await open();
+		await runMigrations(db);
+		const columns = await rows(db, "SELECT name FROM pragma_table_info('activity')");
+		expect(columns.map((c) => c.name)).toEqual([
+			'id',
+			'at',
+			'action',
+			'user_id',
+			'target_user_id',
+			'detail'
+		]);
+	});
+
+	it('adds group_name to a database holding lines and steps, kept with a null group', async () => {
+		const old = before('0004');
 
 		const db = await open();
 		await runMigrations(db, old);

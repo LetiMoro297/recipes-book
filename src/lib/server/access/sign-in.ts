@@ -65,7 +65,7 @@ export async function admit(
 		found = await update();
 	}
 	if (!found) return 'invito';
-	return found.blockedAt ? 'bloccato' : found.id;
+	return found.blockedAt && !isOwner(email) ? 'bloccato' : found.id;
 }
 
 /** Registers a user only if the invite is valid, and uses it up: one batch, so two people cannot both get in. */
@@ -76,7 +76,7 @@ const useInvite = (db: Db, { googleId, email, name }: Identity, tokenHash: strin
 		db
 			.insert(user)
 			.select(
-				sql`select null, ${googleId}, ${email}, ${name}, ${now}, null
+				sql`select null, ${googleId}, ${email}, ${name}, ${now}, null, 'add'
 				where exists (select 1 from ${invite} where token_hash = ${tokenHash} and expires_at > ${now})`
 			)
 			.onConflictDoNothing(),
@@ -87,4 +87,9 @@ const useInvite = (db: Db, { googleId, email, name }: Identity, tokenHash: strin
 /** Pages and actions of the owner do not exist for anyone else. */
 export function requireOwner({ user }: App.Locals) {
 	if (!user?.isOwner) error(404);
+}
+
+/** The add pages do not exist for who can only read. */
+export function requireCanAdd({ user }: App.Locals) {
+	if (!user?.canAdd) error(404);
 }
