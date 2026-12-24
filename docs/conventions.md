@@ -52,6 +52,8 @@ free port, picked at every run, with a throw-away database (`data/e2e-d1`), send
 servers (`vite preview`, `npm run dev`); they need no browser. They cannot use Google: `signIn()` in `e2e/support.ts` puts a user and a
 session in the database; `request` and the `get` of `serve()` already send one. The configuration is fake, set in `playwright.config.ts`. They run one at a time: servers that start together clash on the debug port.
 The test of the default address is skipped while port 3000 is taken.
+When an agent runs `npm run test:e2e -- e2e/server.spec.ts`, a `deny network-outbound` sandbox warning
+is expected (the test tries the machine's network address): do not rerun it outside the sandbox.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
 Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.

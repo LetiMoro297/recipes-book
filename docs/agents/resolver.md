@@ -13,7 +13,7 @@ findings of an evaluation round (the report is in your prompt).
 ## Merge `develop`
 
 1. Read `docs/conventions.md`.
-2. Run `git merge --no-ff develop` and resolve every conflict keeping the intent
+2. Merge `develop` (`docs/git.md`) and resolve every conflict keeping the intent
    of both sides. To understand that intent, read the history and the specs of
    both sides (`git log`, `openspec/specs/`, archived changes).
 3. Run the local checks (`AGENTS.md`) and fix what the merge broke.

@@ -67,3 +67,24 @@ jobs:
         run: |
           node -e 'const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OWNER_EMAIL, RUNNER_TEMP } = process.env; require("node:fs").writeFileSync(`${RUNNER_TEMP}/secrets.json`, JSON.stringify({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OWNER_EMAIL }))'
           npx cf deploy --prebuilt --no-provision --secrets-file "$RUNNER_TEMP/secrets.json"
+
+  # A separate job: only this one can write to the repository. See docs/git.md, "Release tags".
+  tag:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag the release
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          version="$(head -n 1 <<<"$MESSAGE" | sed -nE 's/^release: ([0-9]+\.[0-9]+\.[0-9]+)( \(#[0-9]+\))?$/\1/p')"
+          if [ -z "$version" ]; then
+            echo "::notice::No 'release: X.Y.Z' title: no tag"
+            exit 0
+          fi
+          git tag "v$version"
+          git push origin "v$version"
