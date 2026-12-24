@@ -46,3 +46,52 @@ The diff of both templates touches comment lines only. The labels follow `design
 - `templates.test.ts:64` expects the exact line break between `are` and `# Italian text`. Rewrapping the comment would fail the test without any change in meaning.
 - The `ingredients` comment (`recipe.yaml:60`) names no kind for the field itself, only for its sub-fields. It is a container, so I did not treat this as a violation. The requirement's wording, "a template field that takes neither a number nor a web address", could be read to include it.
 - `source`, `notes`, `tools`, `origin` and `allergens` have an explanation line that also starts with `# <field>:`, followed by a separate example line. Uncommenting the explanation would put the label into the value or duplicate the key. The pattern predates this change.
+
+## Iteration 2 — 2026-12-24 — PASS
+
+### Alignment
+- Proposal, design, tasks and delta spec agree on the three kinds and on the scope. The one imprecision in the proposal is in the first note below.
+- The added requirement neither duplicates nor contradicts "Templates", "Templates import as they are" or "Ids" in `openspec/specs/content-files/spec.md`, or the ADRs.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate template-comments --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 85 files, 868 tests passed |
+| End-to-end | not run: no e2e file covers these scenarios, which are unit-tested |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 3/3. Requirements: 1/1.
+
+The template diffs change comment lines only.
+
+### Scenarios
+All are in "Templates mark the kind of each value". Test lines refer to `src/lib/server/content/templates.test.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Kind of each value | Fixed codes | yes | `ingredient.yaml:26,29,39,43`; test `:51-61` |
+| Kind of each value | Ids | yes | `ingredient.yaml:23`; `recipe.yaml:45,57,61,63`; test `:51-61` |
+| Kind of each value | Italian text | yes | `ingredient.yaml:20,32`; `recipe.yaml:21,25,30,48,54,64,65,78-79`; test `:51-65` |
+| Kind of each value | Legend | yes | `ingredient.yaml:15-18`; `recipe.yaml:15-17`; test `:67-73` |
+
+The clause "no comment presents ids as English" also holds. The only mention of "English" is the definition of `Fixed code` (`ingredient.yaml:16`).
+
+The main-spec template requirements still hold: every field is explained, the templates import as they are, and the group examples import. The unit tests cover all three.
+
+### Quality
+- The labels and legends follow `design.md`.
+- No new comment line is read as a field, and the field tests pass.
+- There are no runtime, dependency or out-of-scope changes.
+- The added test that uncomments `description` checks that the label stays out of the example value.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `proposal.md:8` says "every non-numeric value" is marked. The delta spec also excepts web addresses, and `link` (`recipe.yaml:51`) accordingly has no label. I treated this as a summary omission rather than a blocking disagreement, because the spec is precise and the code can be judged against it. Adding "and web addresses" to the proposal would align them.
+2. `content/templates/recipe.yaml:25` is about 112 characters, longer than the wrapping of the surrounding comments. Prettier ignores `content/`, so no check catches it; rewrapping would tidy it.
