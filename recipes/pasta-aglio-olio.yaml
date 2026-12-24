@@ -1,0 +1,30 @@
+title: Pasta aglio e olio
+index_title: aglio e olio
+description: Pasta facile e veloce ma molto saporita, volendo si può condire con del peperoncino.
+servings: 4
+prep_minutes: 10
+cook_minutes: 20
+difficulty: 1
+course: primo
+source: Ottaviano
+tools: [pentola, padella]
+ingredients:
+  - ingredient: aglio
+    quantity: 6
+    unit: spicchio
+  - ingredient: olio
+    quantity: 40
+    unit: ml
+  - ingredient: pasta
+    quantity: 500
+    unit: g
+    note: pasta lunga preferibile
+steps:
+  - Mettere acqua a bollire
+  - Tagliare e spelare l'aglio
+  - Mettere nel padellino aglio e olio e cuocere a fuoco medio. In questa fase è possibile aggiungere il peperoncino
+  - Continuare la cottura fino a che l'aglio non sarà dorato, girarlo spesso
+  - Quando l'acqua bolle salare e buttare la pasta
+  - Quando la pasta è cotta scolarla e condire
+  - Servire calda
+author: Letizia

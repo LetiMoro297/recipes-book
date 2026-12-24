@@ -1,0 +1,16 @@
+- {id: casseruola, name: Casseruola}
+- {id: colapasta, name: Colapasta}
+- {id: forno, name: Forno}
+- {id: frullatore, name: Frullatore}
+- {id: frullatore-a-immersione, name: Frullatore a immersione}
+- {id: frusta, name: Frusta}
+- {id: grattugia, name: Grattugia}
+- {id: mattarello, name: Mattarello}
+- {id: mortaio, name: Mortaio}
+- {id: padella, name: Padella}
+- {id: pentola, name: Pentola}
+- {id: pentola-a-pressione, name: Pentola a pressione}
+- {id: planetaria, name: Planetaria}
+- {id: setaccio, name: Setaccio}
+- {id: stampo-furbo, name: Stampo furbo}
+- {id: teglia, name: Teglia}

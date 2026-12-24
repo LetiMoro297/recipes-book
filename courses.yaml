@@ -1,0 +1,8 @@
+- {id: antipasto, name: Antipasto}
+- {id: primo, name: Primo}
+- {id: secondo, name: Secondo}
+- {id: contorno, name: Contorno}
+- {id: piatto-unico, name: Piatto unico}
+- {id: lievitato, name: "Pane, pizza e lievitati"}
+- {id: preparazione-base, name: Preparazione di base}
+- {id: dolce, name: Dolce}

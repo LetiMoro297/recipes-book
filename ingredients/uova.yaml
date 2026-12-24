@@ -1,0 +1,6 @@
+name: Uova
+category: uova
+cost: low
+diet: vegetarian
+description: Uova, usate per legare gli impasti e montare spume.
+allergens: [eggs]

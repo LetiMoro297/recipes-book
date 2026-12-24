@@ -1,0 +1,16 @@
+- {id: bicchiere, name: bicchiere, plural: bicchieri}
+- {id: bustina, name: bustina, plural: bustine}
+- {id: cucchiaino, name: cucchiaino, plural: cucchiaini}
+- {id: cucchiaio, name: cucchiaio, plural: cucchiai}
+- {id: fetta, name: fetta, plural: fette}
+- {id: foglia, name: foglia, plural: foglie}
+- {id: g, name: g}
+- {id: kg, name: kg}
+- {id: l, name: l}
+- {id: mazzetto, name: mazzetto, plural: mazzetti}
+- {id: ml, name: ml}
+- {id: noce, name: noce, plural: noci}
+- {id: pizzico, name: pizzico, plural: pizzichi}
+- {id: rametto, name: rametto, plural: rametti}
+- {id: spicchio, name: spicchio, plural: spicchi}
+- {id: tazza, name: tazza, plural: tazze}

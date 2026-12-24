@@ -1,0 +1,22 @@
+title: Pasta al tonno
+index_title: tonno
+description: Piatto salva cena, pasta dello studente
+servings: 2
+prep_minutes: 20
+difficulty: 1
+course: primo
+source: Letizia
+tools: [pentola]
+ingredients:
+  - ingredient: pasta
+    quantity: 200
+    unit: g
+  - ingredient: tonno-sott-olio
+    quantity: 80
+    unit: g
+    note: scolato
+steps:
+  - Mettere l'acqua sul fuoco
+  - Scolare il tonno e metterlo a cuocere sul padellino. Aggiungere sale, pepe o aglio a piacere. Quando ha cambiato colore e si è sciolto spegnere.
+  - Quando l'acqua bolle, salare e poi buttare la pasta. Cuocere fino a completamento e scolare.
+author: Letizia

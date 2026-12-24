@@ -1,0 +1,82 @@
+title: Torta al cioccolato
+index_title: cioccolato
+description: Torta morbida al cioccolato fondente, con una copertura di ganache al cioccolato al latte, decorata con frutti di bosco e foglioline di menta.
+servings: 8
+prep_minutes: 40
+cook_minutes: 30
+difficulty: 3
+course: dolce
+source: Giallo Zafferano (https://ricette.giallozafferano.it/Crostata-morbida-al-cioccolato.html)
+tools: [forno, frusta, pentola, setaccio, stampo-furbo]
+ingredients:
+  - ingredient: cioccolato-fondente
+    quantity: 100
+    unit: g
+    group: Base
+  - ingredient: burro
+    quantity: 100
+    unit: g
+    group: Base
+  - ingredient: uova
+    quantity: 130
+    unit: g
+    note: circa 2 grandi
+    group: Base
+  - ingredient: farina-00
+    quantity: 85
+    unit: g
+    group: Base
+  - ingredient: zucchero
+    quantity: 80
+    unit: g
+    group: Base
+  - ingredient: lievito-in-polvere-per-dolci
+    quantity: 2.5
+    unit: g
+    group: Base
+  - ingredient: cioccolato-al-latte
+    quantity: 215
+    unit: g
+    group: Ganache
+  - ingredient: panna-fresca-liquida
+    quantity: 120
+    unit: g
+    group: Ganache
+  - ingredient: frutti-di-bosco
+    note: per decorare
+    group: Decorazione
+  - ingredient: menta
+    note: foglioline, per decorare
+    group: Decorazione
+steps:
+  - group: Base
+    text: Fate ammorbidire il burro fuori dal frigorifero.
+  - group: Base
+    text: Tritate il cioccolato fondente e fatelo sciogliere a bagnomaria, oppure nel microonde a brevi intervalli, mescolando spesso.
+  - group: Base
+    text: A fuoco spento unite il burro a cubetti al cioccolato e mescolate energicamente fino a un composto omogeneo.
+  - group: Base
+    text: Montate le uova con lo zucchero, poco alla volta, per circa 10 minuti, fino a ottenere un composto chiaro e gonfio.
+  - group: Base
+    text: Unite il cioccolato con il burro al composto di uova e continuate a lavorare a media velocità.
+  - group: Base
+    text: Setacciate direttamente nella ciotola la farina e il lievito e incorporateli a bassa velocità, fino a un composto uniforme.
+  - group: Base
+    text: Versate il composto nello stampo imburrato e infarinato, livellate la superficie e cuocete in forno statico preriscaldato a 180 °C per 30 minuti, facendo la prova dello stecchino.
+  - group: Base
+    text: Sfornate la torta, lasciatela intiepidire, capovolgetela su un piatto da portata e sollevate delicatamente lo stampo. Fatela raffreddare.
+  - group: Ganache
+    text: Portate la panna quasi a bollore.
+  - group: Ganache
+    text: Tritate finemente il cioccolato al latte e mettetelo in una ciotola.
+  - group: Ganache
+    text: Versate sul cioccolato una piccola parte della panna calda e mescolate subito.
+  - group: Ganache
+    text: Aggiungete la panna restante in due volte e mescolate delicatamente, senza incorporare aria, fino a ottenere una crema liscia.
+  - group: Ganache
+    text: Mettete la ganache in frigorifero per 10-15 minuti, così raggiunge la consistenza giusta.
+  - group: Ganache
+    text: Versate la ganache nella cavità della torta e distribuitela uniformemente sulla superficie.
+  - group: Decorazione
+    text: Decorate con frutti di bosco e foglioline di menta, poi servite.
+author: Letizia
