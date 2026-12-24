@@ -59,7 +59,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). Process session. | low | low |
+| Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
 | Once the browser tests have passed in CI, drop the manual steps they cover from `docs/manual-steps.md`. Product session. | low | low |
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
