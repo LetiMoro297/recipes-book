@@ -233,7 +233,9 @@ function repositories() {
 	mkdirSync(checkout);
 	// No template: the sample hooks are of no use.
 	execFileSync('git', ['init', '-q', '--bare', '--template=', remote]);
-	git(checkout, 'init', '-q', '--template=', '-b', 'master');
+	// The git files outside `.git/`: the agents' sandbox forbids writing a `.git/config`.
+	const gitDir = `--separate-git-dir=${join(root, 'checkout.git')}`;
+	git(checkout, 'init', '-q', '--template=', '-b', 'master', gitDir);
 	writeFileSync(join(checkout, 'code.txt'), 'code');
 	git(checkout, 'add', 'code.txt');
 	git(checkout, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'code');

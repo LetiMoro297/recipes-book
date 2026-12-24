@@ -18,10 +18,10 @@ A PR number is not a ref: use `origin/master`.
 
 Walk `git log --first-parent --format='%H %s' <base>..develop`:
 
-- **Session merge** (`Merge branch 'session/…'`): its items are the change and
-  batch branches merged into it:
-  `git log --merges --format=%s <commit>^1..<commit>^2 | grep -E "^Merge branch '(feat|fix|chore|docs|content)/"`.
-  None: it was a process session, one **Process** item.
+- **Session merge** (`Merge branch 'session/…'`): its items are the changes
+  squashed into it:
+  `git log --format='%(trailers:key=Change,valueonly,separator=%x2C)' <commit>^1..<commit>^2`
+  (ignore the empty lines). None: it was a process session, one **Process** item.
 - **Other branch merge** (`Merge branch '<type>/<id>'`): one item.
 - **Plain commit**: one item, typed by its Conventional Commit prefix.
 
@@ -80,9 +80,10 @@ git worktree remove .worktrees/pr-before
 
 ## 6. Title
 
-Conventional Commits, at most 72 characters, naming the main user-facing
-change (else the main other change). Type: `feat` if there are features or
-new content, else `fix` if there are fixes, else `chore`, else `docs`.
+`release: X.Y.Z`: choose the version with `docs/git.md`, "Release tags". The
+last release is the newest `release:` subject in
+`git log --first-parent --format=%s <base>`. Say why you bumped that number and
+let the human confirm it.
 
 ## 7. Output
 

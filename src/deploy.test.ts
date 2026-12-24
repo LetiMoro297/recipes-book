@@ -35,7 +35,7 @@ const run = (script: string, env: Record<string, string>) =>
 
 describe('Deploy workflow', () => {
 	it('Trigger', () => {
-		expect(Object.keys(workflow.jobs)).toEqual(['deploy']);
+		expect(Object.keys(workflow.jobs)).toEqual(['deploy', 'tag']);
 		expect(workflow.on).toEqual({ push: { branches: ['master'] } });
 		expect(workflow.permissions).toEqual({ contents: 'read' });
 		expect(workflow.concurrency).toEqual({ group: 'deploy', 'cancel-in-progress': false });
@@ -105,6 +105,36 @@ describe('Deploy workflow', () => {
 		for (const s of steps)
 			expect(s.run ?? '').not.toMatch(/echo.*\$\{?(!|GOOGLE|OWNER|CLOUDFLARE)/);
 	});
+});
+
+describe('Release tag', () => {
+	const job = workflow.jobs.tag as (typeof workflow.jobs)[string] & {
+		needs: string;
+		permissions: unknown;
+	};
+	/** The script with `git` replaced by a function that prints its arguments. */
+	const tag = (MESSAGE: string) =>
+		run(`git() { echo "git $*"; }\n${job.steps.at(-1)!.run}`, { MESSAGE });
+
+	it('runs after the deploy, and alone can write', () => {
+		expect(job.needs).toBe('deploy');
+		expect(job.permissions).toEqual({ contents: 'write' });
+	});
+
+	it.each(['release: 2.1.0', 'release: 2.1.0 (#12)\n\nbody'])('tags %j', (message) => {
+		const result = tag(message);
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout).toBe('git tag v2.1.0\ngit push origin v2.1.0\n');
+	});
+
+	it.each(['feat: a page', 'release: 2.1', 'chore: x\n\nrelease: 2.1.0'])(
+		'does not tag %j',
+		(message) => {
+			const result = tag(message);
+			expect(result.status, result.stderr).toBe(0);
+			expect(result.stdout).not.toContain('git ');
+		}
+	);
 });
 
 describe('docs/manual-steps.md, "Publishing online"', () => {

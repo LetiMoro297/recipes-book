@@ -14,14 +14,12 @@ that the session follows until it closes.
 
 - **Start**: list the open sessions (`git branch --list 'session/*'`). If the
   request continues one, move to its worktree; otherwise create one from the
-  project checkout:
+  project checkout. Agents keep the prompt cache 5 minutes
+  (`.claude/settings.json`); you keep it 1 hour, since you wait for them.
+  Ask the human **one** permission for both commands, then run them outside the
+  sandbox (the settings file is protected):
   ```sh
   git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/develop
-  ```
-  Agents keep the prompt cache 5 minutes (`.claude/settings.json`); you keep
-  it 1 hour, since you wait for them. The file is protected: before the move,
-  ask the human to run:
-  ```sh
   printf '{ "promptCacheTtl": "1h" }\n' > .worktrees/session-<ts>/.claude/settings.local.json
   ```
   Then move this thread there (bb's `update_environment_directory`) and end
@@ -195,14 +193,14 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
    Generator merges it into the change branch, resolves any conflicts, runs the
    local checks and commits.
    - Conflicts: run a new evaluation round (§4.5). It counts as an iteration.
-2. From the session worktree: `git merge --no-ff <type>/<change-id>`.
+2. From the session worktree, merge the change branch (`docs/git.md`).
 3. Archive the change with the `openspec-archive-change` skill, always syncing
-   the main specs. Remove the change's row from `docs/roadmap.md`, then commit
-   and check your context size (§7).
+   the main specs. Remove the change's row from `docs/roadmap.md`.
 4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
    the first time).
-5. Rate the change's agents (§4.10), then archive its bb threads. The
-   worktree stays until the session closes.
+5. Rate the change's agents (§4.10), commit everything as one commit
+   (`docs/git.md`), then archive its bb threads and check your context size
+   (§7). The worktree stays until the session closes.
 
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
@@ -222,19 +220,19 @@ Only when all the session's changes are integrated (§4.7).
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
 3. Move this thread back to the project checkout (`update_environment_directory`)
-   and run `git merge --no-ff session/<ts>` on `develop`. The checks already
+   and merge `session/<ts>` into `develop` (`docs/git.md`). The checks already
    passed on the session branch, which now has the same content.
 4. Delete your temporary files (`AGENTS.md`). Report a short summary to the
    human, ending with the temporary files line, followed, without being asked, by the
    commands to run from the project checkout, one block each, in this order:
    1. push `develop` (`git push origin develop`);
    2. remove every worktree of the session (`git worktree remove`);
-   3. delete its local branches (`git branch -d`);
+   3. delete its local branches (`docs/git.md`);
    4. delete its branches on `origin` (`git push origin --delete`): check
       which exist with `git ls-remote --heads origin`.
 
-   The session and change branches are already in `develop`: never ask to push
-   them.
+   The work of the session and change branches is already in `develop`: never
+   ask to push them.
 
 A session with no commits skips steps 2–3 and the push block.
 
