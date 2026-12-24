@@ -1,0 +1,26 @@
+title: Torta salata allo speck
+description: Un guscio friabile con zucca, ricotta e speck.
+servings: 6
+prep_minutes: 30
+cook_minutes: 40
+difficulty: 3
+course: secondo
+source: Il quaderno di prova
+link: https://example.com/torta-salata
+notes: Buona anche fredda, il giorno dopo.
+tools: [forno, padella, ciotola]
+ingredients:
+  - {ingredient: pasta-brisee, quantity: 230, unit: g, group: Base}
+  - {ingredient: pane-integrale, quantity: 2, unit: fetta, note: sbriciolate, group: Base}
+  - {ingredient: zucca, quantity: 300, unit: g, group: Ripieno}
+  - {ingredient: cipolla, quantity: 1, group: Ripieno}
+  - {ingredient: ricotta, quantity: 250, unit: g, group: Ripieno}
+  - {ingredient: speck, quantity: 6, unit: fetta, group: Ripieno}
+  - {ingredient: rosmarino, quantity: 2, unit: rametto, group: Ripieno}
+  - {ingredient: noci, quantity: 30, unit: g, group: Copertura}
+  - {ingredient: miele, quantity: 1, unit: cucchiaio, group: Copertura}
+steps:
+  - {group: Preparazione, text: Stufare la zucca con la cipolla.}
+  - {group: Preparazione, text: "Mescolare la zucca con la ricotta, lo speck e il rosmarino."}
+  - {group: Cottura, text: Foderare lo stampo con la pasta e spargere il pane.}
+  - {group: Cottura, text: "Versare il ripieno, aggiungere noci e miele e infornare a 180 gradi."}

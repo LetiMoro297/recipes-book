@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { defineConfig } from '@playwright/test';
-import { freePort, ownerEmail } from './e2e/support';
+import { freePort, ownerEmail } from './tests/e2e/support';
 
 // The config is loaded by the main process and again by every worker: the port is
 // picked only by the first one, the workers inherit it through the environment.
 process.env.E2E_PORT ??= String(await freePort());
 const port = process.env.E2E_PORT;
-// The session of the shared server: `e2e/global-setup.ts` puts it in its database.
+// The session of the shared server: `tests/e2e/global-setup.ts` puts it in its database.
 process.env.E2E_SESSION ??= randomUUID();
 
 // Fake values, over those of a real `.env`: the environment wins. The servers the tests start inherit them.
@@ -16,21 +16,48 @@ Object.assign(process.env, {
 	OWNER_EMAIL: ownerEmail
 });
 
-// Playwright is only a test runner here: no browser projects, no browser download.
+const browsers = ['chromium', 'webkit'] as const;
+const viewports = [
+	{ width: 360, height: 740 },
+	{ width: 1280, height: 800 }
+];
+
+// `e2e` uses Playwright as a test runner only; the other projects drive a browser.
 export default defineConfig({
-	testDir: 'e2e',
-	globalSetup: './e2e/global-setup.ts',
+	testDir: 'tests/e2e',
+	globalSetup: './tests/e2e/global-setup.ts',
 	// One server at a time: previews that start together pick the same debug port, and all but one answer 500.
 	workers: 1,
-	use: {
-		baseURL: `http://localhost:${port}`,
-		extraHTTPHeaders: { Cookie: `session=${process.env.E2E_SESSION}` }
-	},
+	use: { baseURL: `http://localhost:${port}` },
+	projects: [
+		{
+			name: 'e2e',
+			testIgnore: 'browser/**',
+			// Only here: a browser with no cookie of its own must be signed out.
+			use: { extraHTTPHeaders: { Cookie: `session=${process.env.E2E_SESSION}` } }
+		},
+		...browsers.flatMap((browserName) =>
+			viewports.map((viewport) => ({
+				name: `${browserName}-${viewport.width}`,
+				testDir: 'tests/e2e/browser',
+				use: {
+					browserName,
+					viewport,
+					// The full build: on macOS the GPU process of the headless shell crashes, and takes the browser with it.
+					channel: browserName === 'chromium' ? 'chromium' : undefined
+				}
+			}))
+		)
+	],
 	// The production build, so the tests see what is shipped.
 	webServer: {
 		// `--bypass-lock`: Vite allows one preview per project, the tests start others (see `start`).
 		command: `rm -rf data/e2e-d1 && npm run build && npm run data:update && npx vite preview --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
-		env: { D1_STATE_PATH: 'data/e2e-d1' },
+		env: {
+			D1_STATE_PATH: 'data/e2e-d1',
+			CONTENT_PATH: 'tests/fixtures/content',
+			PHOTOS_PATH: 'tests/fixtures/content/photos'
+		},
 		url: `http://localhost:${port}`,
 		timeout: 120_000
 	}

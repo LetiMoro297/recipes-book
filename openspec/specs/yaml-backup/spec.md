@@ -15,7 +15,7 @@ A GitHub Actions workflow SHALL run the backup once a week and when started by h
 - **THEN** it exits non-zero naming it, contacts nothing and pushes nothing
 
 ### Requirement: Exported content
-A backup SHALL hold every recipe and ingredient of the database as `recipes/<id>.yaml` and `ingredients/<id>.yaml`, and the lists as `ingredient-categories.yaml`, `courses.yaml`, `tools.yaml` and `units.yaml`, with the field names of `content/`. Each recipe SHALL also have its `author`.
+A backup SHALL hold every recipe and ingredient of the database as `recipes/<id>.yaml` and `ingredients/<id>.yaml`, and the lists as `ingredient-categories.yaml`, `courses.yaml`, `tools.yaml` and `units.yaml`, with the field names of the content files (capability `content-files`). Each recipe SHALL also have its `author`.
 
 #### Scenario: Every field
 - **WHEN** a database has a recipe with groups, tools, a link, notes and an author, and an ingredient with months, origin and allergens

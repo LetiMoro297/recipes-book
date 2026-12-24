@@ -13,4 +13,5 @@ package-lock.json
 AGENTS.md
 docs/
 openspec/
-content/
+/content/
+/tests/fixtures/content/

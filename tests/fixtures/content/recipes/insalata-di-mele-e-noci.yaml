@@ -1,0 +1,15 @@
+title: Insalata di mele e noci
+description: Fresca e croccante, pronta in pochi minuti.
+servings: 2
+prep_minutes: 10
+difficulty: 1
+course: antipasto
+tools: [ciotola]
+ingredients:
+  - {ingredient: mela, quantity: 2}
+  - {ingredient: noci, quantity: 40, unit: g}
+  - {ingredient: formaggio-di-capra, quantity: 80, unit: g}
+  - {ingredient: miele, quantity: 1, unit: cucchiaio}
+steps:
+  - Affettare le mele.
+  - Unire le noci e il formaggio, poi condire con il miele.

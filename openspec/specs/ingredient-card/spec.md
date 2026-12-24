@@ -8,11 +8,11 @@ Where there is room (see "Room for the ingredient card"), a plain click or Enter
 
 #### Scenario: Open from the card index (manual)
 - **WHEN** at 1280 pixels wide a recipe card is open on `/schedario` and the ingredient "Aglio" is clicked
-- **THEN** the card of "Aglio" appears to the right of the recipe card, the recipe card does not move, the address is still `/schedario#<id>`; manual step in `docs/manual-steps.md`
+- **THEN** the card of "Aglio" appears to the right of the recipe card, the recipe card does not move, the address is still `/schedario#<id>`; checked by the browser tests (`tests/e2e/browser/`)
 
 #### Scenario: Open from the recipe page (manual)
 - **WHEN** at 1280 pixels wide the ingredient "Aglio" is clicked on a recipe page
-- **THEN** the card of "Aglio" appears to the right of the page column, the page is not dimmed and does not move or scroll, the address is unchanged; manual step in `docs/manual-steps.md`
+- **THEN** the card of "Aglio" appears to the right of the page column, the page is not dimmed and does not move or scroll, the address is unchanged; the card beside the column, no scroll and the address are checked by the browser tests (`tests/e2e/browser/`); that the page is not dimmed and does not move is a manual step in `docs/manual-steps.md`
 
 #### Scenario: Modified click (manual)
 - **WHEN** an ingredient name is clicked with Cmd (or Ctrl) held
@@ -31,7 +31,7 @@ There is room when the empty space to the right of the content is at least 18rem
 
 #### Scenario: Narrow screen (manual)
 - **WHEN** at 360 pixels wide, and on a recipe page at 1100 pixels wide, an ingredient name is clicked
-- **THEN** the full ingredient page is shown; manual step in `docs/manual-steps.md`
+- **THEN** the full ingredient page is shown; checked by the browser tests (`tests/e2e/browser/`)
 
 #### Scenario: Window narrowed while open (manual)
 - **WHEN** an ingredient card is open and the window is narrowed until there is no room
@@ -50,7 +50,7 @@ The ingredient card SHALL show, from top to bottom: the name as its heading; the
 
 #### Scenario: Link to the full page (manual)
 - **WHEN** "Vai all'ingrediente" is clicked
-- **THEN** the full ingredient page is shown, and the browser's Back returns to the recipe with no ingredient card; manual step in `docs/manual-steps.md`
+- **THEN** the full ingredient page is shown, and the browser's Back returns to the recipe with no ingredient card; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Ingredient card look
 The ingredient card SHALL look like the recipe card: the same paper, border and ruled lines in the colours of the ingredient's diet (`data-diet`), and the photo taped on with sticky tape. It fits the viewport, scrolls inside when taller, and covers neither the recipe card, the page column nor the back arrow.
@@ -64,18 +64,18 @@ While an ingredient card is open, clicking an ingredient name SHALL show that in
 
 #### Scenario: Replace (manual)
 - **WHEN** "Aglio" is clicked, then "Pasta", then "Pasta" again
-- **THEN** one ingredient card is shown: "Aglio", then "Pasta", still "Pasta"; manual step in `docs/manual-steps.md`
+- **THEN** one ingredient card is shown: "Aglio", then "Pasta", still "Pasta"; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Ingredient card closing
 A click outside the ingredient card (other than on an ingredient name or the faded arrow), or Escape, SHALL close it. On a recipe page the click still does what it was for. It also closes when the page or the recipe card under it goes away.
 
 #### Scenario: Click and Escape on a recipe page (manual)
 - **WHEN** an ingredient card is open and a click is made inside it, then "+" of the servings is clicked; it is opened again and Escape is pressed
-- **THEN** the inner click closes nothing; "+" closes it and raises the servings; Escape closes it; manual step in `docs/manual-steps.md`
+- **THEN** the inner click closes nothing; "+" closes it and raises the servings; Escape closes it; checked by the browser tests (`tests/e2e/browser/`)
 
 #### Scenario: Back with both cards open (manual)
 - **WHEN** an ingredient card is open over `/schedario`, the browser's Back is pressed, then Forward
-- **THEN** Back closes both cards; Forward reopens only the recipe card; manual step in `docs/manual-steps.md`
+- **THEN** Back closes both cards; Forward reopens only the recipe card; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Ingredient card accessibility
 The ingredient card SHALL be a non-modal region labelled by the ingredient name. Opening it moves focus to it; closing it with Escape returns focus to the ingredient name it was opened from.

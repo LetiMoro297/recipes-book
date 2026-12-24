@@ -48,21 +48,6 @@ Every deploy SHALL apply the pending committed migrations to the online database
 - **WHEN** a pending migration fails
 - **THEN** none of the pending ones is applied and the workflow stops before publishing
 
-### Requirement: First load of the online content
-After the migrations, the deploy SHALL load `content/`, photos included, only into a database with no content, all or nothing. A database with content SHALL be left as it is. A content error SHALL fail the deploy.
-
-#### Scenario: First deploy
-- **WHEN** the database update runs on an empty database with the repository's content
-- **THEN** the database holds its lists, ingredients, recipes and photos, and no user, session or invite
-
-#### Scenario: Later deploy
-- **WHEN** it runs on a database with a recipe added from the site
-- **THEN** every content table is unchanged
-
-#### Scenario: Content error
-- **WHEN** it runs on an empty database with an invalid content file
-- **THEN** it exits non-zero, naming the file, and writes no content
-
 ### Requirement: Online database only from the deploy
 The online database SHALL be used only by the deploy's update and by the backup, which only reads it (capability `yaml-backup`). The update SHALL refuse to start without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `D1_DATABASE_ID`, before contacting Cloudflare. No npm script SHALL run either, and the local commands SHALL keep using the local database.
 
@@ -94,5 +79,16 @@ The published site SHALL be served on the Worker's `workers.dev` address, with p
 
 #### Scenario: Complete list
 - **WHEN** the section on publishing is read
-- **THEN** it covers: the Cloudflare account without a payment card, the `workers.dev` subdomain, the database, the account id, the API token and its permissions, the Google redirect address, the six GitHub secrets, the merge and its log, the first sign-in, the limits check and the removal of the test recipe
+- **THEN** it covers: the Cloudflare account without a payment card, the `workers.dev` subdomain, the database, the account id, the API token and its permissions, the Google redirect address, the six GitHub secrets, the merge and its log, that a new database starts with no courses, units, categories or tools, the first sign-in, the limits check and the removal of the test recipe
+
+### Requirement: The deploy loads no content
+The deploy SHALL change the online database only by applying migrations: it reads no content file and writes no recipe, ingredient, list entry or photo.
+
+#### Scenario: New database
+- **WHEN** the database update runs on an empty database
+- **THEN** the content tables, `user`, `session` and `invite` are empty afterwards
+
+#### Scenario: Database with content
+- **WHEN** it runs on a database with content and no pending migration
+- **THEN** every table is unchanged
 

@@ -54,7 +54,7 @@ describe('CI workflow', () => {
 		const conventions = readFileSync('docs/conventions.md', 'utf8');
 		const table = conventions.slice(conventions.indexOf('## Project checks'));
 		const commands = [...table.matchAll(/^\| [^|]+\| `([^`]+)`/gm)].map((match) => match[1]);
-		expect(commands).toHaveLength(5);
+		expect(commands).toHaveLength(6);
 		const steps = workflow.jobs.checks.steps.filter((step) => commands.includes(step.run ?? ''));
 		expect(steps.map((step) => step.run)).toEqual(commands);
 		steps.forEach((step, index) => {
@@ -63,28 +63,19 @@ describe('CI workflow', () => {
 		});
 	});
 
-	it('No browser', () => {
-		for (const word of [
-			'playwright install',
-			'PLAYWRIGHT_BROWSERS_PATH',
-			'install-deps',
-			'browser'
-		]) {
-			expect(text).not.toContain(word);
+	it('Install before the tests', () => {
+		const install = 'npm run browsers:install -- --with-deps';
+		for (const file of ['ci.yml', 'staging.yml']) {
+			const { jobs } = parse(readFileSync(`.github/workflows/${file}`, 'utf8')) as typeof workflow;
+			const { steps } = jobs.checks;
+			const at = (run: string) => steps.findIndex((step) => step.run === run);
+			expect(at(install)).toBeGreaterThan(at('npm ci'));
+			expect(at('npm run test:browser')).toBeGreaterThan(at(install));
+			for (const step of [steps[at(install)], steps[at('npm run test:browser')]]) {
+				expect(step.if).toBe('${{ !cancelled() }}');
+				expect(step).not.toHaveProperty('continue-on-error');
+			}
 		}
-		expect(readFileSync('playwright.config.ts', 'utf8')).not.toMatch(/^\s*projects:/m);
-	});
-
-	it('Content job', () => {
-		const { steps } = workflow.jobs.content;
-		expect(runs(workflow.jobs.content).filter(Boolean)).toEqual([
-			'npm ci',
-			'npm run db:migrate',
-			'npm run content:import'
-		]);
-		for (const step of steps.slice(-2))
-			expect(step.env).toEqual({ D1_STATE_PATH: '${{ runner.temp }}/d1' });
-		for (const step of steps) expect(step).not.toHaveProperty('continue-on-error');
 	});
 
 	it('OpenSpec validated', () => {

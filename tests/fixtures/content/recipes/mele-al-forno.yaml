@@ -1,0 +1,15 @@
+title: Mele al forno
+description: Il dolce delle sere fredde.
+servings: 4
+prep_minutes: 10
+cook_minutes: 35
+difficulty: 1
+course: dolce
+tools: [forno]
+ingredients:
+  - {ingredient: mela, quantity: 4}
+  - {ingredient: miele, quantity: 2, unit: cucchiaio}
+  - {ingredient: noci, quantity: 20, unit: g}
+steps:
+  - Togliere il torsolo alle mele.
+  - Riempirle di noci e miele e cuocerle in forno a 180 gradi.

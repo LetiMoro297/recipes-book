@@ -9,6 +9,13 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
+| `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |
+| `recipe-delete` | feat | Second session. Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
+| `ingredient-delete` | feat | Second session. Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
+
+The human agreed two sessions: this one ends after `browser-e2e`; a second one does the rest.
+
 ## Ideas
 
 Postponed by the human, not yet explored. The human decides to explore or
@@ -19,8 +26,9 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Home, slow network: with a browser Back still loading, a second click on the box animates and overwrites the history entry gone back to (`home-add-button` evaluation, iteration 4; accepted by the human). | low | low |
+| Adding a recipe on a narrow phone (360 px, seen in WebKit): the fixed "Indietro" arrow covers the "Avanti" button and catches the tap. The browser test presses Enter to get around it: restore the click once fixed. | mid | mid |
 | Photo upload leftovers (`site-photo-upload` evaluation): the send error stays after removing photos; a huge image (>270 MP) is reported as unreadable. | low | low |
+| ADR 0008 says the repository holds no real content, but the `backup` branch (ADR 0007) and git history do: name the exception. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
 | `npm audit`: 3 high on `tar`, which OpenSpec 2.x brings in through its `skills` dependency (dev tooling only). Update `@fission-ai/openspec` once it is fixed. | low | low |
 | Recipe link leftovers (`recipe-origin`): `https://www.` is accepted and shows as an empty link; a very long host may overflow on a phone (not checked). | low | low |
@@ -37,12 +45,12 @@ urgency, then impact.
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 | Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |
 | Check by hand the shopping list sheet with a long list (it scrolls inside the sheet, rows stay on the rules) once a recipe with groups has many ingredients: today's recipes only give short lists. | low | low |
+| Users page: same row layout for every user. The level menu and buttons always go below name and email, never beside them (today they sit beside a short email). | low | low |
 
 ### Features
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Edit recipes from the site (the "add + edit" level has no effect until then). | mid | low |
 | Add a recipe from a link or a text with an LLM, after the migration: read `schema.org/Recipe` data without an LLM when present; LM Studio locally to translate and match ingredients; send a draft to the online database, reviewed in the summary screen before saving. No database sync. | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
 | Site in Italian or English, with automatic translation of the content. | low | low |
@@ -51,8 +59,8 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Remove the `content:import` command (YAML files are no longer the source of truth): check what still uses it (CI, tests, first load, staging idea). | mid | mid |
-| Staging site: every push to `develop` runs the checks and, only if green, publishes a second Worker with its own D1 database (GitHub secrets, Google redirect URI, publishing guide). No PR and no new branch; no backup; data from `content/`. After the first publication. | mid | mid |
-| Browser e2e tests (Chromium, WebKit) in CI, after the staging site. First: sign-in and menu, adding a recipe with a photo, cards, at 360 and 1280 px, with a ready-made session instead of Google; drop the covered manual steps. Browsers downloaded inside the repository (git-ignored), not in `~/Library/Caches`. | mid | low |
-| Templates: make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text (e.g. comments in Italian). | low | low |
-| `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the browser e2e idea), saved in a git-ignored folder for the human to upload. | low | low |
+| Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
+| Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
+| Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
+| `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |
+| `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the change `browser-e2e`), saved in a git-ignored folder for the human to upload. Process session. | low | low |

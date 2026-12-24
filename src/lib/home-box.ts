@@ -23,6 +23,14 @@ export const boxClick = (
 	return state.reducedMotion || state.backPending ? 'follow' : 'animate';
 };
 
+/**
+ * Whether a browser Back is still pending on the home, from the pending navigation's type and the current
+ * path. A link changes the address only when its page shows, a Back at once: another path means a Back,
+ * whatever was clicked since. The type covers a Back to another history entry of `/`.
+ */
+export const isBackPending = (type: string | null, path: string) =>
+	type === 'popstate' || path !== '/';
+
 /*
  * Geometry of the box drawing (src/lib/assets/home/*.png, px on the canvas, tolerance ±10). The drawings
  * follow it: replacing them with drawings that do needs no change elsewhere.

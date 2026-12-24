@@ -15,12 +15,12 @@ afterEach(() => {
 	}
 });
 
-it('defaults to content and content/photos', () => {
+it('defaults to the synthetic data of tests/fixtures/content', () => {
 	delete process.env.CONTENT_PATH;
 	delete process.env.PHOTOS_PATH;
 	expect([defaultContentPath(), defaultPhotosPath()]).toEqual([
-		'content',
-		'content/photos'
+		'tests/fixtures/content',
+		'tests/fixtures/content/photos'
 	]);
 });
 

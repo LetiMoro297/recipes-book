@@ -4,6 +4,7 @@ import {
 	boxClick,
 	canvas,
 	hinge,
+	isBackPending,
 	lidAngles,
 	lidMotion,
 	lidMs,
@@ -33,6 +34,16 @@ it('decides each click', () => {
 
 it('follows the link, with no opening, while a Back is pending', () => {
 	expect(boxClick(primary, { ...idle, backPending: true })).toBe('follow');
+});
+
+it('tells whether a Back is pending', () => {
+	expect([
+		isBackPending(null, '/'),
+		isBackPending('link', '/'),
+		isBackPending('popstate', '/ingredienti'),
+		isBackPending('popstate', '/'),
+		isBackPending('link', '/ingredienti')
+	]).toEqual([false, false, true, true, true]);
 });
 
 it('ignores a modified click while opening', () => {

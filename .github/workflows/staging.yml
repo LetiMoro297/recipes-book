@@ -1,0 +1,131 @@
+name: Staging
+
+# Publishes the staging site from develop; a run by hand also resets its database.
+# The settings come from GitHub secrets: see docs/manual-steps.md, "Staging site".
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never stopped halfway.
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+env:
+  CF_SEND_TELEMETRY: 'false'
+
+jobs:
+  # A run by hand can pick any branch. A job of its own: the `!cancelled()` steps of `checks` would run
+  # after a failed first step.
+  branch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the branch
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/develop ]; then
+            echo "::error::Run this workflow on the branch develop"
+            exit 1
+          fi
+
+  # The project checks of docs/conventions.md, as in ci.yml.
+  checks:
+    needs: branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Formatting
+        if: ${{ !cancelled() }}
+        run: npm run format:check
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npm run check
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npm run test:unit
+      - name: End-to-end tests
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e
+      - name: Browsers
+        if: ${{ !cancelled() }}
+        # Their system libraries go on the throw-away runner, the browsers into the checkout.
+        run: npm run browsers:install -- --with-deps
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        run: npm run test:browser
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # On the whole job: a step without it could publish over production.
+    env:
+      SITE_ENV: staging
+    steps:
+      - name: Check the settings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STAGING_D1_DATABASE_ID: ${{ secrets.STAGING_D1_DATABASE_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+        run: |
+          missing=""
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID STAGING_D1_DATABASE_ID D1_DATABASE_ID GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET OWNER_EMAIL; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing"
+            exit 1
+          fi
+          # Spaces and case do not make two ids different.
+          normalized() { printf %s "$1" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'; }
+          if [ "$(normalized "$STAGING_D1_DATABASE_ID")" = "$(normalized "$D1_DATABASE_ID")" ]; then
+            echo "::error::STAGING_D1_DATABASE_ID is the production database: it must differ from D1_DATABASE_ID"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Build
+        # The database id is written into the build.
+        env:
+          D1_DATABASE_ID: ${{ secrets.STAGING_D1_DATABASE_ID }}
+        run: npm run build
+      - name: Check that the build can be published
+        run: npx cf deploy --prebuilt --dry-run
+      - name: Update the staging database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.STAGING_D1_DATABASE_ID }}
+          PRODUCTION_D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        # Only a run by hand deletes the data.
+        run: node scripts/update-staging-db.ts $([ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && echo --reset)
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+        # The Worker's secrets go in a JSON file outside the checkout (a `.env` file would expand `$`).
+        run: |
+          node -e 'const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OWNER_EMAIL, RUNNER_TEMP } = process.env; require("node:fs").writeFileSync(`${RUNNER_TEMP}/secrets.json`, JSON.stringify({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OWNER_EMAIL }))'
+          npx cf deploy --prebuilt --no-provision --secrets-file "$RUNNER_TEMP/secrets.json"

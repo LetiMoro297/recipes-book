@@ -30,7 +30,9 @@ export async function importContent(
 		const message = reason instanceof Error ? reason.message : String(reason);
 		return {
 			ok: false,
-			errors: [{ path: 'database', message: `write failed, the database was not changed: ${message}` }]
+			errors: [
+				{ path: 'database', message: `write failed, the database was not changed: ${message}` }
+			]
 		};
 	}
 	const { recipes, ingredients } = checked.content;

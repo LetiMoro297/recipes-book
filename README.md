@@ -3,7 +3,8 @@
 ## Description
 
 A recipes book: a web app (PWA) built for Cloudflare Workers, to be shared with friends and family. It is
-published from `master` on Cloudflare's free plan ([Publishing online](docs/manual-steps.md#publishing-online));
+published from `master` on Cloudflare's free plan ([Publishing online](docs/manual-steps.md#publishing-online)),
+with a [staging site](docs/manual-steps.md#staging-site) of invented data published from `develop`;
 on your own machine it runs in the local Workers runtime, with no Cloudflare account. The whole site is
 closed: people sign in with their Google account, and only the owner and who has an invite can enter ([ADR 0006](docs/adr/0006-access-by-invitation-with-google-accounts.md)). Setting it up: [`docs/google-login.md`](docs/google-login.md).
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
@@ -55,7 +56,7 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Cloudflare D1 (SQLite), emulated locally by `wrangler`, through Drizzle ORM, migrations with Drizzle Kit
 - Published by GitHub Actions with Cloudflare's `cf` CLI
 - PWA: web app manifest, icons, stub service worker
-- ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (e2e, used only as an HTTP-level test runner: no browser is installed or launched)
+- ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (HTTP end-to-end tests with no browser; browser tests in Chromium and WebKit)
 
 ## Setup and run
 
@@ -78,11 +79,11 @@ The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged)
 checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
 The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)). Their manual test steps are in [`docs/manual-steps.md`](docs/manual-steps.md#git-hooks).
 
-| Variable        | Default          | Meaning                                                                        |
-| --------------- | ---------------- | ------------------------------------------------------------------------------ |
-| `D1_STATE_PATH` | `data/d1`        | Folder of the local D1 database (created if missing, git-ignored)              |
-| `CONTENT_PATH`  | `content`        | Folder of the content files of the first load (see [Content](docs/content.md)) |
-| `PHOTOS_PATH`   | `content/photos` | Folder of the photos of the first load (see [Content](docs/content.md))        |
+| Variable        | Default                         | Meaning                                                                        |
+| --------------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| `D1_STATE_PATH` | `data/d1`                       | Folder of the local D1 database (created if missing, git-ignored)              |
+| `CONTENT_PATH`  | `tests/fixtures/content`        | Folder of the content files of the first load (see [Content](docs/content.md)) |
+| `PHOTOS_PATH`   | `tests/fixtures/content/photos` | Folder of the photos of the first load (see [Content](docs/content.md))        |
 
 The access is configured by three more variables, read from the environment or from the git-ignored `.env` (the
 environment wins): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `OWNER_EMAIL`, the Google account of the
@@ -93,7 +94,7 @@ is taken, it fails. **Open it to the network (`npm run dev -- --host 0.0.0.0`) o
 local server also answers under
 `/cdn-cgi/` with Cloudflare's local explorer, which reads and changes the local database without a login.
 
-The content is loaded only into an empty database: after that the files are not read again. To start again
+The content, by default the invented data of `tests/fixtures/content/`, is loaded only into an empty database: after that the files are not read again. To start again
 from the files, stop the server and delete the folder `data/d1`: **everything in the local database is lost**, users
 and invites included.
 A database loaded before photos were stored in it has none (they answer 404): load it again the same way.
@@ -106,6 +107,9 @@ To try the production build in the Workers runtime: `npm run build && npm run da
 (same address, one at a time for each checkout).
 
 `npm run db:migrate` only applies the migrations.
+
+`npm run browsers:install` downloads the browsers of the browser tests into `.cache/`; nothing else downloads them.
+`npm run test:browser` runs those tests, as CI does: see [Conventions](docs/conventions.md#project-checks).
 
 The content of the online database is copied every week to the branch `backup`: see
 [Backup](docs/content.md#backup).

@@ -1,0 +1,4 @@
+- {id: ciotola, name: Ciotola}
+- {id: padella, name: Padella}
+- {id: pentola, name: Pentola}
+- {id: forno, name: Forno}

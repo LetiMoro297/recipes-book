@@ -1,20 +1,25 @@
 # Content
 
 The database (Cloudflare D1) is the only source of truth for recipes and ingredients
-([ADR 0005](adr/0005-database-as-single-source-of-truth.md)). Texts are Italian, keys are English.
+([ADR 0008](adr/0008-no-real-content-in-the-repository.md)). Texts are Italian, keys are English.
 
 **Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add: it goes straight to the
 database and no file is written.
 
-The YAML files in `content/` are loaded once, into an empty database. **Editing them has no effect once they
-are loaded.** The rest of this page describes them as the format of that first load.
+The YAML files of a content folder are loaded once, into an empty database. **Editing them has no effect once they
+are loaded.** They only give local runs and tests some data: the repository's, in `tests/fixtures/content/`, is
+invented and holds no real content. The production database
+gets no first load: the deploy only applies migrations. The [staging site](manual-steps.md#staging-site) loads the
+repository's data into its own database while that has no content.
 
-| Path                                                                             | Content                             |
-| -------------------------------------------------------------------------------- | ----------------------------------- |
-| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                     | one recipe or ingredient per file   |
-| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml` | the lists                           |
-| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`             | commented templates, never imported |
-| `content/photos/recipes/<id>.webp`, `content/photos/ingredients/<id>.webp`       | the photos (optional)               |
+| Path in a content folder                                                 | Content                           |
+| ------------------------------------------------------------------------ | --------------------------------- |
+| `recipes/<id>.yaml`, `ingredients/<id>.yaml`                             | one recipe or ingredient per file |
+| `ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml` | the lists                         |
+| `photos/recipes/<id>.webp`, `photos/ingredients/<id>.webp`               | the photos (optional)             |
+
+The commented templates `content/templates/recipe.yaml` and `content/templates/ingredient.yaml` describe the
+format; they are never imported. The rest of this page describes that format.
 
 - **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
   a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
@@ -61,7 +66,7 @@ are loaded.** The rest of this page describes them as the format of that first l
   `<id>.webp`. The import checks only their names, places and size, and stores them in the database with the
   first load. There is no `photo` field. The app serves a photo at `/foto/ricette/<id>` or
   `/foto/ingredienti/<id>` from the database (404 when there is none), as JPEG or WebP by its first bytes; the build holds no photo.
-- **First load**: `npm run content:import` applies the pending migrations and, only if the database has no
+- **First load**: `node scripts/import-content.ts` applies the pending migrations and, only if the database has no
   content, checks every file and writes everything, or nothing if there is an error. It prints
   `Content imported: N recipes and M ingredients.`, that the content is already loaded, or every error as
   `<file>:<line>: <message>` on the standard error (exit code 1). `npm run data:update` (migrations, then
@@ -73,7 +78,7 @@ The database recovers by itself only the last 7 days, so the content is also cop
 this repository ([ADR 0007](adr/0007-weekly-backup-in-the-repository.md)).
 
 - **Holds**: every recipe (with its `author`, the first name) and ingredient, the four lists and the photos, each
-  as `.webp` and `.jpg`, laid out as `content/`. Each commit mirrors the database.
+  as `.webp` and `.jpg`, laid out as a content folder. Each commit mirrors the database.
 - **Leaves out**: everything about accounts (users, emails, invites, sessions, the activity log).
 - **When**: every Monday, early morning UTC (`.github/workflows/backup.yml`). No commit when nothing changed. An
   empty database, an unreadable photo or any other error fails the run and leaves the branch as it was.

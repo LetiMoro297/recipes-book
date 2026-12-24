@@ -1,7 +1,7 @@
 # content-import Specification
 
 ## Purpose
-Defines the first load of the content: it validates the content files and photos, reports every error with file and line, and writes the content all or nothing into an empty database, on command and at start. A database that has content is never touched.
+Defines the first load of the content files, the format of the data loaded locally (ADR 0008): it validates the content files and photos, reports every error with file and line, and writes the content all or nothing into an empty database, on command and at start. A database that has content is never touched.
 ## Requirements
 ### Requirement: Country codes
 An `origin` code SHALL be one of the officially assigned ISO 3166-1 alpha-2 codes, in capital letters, from a fixed list in `src/lib/content-codes.ts` (the database only checks the shape).
@@ -15,14 +15,14 @@ An `origin` code SHALL be one of the officially assigned ISO 3166-1 alpha-2 code
 - **THEN** it has the 249 officially assigned codes, each two capital letters, without repetition
 
 ### Requirement: Import command
-`npm run content:import` SHALL apply the pending migrations, load the folders of `CONTENT_PATH` and `PHOTOS_PATH` into the D1 database of `D1_STATE_PATH`, and exit with code 0 on success (printing one line with the number of recipes and ingredients imported) or with a non-zero code on any error (printing the errors as above). It SHALL never write in those two folders.
+`node scripts/import-content.ts` SHALL apply the pending migrations, load the folders of `CONTENT_PATH` and `PHOTOS_PATH` into the D1 database of `D1_STATE_PATH`, and exit with code 0 on success (printing one line with the number of recipes and ingredients imported) or with a non-zero code on any error (printing the errors as above). It SHALL never write in those two folders.
 
 #### Scenario: Success
-- **WHEN** `npm run content:import` is run on a new `D1_STATE_PATH` with valid fixtures of two recipes and three ingredients
+- **WHEN** `node scripts/import-content.ts` is run on a new `D1_STATE_PATH` with valid fixtures of two recipes and three ingredients
 - **THEN** it exits with code 0, prints a line saying 2 recipes and 3 ingredients were imported, the database has them, and the files of both folders have the same bytes and modification times
 
 #### Scenario: Failure
-- **WHEN** `npm run content:import` is run on invalid files with an empty database
+- **WHEN** `node scripts/import-content.ts` is run on invalid files with an empty database
 - **THEN** it exits with a non-zero code, prints every error on the standard error and the content tables are still empty
 
 ### Requirement: Import at start
@@ -76,7 +76,7 @@ The import SHALL report as an error, on the line of the offending line or step: 
 - **THEN** no error is reported
 
 #### Scenario: Existing content imports
-- **WHEN** `npm run content:import` runs on the repository content, which has no group
+- **WHEN** the import runs on content where no line and no step has a group
 - **THEN** it succeeds
 
 ### Requirement: All errors reported together
@@ -213,7 +213,7 @@ The import SHALL report as an error, on the line of the offending field, an `ind
 - **THEN** the import reports an error on its line saying to remove the field or give it a value
 
 #### Scenario: Existing content imports
-- **WHEN** `npm run content:import` runs on the repository's `content/`
+- **WHEN** the import runs on `tests/fixtures/content/`
 - **THEN** it succeeds
 
 ### Requirement: Index key letter check
@@ -336,7 +336,7 @@ When any error is found, the import SHALL NOT change the database. When none is 
 When any content table of the database has a row, the import SHALL read no content file, change nothing and succeed, printing that the content is already loaded. No option SHALL force a new load.
 
 #### Scenario: Second import
-- **WHEN** `npm run content:import` is run twice on a valid content, with a recipe file changed, one removed and one added in between
+- **WHEN** `node scripts/import-content.ts` is run twice on a valid content, with a recipe file changed, one removed and one added in between
 - **THEN** both runs exit with code 0, the second prints that the content is already loaded, and the content tables are exactly as after the first
 
 #### Scenario: Rows added later survive
@@ -344,7 +344,7 @@ When any content table of the database has a row, the import SHALL read no conte
 - **THEN** the recipe is still there and nothing else changed
 
 #### Scenario: Files broken after the load
-- **WHEN** the database is loaded and `npm run content:import` is run with `CONTENT_PATH` pointing to invalid files or to a folder that does not exist
+- **WHEN** the database is loaded and `node scripts/import-content.ts` is run with `CONTENT_PATH` pointing to invalid files or to a folder that does not exist
 - **THEN** it exits with code 0, reports no error and the database is unchanged
 
 #### Scenario: Two imports at the same time
@@ -378,6 +378,6 @@ After the first import without errors the content tables (`ingredient_category`,
 - **THEN** after the import `recipe.photo` of `lasagne` is `lasagne.webp`, `ingredient.photo` of `pomodoro` is `pomodoro.webp`, other rows have null, and `recipe_photo` and `ingredient_photo` hold only those two, each with the bytes of its file
 
 #### Scenario: Repository content
-- **WHEN** the repository's `content/` is imported into an empty database
-- **THEN** it succeeds, with one recipe per file of `content/recipes/`, one ingredient per file of `content/ingredients/`, and a `photo` and a photo row for each file of `content/photos/`
+- **WHEN** `tests/fixtures/content/` is imported into an empty database
+- **THEN** it succeeds, with one recipe per file of its `recipes/`, one ingredient per file of its `ingredients/`, and a `photo` and a photo row for each file of its `photos/`
 

@@ -1,8 +1,6 @@
 // Changes the ONLINE database: run by the deploy workflow only, so deliberately not an npm script.
 import { openOnlineDb } from '../src/lib/server/db/local.ts';
-import { updateDatabase } from '../src/lib/server/db/update.ts';
-import { defaultContentPath, defaultPhotosPath } from '../src/lib/server/content/paths.ts';
-import { reportImport } from '../src/lib/server/content/report.ts';
+import { runMigrations } from '../src/lib/server/db/migrate.ts';
 
 const missing = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'D1_DATABASE_ID'].filter(
 	(name) => !process.env[name]
@@ -14,11 +12,7 @@ if (missing.length) {
 
 const { db, close } = await openOnlineDb();
 try {
-	const result = await updateDatabase(db, {
-		contentPath: defaultContentPath(),
-		photosPath: defaultPhotosPath()
-	});
-	reportImport(result);
+	await runMigrations(db);
 } finally {
 	await close();
 }

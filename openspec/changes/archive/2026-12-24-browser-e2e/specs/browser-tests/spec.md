@@ -1,0 +1,165 @@
+# Spec Delta
+
+## Purpose
+
+Defines the tests that drive the site in real browsers: engines, widths, sign-in, data, where the browsers live and the flows covered.
+
+## ADDED Requirements
+
+### Requirement: Browser test run
+`npm run test:browser` SHALL run the tests of `tests/e2e/browser/` in Chromium and in WebKit, each at 360 px and at 1280 px viewport width. A failure in any of the four combinations SHALL make it exit non-zero.
+
+#### Scenario: Four combinations
+- **GIVEN** the browsers are installed with `npm run browsers:install`
+- **WHEN** `npm run test:browser` is run
+- **THEN** every browser test runs once in each of `chromium-360`, `chromium-1280`, `webkit-360` and `webkit-1280`, except those of "Ingredient card flow where there is room", which run in the 1280 projects and are skipped in the 360 ones; the viewport has that width, and it exits 0
+
+#### Scenario: One file
+- **WHEN** `npm run test:browser -- tests/e2e/browser/<file>` is run
+- **THEN** only that file's tests run, in the combinations of "Four combinations"
+
+### Requirement: Production build with synthetic data
+The browser tests SHALL run against the production build on the throw-away end-to-end database, loaded with `tests/fixtures/content/` and its photos, whatever `CONTENT_PATH`, `PHOTOS_PATH` or `.env` say.
+
+#### Scenario: Data of the run
+- **WHEN** `npm run test:browser` is run with `CONTENT_PATH` and `PHOTOS_PATH` set to other folders
+- **THEN** the tests see the synthetic recipes and photos, and `data/d1` is not created or modified
+
+### Requirement: Ready-made session
+The browser tests SHALL sign in by a session put in the database and in the browser's cookie, and SHALL NOT contact Google. A test that ends its session SHALL NOT end the session of another test.
+
+#### Scenario: No Google
+- **WHEN** the browser tests run without network access to Google
+- **THEN** they pass, and no request leaves for a Google host
+
+### Requirement: Browsers inside the repository
+`npm run browsers:install` SHALL download Chromium and WebKit into the git-ignored `.cache/`, and it and `test:browser` SHALL keep browsers and temporary files there, not in the home or system temporary folders.
+
+#### Scenario: Install location
+- **WHEN** `npm run browsers:install` is run
+- **THEN** both browsers are under `.cache/ms-playwright/`, `git status --porcelain` is empty, and nothing is added to the user's Playwright cache or temporary folder; manual step in `docs/manual-steps.md`
+
+#### Scenario: Browsers missing
+- **WHEN** `npm run test:browser` is run with no browser installed
+- **THEN** it exits non-zero saying to install them, and downloads nothing; manual step in `docs/manual-steps.md`
+
+### Requirement: Sign-in and menu flow
+The browser tests SHALL check the sign-in page of a visitor, the side menu of a signed-in user and signing out.
+
+#### Scenario: Visitor
+- **WHEN** a browser with no session opens `/`
+- **THEN** it ends on `/accesso`, "Accedi con Google" is shown and there is no ☰
+
+#### Scenario: Open and close the menu
+- **WHEN** a signed-in guest clicks ☰ on the home, then ✕; then opens it again and clicks outside the drawer
+- **THEN** each time the drawer shows "Ricette", "Ingredienti" and "Esci", with no "Gestione utenti", and then closes
+
+#### Scenario: Owner entry
+- **WHEN** the owner opens the menu
+- **THEN** it also shows "Gestione utenti"
+
+#### Scenario: Navigate
+- **WHEN** the user chooses "Ingredienti" in the menu, and then chooses it again on that page
+- **THEN** `/ingredienti` opens, and the second time the drawer closes
+
+#### Scenario: Keyboard
+- **WHEN** the focus is on ☰ and Enter is pressed, then Escape
+- **THEN** the drawer opens with the focus on ✕, then closes with the focus on ☰
+
+#### Scenario: Sign out
+- **WHEN** the user clicks "Esci" and then opens `/`
+- **THEN** both end on `/accesso`
+
+### Requirement: Add a recipe flow
+The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page.
+
+#### Scenario: Recipe with a photo
+- **WHEN** a user who can add clicks "+ Aggiungi" on the home, chooses a recipe, answers the screens with an existing ingredient, a new ingredient and a step, chooses a photo in the summary and presses "Salva la ricetta" (wizard buttons may be pressed from the keyboard)
+- **THEN** the new recipe's page opens with its title, both ingredients and the step, and its photo is displayed and served as `image/jpeg`
+
+#### Scenario: Draft gone after saving
+- **WHEN** `/aggiungi` is opened after the save
+- **THEN** it offers "Una ricetta" and no "Riprendi"
+
+#### Scenario: No horizontal overflow
+- **WHEN** the summary is shown with the photo chosen, at 360 and at 1280 px
+- **THEN** the page is not wider than the viewport
+
+### Requirement: Recipe card flow
+The browser tests SHALL open and close the cards of the card index by tab, address and history.
+
+#### Scenario: Open and close
+- **WHEN** on `/schedario` the tab of "Risotto alla zucca" is clicked, then Escape is pressed; then it is opened again and a click is made outside the card
+- **THEN** each time the card shows with the address `/schedario#risotto-alla-zucca`, a click inside keeps it open, and it then closes
+
+#### Scenario: History
+- **WHEN** a card opened from its tab is left with Back, then Forward is pressed
+- **THEN** it closes and then shows again
+
+#### Scenario: Closing leaves no card in history
+- **WHEN** `/schedario` is reached from the home, a card is opened, closed with Escape, and Back is pressed
+- **THEN** the home shows and no card reopens
+
+#### Scenario: Direct and unknown address
+- **WHEN** `/schedario#risotto-alla-zucca` and `/schedario#nope` are opened in new pages
+- **THEN** the first shows that card open, the second the box with no card
+
+#### Scenario: Recipe page
+- **WHEN** "Vai alla ricetta" is clicked on an open card
+- **THEN** `/ricette/risotto-alla-zucca` opens
+
+### Requirement: Ingredient card flow where there is room
+At 1280 px the browser tests SHALL check the ingredient card beside a recipe card and beside a recipe page.
+
+#### Scenario: From a recipe card
+- **WHEN** with the recipe card open on `/schedario` the ingredient "Zucca" is clicked
+- **THEN** its card shows to the right of the recipe card, which does not move, and the address is unchanged
+
+#### Scenario: From a recipe page
+- **WHEN** "Zucca" is clicked on the recipe page
+- **THEN** its card shows to the right of the page column, and the page does not scroll or change address
+
+#### Scenario: Replace
+- **WHEN** another ingredient is clicked with an ingredient card open, and then clicked again
+- **THEN** one ingredient card shows, of the second ingredient
+
+#### Scenario: Closing order
+- **WHEN** with both cards open on `/schedario` Escape is pressed twice, and again with two clicks on the dimmed area
+- **THEN** the first action closes only the ingredient card and the second the recipe card, ending at `/schedario`
+
+#### Scenario: Back with both cards open
+- **WHEN** Back is pressed with both cards open, then Forward
+- **THEN** both close, then only the recipe card reopens
+
+#### Scenario: Click and Escape on a recipe page
+- **WHEN** with an ingredient card open a click is made inside it, then on "+" of the servings; then it is opened again and Escape is pressed
+- **THEN** the inside click closes nothing; "+" closes it and raises the servings; Escape closes it
+
+#### Scenario: Full page link
+- **WHEN** "Vai all'ingrediente" is clicked and then Back
+- **THEN** `/ingredienti/zucca` opens, and Back returns to the recipe with no ingredient card
+
+### Requirement: Ingredient name where there is no room
+Where there is no room for an ingredient card, the browser tests SHALL check that an ingredient name opens the ingredient page.
+
+#### Scenario: Narrow screen
+- **WHEN** "Zucca" is clicked on a recipe card and on a recipe page at 360 px, and on a recipe page at 1100 px
+- **THEN** `/ingredienti/zucca` opens and no ingredient card shows
+
+### Requirement: Manual steps without covered checks
+`docs/manual-steps.md` SHALL NOT list a check that the browser tests make in full; a step they cover in part SHALL keep only the rest.
+
+#### Scenario: Covered steps dropped
+- **WHEN** `docs/manual-steps.md` is compared with the browser tests
+- **THEN** the steps marked dropped in this change's design are gone, the trimmed ones keep what no test checks, and the introduction no longer says browser behaviour has no automated test
+
+#### Scenario: Clicks the tests do not make
+- **WHEN** the tests press a button from the keyboard instead of clicking it
+- **THEN** a manual step still checks that button with a click or tap
+
+### Requirement: Who runs the browser tests is documented
+`docs/conventions.md` SHALL say that CI runs the browser tests, and that locally they run only outside the agents' sandbox: by the human in a normal terminal, or by an agent only when the human asks, each time. Agents SHALL NOT run them on their own.
+
+#### Scenario: Recorded answer
+- **WHEN** `docs/conventions.md` is read
+- **THEN** it says for Chromium and for WebKit that they do not start in the agents' sandbox, with the observed reason, states who may run the tests locally and that CI runs them, and names `npm run browsers:install` and `npm run test:browser`

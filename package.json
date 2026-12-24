@@ -15,10 +15,11 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"test:unit": "vitest run",
-		"test:e2e": "playwright test",
+		"test:e2e": "playwright test --project=e2e",
+		"browsers:install": "mkdir -p .cache/tmp && PLAYWRIGHT_BROWSERS_PATH=\"$PWD/.cache/ms-playwright\" TMPDIR=\"$PWD/.cache/tmp\" playwright install chromium webkit",
+		"test:browser": "mkdir -p .cache/tmp && PLAYWRIGHT_BROWSERS_PATH=\"$PWD/.cache/ms-playwright\" TMPDIR=\"$PWD/.cache/tmp\" playwright test --project='chromium-*' --project='webkit-*'",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/migrate.ts",
-		"content:import": "node scripts/import-content.ts",
 		"home-box:compress": "node scripts/compress-home-box.ts",
 		"icons:render": "node scripts/render-app-icons.ts",
 		"prepare": "git config --local core.hooksPath .githooks || echo 'git hooks not installed' >&2"

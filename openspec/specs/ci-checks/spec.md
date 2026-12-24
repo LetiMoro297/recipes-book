@@ -19,18 +19,11 @@ The repository SHALL contain the GitHub Actions workflow `.github/workflows/ci.y
 - **THEN** they are only `actions/checkout` and `actions/setup-node`, each pinned by major tag (`@vN`)
 
 ### Requirement: Project checks fail the PR
-The workflow SHALL have a job `checks` that runs, as separate steps and in this order, the commands of the `docs/conventions.md` "Project checks" table: `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`, `npm run test:e2e`. A failing step SHALL NOT prevent the later ones from running, and SHALL fail the job.
+The workflow SHALL have a job `checks` that runs, as separate steps and in this order, the commands of the `docs/conventions.md` "Project checks" table: `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`, `npm run test:e2e`, `npm run test:browser`. A failing step SHALL NOT prevent the later ones from running, and SHALL fail the job.
 
 #### Scenario: Project checks reported
 - **WHEN** the `checks` job and the `docs/conventions.md` "Project checks" table are read
-- **THEN** the job has one step per table command, with exactly that command, in the table's order, and every step after the first has `if: ${{ !cancelled() }}` (so one failing check does not hide the others) and none has `continue-on-error`
-
-### Requirement: No browser in CI
-No job SHALL install or download a browser, and no step SHALL run `playwright install`.
-
-#### Scenario: No browser
-- **WHEN** the workflow is searched for `playwright install`, `PLAYWRIGHT_BROWSERS_PATH`, `install-deps` and browser setup actions
-- **THEN** none is found, and `playwright.config.ts` still defines no browser project
+- **THEN** the job has one step per table command, with exactly that command, in the table's order, every step after the first has `if: ${{ !cancelled() }}` (so one failing check does not hide the others) and none has `continue-on-error`; the only other steps after `npm ci` install the browsers
 
 ### Requirement: OpenSpec validated
 The workflow SHALL have a job `openspec` that runs `openspec validate --all --strict` with the version locked in `package-lock.json`: `@fission-ai/openspec` is a dev dependency and the command runs through `npx` (no global installation, no download at run time). A validation error SHALL fail the PR.
@@ -73,32 +66,28 @@ The repository SHALL NOT contain `.github/dependabot.yml`. Dependabot alerts are
 - **THEN** it says that the human enables Dependabot alerts in the repository's GitHub settings (Settings → Code security → Dependabot alerts) and that there is no configuration file and no update PRs
 
 ### Requirement: CI documented
-`docs/conventions.md` SHALL state that CI is `.github/workflows/ci.yml`, runs on every PR to `master`, which checks it runs, and which results fail the PR (the project checks, the content import, the OpenSpec validation, the commit messages) and which only warn (`npm audit`). It SHALL have a manual step for the first PR to `master`. `AGENTS.md` SHALL stay accurate about CI.
+`docs/conventions.md` SHALL state that CI is `.github/workflows/ci.yml`, runs on every PR to `master`, which checks it runs, and which results fail the PR (the project checks, the OpenSpec validation, the commit messages) and which only warn (`npm audit`). It SHALL have a manual step for the first PR to `master`. `AGENTS.md` SHALL stay accurate about CI.
 
 #### Scenario: README states what CI runs
 - **WHEN** the "Project checks" section of `docs/conventions.md` is read
-- **THEN** it names `.github/workflows/ci.yml`, the five table checks, the content import (`db:migrate` then `content:import` on a temporary database), `openspec validate --all --strict`, commitlint on the PR commits and `npm audit`, and says that only `npm audit` is a warning
+- **THEN** it names `.github/workflows/ci.yml`, the six table checks, `openspec validate --all --strict`, commitlint on the PR commits and `npm audit`, and says that only `npm audit` is a warning
 
 #### Scenario: Manual step for the first PR
 - **WHEN** `docs/manual-steps.md` are read
-- **THEN** a step "CI" says that on the first PR to `master` the run shows the jobs `checks`, `content`, `openspec`, `commitlint` and `audit`, that the `checks` log has no browser download, and that an `npm audit` finding is a warning annotation and not a failure
+- **THEN** a step "CI" says that on the first PR to `master` the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`, that the `checks` log shows the browser tests in Chromium and WebKit, and that an `npm audit` finding is a warning annotation and not a failure
 
 #### Scenario: AGENTS.md accurate
 - **WHEN** `AGENTS.md` is read
 - **THEN** its statements on CI ("CI runs all of them on every PR to `master`", the human merges when CI is green) are true of the workflow, and the file is unchanged by this change
 
-### Requirement: Content validated
-The workflow SHALL have a job `content` that runs `npm run db:migrate` then `npm run content:import`, as separate steps, with `D1_STATE_PATH` set to a folder in the runner's temporary directory. An import error SHALL fail the PR. The local `data:update` is not affected.
+### Requirement: Browsers installed for the browser tests
+The workflows that run the project checks (`ci.yml` and `staging.yml`) SHALL install Chromium and WebKit, with their system libraries, by `npm run browsers:install`, inside the checkout, before `npm run test:browser`. A failed install or browser test SHALL fail the job.
 
-#### Scenario: Content job
-- **WHEN** the `content` job is read
-- **THEN** after `npm ci` it runs `npm run db:migrate` and then `npm run content:import`, `D1_STATE_PATH` is `${{ runner.temp }}/…` (not `data/d1`), and there is no `continue-on-error`
+#### Scenario: Install before the tests
+- **WHEN** `ci.yml` and `staging.yml` are read
+- **THEN** the `checks` job has a step `npm run browsers:install -- --with-deps` before the step `npm run test:browser`, both with `if: ${{ !cancelled() }}` and no `continue-on-error`, and no browser setup action
 
-#### Scenario: Invalid content fails
-- **WHEN** `D1_STATE_PATH` is a temporary folder, `npm run db:migrate` succeeds and `npm run content:import` runs on invalid content
-- **THEN** it exits non-zero
-
-#### Scenario: Valid content passes
-- **WHEN** the same two commands run locally on the current `content/`
-- **THEN** both exit 0
+#### Scenario: Push to develop and PR to master
+- **WHEN** `develop` is pushed, or a PR to `master` is opened
+- **THEN** the run's `checks` job runs the browser tests in the four combinations, and a failing one fails the run and stops the publish
 

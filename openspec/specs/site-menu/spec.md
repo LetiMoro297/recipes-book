@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the site menu: the ☰ button in the header of every page shown to a signed-in user and the side drawer it opens, with its entries, how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
-
 ## Requirements
-
 ### Requirement: Current page in the menu
 The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entries (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page, `/aggiungi` and the screens below it included, no entry is current.
 
@@ -108,14 +106,14 @@ The drawer SHALL open when the menu button is activated (click, Enter or Space) 
 
 #### Scenario: Open and close with the mouse (manual)
 - **WHEN** on a page at 1280 pixels wide ☰ is clicked, then ✕; then ☰ and the dimmed page outside the drawer; then ☰ and "Ingredienti"
-- **THEN** each ☰ click opens the drawer from the left with the page dimmed behind it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed; manual step in `docs/manual-steps.md`
+- **THEN** each ☰ click opens the drawer from the left with the page dimmed behind it; ✕ and the click outside close it; "Ingredienti" opens `/ingredienti` with the drawer closed; opening, closing and choosing "Ingredienti" are checked by the browser tests (`tests/e2e/browser/`); the side the drawer comes from and the dimming are a manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu focus
 Opening the drawer SHALL move the focus into it, on the close button; Tab and Shift+Tab move through its close button and its entries; when the focus leaves the drawer, the drawer closes; closing it with the close button, Escape or a click outside SHALL return the focus to the menu button.
 
 #### Scenario: Keyboard and focus (manual)
 - **WHEN** ☰ is reached with Tab and activated with Enter, Tab is pressed until the focus leaves the drawer, then ☰ is activated with Space and Escape is pressed
-- **THEN** after Enter the drawer is open and the focus is on ✕, and Tab reaches "Ricette" then "Ingredienti"; when the focus leaves the drawer it closes; after Escape the drawer is closed and the focus is on ☰; the accessibility pane of DevTools shows ☰ as expanded only while the drawer is open; manual step in `docs/manual-steps.md`
+- **THEN** after Enter the drawer is open and the focus is on ✕, and Tab reaches "Ricette" then "Ingredienti"; when the focus leaves the drawer it closes; after Escape the drawer is closed and the focus is on ☰; the accessibility pane of DevTools shows ☰ as expanded only while the drawer is open; the focus after Enter and after Escape is checked by the browser tests (`tests/e2e/browser/`); Tab, Space and `aria-expanded` are a manual step in `docs/manual-steps.md`
 
 ### Requirement: Menu on the card index
 On the card index, while an index card is open, the menu button SHALL NOT be reachable (the card is modal) and the card's own closing rules are unchanged.
@@ -123,3 +121,4 @@ On the card index, while an index card is open, the menu button SHALL NOT be rea
 #### Scenario: Card index (manual)
 - **WHEN** on `/schedario` the menu is opened and closed, then a card is opened and Escape is pressed
 - **THEN** the menu opens and closes as on the other pages; with the card open the menu cannot be reached, and Escape closes the card as before; manual step in `docs/manual-steps.md`
+

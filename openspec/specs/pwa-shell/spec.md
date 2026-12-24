@@ -23,7 +23,7 @@ The app SHALL register a service worker in the production build. The service wor
 
 #### Scenario: Registered and active (manual)
 - **WHEN** `/` is loaded in a browser on the production build, waits for the service worker to be ready and is reloaded
-- **THEN** a service worker is registered, activated and controlling the page, and the page content is unchanged; this is a manual step in `docs/manual-steps.md` until browser tests run in CI
+- **THEN** a service worker is registered, activated and controlling the page, and the page content is unchanged; this is a manual step in `docs/manual-steps.md`
 
 #### Scenario: No interference (manual)
 - **WHEN** the service worker is active and `/` is requested again
@@ -34,7 +34,7 @@ The app SHALL meet the browser installability criteria on `http://localhost` in 
 
 #### Scenario: Installability check (manual)
 - **WHEN** the production build is opened on `http://localhost` in Chromium (or another Chromium-based browser)
-- **THEN** the browser offers to install the app and installing it opens the app in its own window; manual step in `docs/manual-steps.md` until browser tests run in CI
+- **THEN** the browser offers to install the app and installing it opens the app in its own window; manual step in `docs/manual-steps.md`
 
 ### Requirement: App icon drawing
 The three icons of the manifest (`/icons/icon-192.png`, `/icons/icon-512.png`, `/icons/icon-maskable-512.png`) SHALL show the closed recipe chest, very stylised: the outline of the chest, a domed lid and at most one rose, with no text. Their colours SHALL come from the approved home drawings (`src/lib/assets/home/`) on the paper colour of the site (`#fbf3e2`, the manifest's `background_color`).
