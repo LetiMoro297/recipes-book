@@ -18,10 +18,10 @@ A PR number is not a ref: use `origin/master`.
 
 Walk `git log --first-parent --format='%H %s' <base>..develop`:
 
-- **Session merge** (`Merge branch 'session/…'`): its items are the change and
-  batch branches merged into it:
-  `git log --merges --format=%s <commit>^1..<commit>^2 | grep -E "^Merge branch '(feat|fix|chore|docs|content)/"`.
-  None: it was a process session, one **Process** item.
+- **Session merge** (`Merge branch 'session/…'`): its items are the changes
+  squashed into it:
+  `git log --format='%(trailers:key=Change,valueonly,separator=%x2C)' <commit>^1..<commit>^2`
+  (ignore the empty lines). None: it was a process session, one **Process** item.
 - **Other branch merge** (`Merge branch '<type>/<id>'`): one item.
 - **Plain commit**: one item, typed by its Conventional Commit prefix.
 
