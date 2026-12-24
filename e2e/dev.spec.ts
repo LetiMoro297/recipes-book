@@ -20,15 +20,15 @@ const dev = async (env: Record<string, string>) => {
 };
 
 test.describe('npm run dev', () => {
-	test('serves a new database with the recipes, and the photos of the repository', async () => {
+	test('serves a new database with the recipes, and the synthetic photos', async () => {
 		const { stop, get } = await dev({ D1_STATE_PATH: `${tempDir()}/new/d1` });
 		try {
 			const cards = await get('/schedario');
 			expect(cards.status).toBe(200);
-			expect(await cards.text()).toContain('/schedario#pasta-aglio-olio"');
-			const photo = await get('/foto/ricette/pasta-aglio-olio');
+			expect(await cards.text()).toContain('/schedario#risotto-alla-zucca"');
+			const photo = await get('/foto/ricette/risotto-alla-zucca');
 			expect(photo.status).toBe(200);
-			const bytes = readFileSync('content/photos/recipes/pasta-aglio-olio.webp');
+			const bytes = readFileSync('tests/fixtures/content/photos/recipes/risotto-alla-zucca.webp');
 			expect(Buffer.from(await photo.arrayBuffer()).equals(bytes)).toBe(true);
 		} finally {
 			stop();

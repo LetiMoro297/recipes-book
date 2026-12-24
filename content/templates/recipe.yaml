@@ -1,4 +1,4 @@
-# Recipe template. Copy it to content/recipes/<id>.yaml and fill it.
+# Recipe template. Copy it to recipes/<id>.yaml of a content folder and fill it.
 #
 # The file name is the id, without .yaml: only lowercase letters a-z, digits and hyphens
 # (e.g. spaghetti-aglio-olio-peperoncino.yaml).
@@ -8,11 +8,11 @@
 # Texts that contain `: ` or start with a special character (`"`, `[`, `{`, `*`, `&`, `-`, `?`)
 # go in double quotes. For a long text use `|` and indent the lines below it.
 #
-# Photo (optional): content/photos/recipes/<id>.webp, already in its final form (WebP, at most
+# Photo (optional): photos/recipes/<id>.webp of the content folder, already in its final form (WebP, at most
 # 1200 px on the longest side and 400 KB).
 # There is no `photo` field: the file is found by its name.
 #
-# After editing run `npm run content:import`: it checks everything and reports all the errors.
+# Run `npm run data:update` on an empty database: it checks everything and reports all the errors.
 
 # Required. It must start with a letter (accents allowed): write numbers in words,
 # e.g. Quattro formaggi, not 4 formaggi.
@@ -38,7 +38,7 @@ prep_minutes: 15
 # Required. Whole number from 1 (easy) to 5 (hard).
 difficulty: 2
 
-# Required. An id of content/courses.yaml.
+# Required. An id of courses.yaml.
 course: primo
 
 # source: who invented the recipe (a person, a book, a site).
@@ -50,13 +50,13 @@ course: primo
 # notes: anything else worth knowing.
 # notes: Si conserva due giorni in frigorifero.
 
-# tools: ids of content/tools.yaml, no repetition.
+# tools: ids of tools.yaml, no repetition.
 # tools: [pentola, forno]
 
 # Required: at least one line. Each line is a mapping with:
-#   ingredient (required): the id of a file in content/ingredients/
+#   ingredient (required): the id of a file in ingredients/
 #   quantity   (optional): a number above 0, decimals with a dot (0.5, not 1/2)
-#   unit       (optional): an id of content/units.yaml, only together with a quantity
+#   unit       (optional): an id of units.yaml, only together with a quantity
 #   note       (optional): a short text ("tritato", "a cubetti")
 #   group      (optional): the part of the recipe the line belongs to, free text (e.g. Impasto,
 #              Crema). When one line has a group, every line needs one. Lines of a group need not

@@ -1,0 +1,6 @@
+- {id: g, name: g}
+- {id: ml, name: ml}
+- {id: cucchiaio, name: cucchiaio, plural: cucchiai}
+- {id: fetta, name: fetta, plural: fette}
+- {id: pizzico, name: pizzico, plural: pizzichi}
+- {id: rametto, name: rametto, plural: rametti}

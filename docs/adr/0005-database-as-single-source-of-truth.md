@@ -1,6 +1,6 @@
 # 0005. Database as the single source of truth
 
-- **Status**: Accepted
+- **Status**: Superseded by 0008
 - **Date**: 2026-12-22
 - **Change**: d1-read
 

@@ -1,0 +1,8 @@
+name: Noci
+category: dispensa
+cost: high
+diet: vegan
+description: Sgusciate, in pezzi grossi.
+months: [9, 10, 11]
+origin: [IT, FR]
+allergens: [nuts]

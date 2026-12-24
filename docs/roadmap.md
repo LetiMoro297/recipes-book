@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `synthetic-content` | chore | Remove the real recipes, ingredients, lists and photos from `content/`, the `content:import` script, the first load in the deploy and the CI job `content` (a unit test checks the data instead). Synthetic data in `tests/fixtures/content/`, loaded into an empty database by `npm run dev` and the tests; the loading code stays. `content/templates/` stays. Docs and ADRs updated. | — | medium |
 | `move-e2e-tests` | chore | Move `e2e/` to `tests/e2e/`. Unit tests stay next to the code. | `synthetic-content` | easy |
 | `template-comments` | docs | Templates make clear which values are fixed English codes (cost, diet, allergens, ids) and which are free Italian text. | `synthetic-content` | easy |
 | `staging-site` | feat | Every push to `develop` runs the checks and, only if green, publishes a second Worker with its own D1 database (GitHub secrets, Google redirect URI, publishing guide). No PR, no new branch, no backup. The synthetic data is loaded only when the database is empty, so data stays across deploys; a manual action on GitHub resets it. | `synthetic-content` | medium |

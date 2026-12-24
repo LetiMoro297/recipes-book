@@ -1,4 +1,4 @@
-# Ingredient template. Copy it to content/ingredients/<id>.yaml and fill it.
+# Ingredient template. Copy it to ingredients/<id>.yaml of a content folder and fill it.
 #
 # The file name is the id, without .yaml: only lowercase letters a-z, digits and hyphens
 # (e.g. pomodoro-san-marzano.yaml). Recipes refer to the ingredient by this id.
@@ -8,14 +8,14 @@
 # Texts that contain `: ` or start with a special character (`"`, `[`, `{`, `*`, `&`, `-`, `?`)
 # go in double quotes. Names must be unique among ingredients, ignoring case.
 #
-# Photo (optional): content/photos/ingredients/<id>.webp, already in its final form (WebP, at most
+# Photo (optional): photos/ingredients/<id>.webp of the content folder, already in its final form (WebP, at most
 # 1200 px on the longest side and 400 KB).
 # There is no `photo` field: the file is found by its name.
 
 # Required. The name shown in the book.
 name: Ingrediente di esempio
 
-# Required. An id of content/ingredient-categories.yaml.
+# Required. An id of ingredient-categories.yaml.
 category: verdura
 
 # Required. Relative cost: low, medium or high.

@@ -151,3 +151,7 @@ Reasoning `—`: not recorded.
 | 20261224-0944 | home-back-click | Planner | claude-sonnet-5-6 | medium | 9 | 86210 |
 | 20261224-0944 | home-back-click | Generator | claude-sonnet-5-6 | low | 9 | 60045 |
 | 20261224-0944 | home-back-click | Evaluator | claude-sonnet-5-6 | medium | 9 | 80159 |
+| 20261224-0944 | synthetic-content | Planner | claude-sonnet-5-6 | medium | 8.5 | 214776 |
+| 20261224-0944 | synthetic-content | Generator | claude-sonnet-5-6 | medium | 8.5 | 159730 |
+| 20261224-0944 | synthetic-content | Evaluator | claude-sonnet-5-6 | medium | 9 | 161582 |
+| 20261224-0944 | synthetic-content | Evaluator | claude-sonnet-5-6 | medium | 9 | 139607 |

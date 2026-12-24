@@ -45,7 +45,9 @@ describe('list files', () => {
 
 describe('unit plurals', () => {
 	it('reads the plural of a unit, trimmed', () => {
-		expect(ok({ lists: { units: y('- {id: s, name: s, plural: " ss "}', '- {id: g, name: g}') } }).units).toEqual([
+		expect(
+			ok({ lists: { units: y('- {id: s, name: s, plural: " ss "}', '- {id: g, name: g}') } }).units
+		).toEqual([
 			{ id: 's', name: 's', plural: 'ss' },
 			{ id: 'g', name: 'g' }
 		]);
@@ -358,9 +360,9 @@ describe('recipe file', () => {
 describe('groups', () => {
 	const lines = (...groups: string[]) =>
 		'ingredients:\n' + groups.map((g) => `  - {ingredient: pomodoro, ${g}}`).join('\n');
-	const steps = (...entries: string[]) =>
-		'steps:\n' + entries.map((e) => `  - ${e}`).join('\n');
-	const read = (...changes: string[]) => ok({ recipes: { pasta: recipeWith(...changes) } }).recipes[0];
+	const steps = (...entries: string[]) => 'steps:\n' + entries.map((e) => `  - ${e}`).join('\n');
+	const read = (...changes: string[]) =>
+		ok({ recipes: { pasta: recipeWith(...changes) } }).recipes[0];
 	const errors = (...changes: string[]) => errorsOf({ recipes: { pasta: recipeWith(...changes) } });
 
 	it('reads grouped lines in order, the same ingredient in two groups, the group trimmed', () => {
@@ -451,10 +453,11 @@ describe('index title', () => {
 		recipeWith(`title: ${title}`, `index_title: ${index}`);
 
 	it('reports an index title that is not a part of the title, on its line', () => {
-		expectErrors(
-			errorsOf({ recipes: { pasta: withIndex('Pasta aglio e olio', 'aglio olio') } }),
-			[R, 11, "is not a part of the title 'Pasta aglio e olio'"]
-		);
+		expectErrors(errorsOf({ recipes: { pasta: withIndex('Pasta aglio e olio', 'aglio olio') } }), [
+			R,
+			11,
+			"is not a part of the title 'Pasta aglio e olio'"
+		]);
 	});
 
 	it('reports an index title that differs in case or accents', () => {

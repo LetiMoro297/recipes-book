@@ -4,7 +4,7 @@ Browser behaviour has no automated test until a future CI change adds browser te
 
 ## Look and layout
 
-Run `npm run build && npm run data:update && npx vite preview` with some content imported and open `http://localhost:3000`, at 360 and 1280 px.
+Run `npm run build && npm run data:update && npx vite preview` with the synthetic data loaded and open `http://localhost:3000`, at 360 and 1280 px.
 
 - **Look**: cream background, warm brown text, serif headings and the site name in the header, on every page.
 - **Colours**: in DevTools, the six `--diet-*` colours in `:root` read as the diets: vegan green, vegetarian lighter green with warm yellow, none red/orange, told apart at a glance.
@@ -141,11 +141,11 @@ Run `npm run build && npm run data:update && npx vite preview` with recipes impo
 
 Run `npm run build && npm run data:update && npx vite preview` with recipes whose ingredients cover the three diets, one with a photo and many allergens. Use a window 1280 px wide unless a step says otherwise.
 
-- **Open from the card index**: with a recipe card open on `/schedario`, click "Aglio": its card appears to the right of the recipe card, which does not move; the address is still `/schedario#<id>`.
-- **Open from the recipe page**: click "Aglio" on a recipe page: its card appears to the right of the page column; the page is not dimmed, does not move or scroll, and the address is unchanged.
+- **Open from the card index**: with a recipe card open on `/schedario`, click "Zucca": its card appears to the right of the recipe card, which does not move; the address is still `/schedario#<id>`.
+- **Open from the recipe page**: click "Zucca" on a recipe page: its card appears to the right of the page column; the page is not dimmed, does not move or scroll, and the address is unchanged.
 - **Modified click**: Cmd (or Ctrl) and click on an ingredient name opens the full page in a new tab, with no ingredient card.
 - **Look**: at 1280 × 720, ingredients of the three diets, from a recipe card and from a recipe page: each reads as a paper card in its diet colour, matching the recipe card, its photo taped on, and hides nothing of the recipe card, the page column or the back arrow. A tall one scrolls inside.
-- **Replace**: click "Aglio", then "Pasta", then "Pasta" again: one card shows "Aglio", then "Pasta", still "Pasta".
+- **Replace**: click "Zucca", then "Riso", then "Riso" again: one card shows "Zucca", then "Riso", still "Riso".
 - **Narrow screen**: at 360 px, and on a recipe page at 1100 px, an ingredient name opens the full ingredient page.
 - **Window narrowed while open**: narrow the window with an ingredient card open: it closes, a recipe card stays open, and the arrow of a recipe page is back to full colour.
 - **Link to the full page**: "Vai all'ingrediente" opens the ingredient page; the browser's Back returns to the recipe with no ingredient card.
@@ -177,14 +177,14 @@ Make every test commit in a throw-away clone, never on a real branch and never c
 - **Formatting**: a staged `src/x.ts` containing `export  const a  =1;` commits, and the committed file reads `export const a = 1;`.
 - **Lint**: a staged `src/x.ts` containing `var x: any = 1; export { x };` is refused, and no commit is created.
 - **Staged only**: a file with a lint error left unstaged does not block the commit of another file, and stays untouched.
-- **Ignored files**: staged files under `docs/` or `content/`, and a `.md` file, commit.
+- **Ignored files**: staged files under `docs/` or `tests/fixtures/content/`, and a `.md` file, commit.
 - **Messages**: `git commit -m "added some hooks"` is refused; `git commit -m "feat: x"` and `git merge --no-ff <branch>` are accepted.
 - **Fresh worktree**: in the clone, `git worktree add ../hooks-check-wt` (inside `$TMPDIR`); a commit there is refused with a message to run `npm ci`.
 - `git stash list` in the clone is the same before and after a commit, whether it succeeds or is refused.
 
 ## CI (first PR)
 
-On the first PR to `master`, the run shows the jobs `checks`, `content`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
+On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
 
 ## Publishing online
 
@@ -213,9 +213,9 @@ Keep the values you copy in a private note until step 7, then delete it. Never p
    | `GOOGLE_CLIENT_SECRET`  | as in your `.env`                                |
    | `OWNER_EMAIL`           | your Google email: that account manages the site |
 
-8. **Publish.** Merge the pull request into `master` when CI is green, then open "Actions" > "Deploy" and follow the run. A red step says what is wrong: "Check the settings" names the missing secrets. After fixing a setting: "Re-run jobs" > "Re-run all jobs". The first run also puts everything in `content/` online; later changes to those files do not reach the site.
-9. **First visit.** Open the address of step 2 and sign in with the owner's account (a new Google address can take a few hours to work). Check: the lists and the photos are there; an invite from "Gestione utenti" lets a second Google account in; the site works on a phone.
-10. **Free plan limits.** Add a long recipe titled `Prova limiti`: 30 ingredient lines, two of them new ingredients called `Prova uno` and `Prova due`, 10 long steps, and a photo for the recipe and for each new ingredient. It must save and open. Then "Workers & Pages" > `recipes-book` > "Observability": open the `POST` request to `/aggiungi/ricetta/riepilogo` and read `$workers.cpuTimeMs`. It should be under 10, with no error 1102. If it is not, or the save fails, report it.
+8. **Publish.** Merge the pull request into `master` when CI is green, then open "Actions" > "Deploy" and follow the run. A red step says what is wrong: "Check the settings" names the missing secrets. After fixing a setting: "Re-run jobs" > "Re-run all jobs". The deploy loads no content: a new database starts with no courses, units, categories or tools.
+9. **First visit.** Open the address of step 2 and sign in with the owner's account (a new Google address can take a few hours to work). Check: an invite from "Gestione utenti" lets a second Google account in; the site works on a phone.
+10. **Free plan limits.** A recipe needs the lists (a course at least), which a new database does not have: do this once they are there. Add a long recipe titled `Prova limiti`: 30 ingredient lines, two of them new ingredients called `Prova uno` and `Prova due`, 10 long steps, and a photo for the recipe and for each new ingredient. It must save and open. Then "Workers & Pages" > `recipes-book` > "Observability": open the `POST` request to `/aggiungi/ricetta/riepilogo` and read `$workers.cpuTimeMs`. It should be under 10, with no error 1102. If it is not, or the save fails, report it.
 11. **Remove the test recipe.** "D1 SQL database" > `recipes-book` > "Console". Run these one at a time, in this order, with "Execute":
 
     ```sql

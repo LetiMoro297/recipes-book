@@ -77,7 +77,9 @@ export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'reci
 /** Writes the whole content into the empty tables in one batch, which D1 commits all or nothing. */
 export async function writeContent(db: Db, c: Content) {
 	const inserts: BatchItem<'sqlite'>[] = [
-		...c.categories.map((e, position) => db.insert(t.ingredientCategory).values({ ...e, position })),
+		...c.categories.map((e, position) =>
+			db.insert(t.ingredientCategory).values({ ...e, position })
+		),
 		...c.courses.map((e, position) => db.insert(t.course).values({ ...e, position })),
 		...c.tools.map((e) => db.insert(t.tool).values(e)),
 		...c.units.map((e) => db.insert(t.unit).values(e)), // `plural` is optional: null when absent

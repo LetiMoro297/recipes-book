@@ -1,9 +1,6 @@
-import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
-import { tempDir } from '../db/temp-dir.ts';
 import { importContent, type ImportResult } from './import.ts';
 import {
 	dump,
@@ -168,83 +165,5 @@ describe('importContent', () => {
 		}
 		expect(await importContent(db, dirs)).toEqual(loaded(1, 1));
 		expect(await rows(db, 'select * from __drizzle_migrations')).toEqual(history);
-	});
-});
-
-describe('the content of the repository', () => {
-	const files = (folder: string) =>
-		readdirSync(folder)
-			.filter((name) => !name.startsWith('.'))
-			.sort();
-	const ids = (folder: string) => files(folder).map((name) => name.replace(/\.\w+$/, ''));
-
-	it('loads whole: every file has its row and every photo its name and bytes', async () => {
-		const result = await importContent(db, {
-			contentPath: 'content',
-			photosPath: 'content/photos'
-		});
-		expect(result).toEqual(
-			loaded(ids('content/recipes').length, ids('content/ingredients').length)
-		);
-		for (const [table, kind] of [
-			['recipe', 'recipes'],
-			['ingredient', 'ingredients']
-		]) {
-			const stored = await rows(db, `select id, photo from ${table} order by id`);
-			expect(stored.map((r) => r.id)).toEqual(ids(`content/${kind}`));
-			expect(stored.flatMap((r) => r.photo ?? [])).toEqual(files(`content/photos/${kind}`));
-			const photos = await rows(db, `select data from ${table}_photo order by ${table}_id`);
-			expect(photos.map((r) => r.data)).toEqual(
-				files(`content/photos/${kind}`).map((name) =>
-					readFileSync(`content/photos/${kind}/${name}`).toString('base64')
-				)
-			);
-		}
-	});
-
-	it('has photos in their final form, which the import does not change', async () => {
-		const copy = join(tempDir(), 'photos');
-		cpSync('content/photos', copy, { recursive: true });
-		const photos = ['recipes', 'ingredients'].flatMap((kind) =>
-			files(join(copy, kind)).map((name) => join(copy, kind, name))
-		);
-		expect(photos.length).toBeGreaterThan(0);
-		for (const file of photos) {
-			const meta = await sharp(file).metadata();
-			expect(meta.format, file).toBe('webp');
-			expect(Math.max(meta.width, meta.height), file).toBeLessThanOrEqual(1200);
-			expect(statSync(file).size, file).toBeLessThanOrEqual(400_000);
-		}
-		const state = () => photos.map((f) => [readFileSync(f), statSync(f).mtimeMs]);
-		const before = state();
-		expect((await importContent(db, { contentPath: 'content', photosPath: copy })).ok).toBe(true);
-		expect(state()).toEqual(before);
-	});
-});
-
-describe('content/units.yaml', () => {
-	it('holds the starter plurals', () => {
-		const units = parse(readFileSync('content/units.yaml', 'utf8')) as {
-			id: string;
-			plural?: string;
-		}[];
-		expect(Object.fromEntries(units.map((u) => [u.id, u.plural]))).toMatchObject({
-			cucchiaio: 'cucchiai',
-			cucchiaino: 'cucchiaini',
-			tazza: 'tazze',
-			bicchiere: 'bicchieri',
-			spicchio: 'spicchi',
-			pizzico: 'pizzichi',
-			fetta: 'fette',
-			foglia: 'foglie',
-			rametto: 'rametti',
-			mazzetto: 'mazzetti',
-			noce: 'noci',
-			bustina: 'bustine',
-			g: undefined,
-			kg: undefined,
-			ml: undefined,
-			l: undefined
-		});
 	});
 });

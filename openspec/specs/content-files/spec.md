@@ -1,7 +1,7 @@
 # content-files Specification
 
 ## Purpose
-Defines the content files, the format of the first load of the database: the layout of `content/`, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. Once loaded, the database is the source of truth (ADR 0005).
+Defines the content files, the format of the data loaded locally: the layout of a content folder, ids, list files, the recipe and ingredient file formats, the templates and the photo convention. Once loaded, the database is the source of truth (ADR 0008).
 ## Requirements
 ### Requirement: Ids
 The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml` extension. The `id` of an entry of a list file is its `id` field. Every id SHALL be made only of lowercase letters `a`–`z`, digits and hyphens (no spaces, no accents, no uppercase, not empty). Ids are Italian words (`verdura`, `primo`, `spaghetti-aglio-olio-peperoncino`); the codes fixed by the code stay English (`low`, `vegan`, `gluten`).
@@ -33,7 +33,7 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** the stored step has no trailing line break and keeps its inner line breaks
 
 ### Requirement: Templates
-`content/templates/recipe.yaml` and `content/templates/ingredient.yaml` SHALL be commented templates, not imported, that the human copies to `content/recipes/<id>.yaml` or `content/ingredients/<id>.yaml` and fills. Together they SHALL mention every field of a recipe or ingredient file (active or commented) and explain it in a comment (required or optional, accepted values, an example), plus the id rule, the groups and where the photo goes (with its accepted extensions).
+`content/templates/recipe.yaml` and `content/templates/ingredient.yaml` SHALL be commented templates, not imported, to copy to `recipes/<id>.yaml` or `ingredients/<id>.yaml` of a content folder and fill. Together they SHALL mention every field of a recipe or ingredient file (active or commented) and explain it in a comment (required or optional, accepted values, an example), plus the id rule, the groups and where the photo goes (with its accepted extensions).
 
 #### Scenario: Every field is explained
 - **WHEN** the text of the templates is read
@@ -44,7 +44,7 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** nothing is imported from `templates/`
 
 #### Scenario: Templates import
-- **WHEN** the templates are copied as `content/recipes/ricetta-esempio.yaml` and `content/ingredients/ingrediente-esempio.yaml` into a content folder whose lists have the entries `verdura`, `primo` and `g`, and the import runs
+- **WHEN** the templates are copied as `recipes/ricetta-esempio.yaml` and `ingredients/ingrediente-esempio.yaml` into a content folder whose lists have the entries `verdura`, `primo` and `g`, and the import runs
 - **THEN** it succeeds with one recipe and one ingredient
 
 ### Requirement: Recipe optional fields
@@ -111,23 +111,27 @@ The active (uncommented) lines of the templates SHALL hold valid example values 
 - **THEN** the import succeeds and the recipe has its lines and steps with groups
 
 ### Requirement: Content folder layout
-The repository SHALL keep the content in a `content/` folder, committed in git, written in Italian with English YAML keys:
-| Path | Content |
+A content folder SHALL have the layout below, written in Italian with English YAML keys. The repository SHALL hold no real content: `content/` holds only `templates/`.
+| Path in the content folder | Content |
 |---|---|
-| `content/recipes/<id>.yaml` | one recipe per file |
-| `content/ingredients/<id>.yaml` | one ingredient per file |
-| `content/ingredient-categories.yaml`, `content/courses.yaml`, `content/tools.yaml`, `content/units.yaml` | the four extensible lists |
+| `recipes/<id>.yaml` | one recipe per file |
+| `ingredients/<id>.yaml` | one ingredient per file |
+| `ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml` | the four extensible lists |
 
 #### Scenario: Layout in the repository
-- **WHEN** the repository is cloned
-- **THEN** `content/` has the four list files, the two templates, and the folders `recipes/` and `ingredients/` (what the files contain is up to the human)
+- **WHEN** the files tracked by git are listed
+- **THEN** the only files under `content/` are `templates/recipe.yaml` and `templates/ingredient.yaml`, and `tests/fixtures/content/` has the four list files and the folders `recipes/`, `ingredients/` and `photos/`
 
 ### Requirement: Content folders and files
-The folders `content/recipes/` and `content/ingredients/` SHALL exist in the repository (a `.gitkeep` file keeps one of them while it is empty). The import reads the four list files and the files of `recipes/` and `ingredients/`; the rest of `content/` (such as `templates/`) is ignored. All content files use the extension `.yaml`. The commented templates `content/templates/recipe.yaml` and `content/templates/ingredient.yaml` are never imported.
+The import SHALL read as content only the four list files and the files of `recipes/` and `ingredients/` of the content folder, not anything else in it (such as `photos/` under the default paths). All content files use the extension `.yaml`. The commented templates `content/templates/recipe.yaml` and `content/templates/ingredient.yaml` are never imported.
 
 #### Scenario: Content is not checked as code
-- **WHEN** `npm run format:check` is run with a hand-written file in `content/recipes/` that is not formatted as Prettier would
-- **THEN** the check does not report it (`content/` is listed in `.prettierignore`)
+- **WHEN** `npm run format:check` is run with a file in `tests/fixtures/content/recipes/` that is not formatted as Prettier would
+- **THEN** the check does not report it (`.prettierignore` lists `/content/` and `/tests/fixtures/content/`)
+
+#### Scenario: Code folders named content are checked
+- **WHEN** `npm run format:check` is run with a file in `src/lib/server/content/` that is not formatted as Prettier would
+- **THEN** the check reports it
 
 ### Requirement: List file entries
 Each list file SHALL be a YAML list of entries, each with a required `id` (see Ids) and a required `name` (non-empty text). The ids are unique within a file and so are the names, ignoring case. For `ingredient-categories.yaml` and `courses.yaml` the order of the entries in the file is the display order (it becomes the `position` of the rows, from 0). The four files SHALL each have at least one entry.
@@ -137,15 +141,15 @@ Each list file SHALL be a YAML list of entries, each with a required `id` (see I
 - **THEN** after the import `course` has `antipasto` at position 0 and `primo` at position 1
 
 ### Requirement: Unit plurals in the list file
-The entries of `units.yaml` MAY also have a `plural` (non-empty text): the Italian plural of the unit's `name`, used by the recipe page for quantities above 1 (`cucchiaio` → `cucchiai`); without it the `name` is used for every quantity. The other three list files SHALL have no `plural`. The header comment of `units.yaml` explains the field.
+The entries of `units.yaml` MAY also have a `plural` (non-empty text): the Italian plural of the unit's `name`, used by the recipe page for quantities above 1 (`cucchiaio` → `cucchiai`); without it the `name` is used for every quantity. The other three list files SHALL have no `plural`.
 
 #### Scenario: Unit with a plural
-- **WHEN** `content/units.yaml` has the entries `{id: spicchio, name: spicchio, plural: spicchi}` and `{id: g, name: g}`
+- **WHEN** `units.yaml` has the entries `{id: spicchio, name: spicchio, plural: spicchi}` and `{id: g, name: g}`
 - **THEN** after the import the unit `spicchio` has the plural `spicchi` and `g` has none
 
 #### Scenario: Starter plurals
-- **WHEN** `content/units.yaml` of the repository is read
-- **THEN** `cucchiaio`, `cucchiaino`, `tazza`, `bicchiere`, `spicchio`, `pizzico`, `fetta`, `foglia`, `rametto`, `mazzetto`, `noce` and `bustina` have the plurals `cucchiai`, `cucchiaini`, `tazze`, `bicchieri`, `spicchi`, `pizzichi`, `fette`, `foglie`, `rametti`, `mazzetti`, `noci` and `bustine`, and `g`, `kg`, `ml` and `l` have none
+- **WHEN** `tests/fixtures/content/units.yaml` is read
+- **THEN** at least one unit has a `plural` and `g` has none
 
 ### Requirement: Ingredient file required fields
 An ingredient file SHALL be a YAML mapping with exactly the fields below and those of "Ingredient optional fields": any other field is an error.
@@ -211,28 +215,51 @@ After the import the `photo` column SHALL hold the name of the photo file with i
 - **THEN** its `photo` is null and no error is reported
 
 ### Requirement: Content paths
-The content folder SHALL come from the environment variable `CONTENT_PATH` (default `content`) and the photos folder from `PHOTOS_PATH` (default `content/photos`), both relative to the project root when not absolute, as `D1_STATE_PATH` is.
+The content folder SHALL come from the environment variable `CONTENT_PATH` (default `tests/fixtures/content`) and the photos folder from `PHOTOS_PATH` (default `tests/fixtures/content/photos`), both relative to the project root when not absolute, as `D1_STATE_PATH` is.
 
 #### Scenario: Custom paths
 - **WHEN** the import runs with `CONTENT_PATH` and `PHOTOS_PATH` pointing to other folders
 - **THEN** it reads only those folders, and writes in neither
 
 #### Scenario: Default photos folder
-- **WHEN** `PHOTOS_PATH` is unset
-- **THEN** the photos folder is `content/photos`
+- **WHEN** `CONTENT_PATH` and `PHOTOS_PATH` are unset
+- **THEN** the content folder is `tests/fixtures/content` and the photos folder is `tests/fixtures/content/photos`
 
 ### Requirement: Final photos in git
-Photos SHALL be in git, in `content/photos/` (the photos folder), in the subfolders `recipes/` and `ingredients/`, already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes. The photo of a recipe or ingredient is the file `<id>.webp`. A photo is optional, and the YAML files have no `photo` field.
+The photos of the synthetic data SHALL be in git, in `tests/fixtures/content/photos/`, in the subfolders `recipes/` and `ingredients/`, already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes. The photo of a recipe or ingredient is the file `<id>.webp` of the photos folder. A photo is optional, and the YAML files have no `photo` field.
 
 #### Scenario: Recipe with a photo
-- **WHEN** `content/recipes/lasagne.yaml` and `content/photos/recipes/lasagne.webp` exist
+- **WHEN** `recipes/lasagne.yaml` of the content folder and `recipes/lasagne.webp` of the photos folder exist
 - **THEN** after the import the recipe has `photo` `lasagne.webp`
 
 #### Scenario: Photos are in git
-- **WHEN** a photo is added to `content/photos/recipes/`
+- **WHEN** a photo is added to `tests/fixtures/content/photos/recipes/`
 - **THEN** `git status` lists it as a new file (it is not ignored)
 
 #### Scenario: Existing photos in final form
-- **WHEN** the photos of the repository are read
-- **THEN** each is a WebP named `<id>.webp` of at most 1200 px on the longest side and at most 400 000 bytes, and this change modifies none of them
+- **WHEN** the photos of `tests/fixtures/content/photos/` are read
+- **THEN** each is a WebP named `<id>.webp` of at most 1200 px on the longest side and at most 400 000 bytes, and the import changes none of them
+
+### Requirement: Synthetic data
+`tests/fixtures/content/` SHALL be a content folder, committed in git, of invented data in Italian: the four lists, ingredients, recipes and their photos in `photos/`. None of it SHALL be taken from the real recipes, ingredients, lists or photos.
+
+#### Scenario: Loads whole
+- **WHEN** a unit test imports `tests/fixtures/content/` with its photos into an empty database
+- **THEN** it succeeds, with one recipe per file of `recipes/`, one ingredient per file of `ingredients/`, and a photo row with the same bytes for each file of `photos/`
+
+#### Scenario: Invalid data fails the checks
+- **WHEN** a file of `tests/fixtures/content/` breaks a content rule and `npm run test:unit` is run
+- **THEN** a test fails, showing the import errors
+
+#### Scenario: Recipes cover the features
+- **WHEN** the recipes are read
+- **THEN** there are at least four, under at least three index letters; at least one has ingredient groups and step groups, one `index_title`, one `link`, one eight ingredient lines or more; some have a photo and some have none
+
+#### Scenario: Ingredients cover the features
+- **WHEN** the ingredients are read
+- **THEN** all three diets and all three costs occur; at least one ingredient has `description`, `months`, `origin` and `allergens`, one has none of them; some have a photo and some have none
+
+#### Scenario: Lists
+- **WHEN** the list files are read
+- **THEN** they have the ids the templates use (`verdura`, `primo`, `g`) and at least one unit with a `plural`
 

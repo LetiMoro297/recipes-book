@@ -1,0 +1,4 @@
+- {id: antipasto, name: Antipasto}
+- {id: primo, name: Primo}
+- {id: secondo, name: Secondo}
+- {id: dolce, name: Dolce}

@@ -78,11 +78,11 @@ The `pre-commit` hook runs Prettier and ESLint on the staged files (lint-staged)
 checks the message against Conventional Commits (commitlint). Neither runs the type check or the tests.
 The hooks are never bypassed: `git commit --no-verify` is forbidden ([`AGENTS.md`](AGENTS.md)). Their manual test steps are in [`docs/manual-steps.md`](docs/manual-steps.md#git-hooks).
 
-| Variable        | Default          | Meaning                                                                        |
-| --------------- | ---------------- | ------------------------------------------------------------------------------ |
-| `D1_STATE_PATH` | `data/d1`        | Folder of the local D1 database (created if missing, git-ignored)              |
-| `CONTENT_PATH`  | `content`        | Folder of the content files of the first load (see [Content](docs/content.md)) |
-| `PHOTOS_PATH`   | `content/photos` | Folder of the photos of the first load (see [Content](docs/content.md))        |
+| Variable        | Default                         | Meaning                                                                        |
+| --------------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| `D1_STATE_PATH` | `data/d1`                       | Folder of the local D1 database (created if missing, git-ignored)              |
+| `CONTENT_PATH`  | `tests/fixtures/content`        | Folder of the content files of the first load (see [Content](docs/content.md)) |
+| `PHOTOS_PATH`   | `tests/fixtures/content/photos` | Folder of the photos of the first load (see [Content](docs/content.md))        |
 
 The access is configured by three more variables, read from the environment or from the git-ignored `.env` (the
 environment wins): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `OWNER_EMAIL`, the Google account of the
@@ -93,7 +93,7 @@ is taken, it fails. **Open it to the network (`npm run dev -- --host 0.0.0.0`) o
 local server also answers under
 `/cdn-cgi/` with Cloudflare's local explorer, which reads and changes the local database without a login.
 
-The content is loaded only into an empty database: after that the files are not read again. To start again
+The content, by default the invented data of `tests/fixtures/content/`, is loaded only into an empty database: after that the files are not read again. To start again
 from the files, stop the server and delete the folder `data/d1`: **everything in the local database is lost**, users
 and invites included.
 A database loaded before photos were stored in it has none (they answer 404): load it again the same way.

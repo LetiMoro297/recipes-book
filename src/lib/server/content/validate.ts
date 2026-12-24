@@ -133,7 +133,13 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	if (!m) return;
 	const lineEntries = items(ctx, m.ingredients) ?? [];
 	const lineFields = lineEntries.map((entry) =>
-		fields(ctx, entry, { ingredient: true, quantity: false, unit: false, note: false, group: false })
+		fields(ctx, entry, {
+			ingredient: true,
+			quantity: false,
+			unit: false,
+			note: false,
+			group: false
+		})
 	);
 	const lines = lineFields.map((l) => {
 		if (l?.unit && !l.quantity)
@@ -149,7 +155,11 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	if (lineFields.some((l) => l?.group)) {
 		for (const [i, l] of lineFields.entries()) {
 			if (l && !l.group)
-				bad(ctx, lineEntries[i], 'needs a group: when one ingredient line has a group, every line needs one');
+				bad(
+					ctx,
+					lineEntries[i],
+					'needs a group: when one ingredient line has a group, every line needs one'
+				);
 		}
 	}
 	// A mapping with `group` or `text` is a grouped step; any other entry must be a plain text.
@@ -162,7 +172,11 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	});
 	if (stepEntries.some(grouped)) {
 		for (const f of stepEntries.filter((f) => !grouped(f))) {
-			bad(ctx, f, 'needs a group: when one step has a group, every step is written with group and text');
+			bad(
+				ctx,
+				f,
+				'needs a group: when one step has a group, every step is written with group and text'
+			);
 		}
 	}
 	const title = text(ctx, m.title);

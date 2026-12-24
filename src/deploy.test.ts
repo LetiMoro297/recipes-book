@@ -152,6 +152,7 @@ describe('docs/manual-steps.md, "Publishing online"', () => {
 			/Authorized redirect URI[\s\S]*?\/accesso\/google/,
 			...settings.map((name) => new RegExp(`\\| \`${name}\``)),
 			/Merge the pull request into `master`[\s\S]*?follow the run/,
+			/new database starts with no courses, units, categories or tools/,
 			/sign in with the owner's account/,
 			/Free plan limits[\s\S]*?cpuTimeMs[\s\S]*?1102/,
 			/Remove the test recipe[\s\S]*?DELETE FROM recipe[\s\S]*?DELETE FROM ingredient/

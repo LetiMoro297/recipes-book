@@ -30,7 +30,7 @@ const read = (db: Db) =>
 		db.select({ id: t.recipePhoto.recipeId }).from(t.recipePhoto)
 	]);
 
-/** A list in the form of the files of `content/`: one `{id: ..., name: ...}` per line. */
+/** A list in the form of the files of a content folder: one `{id: ..., name: ...}` per line. */
 function listToYaml(entries: { id: string; name: string; plural?: string | null }[]) {
 	const doc = new Document(
 		entries.map(({ id, name, plural }) => ({ id, name, ...(plural && { plural }) })),
@@ -67,7 +67,7 @@ async function writePhoto(bytes: Buffer, path: string, previous?: string) {
 }
 
 /**
- * Writes the content of the database to `out`, laid out as `content/`; only the content tables are read.
+ * Writes the content of the database to `out`, laid out as a content folder; only the content tables are read.
  * `previous` is the folder of the last backup. Throws on an empty database, so that it does not empty the backup.
  */
 export async function exportContent(db: Db, out: string, previous?: string) {

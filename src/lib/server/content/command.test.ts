@@ -17,10 +17,15 @@ const invalid = {
 	'content/ingredients/pomodoro.yaml': ingredientWith('cost: cheap')
 };
 
+const importContent = 'node scripts/import-content.ts';
 const newState = () => join(tempDir(), 'd1');
-/** Runs an npm script on a content project and a state folder. */
-const run = (script: string, statePath: string, dirs: { contentPath: string; photosPath: string }) =>
-	spawnSync('npm', ['run', script], {
+/** Runs a command on a content project and a state folder. */
+const run = (
+	command: string,
+	statePath: string,
+	dirs: { contentPath: string; photosPath: string }
+) =>
+	spawnSync('sh', ['-c', command], {
 		encoding: 'utf8',
 		env: {
 			...process.env,
@@ -39,7 +44,9 @@ async function inDb<T>(statePath: string, read: (db: Parameters<typeof dump>[0])
 	}
 }
 const ids = (statePath: string) =>
-	inDb(statePath, async (db) => (await rows(db, 'select id from recipe order by id')).map((r) => r.id));
+	inDb(statePath, async (db) =>
+		(await rows(db, 'select id from recipe order by id')).map((r) => r.id)
+	);
 /** Every file under a folder with its bytes and modification time. */
 const files = (root: string) =>
 	readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -47,19 +54,19 @@ const files = (root: string) =>
 		.filter((path) => statSync(path).isFile())
 		.map((path) => [path, readFileSync(path, 'utf8'), statSync(path).mtimeMs]);
 
-describe('npm run content:import', { timeout: 60_000 }, () => {
+describe('node scripts/import-content.ts', { timeout: 60_000 }, () => {
 	it('loads a new database once, says how much and changes no file', async () => {
 		const state = newState();
 		const dirs = project(valid);
 		const before = files(dirs.root);
-		const first = run('content:import', state, dirs);
+		const first = run(importContent, state, dirs);
 		expect(first.status, first.stderr).toBe(0);
 		expect(first.stdout).toContain('2 recipes and 3 ingredients');
 		expect(files(dirs.root)).toEqual(before);
 		const content = await inDb(state, dump);
 		expect(content.recipe).toHaveLength(2);
 
-		const second = run('content:import', state, project(invalid));
+		const second = run(importContent, state, project(invalid));
 		expect(second.status, second.stderr).toBe(0);
 		expect(second.stdout).toContain('already loaded');
 		expect(await inDb(state, dump)).toEqual(content);
@@ -67,7 +74,7 @@ describe('npm run content:import', { timeout: 60_000 }, () => {
 
 	it('fails with every error on the standard error and imports nothing', async () => {
 		const state = newState();
-		const r = run('content:import', state, project(invalid));
+		const r = run(importContent, state, project(invalid));
 		expect(r.status).not.toBe(0);
 		expect(r.stderr).toContain('pasta.yaml:6: course has unknown id');
 		expect(r.stderr).toContain('pomodoro.yaml:3: cost must be one of');
@@ -80,7 +87,7 @@ describe('npm run data:update', { timeout: 60_000 }, () => {
 	it('loads valid content, then keeps a row added later', async () => {
 		const state = newState();
 		const dirs = project(valid);
-		expect(run('data:update', state, dirs).status).toBe(0);
+		expect(run('npm run data:update', state, dirs).status).toBe(0);
 		expect(await ids(state)).toEqual(['pasta', 'pizza']);
 		await inDb(state, (db) =>
 			rows(
@@ -89,13 +96,13 @@ describe('npm run data:update', { timeout: 60_000 }, () => {
 			)
 		);
 		const before = await inDb(state, dump);
-		expect(run('data:update', state, dirs).status).toBe(0);
+		expect(run('npm run data:update', state, dirs).status).toBe(0);
 		expect(await inDb(state, dump)).toEqual(before);
 	});
 
 	it('goes on without the content when it is invalid', async () => {
 		const state = newState();
-		const r = run('data:update', state, project(invalid));
+		const r = run('npm run data:update', state, project(invalid));
 		expect(r.status).toBe(0);
 		expect(r.stderr).toContain('course has unknown id');
 		expect(r.stderr).toContain('the site goes on without the content');
@@ -105,7 +112,7 @@ describe('npm run data:update', { timeout: 60_000 }, () => {
 	it('stops before the import when a migration fails', async () => {
 		const state = newState();
 		await inDb(state, (db) => rows(db, 'create table recipe (id text)'));
-		const r = run('data:update', state, project(valid));
+		const r = run('npm run data:update', state, project(valid));
 		expect(r.status).not.toBe(0);
 		expect(r.stdout).not.toContain('Content imported');
 	});

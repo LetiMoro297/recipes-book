@@ -1,0 +1,19 @@
+title: Risotto alla zucca
+index_title: zucca
+description: Un risotto cremoso, color arancio.
+servings: 4
+prep_minutes: 15
+cook_minutes: 25
+difficulty: 2
+course: primo
+tools: [pentola, padella]
+ingredients:
+  - {ingredient: riso, quantity: 320, unit: g}
+  - {ingredient: zucca, quantity: 400, unit: g, note: a cubetti}
+  - {ingredient: cipolla, quantity: 0.5}
+  - {ingredient: brodo-vegetale, quantity: 1000, unit: ml}
+  - {ingredient: rosmarino, quantity: 1, unit: rametto}
+steps:
+  - Rosolare la cipolla con la zucca.
+  - Tostare il riso e coprirlo di brodo, un mestolo alla volta.
+  - Profumare con il rosmarino e servire.

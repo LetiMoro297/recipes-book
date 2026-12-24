@@ -33,8 +33,7 @@ changes the online database (`scripts/update-online-db.ts`); the weekly [backup]
 
 ## Project checks
 
-CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus the
-content import (`npm run db:migrate` then `npm run content:import` on a temporary `D1_STATE_PATH`), plus
+CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus
 `npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
 hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
 run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failure.

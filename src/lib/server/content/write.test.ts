@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ingredientWith, recipeWith, rows as rowsOf, testDb, validContent, y } from './test-support.ts';
+import {
+	ingredientWith,
+	recipeWith,
+	rows as rowsOf,
+	testDb,
+	validContent,
+	y
+} from './test-support.ts';
 import { writeContent } from './write.ts';
 
 const { db } = await testDb();
@@ -62,13 +69,17 @@ describe('writeContent', () => {
 			{ id: 'dolce', position: 1 }
 		]);
 		expect(await rows('select month from ingredient_month')).toEqual([{ month: 6 }, { month: 7 }]);
-		expect(await rows('select position, country from ingredient_origin order by position')).toEqual([
-			{ position: 0, country: 'IT' },
-			{ position: 1, country: 'ES' }
-		]);
+		expect(await rows('select position, country from ingredient_origin order by position')).toEqual(
+			[
+				{ position: 0, country: 'IT' },
+				{ position: 1, country: 'ES' }
+			]
+		);
 		expect(await rows('select allergen from ingredient_allergen')).toHaveLength(2);
 		expect(
-			await rows("select position, tool_id from recipe_tool where recipe_id = 'pasta' order by position")
+			await rows(
+				"select position, tool_id from recipe_tool where recipe_id = 'pasta' order by position"
+			)
 		).toEqual([
 			{ position: 0, tool_id: 'padella' },
 			{ position: 1, tool_id: 'forno' }
@@ -82,15 +93,17 @@ describe('writeContent', () => {
 			{ position: 1, ingredient_id: 'basilico', quantity: null, unit_id: null, note: 'q.b.' }
 		]);
 		expect(
-			await rows("select position, text from recipe_step where recipe_id = 'pasta' order by position")
+			await rows(
+				"select position, text from recipe_step where recipe_id = 'pasta' order by position"
+			)
 		).toEqual([
 			{ position: 0, text: 'Uno' },
 			{ position: 1, text: 'Due' },
 			{ position: 2, text: 'Tre' }
 		]);
-		expect(await rows("select cook_minutes, source, author, photo from recipe where id = 'pizza'")).toEqual([
-			{ cook_minutes: null, source: null, author: 'Letizia', photo: null }
-		]);
+		expect(
+			await rows("select cook_minutes, source, author, photo from recipe where id = 'pizza'")
+		).toEqual([{ cook_minutes: null, source: null, author: 'Letizia', photo: null }]);
 		expect(await rows('PRAGMA foreign_key_check')).toEqual([]);
 	});
 
@@ -142,5 +155,4 @@ describe('writeContent', () => {
 			{ id: 'zuppa', index_title: null }
 		]);
 	});
-
 });

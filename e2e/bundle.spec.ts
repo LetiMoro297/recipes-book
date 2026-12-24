@@ -32,16 +32,16 @@ test('no file of the build contains the secret, nor the rest of the configuratio
 	}
 });
 
-test('the build holds no photo of the repository, raw or base64', () => {
+test('the build holds no photo of the synthetic data, raw or base64', () => {
 	// The build writes both: the second holds the deployed Worker and its public assets.
 	const built = ['.svelte-kit', '.cloudflare/output'].flatMap((output) =>
 		readdirSync(output, { recursive: true, withFileTypes: true })
 			.filter((e) => e.isFile())
 			.map((e) => readFileSync(join(e.parentPath, e.name)))
 	);
-	const photos = readdirSync('content/photos', { recursive: true, encoding: 'utf8' })
+	const photos = readdirSync('tests/fixtures/content/photos', { recursive: true, encoding: 'utf8' })
 		.filter((f) => f.endsWith('.webp'))
-		.map((f) => readFileSync(`content/photos/${f}`));
+		.map((f) => readFileSync(`tests/fixtures/content/photos/${f}`));
 	expect(photos.length).toBeGreaterThan(0);
 	for (const photo of photos) {
 		// A slice of the base64, to be found whatever surrounds it.

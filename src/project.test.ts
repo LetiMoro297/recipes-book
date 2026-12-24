@@ -29,9 +29,34 @@ it('git-ignores generated paths, caches, the database and worktrees', () => {
 	}
 });
 
-it('keeps the photos in git: no ignore rule matches content/photos', () => {
-	const { status } = spawnSync('git', ['check-ignore', '-q', 'content/photos/recipes/pasta.webp']);
+it('keeps the photos in git: no ignore rule matches those of the synthetic data', () => {
+	const { status } = spawnSync('git', [
+		'check-ignore',
+		'-q',
+		'tests/fixtures/content/photos/recipes/pasta.webp'
+	]);
 	expect(status).toBe(1);
+});
+
+it('keeps no real content: content/ holds only the templates', () => {
+	const tracked = (folder: string) =>
+		spawnSync('git', ['ls-files', folder], { encoding: 'utf8' }).stdout.trim().split('\n');
+	expect(tracked('content')).toEqual([
+		'content/templates/ingredient.yaml',
+		'content/templates/recipe.yaml'
+	]);
+	const fixtures = tracked('tests/fixtures/content').map((f) => f.split('/')[3]);
+	expect(new Set(fixtures)).toEqual(
+		new Set([
+			'courses.yaml',
+			'ingredient-categories.yaml',
+			'ingredients',
+			'photos',
+			'recipes',
+			'tools.yaml',
+			'units.yaml'
+		])
+	);
 });
 
 it('keeps the README sections and indexes the documents that hold the rest', () => {
@@ -92,8 +117,11 @@ it('documents the CI workflow in docs/conventions.md', () => {
 	expect(read('docs/conventions.md')).toContain('.github/workflows/ci.yml');
 });
 
-it('makes Prettier ignore the hand-written content', () => {
-	expect(read('.prettierignore').split('\n')).toContain('content/');
+it('makes Prettier ignore the content files, but not the code folders named content', () => {
+	const ignored = read('.prettierignore').split('\n');
+	expect(ignored).toContain('/content/');
+	expect(ignored).toContain('/tests/fixtures/content/');
+	expect(ignored).not.toContain('content/');
 });
 
 it('installs, downloads or opens no browser', () => {
@@ -106,8 +134,8 @@ it('installs, downloads or opens no browser', () => {
 
 it('has no command to start or show the site, or to add from the terminal', () => {
 	const { scripts } = JSON.parse(read('package.json'));
-	for (const name of ['start', 'site', 'content:add']) expect(scripts[name]).toBeUndefined();
-	expect(scripts['content:import']).toBeDefined();
+	for (const name of ['start', 'site', 'content:add', 'content:import'])
+		expect(scripts[name]).toBeUndefined();
 	for (const file of ['scripts/site.ts', 'scripts/add-content.ts'])
 		expect(existsSync(file), file).toBe(false);
 });
@@ -143,5 +171,5 @@ it('documents npm run dev and none of the removed commands', () => {
 		.filter((file) => file.endsWith('.md') && !/^(adr|agents)\//.test(file))
 		.map((file) => `docs/${file}`);
 	for (const file of ['README.md', ...docs])
-		expect(read(file), file).not.toMatch(/npm start|npm run (site|content:add)/);
+		expect(read(file), file).not.toMatch(/npm start|npm run (site|content:add|content:import)/);
 });

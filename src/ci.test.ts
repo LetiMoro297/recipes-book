@@ -75,18 +75,6 @@ describe('CI workflow', () => {
 		expect(readFileSync('playwright.config.ts', 'utf8')).not.toMatch(/^\s*projects:/m);
 	});
 
-	it('Content job', () => {
-		const { steps } = workflow.jobs.content;
-		expect(runs(workflow.jobs.content).filter(Boolean)).toEqual([
-			'npm ci',
-			'npm run db:migrate',
-			'npm run content:import'
-		]);
-		for (const step of steps.slice(-2))
-			expect(step.env).toEqual({ D1_STATE_PATH: '${{ runner.temp }}/d1' });
-		for (const step of steps) expect(step).not.toHaveProperty('continue-on-error');
-	});
-
 	it('OpenSpec validated', () => {
 		const { steps } = workflow.jobs.openspec;
 		expect(runs(workflow.jobs.openspec)).toContain('npx openspec validate --all --strict');

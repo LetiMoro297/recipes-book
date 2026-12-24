@@ -1,0 +1,16 @@
+title: Frittelle di ceci
+index_title: ceci
+description: Dorate fuori, morbide dentro.
+servings: 4
+prep_minutes: 10
+cook_minutes: 15
+difficulty: 2
+course: antipasto
+tools: [ciotola, padella]
+ingredients:
+  - {ingredient: farina-di-ceci, quantity: 150, unit: g}
+  - {ingredient: cipolla, quantity: 1, note: a fettine}
+  - {ingredient: rosmarino, quantity: 1, unit: rametto}
+steps:
+  - Sciogliere la farina in acqua tiepida e unire la cipolla.
+  - Friggere a cucchiaiate.

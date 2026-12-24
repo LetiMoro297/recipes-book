@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { importContent } from './import.ts';
 import { rows, testDb, project } from './test-support.ts';
@@ -22,7 +22,10 @@ const copied = (extra: Record<string, string | null> = {}) =>
 
 describe('templates', () => {
 	it('import when copied under the ids the recipe template uses', async () => {
-		expect(await importContent(db, copied())).toEqual({ ok: true, alreadyLoaded: false, recipes: 1,
+		expect(await importContent(db, copied())).toEqual({
+			ok: true,
+			alreadyLoaded: false,
+			recipes: 1,
 			ingredients: 1
 		});
 	});
@@ -39,15 +42,12 @@ describe('templates', () => {
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
 	});
 
-	it('name the photo place in content/photos, never the removed data/photos', () => {
-		const texts = [
+	it('name the photo place in a content folder, never the removed data/photos', () => {
+		for (const [text, kind] of [
 			[templates.recipe, 'recipes'],
-			[templates.ingredient, 'ingredients'],
-			[read('content/ingredients/pasta.yaml'), 'ingredients'],
-			[read('content/ingredients/olio.yaml'), 'ingredients']
-		] as const;
-		for (const [text, kind] of texts) {
-			expect(text).toContain(`content/photos/${kind}/<id>.webp`);
+			[templates.ingredient, 'ingredients']
+		] as const) {
+			expect(text).toContain(`photos/${kind}/<id>.webp of the content folder`);
 			expect(text).not.toContain('data/photos');
 		}
 	});
@@ -56,7 +56,10 @@ describe('templates', () => {
 		const recipe = templates.recipe.replace('# index_title: esempio', 'index_title: esempio');
 		expect(recipe).not.toBe(templates.recipe);
 		const dirs = copied({ 'content/recipes/ricetta-esempio.yaml': recipe });
-		expect(await importContent(db, dirs)).toEqual({ ok: true, alreadyLoaded: false, recipes: 1,
+		expect(await importContent(db, dirs)).toEqual({
+			ok: true,
+			alreadyLoaded: false,
+			recipes: 1,
 			ingredients: 1
 		});
 	});
@@ -68,7 +71,12 @@ describe('templates', () => {
 			'\nsteps:\n' +
 			grouped.replace(/^# /gm, '');
 		const dirs = copied({ 'content/recipes/ricetta-esempio.yaml': recipe });
-		expect(await importContent(db, dirs)).toEqual({ ok: true, alreadyLoaded: false, recipes: 1, ingredients: 1 });
+		expect(await importContent(db, dirs)).toEqual({
+			ok: true,
+			alreadyLoaded: false,
+			recipes: 1,
+			ingredients: 1
+		});
 		const groups = async (table: string) =>
 			(await rows(db, `select group_name from ${table} order by position`)).map(
 				(r) => r.group_name
@@ -84,14 +92,11 @@ describe('templates', () => {
 			'content/templates/recipe.yaml': templates.recipe,
 			'content/templates/ingredient.yaml': templates.ingredient
 		});
-		expect(await importContent(db, dirs)).toEqual({ ok: true, alreadyLoaded: false, recipes: 0,
+		expect(await importContent(db, dirs)).toEqual({
+			ok: true,
+			alreadyLoaded: false,
+			recipes: 0,
 			ingredients: 0
 		});
 	});
-});
-
-it('has the list files, the templates and the two folders in the repository', () => {
-	const paths = ['ingredient-categories.yaml', 'courses.yaml', 'tools.yaml', 'units.yaml'];
-	paths.push('templates/recipe.yaml', 'templates/ingredient.yaml', 'recipes', 'ingredients');
-	for (const path of paths) expect(existsSync(`content/${path}`), path).toBe(true);
 });

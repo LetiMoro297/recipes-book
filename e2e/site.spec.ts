@@ -110,7 +110,7 @@ test.describe('photos', () => {
 	});
 });
 
-test('the content of the repository: every page and every photo is served', async ({ request }) => {
+test('the synthetic data: every page and every photo is served', async ({ request }) => {
 	const ids = (folder: string) =>
 		readdirSync(folder)
 			.filter((name) => !name.startsWith('.'))
@@ -122,14 +122,16 @@ test('the content of the repository: every page and every photo is served', asyn
 		const listed = await request.get(list);
 		expect(listed.status()).toBe(200);
 		const html = await listed.text();
-		for (const id of ids(`content/${kind}`)) {
+		expect(ids(`tests/fixtures/content/${kind}`).length).toBeGreaterThan(0);
+		expect(ids(`tests/fixtures/content/photos/${kind}`).length).toBeGreaterThan(0);
+		for (const id of ids(`tests/fixtures/content/${kind}`)) {
 			expect(html, id).toMatch(new RegExp(`href="[^"]*[#/]${id}"`));
 			expect((await request.get(`/${section}/${id}`)).status(), id).toBe(200);
 		}
-		for (const id of ids(`content/photos/${kind}`)) {
+		for (const id of ids(`tests/fixtures/content/photos/${kind}`)) {
 			const photo = await request.get(`/foto/${section}/${id}`);
 			expect(photo.status(), id).toBe(200);
-			const bytes = readFileSync(`content/photos/${kind}/${id}.webp`);
+			const bytes = readFileSync(`tests/fixtures/content/photos/${kind}/${id}.webp`);
 			expect((await photo.body()).equals(bytes), id).toBe(true);
 		}
 	}
