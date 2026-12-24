@@ -59,6 +59,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox). Process session. | mid | mid |
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
 | `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |
