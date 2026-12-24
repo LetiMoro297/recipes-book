@@ -28,12 +28,17 @@
 
 `.github/workflows/deploy.yml` publishes the site on every push to `master`; its settings are GitHub secrets
 ([Publishing online](manual-steps.md#publishing-online)). It runs no checks: the pull request's CI did. Only it
-changes the online database (`scripts/update-online-db.ts`); the weekly [backup](content.md#backup)
+changes the production database (`scripts/update-online-db.ts`); the weekly [backup](content.md#backup)
 (`.github/workflows/backup.yml`, `scripts/backup.ts`) only reads it.
+
+`.github/workflows/staging.yml` publishes the [staging site](manual-steps.md#staging-site) on every push to
+`develop`, only if the project checks pass. It has its own Worker and database (`SITE_ENV=staging`), which only it
+changes (`scripts/update-staging-db.ts`). Its check steps copy CI's: change them together.
 
 ## Project checks
 
-CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus
+CI (`.github/workflows/ci.yml`) runs on every PR to `master`; the [staging workflow](#deploy) runs the checks
+below on every push to `develop`. CI runs all of them, plus
 `npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
 hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
 run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failure.

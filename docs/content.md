@@ -8,8 +8,9 @@ database and no file is written.
 
 The YAML files of a content folder are loaded once, into an empty database. **Editing them has no effect once they
 are loaded.** They only give local runs and tests some data: the repository's, in `tests/fixtures/content/`, is
-invented and holds no real content. The online database
-gets no first load: the deploy only applies migrations.
+invented and holds no real content. The production database
+gets no first load: the deploy only applies migrations. The [staging site](manual-steps.md#staging-site) loads the
+repository's data into its own database while that has no content.
 
 | Path in a content folder                                                 | Content                           |
 | ------------------------------------------------------------------------ | --------------------------------- |

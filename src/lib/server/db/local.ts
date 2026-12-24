@@ -40,6 +40,9 @@ export const openLocalDb = (statePath = defaultStatePath()) =>
 		}
 	);
 
-/** Opens the online D1, with the Cloudflare account and token of the environment. For the deploy and the backup only. */
+/**
+ * Opens the online D1 of `D1_DATABASE_ID`, production or staging, with the Cloudflare account and token of the
+ * environment. For the deploy, the backup and the staging workflow (which can delete every table) only.
+ */
 export const openOnlineDb = () =>
 	openD1({ remote: true }, { persist: false, remoteBindings: true });

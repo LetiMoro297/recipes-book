@@ -228,6 +228,22 @@ Keep the values you copy in a private note until step 7, then delete it. Never p
 
     The log keeps its line about the save (`activity`: `add_recipe`, `detail = 'prova-limiti'`), by design.
 
+## Staging site
+
+A second copy of the site with invented data, published from `develop` after the project checks
+(`.github/workflows/staging.yml`, run "Staging"). Done once, in this order, after [Publishing online](#publishing-online).
+
+1. **Database.** As in step 3 of "Publishing online", create a second one named `recipes-book-staging`, exactly, and copy its database ID.
+2. **GitHub secret.** Add `STAGING_D1_DATABASE_ID` with that ID, as in step 7. The other secrets are reused as they are: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID` (production's: the run refuses to use it), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OWNER_EMAIL`.
+3. **Google.** On the page of your Google client add one more "Authorized redirect URI": `https://recipes-book-staging.<subdomain>.workers.dev/accesso/google`. Keep the others.
+4. **First run.** Push `develop`, then open "Actions" > "Staging" and follow the run. A red step says what is wrong.
+5. **First sign-in.** Open `https://recipes-book-staging.<subdomain>.workers.dev` and sign in with the owner's account: the synthetic recipes are there.
+6. **Data is kept.** Add an ingredient from "Aggiungi", then open the run of step 4 > "Re-run jobs" > "Re-run all jobs" (or push `develop` again). When it is green, the ingredient is still there.
+
+**Reset the data.** "Actions" > "Staging" > "Run workflow", on the branch `develop`. It **deletes everything** in the staging database (added content, accounts, sessions, invites, log), loads the synthetic data again and publishes. The button appears only once the workflow is on `master` (after the next release). "Re-run jobs" on a run started by a push does not reset; on a run started by hand it resets again.
+
+The staging database has no backup.
+
 ## Backup
 
 Once, after `.github/workflows/backup.yml` reaches `master` (see [Backup](content.md#backup)):

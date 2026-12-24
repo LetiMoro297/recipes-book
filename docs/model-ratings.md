@@ -159,3 +159,7 @@ Reasoning `—`: not recorded.
 | 20261224-0944 | template-comments | Generator | claude-sonnet-5-6 | low | 8.5 | 59974 |
 | 20261224-0944 | template-comments | Evaluator | claude-sonnet-5-6 | medium | 9 | 66052 |
 | 20261224-0944 | template-comments | Evaluator | claude-sonnet-5-6 | medium | 9 | 66985 |
+| 20261224-0944 | staging-site | Planner | claude-sonnet-5-6 | medium | 8.5 | 126368 |
+| 20261224-0944 | staging-site | Generator | claude-sonnet-5-6 | medium | 9 | 134469 |
+| 20261224-0944 | staging-site | Evaluator | claude-sonnet-5-6 | medium | 9 | 97856 |
+| 20261224-0944 | staging-site | Evaluator | claude-sonnet-5-6 | medium | 9 | 87748 |

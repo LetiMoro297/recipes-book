@@ -3,7 +3,8 @@
 ## Description
 
 A recipes book: a web app (PWA) built for Cloudflare Workers, to be shared with friends and family. It is
-published from `master` on Cloudflare's free plan ([Publishing online](docs/manual-steps.md#publishing-online));
+published from `master` on Cloudflare's free plan ([Publishing online](docs/manual-steps.md#publishing-online)),
+with a [staging site](docs/manual-steps.md#staging-site) of invented data published from `develop`;
 on your own machine it runs in the local Workers runtime, with no Cloudflare account. The whole site is
 closed: people sign in with their Google account, and only the owner and who has an invite can enter ([ADR 0006](docs/adr/0006-access-by-invitation-with-google-accounts.md)). Setting it up: [`docs/google-login.md`](docs/google-login.md).
 Product decisions and their reasons: [`docs/adr/`](docs/adr/).
