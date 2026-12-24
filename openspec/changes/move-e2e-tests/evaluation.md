@@ -52,3 +52,60 @@ Tasks: 8/8. Requirements: 2/2 implemented.
 - `design.md` notes that a stale `tsconfig.json` `include` would silently stop type-checking the e2e tests. The test suggested above could also assert that `include` contains `tests/e2e`, which would guard "Tests type-checked" too.
 - As `design.md` also notes, whichever of this change and `staging-site` merges second must move any new `e2e/` files to `tests/e2e/`.
 
+
+## Iteration 2 — 2026-12-24 — FAIL
+
+The move itself is correct and every check I ran passes. The only blocking finding is a false statement in `proposal.md`, fixable with a one-line edit and no code change.
+
+### Alignment
+- Design, tasks and delta spec agree with each other on the move.
+- The delta spec's two MODIFIED requirements keep the main-spec text, with updated paths and two new scenarios. It duplicates nothing and contradicts no ADR.
+- The proposal disagrees with tasks and design about adding a test (finding 1).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate move-e2e-tests --strict` | valid |
+| `npm run lint` | exit 0 |
+| `npm run format:check` | exit 0 |
+| `npm run check` | exit 0, 0 errors, 0 warnings |
+| `npm run test:unit` | 85 files, 860 tests passed |
+| `npm run test:e2e -- tests/e2e/server.spec.ts` (`CI=1`, `NODE_DISABLE_COMPILE_CACHE` unset) | 9 passed. The sandbox logged the outbound denials that `docs/conventions.md` says to expect |
+| `npm run test:e2e -- tests/e2e/deploy.spec.ts` | 1 passed |
+| `npm run test:e2e -- tests/e2e/home.spec.ts` | 8 passed |
+| `npx playwright test --list` | 110 tests in 15 files |
+| `npx tsc --listFilesOnly -p tsconfig.json` | 17 files under `tests/e2e/` included |
+| `git status --short` | clean |
+
+I did not rerun the other e2e files. I also did not list the tests on the base branch. The diff shows the moved files are unchanged apart from the imports in `support.ts` and `deploy.spec.ts`.
+
+### Completeness
+Tasks: 9/9. Requirements: 2/2.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| End-to-end test setup | E2E without browsers | Yes, for the files run | `playwright.config.ts:19-24` has no browser projects. `data/d1` did not exist before or after the runs |
+| End-to-end test setup | Tests in their folder | Yes | `playwright.config.ts:21`; `src/project.test.ts:177-181` |
+| End-to-end test setup | Tests type-checked | Yes | `tsconfig.json:6`; `src/project.test.ts:182`, plus `npm run check`. I did not inject a type error, as I modify nothing |
+| Server tests independent of the shell | Coloured output | Yes | `tests/e2e/server.spec.ts`, 9 passed with `CI=1` |
+| Server tests independent of the shell | Compile cache enabled | Yes | Same run, with the variable unset |
+
+The unmodified main-spec requirements show no regression in what I ran.
+
+### Quality
+- The code follows `design.md`: only the imports that leave the folder changed, and `playwright.config.ts` stays at the root.
+- There are no new dependencies, dead code or out-of-scope changes.
+- A search for old `e2e/` paths outside the excluded files finds only the intended `existsSync('e2e')` in `src/project.test.ts:180`.
+
+### Blocking findings
+1. [spec] `openspec/changes/move-e2e-tests/proposal.md:9`
+   - **What happens:** it says "No test is added, removed or changed in behaviour". `tasks.md` 1.5 and `design.md` ("The lasting conditions are checked in `src/project.test.ts`") require a new unit test, and the diff adds it at `src/project.test.ts:177-183`.
+   - **What is expected:** the artifacts agree. For example: "No end-to-end test is added, removed or changed in behaviour; a unit test checks the new layout."
+   - **How to reproduce:** compare `proposal.md:9` with `tasks.md` 1.5.
+
+### Non-blocking notes
+- `proposal.md:34` ("Impact") does not list `src/project.test.ts`. It can be fixed in the same edit.
+- `tasks.md` has a stray blank line between 1.4 and 1.5. Task 1.5 also sits under "Move", although it adds a test.
+- `openspec/specs/project-checks/spec.md` still says `e2e/server.spec.ts`. The delta spec updates it when the change is synced.
+
