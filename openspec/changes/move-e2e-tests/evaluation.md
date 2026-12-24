@@ -109,3 +109,55 @@ The unmodified main-spec requirements show no regression in what I ran.
 - `tasks.md` has a stray blank line between 1.4 and 1.5. Task 1.5 also sits under "Move", although it adds a test.
 - `openspec/specs/project-checks/spec.md` still says `e2e/server.spec.ts`. The delta spec updates it when the change is synced.
 
+## Iteration 3 — 2026-12-24 — PASS
+
+### Alignment
+- The proposal, delta spec, design and tasks agree with each other.
+- The delta modifies two existing requirements of `project-checks`: "End-to-end test setup" and "Server tests independent of the shell". It covers every `e2e/` path in the main specs, and contradicts or duplicates nothing.
+- I found no conflict with the ADRs.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate move-e2e-tests --strict` | valid |
+| `npm run check` | 1346 files, 0 errors, 0 warnings |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run test:unit` | 85 files, 860 tests passed |
+| `CI=1 npm run test:e2e -- tests/e2e/server.spec.ts` | 9 passed |
+| `env -u NODE_DISABLE_COMPILE_CACHE npm run test:e2e -- tests/e2e/server.spec.ts` | 9 passed (my shell sets the variable to 1) |
+| `npm run test:e2e -- tests/e2e/deploy.spec.ts` | 1 passed |
+| `npm run test:e2e -- tests/e2e/home.spec.ts` | 8 passed |
+| `npx playwright test --list` | 110 tests in 15 files |
+
+### Completeness
+Tasks: 9/9. Requirements: 2/2.
+
+For task 3.2, I re-ran only the three spec files listed above, not all 15.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| End-to-end test setup | E2E without browsers | yes, on the files run | `playwright.config.ts` defines no browser projects; `data/d1` did not exist after the runs. I did not run the full suite |
+| End-to-end test setup | Tests in their folder | yes | All 15 tracked `*.spec.ts` are in `tests/e2e/`; there is no `e2e/`; `playwright.config.ts:21`; test at `src/project.test.ts:177` |
+| End-to-end test setup | Tests type-checked | yes | `tsconfig.json:6`; `src/project.test.ts:182`. In a temporary copy, a type error added to `tests/e2e/home.spec.ts` made `npm run check` exit 1 and report that file |
+| Server tests independent of the shell | Coloured output | yes | `server.spec.ts` passed with `CI=1` |
+| Server tests independent of the shell | Compile cache enabled | yes | `server.spec.ts` passed with the variable unset |
+
+### Quality
+- All the files moved as renames. The only edits inside them are the `../src/` → `../../src/` imports in `support.ts` and `deploy.spec.ts`.
+- The config and docs changes follow `design.md`.
+- There is no out-of-scope change and no dependency change.
+- `git grep` finds no old `e2e/` path outside the excluded files.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+- **The session branch has moved ahead.** `session/20261224-0944` has commits that this branch does not have (`staging-site`, `template-comments`). A dry `git merge-tree` shows no conflicts. The merged tree has no new files under `e2e/`; its only remaining old paths are the two main-spec lines that the delta replaces at archive. I did not run the checks on the merged tree.
+- **The type-check copy had other errors.** `npm run check` there also reported errors in files such as `src/routes/utenti/+page.server.ts`, which pass in the worktree. They probably come from how I set up the copy, though I did not confirm that.
+- **The layout test matches text.** The checks at `src/project.test.ts:181-182` match strings in the config files, not the parsed configuration. A commented-out `testDir` line would still satisfy the first one. That is enough for this change.
+- **Sandbox warnings.** The server runs logged `deny network-outbound` warnings, and the tests passed anyway.
+
+`git status` is clean.
+
