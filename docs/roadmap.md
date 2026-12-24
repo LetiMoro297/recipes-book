@@ -63,5 +63,6 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
+| Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
 | `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the change `browser-e2e`), saved in a git-ignored folder for the human to upload. Process session. | low | low |
