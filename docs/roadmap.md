@@ -45,6 +45,7 @@ urgency, then impact.
 | Rethink the home title in a font the human chooses (open licence, saved in the repository), possibly for other text too: one colour for both words, no dashed border, no dashed rectangular frame. | low | low |
 | Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |
 | Check by hand the shopping list sheet with a long list (it scrolls inside the sheet, rows stay on the rules) once a recipe with groups has many ingredients: today's recipes only give short lists. | low | low |
+| Users page: same row layout for every user. The level menu and buttons always go below name and email, never beside them (today they sit beside a short email). | low | low |
 
 ### Features
 
