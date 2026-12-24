@@ -3,6 +3,6 @@
 	"compilerOptions": {
 		"allowImportingTsExtensions": true
 	},
-	"include": ["src", "scripts", "e2e", "*.ts", "*.js"],
+	"include": ["src", "scripts", "tests/e2e", "*.ts", "*.js"],
 	"exclude": [".worktrees", "src/service-worker", "src/service-worker.ts"]
 }

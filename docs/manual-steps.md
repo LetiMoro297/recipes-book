@@ -168,7 +168,7 @@ Run `npm run build && npm run data:update && npx vite preview` with recipes whos
 - **Other worktrees**: a copy of the project in `.worktrees/other/` with errors makes no check fail and does not show in `git status`; delete the copy after.
 - **Fresh clone**: in a clean clone, run the commands of [Setup and run](../README.md#setup-and-run) and then every check of [`conventions.md`](conventions.md#project-checks), in order; each must succeed with no extra step.
 - **Checks detect violations**: put each line in a temporary `src/bad.ts` in turn: `var x: any = 1; export { x };` (lint), `export  const a  =1` (format), `export const a: number = 'x';` (types). `npm run lint`, `npm run format:check` and `npm run check` must then exit non-zero, respectively. Delete the file after.
-- **E2E port**: with another process listening on port 4179 (`node -e "require('net').createServer().listen(4179)"`), `npm run test:e2e -- e2e/home.spec.ts` passes; stop the listener afterwards. Two worktrees running it at the same time both pass.
+- **E2E port**: with another process listening on port 4179 (`node -e "require('net').createServer().listen(4179)"`), `npm run test:e2e -- tests/e2e/home.spec.ts` passes; stop the listener afterwards. Two worktrees running it at the same time both pass.
 
 ## Git hooks
 

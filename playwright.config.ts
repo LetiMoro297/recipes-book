@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { defineConfig } from '@playwright/test';
-import { freePort, ownerEmail } from './e2e/support';
+import { freePort, ownerEmail } from './tests/e2e/support';
 
 // The config is loaded by the main process and again by every worker: the port is
 // picked only by the first one, the workers inherit it through the environment.
 process.env.E2E_PORT ??= String(await freePort());
 const port = process.env.E2E_PORT;
-// The session of the shared server: `e2e/global-setup.ts` puts it in its database.
+// The session of the shared server: `tests/e2e/global-setup.ts` puts it in its database.
 process.env.E2E_SESSION ??= randomUUID();
 
 // Fake values, over those of a real `.env`: the environment wins. The servers the tests start inherit them.
@@ -18,8 +18,8 @@ Object.assign(process.env, {
 
 // Playwright is only a test runner here: no browser projects, no browser download.
 export default defineConfig({
-	testDir: 'e2e',
-	globalSetup: './e2e/global-setup.ts',
+	testDir: 'tests/e2e',
+	globalSetup: './tests/e2e/global-setup.ts',
 	// One server at a time: previews that start together pick the same debug port, and all but one answer 500.
 	workers: 1,
 	use: {

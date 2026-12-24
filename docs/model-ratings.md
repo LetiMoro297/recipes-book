@@ -163,3 +163,8 @@ Reasoning `—`: not recorded.
 | 20261224-0944 | staging-site | Generator | claude-sonnet-5-6 | medium | 9 | 134469 |
 | 20261224-0944 | staging-site | Evaluator | claude-sonnet-5-6 | medium | 9 | 97856 |
 | 20261224-0944 | staging-site | Evaluator | claude-sonnet-5-6 | medium | 9 | 87748 |
+| 20261224-0944 | move-e2e-tests | Planner | claude-sonnet-5-6 | medium | 7.5 | 78707 |
+| 20261224-0944 | move-e2e-tests | Generator | claude-sonnet-5-6 | low | 9 | 75990 |
+| 20261224-0944 | move-e2e-tests | Evaluator | claude-sonnet-5-6 | medium | 9 | 67690 |
+| 20261224-0944 | move-e2e-tests | Evaluator | claude-sonnet-5-6 | medium | 9 | 61776 |
+| 20261224-0944 | move-e2e-tests | Evaluator | claude-sonnet-5-6 | medium | 9 | 71328 |

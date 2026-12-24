@@ -18,7 +18,7 @@
   every load and action under `/aggiungi` calls `requireCanAdd()`.
 - D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
   `batch()`, two selected columns with the same name need an alias.
-- Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
+- Unit tests next to the code as `*.test.ts`; e2e tests in `tests/e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `docs/git.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
@@ -53,10 +53,10 @@ run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failu
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
 free port, picked at every run, with a throw-away database (`data/e2e-d1`), send HTTP requests and spawn
-servers (`vite preview`, `npm run dev`); they need no browser. They cannot use Google: `signIn()` in `e2e/support.ts` puts a user and a
+servers (`vite preview`, `npm run dev`); they need no browser. They cannot use Google: `signIn()` in `tests/e2e/support.ts` puts a user and a
 session in the database; `request` and the `get` of `serve()` already send one. The configuration is fake, set in `playwright.config.ts`. They run one at a time: servers that start together clash on the debug port.
 The test of the default address is skipped while port 3000 is taken.
-When an agent runs `npm run test:e2e -- e2e/server.spec.ts`, a `deny network-outbound` sandbox warning
+When an agent runs `npm run test:e2e -- tests/e2e/server.spec.ts`, a `deny network-outbound` sandbox warning
 is expected (the test tries the machine's network address): do not rerun it outside the sandbox.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →

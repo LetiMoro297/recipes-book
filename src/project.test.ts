@@ -173,3 +173,11 @@ it('documents npm run dev and none of the removed commands', () => {
 	for (const file of ['README.md', ...docs])
 		expect(read(file), file).not.toMatch(/npm start|npm run (site|content:add|content:import)/);
 });
+
+it('keeps the e2e tests in tests/e2e/, where Playwright runs them and they are type-checked', () => {
+	const { stdout } = spawnSync('git', ['ls-files', '*.spec.ts'], { encoding: 'utf8' });
+	for (const file of stdout.trim().split('\n')) expect(file).toMatch(/^tests\/e2e\//);
+	expect(existsSync('e2e')).toBe(false);
+	expect(read('playwright.config.ts')).toContain("testDir: 'tests/e2e'");
+	expect(read('tsconfig.json')).toMatch(/"include": \[[^\]]*"tests\/e2e"/);
+});

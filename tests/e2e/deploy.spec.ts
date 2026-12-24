@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { parse } from 'yaml';
-import { tempDir } from '../src/lib/server/db/temp-dir.ts';
+import { tempDir } from '../../src/lib/server/db/temp-dir.ts';
 
 // The build is the one of the shared server (`npm run build`, in `playwright.config.ts`).
 test('the build can be published: the deploy check passes with no Cloudflare login or token', () => {

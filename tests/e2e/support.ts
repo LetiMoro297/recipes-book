@@ -5,10 +5,10 @@ import { createServer } from 'node:net';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from '@playwright/test';
 import { sql } from 'drizzle-orm';
-import type { Level } from '../src/lib/content-codes.ts';
-import { hashToken } from '../src/lib/server/access/tokens.ts';
-import { openLocalDb } from '../src/lib/server/db/local.ts';
-import { session, user } from '../src/lib/server/db/schema.ts';
+import type { Level } from '../../src/lib/content-codes.ts';
+import { hashToken } from '../../src/lib/server/access/tokens.ts';
+import { openLocalDb } from '../../src/lib/server/db/local.ts';
+import { session, user } from '../../src/lib/server/db/schema.ts';
 
 export const ownerEmail = 'owner@example.com';
 
