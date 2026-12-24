@@ -6,6 +6,7 @@
 	import lidOpenImage from '../lib/assets/home/box-lid-open.png?no-inline';
 	import {
 		boxClick,
+		isBackPending,
 		lidAngles,
 		lidClip,
 		lidMotion,
@@ -105,7 +106,7 @@
 		const decision = boxClick(event, {
 			reducedMotion,
 			opening,
-			backPending: navigating.type === 'popstate'
+			backPending: isBackPending(navigating.type, location.pathname)
 		});
 		if (decision === 'follow') return;
 		event.preventDefault();
