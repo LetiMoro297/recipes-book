@@ -50,6 +50,7 @@ run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failu
 | Types            | `npm run check`        |
 | Unit tests       | `npm run test:unit`    |
 | End-to-end tests | `npm run test:e2e`     |
+| Browser tests    | `npm run test:browser` |
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
 free port, picked at every run, with a throw-away database (`data/e2e-d1`), send HTTP requests and spawn
@@ -58,6 +59,16 @@ session in the database; `request` and the `get` of `serve()` already send one. 
 The test of the default address is skipped while port 3000 is taken.
 When an agent runs `npm run test:e2e -- tests/e2e/server.spec.ts`, a `deny network-outbound` sandbox warning
 is expected (the test tries the machine's network address): do not rerun it outside the sandbox.
+
+The browser tests (`tests/e2e/browser/`) drive Chromium and WebKit, each at 360 and 1280 px, on a production build with
+the throw-away database, signed in the same way. **CI runs them**, in the `checks` job of CI and staging, which first
+installs the browsers and their system libraries. Locally they run only outside the agents' sandbox: by the human in a
+normal terminal, or by an agent only when the human asks, each time (macOS may write under `~/Library`). Agents do not run
+them on their own: in their sandbox no browser starts. Chromium exits with
+`bootstrap_check_in … MachPortRendezvousServer …: Permission denied (1100)`; WebKit hangs until the launch timeout, with
+`Connection Invalid error for service com.apple.hiservices-xpcservice`. Without a run, an agent checks a change to these
+tests by lint, formatting, types and reading it. To run them: `npm run browsers:install` (into `.cache/`), then
+`npm run test:browser`, or one file with `npm run test:browser -- tests/e2e/browser/<file>`.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
 Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.

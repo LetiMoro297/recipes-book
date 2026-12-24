@@ -124,12 +124,63 @@ it('makes Prettier ignore the content files, but not the code folders named cont
 	expect(ignored).not.toContain('content/');
 });
 
-it('installs, downloads or opens no browser', () => {
-	const scripts = Object.values(JSON.parse(read('package.json')).scripts as Record<string, string>);
-	for (const command of scripts)
-		expect(command).not.toMatch(/playwright install|puppeteer|browsers install/);
+it('downloads and launches browsers only from their own commands, inside the repository', () => {
+	const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>;
+	for (const [name, command] of Object.entries(scripts)) {
+		expect(command, name).not.toMatch(/puppeteer|browsers install/);
+		if (name !== 'browsers:install') expect(command, name).not.toContain('playwright install');
+		if (name !== 'test:browser' && command.includes('playwright test'))
+			expect(command, name).toBe('playwright test --project=e2e');
+	}
+	expect(scripts['browsers:install']).toContain('playwright install chromium webkit');
+	for (const name of ['browsers:install', 'test:browser']) {
+		expect(scripts[name]).toContain('PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright"');
+		expect(scripts[name]).toContain('TMPDIR="$PWD/.cache/tmp"');
+	}
+	expect(scripts['test:browser']).toContain("--project='chromium-*' --project='webkit-*'");
 	for (const file of readdirSync('scripts'))
 		expect(read(`scripts/${file}`), file).not.toMatch(/['"]open['"]|playwright|puppeteer/);
+});
+
+it('runs the browser tests in both engines at both widths, on the synthetic data', () => {
+	const config = read('playwright.config.ts');
+	for (const said of [
+		"['chromium', 'webkit']",
+		'width: 360',
+		'width: 1280',
+		"testDir: 'tests/e2e/browser'",
+		"CONTENT_PATH: 'tests/fixtures/content'",
+		"PHOTOS_PATH: 'tests/fixtures/content/photos'"
+	])
+		expect(config).toContain(said);
+});
+
+it('documents who runs the browser tests, why not agents in their sandbox, and how', () => {
+	const checks = section('docs/conventions.md', 'Project checks');
+	for (const said of [
+		/CI runs them/,
+		/only outside the agents' sandbox: by the human .* or by an agent only when the human asks, each time/,
+		/Agents do not run them on their own/,
+		/Chromium exits with .*Permission denied \(1100\)/,
+		/WebKit hangs .*com\.apple\.hiservices-xpcservice/,
+		/`npm run browsers:install`.*`npm run test:browser`/
+	])
+		expect(checks).toMatch(said);
+});
+
+it('keeps in the manual steps only what the browser tests do not check', () => {
+	const manual = read('docs/manual-steps.md');
+	expect(manual).toContain('check part of the browser behaviour; these steps check the rest');
+	expect(manual).not.toMatch(
+		/\*\*(Mouse|Home button|Unknown id|Open from the card index|Replace|Narrow screen)\*\*/
+	);
+	expect(manual).not.toMatch(
+		/\*\*(Link to the full page|Click and Escape on a recipe page|Ingredient card first|Back with both)/
+	);
+	// The tests submit the wizard from the keyboard: the click stays a manual check.
+	expect(section('docs/manual-steps.md', 'Aggiungi')).toMatch(
+		/"Salva la ricetta" work with a click or tap/
+	);
 });
 
 it('has no command to start or show the site, or to add from the terminal', () => {

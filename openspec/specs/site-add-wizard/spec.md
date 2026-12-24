@@ -569,7 +569,7 @@ The site SHALL serve at `/aggiungi` a page with the title "Aggiungi", one `h1` "
 
 #### Scenario: Home button leads to it (manual)
 - **WHEN** "+ Aggiungi" is clicked on the home
-- **THEN** the choice page is shown; manual step in `docs/manual-steps.md`
+- **THEN** the choice page is shown; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Save action
 The action `?/save` of the `riepilogo` screens SHALL validate the draft again on the server, save it (capability `content-add-save`) and answer 303 to the page of the new recipe or ingredient. A refused draft SHALL answer HTTP 400 with all its errors and write nothing. The draft in the browser SHALL be discarded only after a successful save.
@@ -592,7 +592,7 @@ The action `?/save` of the `riepilogo` screens SHALL validate the draft again on
 
 #### Scenario: From the browser (manual)
 - **WHEN** a complete recipe with a new ingredient is saved from the summary
-- **THEN** its page opens, and `/aggiungi` offers "Una ricetta" and no "Riprendi"; manual step in `docs/manual-steps.md`
+- **THEN** its page opens, and `/aggiungi` offers "Una ricetta" and no "Riprendi"; checked by the browser tests (`tests/e2e/browser/`), which press the buttons from the keyboard; that they respond to a click or tap is a manual step in `docs/manual-steps.md`
 
 ### Requirement: Photos prepared in the browser
 A chosen photo SHALL be turned in the browser, before it is sent, into an upright JPEG of at most 1200 px on the longest side and 400 000 bytes, keeping its proportions, never enlarged, transparent parts white, with no metadata of the original (such as the place). If it is too heavy its quality, then its sides, SHALL be lowered until it fits: weight is never an error.

@@ -29,13 +29,6 @@ The npm cache and the node-gyp headers (used if a native module must be compiled
 - **WHEN** `.worktrees/other/` contains a copy of the project with a lint error, an unformatted file, a type error and a failing unit test, and all checks are run in the main checkout
 - **THEN** all checks still pass and `git status --porcelain` is empty
 
-### Requirement: No browser downloaded
-No project command SHALL download or launch a browser.
-
-#### Scenario: Browsers only from the site command
-- **WHEN** the scripts of `package.json` and the files of `scripts/` are read
-- **THEN** none installs, downloads or opens a browser
-
 ### Requirement: README contents
 `README.md` SHALL contain the project description, the tech stack, how to set up and run the app (`npm run dev`, with what it does before serving) and an index linking each part moved to `docs/`: `docs/conventions.md` (coding conventions and project checks, with their exact commands, what CI runs and the Dependabot manual step), `docs/content.md` and `docs/manual-steps.md`.
 
@@ -102,4 +95,11 @@ Every project command that uses Cloudflare's tools SHALL keep their settings, lo
 #### Scenario: Home folder of the tools exists
 - **WHEN** a command that uses the tools is run with `HOME` set to a folder that contains `.wrangler/`
 - **THEN** it exits non-zero before starting them, with a message that names the folder and says that they would write there
+
+### Requirement: Browsers downloaded only on request
+Only `npm run browsers:install` SHALL download a browser, and only into the repository. No other project command, `npm ci` included, SHALL download one, and only `test:browser` SHALL launch one.
+
+#### Scenario: Browsers only from their command
+- **WHEN** the scripts of `package.json` and the files of `scripts/` are read
+- **THEN** only `browsers:install` installs or downloads a browser, only `test:browser` runs tests that launch one, and `prepare` does neither
 

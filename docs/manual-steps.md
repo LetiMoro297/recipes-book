@@ -1,6 +1,6 @@
 # Manual steps
 
-Browser behaviour has no automated test until a future CI change adds browser tests. The site is closed: sign in first ([`google-login.md`](google-login.md)).
+The [browser tests](conventions.md#project-checks) check part of the browser behaviour; these steps check the rest. The site is closed: sign in first ([`google-login.md`](google-login.md)).
 
 ## Look and layout
 
@@ -26,10 +26,9 @@ Configure the Google client first ([`google-login.md`](google-login.md)), then r
 
 Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
-- **Mouse**: ☰ opens the drawer from the left over the dimmed page; ✕ and a click outside close it; "Ingredienti" opens `/ingredienti`, and clicking it again there closes the drawer.
-- **Keyboard and focus**: Tab reaches ☰; Enter or Space opens the drawer with the focus on ✕; Tab moves through the links and "Esci" and past them closes it; Escape closes it and returns the focus to ☰. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
+- **Keyboard and focus**: Tab reaches ☰; Space opens the drawer; Tab moves through the links and "Esci" and past them closes it. The DevTools accessibility pane shows ☰ expanded only while the drawer is open.
 - **Current entry**: on `/schedario` and `/ingredienti` the entry of the current page is bold with an accent bar, clearly told apart from the other.
-- **Esci**: it reads as part of the menu and is told apart from the page links; it leads to `/accesso`.
+- **Esci**: it reads as part of the menu and is told apart from the page links.
 - **Slide and reduced motion**: the drawer slides in and out from the left, and the dimming fades. With `prefers-reduced-motion: reduce` (DevTools, Rendering) it appears and disappears at once.
 - **JavaScript disabled**: ☰ and ✕ still open and close the drawer, and "Ricette" opens `/schedario`.
 - **Card index**: the menu works as on the other pages; with a card open it cannot be reached, and Escape closes the card.
@@ -39,7 +38,6 @@ Run `npm run build && npm run data:update && npx vite preview` with some content
 
 Run `npm run build && npm run data:update && npx vite preview` with some content imported.
 
-- **Home button**: on the home, "+ Aggiungi" shows the choice page.
 - **Button look**: on the home at 360 and 1280 px "+ Aggiungi" sits at the bottom left of the screen, reads as part of the paper cookbook and covers neither the title nor the box; check a short window too (a phone in landscape).
 - **Button by keyboard and without JavaScript**: Tab reaches the button after the box, with a visible outline, and Enter opens `/aggiungi`; with JavaScript disabled too.
 - **Button under the zoom**: click the box: during the zoom the button disappears under the box and the open box seen from above; after `/schedario` has shown, Back: the button is at the bottom left again.
@@ -47,7 +45,7 @@ Run `npm run build && npm run data:update && npx vite preview` with some content
 - **Typing**: type `abc` in "Per quante persone?": the error appears while typing; "Avanti" stays on the screen with the focus in the input; correcting to `4` clears the error and "Avanti" goes on.
 - **Reload and closed tab**: answer three screens of a recipe and reload: the answers are still there. Close the tab and open `/aggiungi`: it offers "Riprendi la ricetta iniziata" (to the first unanswered screen) and "Ricomincia" (empty draft, first screen).
 - **Screen out of order**: with an empty draft, type `/aggiungi/ricetta/servings` in the address bar: the page ends on `/aggiungi/ricetta/title` and Back does not return to the typed address.
-- **Saving**: complete a recipe with a new ingredient and press "Salva la ricetta": its page opens, and `/aggiungi` offers "Una ricetta" and no "Riprendi".
+- **Saving**: "Avanti" (or "Salta") and "Salva la ricetta" work with a click or tap, at 360 px too (known to fail where the back arrow covers them).
 - **Groups question**: on "Vuoi dividere gli ingredienti in gruppi?" "Avanti" with no answer shows "Scegli una risposta."; "No" leads to the list with no group asked; going back and choosing "Sì" marks every line "Da completare: Gruppo?" and "Avanti" on the list shows "Completa le voci segnate." until each has its group; choosing "No" again removes the groups.
 - **A line and a step**: "Aggiungi un ingrediente", answer each field ("Unità di misura?" appears only after a quantity) and return to the list showing the line; the same for a step. Inside an entry "Precedente" and "Avanti" and the browser's Back show each answer given; "Precedente" on the first field returns to the list.
 - **Edit, remove, move**: "Modifica" opens the entry's first field with its answers; "Togli" asks "Sì, togli" / "Annulla" (cancel once, confirm once); "Su" and "Giù" move entries, disabled at the ends. Each change shows at once and again after a reload.
@@ -126,12 +124,11 @@ Run `npm run build && npm run data:update && npx vite preview` and open `http://
 Run `npm run build && npm run data:update && npx vite preview` with recipes imported under several letters (some with an `index_title`), with the three diets, one with a photo and one with many ingredients, and open `/schedario`.
 
 - **Open and close**: a click on a tab makes the card rise from its tab and grow over the box while the dimming fades in. Back shrinks the card into its tab, and Forward slides it out again; the box does not move.
-- **Click inside, outside and Escape**: a click inside keeps the card open; a click outside or Escape slides it back into its tab. Back then leaves the card index: no card reopens.
+- **Click outside and Escape**: a click outside the card or Escape slides it back into its tab.
 - **Turned round**: pressing Escape while the card is still sliding out sends it back into its tab from where it is, with no jump.
-- **Direct address**: `/schedario#<id>` in a new tab shows the card at rest at once; closing it slides it back towards its tab.
-- **Leaving the page**: "Vai alla ricetta" opens the recipe page at once, with no movement of the card.
+- **Direct address**: `/schedario#<id>` in a new tab shows the card at rest at once; a click outside it slides it back towards its tab, the address becomes `/schedario`, and Back then leaves the card index.
+- **Leaving the page**: "Vai alla ricetta" leaves with no movement of the card.
 - **Reduced motion**: the card and the dimming appear and disappear at once, with no movement or fade.
-- **Unknown id**: `/schedario#nope` shows the box with no card open.
 - **Paper and tape**: each card reads as a paper index card with a border and faint ruled lines; its photo looks taped on with sticky tape.
 - **Box and scroll**: at 1280 px the page reads as a box of index cards seen from above, in a plain wood-coloured frame with a plain cream inside, the dividers `A` to `Z` from top to bottom and each tab coloured by diet, its index part in bold. The mouse wheel scrolls the page normally.
 - **Phone**: at 360 px a tab opens its card, and a click outside slides it out and back in; a tall card scrolls inside once at rest.
@@ -141,23 +138,16 @@ Run `npm run build && npm run data:update && npx vite preview` with recipes impo
 
 Run `npm run build && npm run data:update && npx vite preview` with recipes whose ingredients cover the three diets, one with a photo and many allergens. Use a window 1280 px wide unless a step says otherwise.
 
-- **Open from the card index**: with a recipe card open on `/schedario`, click "Zucca": its card appears to the right of the recipe card, which does not move; the address is still `/schedario#<id>`.
-- **Open from the recipe page**: click "Zucca" on a recipe page: its card appears to the right of the page column; the page is not dimmed, does not move or scroll, and the address is unchanged.
+- **Open from the recipe page**: click "Zucca" on a recipe page: with its card shown, the page is not dimmed and does not move.
 - **Modified click**: Cmd (or Ctrl) and click on an ingredient name opens the full page in a new tab, with no ingredient card.
 - **Look**: at 1280 × 720, ingredients of the three diets, from a recipe card and from a recipe page: each reads as a paper card in its diet colour, matching the recipe card, its photo taped on, and hides nothing of the recipe card, the page column or the back arrow. A tall one scrolls inside.
-- **Replace**: click "Zucca", then "Riso", then "Riso" again: one card shows "Zucca", then "Riso", still "Riso".
-- **Narrow screen**: at 360 px, and on a recipe page at 1100 px, an ingredient name opens the full ingredient page.
 - **Window narrowed while open**: narrow the window with an ingredient card open: it closes, a recipe card stays open, and the arrow of a recipe page is back to full colour.
-- **Link to the full page**: "Vai all'ingrediente" opens the ingredient page; the browser's Back returns to the recipe with no ingredient card.
-- **Click and Escape on a recipe page**: a click inside the ingredient card closes nothing; "+" of the servings closes it and raises the servings; opened again, Escape closes it.
-- **Ingredient card first**: on `/schedario` with both cards open, press Escape twice; open both again and click the dimmed area twice: each first action closes only the ingredient card, each second one the recipe card, ending at `/schedario`.
-- **Back with both cards open**: on `/schedario`, Back closes both cards at once; Forward reopens only the recipe card.
 - **Faded arrow**: with an ingredient card open on a recipe page, a click on the faded arrow changes nothing; after Escape the arrow is in full colour and goes to `/schedario`.
 - **Keyboard**: Tab to an ingredient name and press Enter: focus is on the ingredient card; Escape puts it back on the name.
 
 ## Service worker and PWA install
 
-- **Service worker**: run `npm run build && npm run data:update && npx vite preview`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, and the page content is unchanged.
+- **Service worker**: run `npm run build && npm run data:update && npx vite preview`, open `http://localhost:3000` in Chromium and check DevTools > Application > Service Workers: `/service-worker.js` is activated. After a reload it controls the page, which still comes from the server, with its content unchanged.
 - **Install**: Chromium's address bar shows the install icon. Installing opens the app in its own window, and the install prompt and the installed app show the chest icon (not a white disc on green). Installing from the iPhone home screen needs HTTPS and is not supported yet.
 
 ## Repository
@@ -165,6 +155,8 @@ Run `npm run build && npm run data:update && npx vite preview` with recipes whos
 - **Migration**: after a pull or a checkout that adds a migration, run `npm run dev`: `/schedario` answers 200, not 500.
 - **Caches**: after `npm ci`, `npm config get cache` and `npm config get devdir` point under `.cache/`, and `git status` is clean.
 - **Nothing left behind**: after `npm run build` and all the project checks, `git status --porcelain` is empty.
+- **Browser install**: after `npm run browsers:install`, Chromium and WebKit are under `.cache/ms-playwright/`, `git status --porcelain` is empty, and the user's Playwright cache (on macOS `~/Library/Caches/ms-playwright`) and temporary folder have nothing new.
+- **Browsers missing**: move `.cache/ms-playwright/` to `.cache/ms-playwright-away/`: `npm run test:browser` fails asking to install the browsers and downloads nothing. Move the folder back. To install them use `npm run browsers:install`, not the command Playwright suggests, which installs outside the repository.
 - **Other worktrees**: a copy of the project in `.worktrees/other/` with errors makes no check fail and does not show in `git status`; delete the copy after.
 - **Fresh clone**: in a clean clone, run the commands of [Setup and run](../README.md#setup-and-run) and then every check of [`conventions.md`](conventions.md#project-checks), in order; each must succeed with no extra step.
 - **Checks detect violations**: put each line in a temporary `src/bad.ts` in turn: `var x: any = 1; export { x };` (lint), `export  const a  =1` (format), `export const a: number = 'x';` (types). `npm run lint`, `npm run format:check` and `npm run check` must then exit non-zero, respectively. Delete the file after.
@@ -184,7 +176,7 @@ Make every test commit in a throw-away clone, never on a real branch and never c
 
 ## CI (first PR)
 
-On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The `checks` log has no browser download, and an `npm audit` finding appears as a warning annotation, not a failure.
+On the first PR to `master`, the run shows the jobs `checks`, `openspec`, `commitlint` and `audit`. The `checks` log shows the browser tests in Chromium and WebKit, and an `npm audit` finding appears as a warning annotation, not a failure.
 
 ## Publishing online
 

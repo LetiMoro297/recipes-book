@@ -56,7 +56,7 @@ the Italian texts of the codes (diet, cost, allergens, months, countries) in `sr
 - Cloudflare D1 (SQLite), emulated locally by `wrangler`, through Drizzle ORM, migrations with Drizzle Kit
 - Published by GitHub Actions with Cloudflare's `cf` CLI
 - PWA: web app manifest, icons, stub service worker
-- ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (e2e, used only as an HTTP-level test runner: no browser is installed or launched)
+- ESLint, Prettier, `svelte-check`, Vitest (unit), Playwright (HTTP end-to-end tests with no browser; browser tests in Chromium and WebKit)
 
 ## Setup and run
 
@@ -107,6 +107,9 @@ To try the production build in the Workers runtime: `npm run build && npm run da
 (same address, one at a time for each checkout).
 
 `npm run db:migrate` only applies the migrations.
+
+`npm run browsers:install` downloads the browsers of the browser tests into `.cache/`; nothing else downloads them.
+`npm run test:browser` runs those tests, as CI does: see [Conventions](docs/conventions.md#project-checks).
 
 The content of the online database is copied every week to the branch `backup`: see
 [Backup](docs/content.md#backup).

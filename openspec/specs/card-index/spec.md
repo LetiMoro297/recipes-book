@@ -83,18 +83,18 @@ Clicking a tab SHALL show the index card of that recipe over the box and change 
 
 #### Scenario: Open, Back, Forward (manual)
 - **WHEN** `/schedario` is opened, a tab is clicked, then Back, then Forward are pressed
-- **THEN** after the click the card is shown over the box and the address is `/schedario#<id>`; after Back the card is gone and the address is `/schedario`, with the box where it was; after Forward the card is shown again; manual step in `docs/manual-steps.md`
+- **THEN** after the click the card is shown over the box and the address is `/schedario#<id>`; after Back the card is gone and the address is `/schedario`, with the box where it was; after Forward the card is shown again; checked by the browser tests (`tests/e2e/browser/`); that the box stays where it was is a manual step in `docs/manual-steps.md`
 
 ### Requirement: Card closing by click outside or Escape
 While a card is open, a click outside the card SHALL close it: when the card was opened from a tab, as Back does (the history entry of the card is removed, so Forward reopens it and Back from the box does not); when the page was opened at `/schedario#<id>`, the address becomes `/schedario` with no new history entry. The Escape key SHALL close it as a click outside does. While an ingredient card is open (capability `ingredient-card`), the first click or Escape closes only that one.
 
 #### Scenario: Click outside and Escape (manual)
 - **WHEN** a card is opened from a tab and the area outside the card is clicked, then another card is opened and Escape is pressed, then Back is pressed
-- **THEN** each card closes, the address is `/schedario`, and the last Back leaves the card index (it reopens no card); a click inside the card does not close it; manual step in `docs/manual-steps.md`
+- **THEN** each card closes, the address is `/schedario`, and the last Back leaves the card index (it reopens no card); a click inside the card does not close it; checked by the browser tests (`tests/e2e/browser/`)
 
 #### Scenario: Ingredient card first (manual)
 - **WHEN** a recipe card and an ingredient card are open and Escape is pressed twice; then both are opened again and the dimmed area is clicked twice
-- **THEN** each first action closes only the ingredient card and each second one the recipe card, ending at `/schedario`; manual step in `docs/manual-steps.md`
+- **THEN** each first action closes only the ingredient card and each second one the recipe card, ending at `/schedario`; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Card closing by Back
 While a card is open, the browser's Back button SHALL close it (the address returns to `/schedario`). The back button (capability `back-button`) does not close it: it is faded.
@@ -116,11 +116,11 @@ Opening `/schedario#<id>` directly SHALL show the box with that recipe's card op
 
 #### Scenario: Direct address (manual)
 - **WHEN** `/schedario#<id>` of an existing recipe is opened in a new tab and the area outside the card is clicked
-- **THEN** the card of that recipe is shown open over the box; after the click the card is gone, the address is `/schedario` and Back leaves the card index; manual step in `docs/manual-steps.md`
+- **THEN** the card of that recipe is shown open over the box; after the click the card is gone, the address is `/schedario` and Back leaves the card index; the card shown open is checked by the browser tests (`tests/e2e/browser/`); closing it from that address is a manual step in `docs/manual-steps.md`
 
 #### Scenario: Unknown id (manual)
 - **WHEN** `/schedario#nope` is opened
-- **THEN** the box is shown with no card open; manual step in `docs/manual-steps.md`
+- **THEN** the box is shown with no card open; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Card parts
 The index card SHALL show, in this order from top to bottom: the recipe title as its heading; the photo; the ingredients; the times; the tools; the difficulty; the course name; the allergens; the link to the recipe page. Each part is defined in the requirements that follow. It SHALL NOT show the servings, the source, the description, the steps or the notes. A part with no data leaves no label or empty space behind.

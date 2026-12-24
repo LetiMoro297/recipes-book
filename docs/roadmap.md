@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `browser-e2e` | feat | Browser e2e tests in Chromium and WebKit, at 360 and 1280 px, in CI (PR to `master`, push to `develop`) and runnable locally: sign-in and menu, adding a recipe with a photo, cards. Ready-made session instead of Google; app built in CI with the synthetic data; browsers downloaded inside the repository (git-ignored); covered manual steps dropped. Check whether agents can run them in the sandbox. | `move-e2e-tests`, `staging-site` | medium |
 | `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
 | `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |
 | `recipe-delete` | feat | Second session. Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
@@ -61,7 +60,6 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
-| Once the browser tests have passed in CI, drop the manual steps they cover from `docs/manual-steps.md`. Product session. | low | low |
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
 | `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |

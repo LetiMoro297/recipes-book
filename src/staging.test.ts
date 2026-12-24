@@ -96,7 +96,7 @@ describe('Staging workflow', () => {
 		const conventions = readFileSync('docs/conventions.md', 'utf8');
 		const table = conventions.slice(conventions.indexOf('## Project checks'));
 		const commands = [...table.matchAll(/^\| [^|]+\| `([^`]+)`/gm)].map((match) => match[1]);
-		expect(commands).toHaveLength(5);
+		expect(commands).toHaveLength(6);
 		const found = checks.steps.filter((s) => commands.includes(s.run ?? ''));
 		expect(found.map((s) => s.run)).toEqual(commands);
 		for (const s of found.slice(1)) expect(s.if).toBe('${{ !cancelled() }}');

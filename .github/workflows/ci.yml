@@ -14,7 +14,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,6 +36,13 @@ jobs:
       - name: End-to-end tests
         if: ${{ !cancelled() }}
         run: npm run test:e2e
+      - name: Browsers
+        if: ${{ !cancelled() }}
+        # Their system libraries go on the throw-away runner, the browsers into the checkout.
+        run: npm run browsers:install -- --with-deps
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        run: npm run test:browser
 
   openspec:
     runs-on: ubuntu-latest
