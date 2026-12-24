@@ -69,3 +69,73 @@ The code follows `design.md` and the conventions. There are no new dependencies,
 - **Linux:** the browser tests have only run on macOS. The first CI run is their first run on Linux.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-24 — PASS
+
+No blocking findings. I did not run the browser tests, as `design.md` ("Verification of this change") requires. Scenarios that need a browser are judged from `.cache/browser-run.log` and by reading the code. Since `ef80f0e`, the commit that log stands for, only documents, artifacts and `src/project.test.ts` have changed.
+
+### Alignment
+- Proposal, design, delta specs and tasks agree with each other and with the ADRs.
+- Every modified requirement keeps all the scenarios of its main spec.
+- I found no main-spec statement left contradicting the change, and no scenario citing a dropped step without an update.
+- The back arrow bug that `design.md` says is in the roadmap is recorded on `session/20261224-0944` (`docs/roadmap.md:30`). This branch does not have that commit yet.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 87 files, 898 tests passed |
+| `npx openspec validate browser-e2e --strict` | valid |
+| `npm run test:e2e -- tests/e2e/home.spec.ts` | 8 passed |
+| `playwright test --list`, browser projects | 80 tests in 3 files |
+| `playwright test --list --project=e2e` | no `browser/` file |
+| `git status --porcelain` | clean |
+| `.cache/browser-run.log` (read, not run) | 66 passed, 14 skipped, 0 failed |
+
+### Completeness
+Tasks: 16/16. Requirements added or modified: 32/32 implemented. The removed ones are gone from code and tests.
+
+I could not re-check the browser install and the in-sandbox launch attempt of task 1.2. `.cache/ms-playwright/` exists and the worktree is clean.
+
+### Scenarios
+Test files are in `tests/e2e/browser/`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Browser test run | Four combinations | yes | `playwright.config.ts`; `menu.spec.ts:20-21`, `cards.spec.ts:79`; log |
+| | One file | yes | `--list` of one file gives that file only |
+| Production build, synthetic data | Data of the run | yes | `playwright.config.ts` `webServer.env`; `src/project.test.ts` (reads the config) |
+| Ready-made session | No Google | yes | `fixtures.ts:22-37`; log |
+| Browsers inside the repository | Install location, Browsers missing | manual | `package.json`; `docs/manual-steps.md:158-159` |
+| Sign-in and menu | Visitor | yes | `menu.spec.ts:15` |
+| | Open and close; Owner entry | yes | `menu.spec.ts:24`, `:40` |
+| | Navigate; Keyboard; Sign out | yes | `menu.spec.ts:48`, `:59`, `:71` |
+| Add a recipe | Recipe with a photo; Draft gone; No overflow | yes | `add-recipe.spec.ts:35-106`, `:108-112`, `:91-94` |
+| Recipe card | Open and close; History; Closing leaves no card | yes | `cards.spec.ts:28`, `:40`, `:50` |
+| | Direct and unknown address; Recipe page | yes | `cards.spec.ts:62`, `:71` |
+| Ingredient card, with room | From a recipe card; From a recipe page; Replace | yes | `cards.spec.ts:81`, `:93`, `:106` |
+| | Closing order; Back with both | yes | `cards.spec.ts:117`, `:131` |
+| | Click and Escape; Full page link | yes | `cards.spec.ts:144`, `:158` |
+| No room | Narrow screen | yes | `cards.spec.ts:171` |
+| Manual steps | Covered steps dropped; Clicks not made | yes | `docs/manual-steps.md`; `src/project.test.ts` |
+| Who runs the tests | Recorded answer | yes | `docs/conventions.md:63-71`; `src/project.test.ts` |
+| `ci-checks` | Install before the tests; Project checks; README; first PR; AGENTS.md | yes | `ci.yml`, `staging.yml`; `src/ci.test.ts`, `src/staging.test.ts` |
+| | Push to develop and PR | by reading | `deploy` has `needs: checks`; not yet run in CI |
+| `project-checks`, `dev-environment` | All modified and added scenarios | yes | `package.json`, `tsconfig.json:6`; `src/project.test.ts`; log |
+| `card-index`, `ingredient-card`, `site-menu`, `site-add-wizard`, `pwa-shell` | Re-pointed manual scenarios | yes | Browser tests above plus the remaining manual steps |
+
+### Quality
+The code follows `design.md` and the conventions. It adds no dependency, changes nothing outside the scope and has no dead code. Waits are on observable states, with no fixed delays.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. The browser tests have only run on macOS. The first CI run on `ubuntu-latest` is the first check of WebKit, Chromium and `--with-deps` there.
+2. `src/ci.test.ts:53-64` does not assert the clause "the only other steps after `npm ci` install the browsers". The workflows satisfy it in what I read of `staging.yml` and the `ci.yml` diff.
+3. `cards.spec.ts:106-114` does not check that the first card shows "Zucca" before it is replaced.
+4. `docs/manual-steps.md:34` still says "Escape closes the card", which `cards.spec.ts:28` also checks. The rest of that step, about the menu on the card index, is not covered.
+
+Temporary files: none left
