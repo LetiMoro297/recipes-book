@@ -27,6 +27,8 @@ Read this before you create a branch, commit or merge.
 - **Release tags**: the PR to `master` is titled `release: X.Y.Z`; after the
   deploy, `.github/workflows/deploy.yml` tags the merge commit `vX.Y.Z`. Other
   titles get no tag.
+  From the last release: `Y` grows with new features or content, `Z` otherwise,
+  `X` only when the human decides.
 - **Who commits**: the Planner commits its plan; the Generator commits its own
   work; the Resolver commits its merge; the Orchestrator commits the evaluation
   reports, the archive, `docs/roadmap.md` and process documents, and merges.

@@ -193,7 +193,7 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
    Generator merges it into the change branch, resolves any conflicts, runs the
    local checks and commits.
    - Conflicts: run a new evaluation round (§4.5). It counts as an iteration.
-2. From the session worktree: `git merge --squash <type>/<change-id>`.
+2. From the session worktree, merge the change branch (`docs/git.md`).
 3. Archive the change with the `openspec-archive-change` skill, always syncing
    the main specs. Remove the change's row from `docs/roadmap.md`.
 4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
@@ -220,15 +220,14 @@ Only when all the session's changes are integrated (§4.7).
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
 3. Move this thread back to the project checkout (`update_environment_directory`)
-   and run `git merge --no-ff session/<ts>` on `develop`. The checks already
+   and merge `session/<ts>` into `develop` (`docs/git.md`). The checks already
    passed on the session branch, which now has the same content.
 4. Delete your temporary files (`AGENTS.md`). Report a short summary to the
    human, ending with the temporary files line, followed, without being asked, by the
    commands to run from the project checkout, one block each, in this order:
    1. push `develop` (`git push origin develop`);
    2. remove every worktree of the session (`git worktree remove`);
-   3. delete its local branches (session: `git branch -d`; changes:
-      `git branch -D`, `docs/git.md`);
+   3. delete its local branches (`docs/git.md`);
    4. delete its branches on `origin` (`git push origin --delete`): check
       which exist with `git ls-remote --heads origin`.
 

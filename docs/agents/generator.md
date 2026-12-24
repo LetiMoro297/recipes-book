@@ -29,8 +29,8 @@ your final message instead of working around it.
 
 ## Merge the session branch
 
-Run `git merge --no-ff <session-branch>`, resolve conflicts keeping the intent
-of both sides, run the local checks and commit the merge (`docs/git.md`).
+Merge the session branch (`docs/git.md`), resolve conflicts keeping the intent
+of both sides, run the local checks and commit the merge.
 
 ## Rules
 

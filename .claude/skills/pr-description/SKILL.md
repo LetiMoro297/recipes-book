@@ -80,9 +80,10 @@ git worktree remove .worktrees/pr-before
 
 ## 6. Title
 
-Conventional Commits, at most 72 characters, naming the main user-facing
-change (else the main other change). Type: `feat` if there are features or
-new content, else `fix` if there are fixes, else `chore`, else `docs`.
+`release: X.Y.Z`: choose the version with `docs/git.md`, "Release tags". The
+last release is the newest `release:` subject in
+`git log --first-parent --format=%s <base>`. Say why you bumped that number and
+let the human confirm it.
 
 ## 7. Output
 
