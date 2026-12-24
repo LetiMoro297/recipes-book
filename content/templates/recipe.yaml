@@ -12,18 +12,22 @@
 # 1200 px on the longest side and 400 KB).
 # There is no `photo` field: the file is found by its name.
 #
+# Apart from numbers and web addresses, the comment of each field names the kind of its value:
+# - Id: copied exactly from a list file or a file name.
+# - Italian text: free; proper names keep their own spelling.
+#
 # Run `npm run data:update` on an empty database: it checks everything and reports all the errors.
 
-# Required. It must start with a letter (accents allowed): write numbers in words,
+# Required. Italian text. It must start with a letter (accents allowed): write numbers in words,
 # e.g. Quattro formaggi, not 4 formaggi.
 title: Ricetta di esempio
 
-# Optional: the part of the title the recipe is filed under in the card index A-Z, copied exactly
+# Optional. Italian text: the part of the title the recipe is filed under in the card index A-Z, copied exactly
 # from the title (same case and accents), e.g. aglio e olio for Pasta aglio e olio. Without it, the
 # recipe is filed under its title. It must start with a letter.
 # index_title: esempio
 
-# Required. A short presentation of the dish.
+# Required. Italian text: a short presentation of the dish.
 description: Una breve descrizione del piatto.
 
 # Required. Whole number, at least 1.
@@ -38,29 +42,29 @@ prep_minutes: 15
 # Required. Whole number from 1 (easy) to 5 (hard).
 difficulty: 2
 
-# Required. An id of courses.yaml.
+# Required. Id: one of courses.yaml.
 course: primo
 
-# source: who invented the recipe (a person, a book, a site).
+# source: Italian text. Who invented the recipe (a person, a book, a site).
 # source: Nonna Maria
 
 # link: the recipe on another site, an address starting with https:// or http://.
 # link: https://example.com/ricetta
 
-# notes: anything else worth knowing.
+# notes: Italian text. Anything else worth knowing.
 # notes: Si conserva due giorni in frigorifero.
 
-# tools: ids of tools.yaml, no repetition.
+# tools: Id. Ids of tools.yaml, no repetition.
 # tools: [pentola, forno]
 
 # Required: at least one line. Each line is a mapping with:
-#   ingredient (required): the id of a file in ingredients/
+#   ingredient (required): Id, the name of a file in ingredients/, without .yaml
 #   quantity   (optional): a number above 0, decimals with a dot (0.5, not 1/2)
-#   unit       (optional): an id of units.yaml, only together with a quantity
-#   note       (optional): a short text ("tritato", "a cubetti")
-#   group      (optional): the part of the recipe the line belongs to, free text (e.g. Impasto,
-#              Crema). When one line has a group, every line needs one. Lines of a group need not
-#              be consecutive, and the same ingredient may be in several groups.
+#   unit       (optional): Id, one of units.yaml, only together with a quantity
+#   note       (optional): Italian text, short ("tritato", "a cubetti")
+#   group      (optional): Italian text, the part of the recipe the line belongs to (e.g.
+#              Impasto, Crema). When one line has a group, every line needs one. Lines of a group
+#              need not be consecutive, and the same ingredient may be in several groups.
 # The same ingredient may appear on several lines. The order is kept.
 ingredients:
   - ingredient: ingrediente-esempio
@@ -71,7 +75,8 @@ ingredients:
   # - ingredient: ingrediente-esempio
   #   quantity: 1
 
-# Required: at least one step, in order. Each step is a text.
+# Required: at least one step, in order. Each step is a text. The step `text` and `group` are
+# Italian text.
 # Steps may have groups, independent from the ingredient ones (e.g. Preparazione, Cottura). Then
 # every step is written with group and text, as in the commented example below, which can replace
 # the steps above. Steps of a group need not be consecutive.

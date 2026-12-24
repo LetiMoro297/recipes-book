@@ -42,6 +42,36 @@ describe('templates', () => {
 		for (const field of names) expect(text, field).toMatch(new RegExp(`^[# -]*${field}:`, 'm'));
 	});
 
+	const paragraphs = (kind: keyof typeof templates) => templates[kind].split('\n\n');
+	// The comment of a field: its paragraph or, for a recipe line field, its entry in the list.
+	const comment = (kind: keyof typeof templates, field: string) =>
+		templates[kind].match(new RegExp(`^#   ${field} .*(\n# {4,}.*)*`, 'm'))?.[0] ??
+		paragraphs(kind).find((p) => new RegExp(`^(# )?${field}:`, 'm').test(p));
+
+	it.each([
+		['ingredient', 'Fixed code', ['cost', 'diet', 'origin', 'allergens']],
+		['ingredient', 'Id', ['category']],
+		['ingredient', 'Italian text', ['name', 'description']],
+		['recipe', 'Id', ['course', 'tools', 'ingredient', 'unit']],
+		['recipe', 'Italian text', ['title', 'index_title', 'description', 'source', 'notes']],
+		['recipe', 'Italian text', ['note', 'group']]
+	] as const)('mark in the %s template the kind %s', (kind, label, fields) => {
+		for (const field of fields)
+			expect(comment(kind, field), field).toMatch(new RegExp(`\\b${label}\\b`));
+	});
+
+	it('mark the step text and group as Italian text', () => {
+		expect(comment('recipe', 'steps')).toMatch(/step `text` and `group` are\n# Italian text/);
+	});
+
+	it('explain at the top the kinds they use', () => {
+		for (const [kind, labels] of [
+			['ingredient', ['Fixed code', 'Id', 'Italian text']],
+			['recipe', ['Id', 'Italian text']]
+		] as const)
+			for (const label of labels) expect(paragraphs(kind)[0]).toContain(`# - ${label}: `);
+	});
+
 	it('name the photo place in a content folder, never the removed data/photos', () => {
 		for (const [text, kind] of [
 			[templates.recipe, 'recipes'],
@@ -62,6 +92,15 @@ describe('templates', () => {
 			recipes: 1,
 			ingredients: 1
 		});
+	});
+
+	it('import with the ingredient description example uncommented', async () => {
+		const ingredient = templates.ingredient.replace(/^# (?=description:)/m, '');
+		const dirs = copied({ 'content/ingredients/ingrediente-esempio.yaml': ingredient });
+		expect(await importContent(db, dirs)).toMatchObject({ ok: true, ingredients: 1 });
+		expect(await rows(db, 'select description from ingredient')).toEqual([
+			{ description: 'A short note about the ingredient.' }
+		]);
 	});
 
 	it('import with the group examples uncommented', async () => {

@@ -11,29 +11,35 @@
 # Photo (optional): photos/ingredients/<id>.webp of the content folder, already in its final form (WebP, at most
 # 1200 px on the longest side and 400 KB).
 # There is no `photo` field: the file is found by its name.
+#
+# Apart from numbers, the comment of each field names the kind of its value:
+# - Fixed code: an English word or a standard code, written exactly as listed, never translated.
+# - Id: copied exactly from a list file or a file name.
+# - Italian text: free; proper names keep their own spelling.
 
-# Required. The name shown in the book.
+# Required. Italian text: the name shown in the book.
 name: Ingrediente di esempio
 
-# Required. An id of ingredient-categories.yaml.
+# Required. Id: one of ingredient-categories.yaml.
 category: verdura
 
-# Required. Relative cost: low, medium or high.
+# Required. Fixed code: the relative cost, low, medium or high.
 cost: low
 
-# Required. vegan, vegetarian or none.
+# Required. Fixed code: vegan, vegetarian or none.
 diet: vegan
 
+# Optional. Italian text.
 # description: A short note about the ingredient.
 
 # months: the months of the season, as numbers 1-12 (1 January ... 12 December), no repetition.
 # Without `months` the ingredient is available all year.
 # months: [6, 7, 8]
 
-# origin: ISO 3166-1 alpha-2 country codes in capital letters (IT, FR, ES, GB ...), real countries,
-# no repetition. The order written is kept.
+# origin: Fixed code. ISO 3166-1 alpha-2 country codes in capital letters (IT, FR, ES, GB ...),
+# real countries, no repetition. The order written is kept.
 # origin: [IT, ES]
 
-# allergens: any of gluten, crustaceans, eggs, fish, peanuts, soy, milk, nuts, celery, mustard,
-# sesame, sulphites, lupin, molluscs. No repetition.
+# allergens: Fixed code. Any of gluten, crustaceans, eggs, fish, peanuts, soy, milk, nuts, celery,
+# mustard, sesame, sulphites, lupin, molluscs. No repetition.
 # allergens: [celery]
