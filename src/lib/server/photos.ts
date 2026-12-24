@@ -1,41 +1,22 @@
 import { eq } from 'drizzle-orm';
-import { readFile } from 'node:fs/promises';
-import { basename, extname, join, relative, resolve, isAbsolute } from 'node:path';
 import { sections, type Section } from '../urls.ts';
 import type { Db } from './db/index.ts';
-import { ingredient, recipe } from './db/schema.ts';
-
-const contentTypes: Record<string, string> = {
-	'.jpg': 'image/jpeg',
-	'.jpeg': 'image/jpeg',
-	'.png': 'image/png',
-	'.webp': 'image/webp'
-};
+import { ingredientPhoto, recipePhoto } from './db/schema.ts';
 
 /** The Italian path word of `section` back to the English one, or undefined. */
 export const sectionOf = (word: string) =>
 	(Object.keys(sections) as Section[]).find((s) => sections[s] === word);
 
-/**
- * The photo of a recipe or ingredient: its bytes and content type, or `undefined` when the id is invalid or
- * unknown, the item has no photo, the stored name is not a plain file name, or the file is missing.
- */
-export async function readPhoto(db: Db, photosPath: string, section: Section, id: string) {
-	if (!/^[a-z0-9-]+$/.test(id)) return undefined;
-	const table = section === 'recipes' ? recipe : ingredient;
-	const row = db.select({ photo: table.photo }).from(table).where(eq(table.id, id)).get();
-	const name = row?.photo;
-	const contentType = name ? contentTypes[extname(name).toLowerCase()] : undefined;
-	if (!name || !contentType || name === '.' || name === '..' || basename(name) !== name)
-		return undefined;
+/** Whether a photo is a JPEG by its first bytes; those of the first load are WebP. */
+export const isJpeg = (bytes: Uint8Array) =>
+	bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 
-	const folder = resolve(photosPath, section);
-	const file = resolve(join(folder, name));
-	const inside = relative(folder, file);
-	if (inside.startsWith('..') || isAbsolute(inside)) return undefined;
-	try {
-		return { bytes: await readFile(file), contentType };
-	} catch {
-		return undefined;
-	}
+/** The photo bytes of a recipe or ingredient, or `undefined` when none is stored for the id. */
+export async function findPhoto(db: Db, section: Section, id: string) {
+	const [table, owner] =
+		section === 'recipes'
+			? [recipePhoto, recipePhoto.recipeId]
+			: [ingredientPhoto, ingredientPhoto.ingredientId];
+	const row = await db.select({ data: table.data }).from(table).where(eq(owner, id)).get();
+	return row && Uint8Array.fromBase64(row.data);
 }

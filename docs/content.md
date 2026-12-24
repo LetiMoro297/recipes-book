@@ -1,45 +1,53 @@
 # Content
 
-Recipes and ingredients are written by hand as YAML files in `content/`, committed in git. The files
-are the source of truth: the database is rebuilt from them by the import and is never edited by hand
-(see [ADR 0002](adr/0002-content-as-yaml-files-in-git.md)). Texts are Italian, keys are English.
+The database (Cloudflare D1) is the only source of truth for recipes and ingredients
+([ADR 0005](adr/0005-database-as-single-source-of-truth.md)). Texts are Italian, keys are English.
 
-| Path                                                                                    | Content                               |
-| --------------------------------------------------------------------------------------- | ------------------------------------- |
-| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                            | one recipe or ingredient per file     |
-| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml`        | the lists; add entries to extend them |
-| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`                    | commented templates, never imported   |
-| `data/photos/recipes/<id>.<ext>`, `data/photos/ingredients/<id>.<ext>` (optional, git-ignored) | your photo, never changed by the import (see below) |
-| `content/photos/recipes/<id>.webp`, `content/photos/ingredients/<id>.webp`                 | the shrunk photos, in git (see below)               |
+**Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add: it goes straight to the
+database and no file is written.
+
+The YAML files in `content/` are loaded once, into an empty database. **Editing them has no effect once they
+are loaded.** The rest of this page describes them as the format of that first load.
+
+| Path                                                                             | Content                             |
+| -------------------------------------------------------------------------------- | ----------------------------------- |
+| `content/recipes/<id>.yaml`, `content/ingredients/<id>.yaml`                     | one recipe or ingredient per file   |
+| `content/ingredient-categories.yaml`, `courses.yaml`, `tools.yaml`, `units.yaml` | the lists                           |
+| `content/templates/recipe.yaml`, `content/templates/ingredient.yaml`             | commented templates, never imported |
+| `content/photos/recipes/<id>.webp`, `content/photos/ingredients/<id>.webp`       | the photos (optional)               |
 
 - **Ids**: the file name without `.yaml` (`spaghetti-aglio-olio-peperoncino.yaml`) is the id; the `id` of
   a list entry is its `id` field. Only lowercase letters `a`-`z`, digits and hyphens.
-- **Add an ingredient or a recipe**: copy the template to `content/ingredients/<id>.yaml` or
-  `content/recipes/<id>.yaml` and fill it; its comments explain every field. Add the ingredients before
-  the recipes that use them. To extend a list, add an entry to its file. A unit may have a `plural`
+- **Fields**: the comments of the templates explain every field. A unit may have a `plural`
   (`spicchio` → `spicchi`), shown for quantities above 1; without it the `name` is always used.
-- **Adding content**: a core shared by the guided front ends (`src/lib/add-content/` for the drafts, the
-  questions and the id; `src/lib/server/add-content/` for the choices, the YAML and the check) only adds
-  recipes and ingredients, never edits them. The id comes from the title or name (accents folded,
-  `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error. The check runs the import's own
-  rules on the new file texts. `save` (`src/lib/server/add-content/save.ts`) is the only code that writes content files: it writes a checked addition (new ingredients first, never overwriting), runs the import, and removes its own files if a step fails. It makes no git commit. No photo is handled: the photo goes in `data/photos/<kind>/<id>.<ext>`. The terminal front end is `npm run content:add` (`scripts/add-content.ts`; the flow in `src/lib/server/add-content/terminal.ts`): it imports the content first, asks the core's questions one at a time, runs the check, shows the files and saves after a confirmation, through `save` only.
 - **Site wizard** (`/aggiungi`): one question per screen, the catalogue's questions and checks
   (`src/lib/add-content/flow.ts`, `wizard.ts`). The draft lives in the browser's `localStorage`, one slot per
   kind (`ricettario:aggiungi:ricetta`, `…:ingrediente`), written at every move and trusted only after a new
-  check; nothing reaches the server before the save. The ingredient summary posts the draft to the action
-  `?/save`, which checks it again (`src/lib/server/add-content/submit.ts`, `checkAddition`), calls `save` and
-  redirects to the new ingredient; errors link back to the screen that fixes them. A recipe asks, right
-  before each list, whether it has groups (`lines_grouped`, `steps_grouped`; all or none per list), then
-  shows a list screen; each entry is a run of one-field screens (`unit` only after a quantity, `group` only
-  in a grouped list). The rules of entries are in `src/lib/add-content/lists.ts`. A line's ingredient is
-  typed by name: a name that is not an ingredient yet is registered in the browser draft's
-  `new_ingredients` (pending, created after the recipe) and marked "Nuovo". After the steps, the recipe asks the new ingredients one field at a time (a hub, then one screen
-  per field; the answers are kept in the draft's `ingredient_drafts`, by id).
-  The summary posts the draft to `?/save`, and the server parses it again (`parseRecipeDraft`: lists, groups,
-  each new ingredient, limits of 100 entries and 5000 characters), then `checkAddition` and `save` (new
-  ingredients first), and redirects to the recipe. The files stay uncommitted. The summary names the photo
-  folders (`data/photos/recipes/<id>`, `data/photos/ingredients/<id>`); nothing is copied. The write pages have **no guard** (no localhost check, no login): block them before the site is
-  shared (roadmap idea "Share the app with friends through Tailscale").
+  check. A recipe asks, right before each list, whether it has groups (`lines_grouped`, `steps_grouped`; all
+  or none per list), then shows a list screen; each entry is a run of one-field screens (`unit` only after a
+  quantity, `group` only in a grouped list). The rules of entries are in `src/lib/add-content/lists.ts`. A
+  line's ingredient is typed by name: a name that is not an ingredient yet is registered in the browser draft's
+  `new_ingredients` and marked "Nuovo". After the steps, the recipe asks the new ingredients one field at a time
+  (a hub, then one screen per field; the answers are kept in the draft's `ingredient_drafts`, by id). The
+  summary's "Foto" section takes one optional photo for each new item (`src/lib/add-content/photos.ts`), kept in
+  the page's memory: a reload loses them.
+- **Save** (`src/lib/server/add-content/`): the action `?/save` parses the untrusted draft (texts trimmed, at most
+  100 entries and 5000 characters), checks it with the rules of the first load, on the names in the database, and
+  writes content, photos and the log entry of a recipe (`activity`) in one batch: all or nothing. An id comes from
+  the title or name (accents folded, `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error, also
+  when someone else takes it during the save: nothing is overwritten. The draft leaves the browser only after a
+  successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`.
+- **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
+  signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
+  have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another
+  site, `http` or `https` only (`src/lib/web-address.ts`).
+- **Photos of the site**: the browser turns each chosen photo into an upright JPEG with no metadata, at most
+  1200 px on the longest side and 400 000 bytes (`src/lib/add-content/shrink.ts`). At most 20 photos and
+  10 000 000 bytes per save; the server refuses a photo that is not a JPEG or is too heavy.
+- **Title casing**: a recipe title has only its first letter upper case, except proper names (`Torta Sacher`).
+  The wizard capitalises the first letter and, when the title has other capitals, suggests the lower
+  case title: the person takes it or keeps their own (`src/lib/add-content/title-case.ts`). The import does not
+  check it.
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
@@ -49,17 +57,28 @@ are the source of truth: the database is rebuilt from them by the import and is 
   steps, with names such as `Cottura`), and a group may come back after another. The recipe page shows
   the group name where it changes; the page lists the ingredient lines alphabetically, inside each group when there are groups
   (the file keeps the order written); step numbering continues across groups.
-- **Photos**: drop the photo in `data/photos/recipes/` or `data/photos/ingredients/` as `<id>.<ext>`, with `<ext>`
-  one of `jpg`, `jpeg`, `png`, `webp`. The import shrinks it into `content/photos/<kind>/<id>.webp`, in git: longest side at most 1200 px, WebP quality 80, all metadata (GPS
-  included) removed; a photo still over 400 KB (400 000 bytes) after that is an error. The original is never
-  changed or deleted; a photo already imported is skipped, and a newer original replaces its WebP. A photo already
-  in `content/photos/` is shrunk in place, as before. There is no `photo` field. Name, extension or place wrong:
-  the import reports it. The app serves a photo at `/foto/ricette/<id>` or `/foto/ingredienti/<id>` (404 when
-  there is none).
-- **Import**: `npm run content:import` applies the pending migrations, checks every file and photo, shrinks the
-  photos into `content/photos/` and replaces the content of the database. It prints `Content imported: N recipes and M ingredients.`, or
-  every error as `<file>:<line>: <message>` on the standard error (exit code 1) and changes no file or database.
-  `npm run data:update` (migrations, then import; import errors are printed and it still exits 0) runs
-  before `npm start`, `npm run dev` and `npm run site`: if the import fails, the app starts anyway with
-  the previous data. After editing files while the server runs, run `npm run content:import`.
-  The site shows what the last import wrote, with no restart needed.
+- **Photos of the first load**: already in their final form: WebP, at most 1200 px on the longest side and 400 000 bytes, named
+  `<id>.webp`. The import checks only their names, places and size, and stores them in the database with the
+  first load. There is no `photo` field. The app serves a photo at `/foto/ricette/<id>` or
+  `/foto/ingredienti/<id>` from the database (404 when there is none), as JPEG or WebP by its first bytes; the build holds no photo.
+- **First load**: `npm run content:import` applies the pending migrations and, only if the database has no
+  content, checks every file and writes everything, or nothing if there is an error. It prints
+  `Content imported: N recipes and M ingredients.`, that the content is already loaded, or every error as
+  `<file>:<line>: <message>` on the standard error (exit code 1). `npm run data:update` (migrations, then
+  import; an import error is printed and it still exits 0) runs before `npm run dev`. To load again: [starting again from the files](../README.md#setup-and-run).
+
+## Backup
+
+The database recovers by itself only the last 7 days, so the content is also copied to the branch `backup` of
+this repository ([ADR 0007](adr/0007-weekly-backup-in-the-repository.md)).
+
+- **Holds**: every recipe (with its `author`, the first name) and ingredient, the four lists and the photos, each
+  as `.webp` and `.jpg`, laid out as `content/`. Each commit mirrors the database.
+- **Leaves out**: everything about accounts (users, emails, invites, sessions, the activity log).
+- **When**: every Monday, early morning UTC (`.github/workflows/backup.yml`). No commit when nothing changed. An
+  empty database, an unreadable photo or any other error fails the run and leaves the branch as it was.
+- **By hand**: on GitHub, "Actions" > "Backup" > "Run workflow". **Check**: the run is green and the branch
+  `backup` holds the files.
+- GitHub switches off the scheduled workflows of a public repository after 60 days without activity: turn
+  "Backup" on again in "Actions".
+- **Nothing imports it**: it is a copy to read. The import refuses its `author` field and `.jpg` photos.

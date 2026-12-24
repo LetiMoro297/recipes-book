@@ -1,0 +1,62 @@
+## MODIFIED Requirements
+
+### Requirement: Photo route paths
+The app SHALL serve the photo of a recipe at `GET /foto/ricette/<id>` and the photo of an ingredient at `GET /foto/ingredienti/<id>`. The bytes are those stored in the database for the recipe or ingredient with that id (capability `recipe-schema`); no file is read to answer.
+
+#### Scenario: Recipe photo
+- **WHEN** the repository's content is loaded and `GET /foto/ricette/pasta-aglio-olio` is requested over HTTP on the production build
+- **THEN** the answer is HTTP 200 with `Content-Type: image/webp` and exactly the bytes of `content/photos/recipes/pasta-aglio-olio.webp`
+
+#### Scenario: Served from the tracked folder
+- **WHEN** the repository's content is loaded and the photo of every recipe and ingredient that has one is requested
+- **THEN** each answer is HTTP 200 with exactly the bytes of its file
+
+#### Scenario: Photo that was not there at the build
+- **WHEN** the site is already built, and a new database is loaded with a `PHOTOS_PATH` folder holding a `recipes/pasta.webp` of 400 000 bytes that is not in the repository
+- **THEN** `GET /foto/ricette/pasta` answers HTTP 200 with exactly those bytes
+
+#### Scenario: Ingredient photo of the same id
+- **WHEN** a recipe and an ingredient both have the id `aglio` and only the ingredient has a stored photo
+- **THEN** `/foto/ricette/aglio` answers HTTP 404 and `/foto/ingredienti/aglio` the photo of the ingredient
+
+#### Scenario: Dev server
+- **WHEN** the repository's content is loaded and a recipe photo is requested on the server of `npm run dev`
+- **THEN** the answer is HTTP 200 with exactly the bytes of its file
+
+### Requirement: Photo not found
+The photo route SHALL answer HTTP 404 when the id is unknown, when no photo is stored for that recipe or ingredient, and for any section other than `ricette` and `ingredienti`.
+
+#### Scenario: Unknown id
+- **WHEN** `GET /foto/ricette/nope` is requested and no recipe `nope` exists
+- **THEN** the answer is HTTP 404
+
+#### Scenario: No photo
+- **WHEN** the recipe `torta` exists without a stored photo and `GET /foto/ricette/torta` is requested
+- **THEN** the answer is HTTP 404
+
+#### Scenario: File removed after the import
+- **WHEN** a recipe's photo was loaded, its file is then removed from the photos folder and the site is built again
+- **THEN** `GET /foto/ricette/<id>` still answers HTTP 200 with the loaded bytes
+
+#### Scenario: Other section
+- **WHEN** `GET /foto/recipes/pasta` or `GET /foto/ricette` or `GET /foto/ricette/pasta/extra` is requested
+- **THEN** the answer is HTTP 404
+
+#### Scenario: Path traversal in the URL
+- **WHEN** `GET /foto/ricette/..%2F..%2Fingredients%2Faglio`, `GET /foto/ricette/%2e%2e` and `GET /foto/ricette/..%2Fpackage.json` are requested over HTTP
+- **THEN** every answer is HTTP 404 and none contains the bytes of any file
+
+## REMOVED Requirements
+
+### Requirement: Photo route stays in its folder
+**Reason**: the route no longer looks up files: it reads the bytes from the database by id.
+**Migration**: none. Unknown ids and traversal URLs answer 404 ("Photo not found").
+
+## ADDED Requirements
+
+### Requirement: No public photo files
+The build SHALL NOT contain the photos of recipes and ingredients, so that they can only be reached through the photo route.
+
+#### Scenario: Build output
+- **WHEN** `npm run build` has run with photos in `content/photos/`
+- **THEN** no file of the build output has the bytes of any of those photos, or contains them encoded as base64

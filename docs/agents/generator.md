@@ -18,7 +18,8 @@ implement an updated plan, or merge the session branch.
 2. Use the `openspec-apply-change` skill: work through `tasks.md` in order and
    tick each task (`- [x]`) once done.
 3. Cover every spec scenario with at least one automated test.
-4. Commit in small, logical steps (Conventional Commits).
+4. Commit in small, logical steps (`docs/git.md`).
+5. Run the end-to-end files you write or change, and only those.
 
 ## Fix findings
 
@@ -29,7 +30,7 @@ your final message instead of working around it.
 ## Merge the session branch
 
 Run `git merge --no-ff <session-branch>`, resolve conflicts keeping the intent
-of both sides, run the local checks and commit the merge.
+of both sides, run the local checks and commit the merge (`docs/git.md`).
 
 ## Rules
 

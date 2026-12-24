@@ -1,40 +1,34 @@
 import { afterEach, expect, it } from 'vitest';
-import { defaultContentPath, defaultPhotosInboxPath, defaultPhotosPath } from './paths.ts';
+import { defaultContentPath, defaultPhotosPath } from './paths.ts';
 
 const saved = {
 	c: process.env.CONTENT_PATH,
-	p: process.env.PHOTOS_PATH,
-	i: process.env.PHOTOS_INBOX_PATH
+	p: process.env.PHOTOS_PATH
 };
 afterEach(() => {
 	for (const [key, value] of [
 		['CONTENT_PATH', saved.c],
-		['PHOTOS_PATH', saved.p],
-		['PHOTOS_INBOX_PATH', saved.i]
+		['PHOTOS_PATH', saved.p]
 	] as const) {
 		if (value === undefined) delete process.env[key];
 		else process.env[key] = value;
 	}
 });
 
-it('defaults to content, content/photos and data/photos', () => {
+it('defaults to content and content/photos', () => {
 	delete process.env.CONTENT_PATH;
 	delete process.env.PHOTOS_PATH;
-	delete process.env.PHOTOS_INBOX_PATH;
-	expect([defaultContentPath(), defaultPhotosPath(), defaultPhotosInboxPath()]).toEqual([
+	expect([defaultContentPath(), defaultPhotosPath()]).toEqual([
 		'content',
-		'content/photos',
-		'data/photos'
+		'content/photos'
 	]);
 });
 
-it('takes the folders from CONTENT_PATH, PHOTOS_PATH and PHOTOS_INBOX_PATH', () => {
+it('takes the folders from CONTENT_PATH and PHOTOS_PATH', () => {
 	process.env.CONTENT_PATH = '/somewhere/content';
 	process.env.PHOTOS_PATH = 'elsewhere/photos';
-	process.env.PHOTOS_INBOX_PATH = '/somewhere/inbox';
-	expect([defaultContentPath(), defaultPhotosPath(), defaultPhotosInboxPath()]).toEqual([
+	expect([defaultContentPath(), defaultPhotosPath()]).toEqual([
 		'/somewhere/content',
-		'elsewhere/photos',
-		'/somewhere/inbox'
+		'elsewhere/photos'
 	]);
 });

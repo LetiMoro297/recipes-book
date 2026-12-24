@@ -1,0 +1,39 @@
+name: Backup
+
+# Copies the content to the `backup` branch: see docs/content.md, "Backup".
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time, and never stopped halfway.
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+env:
+  CF_SEND_TELEMETRY: 'false'
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The code of `master` matches the online database.
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Without scripts, so no git hook is installed: nothing may touch the backup commit.
+      - run: npm ci --ignore-scripts
+      - name: Back up the content
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: node scripts/backup.ts

@@ -1,67 +1,88 @@
+import { sql } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
 import type { Db } from '../db/index.ts';
 import * as t from '../db/schema.ts';
 import type { Content } from './types.ts';
 
-/** Replaces the whole content of the database in one transaction (rolled back on any failure). */
-export function replaceContent(db: Db, c: Content) {
-	db.transaction((tx) => {
-		for (const table of [
-			t.recipeStep,
-			t.recipeIngredient,
-			t.recipeTool,
-			t.recipe,
-			t.ingredientAllergen,
-			t.ingredientOrigin,
-			t.ingredientMonth,
-			t.ingredient,
-			t.tool,
-			t.unit,
-			t.course,
-			t.ingredientCategory
-		]) {
-			tx.delete(table).run();
-		}
+/** The tables of the content, each after those it refers to. */
+export const contentTables = [
+	t.ingredientCategory,
+	t.course,
+	t.tool,
+	t.unit,
+	t.ingredient,
+	t.ingredientMonth,
+	t.ingredientOrigin,
+	t.ingredientAllergen,
+	t.ingredientPhoto,
+	t.recipe,
+	t.recipeTool,
+	t.recipeIngredient,
+	t.recipeStep,
+	t.recipePhoto
+];
 
-		for (const [position, e] of c.categories.entries()) {
-			tx.insert(t.ingredientCategory)
-				.values({ ...e, position })
-				.run();
-		}
-		for (const [position, e] of c.courses.entries()) {
-			tx.insert(t.course)
-				.values({ ...e, position })
-				.run();
-		}
-		for (const e of c.tools) tx.insert(t.tool).values(e).run();
-		for (const e of c.units) tx.insert(t.unit).values(e).run(); // `plural` is optional: null when absent
+/** Whether any content table has a row. */
+export async function hasContent(db: Db) {
+	const any = sql.join(
+		contentTables.map((table) => sql`exists (select 1 from ${table})`),
+		sql` or `
+	);
+	return (await db.get<{ loaded: number }>(sql`select ${any} as loaded`)).loaded === 1;
+}
 
-		for (const { months, origin, allergens, ...row } of c.ingredients) {
-			tx.insert(t.ingredient).values(row).run();
-			for (const month of months)
-				tx.insert(t.ingredientMonth).values({ ingredientId: row.id, month }).run();
-			for (const [position, country] of origin.entries()) {
-				tx.insert(t.ingredientOrigin).values({ ingredientId: row.id, position, country }).run();
-			}
-			for (const allergen of allergens) {
-				tx.insert(t.ingredientAllergen).values({ ingredientId: row.id, allergen }).run();
-			}
+/** The statements that write ingredients, then recipes, with their photos. */
+export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'recipes'>) {
+	// One row per statement: a statement has at most 100 parameters.
+	const inserts: BatchItem<'sqlite'>[] = [];
+	for (const { months, origin, allergens, photoBytes, ...row } of c.ingredients) {
+		const ingredientId = row.id;
+		inserts.push(
+			db.insert(t.ingredient).values(row),
+			...months.map((month) => db.insert(t.ingredientMonth).values({ ingredientId, month })),
+			...origin.map((country, position) =>
+				db.insert(t.ingredientOrigin).values({ ingredientId, position, country })
+			),
+			...allergens.map((allergen) =>
+				db.insert(t.ingredientAllergen).values({ ingredientId, allergen })
+			)
+		);
+		if (photoBytes) {
+			const data = photoBytes.toBase64();
+			inserts.push(db.insert(t.ingredientPhoto).values({ ingredientId, data }));
 		}
+	}
+	for (const { tools, lines, steps, photoBytes, ...row } of c.recipes) {
+		const recipeId = row.id;
+		inserts.push(
+			db.insert(t.recipe).values(row),
+			...tools.map((toolId, position) =>
+				db.insert(t.recipeTool).values({ recipeId, position, toolId })
+			),
+			...lines.map((line, position) =>
+				db.insert(t.recipeIngredient).values({ recipeId, position, ...line })
+			),
+			...steps.map((step, position) =>
+				db.insert(t.recipeStep).values({ recipeId, position, ...step })
+			)
+		);
+		if (photoBytes) {
+			const data = photoBytes.toBase64();
+			inserts.push(db.insert(t.recipePhoto).values({ recipeId, data }));
+		}
+	}
+	return inserts;
+}
 
-		for (const { tools, lines, steps, ...row } of c.recipes) {
-			tx.insert(t.recipe).values(row).run();
-			for (const [position, toolId] of tools.entries()) {
-				tx.insert(t.recipeTool).values({ recipeId: row.id, position, toolId }).run();
-			}
-			for (const [position, line] of lines.entries()) {
-				tx.insert(t.recipeIngredient)
-					.values({ recipeId: row.id, position, ...line, group: line.group ?? null })
-					.run();
-			}
-			for (const [position, step] of steps.entries()) {
-				tx.insert(t.recipeStep)
-					.values({ recipeId: row.id, position, text: step.text, group: step.group ?? null })
-					.run();
-			}
-		}
-	});
+/** Writes the whole content into the empty tables in one batch, which D1 commits all or nothing. */
+export async function writeContent(db: Db, c: Content) {
+	const inserts: BatchItem<'sqlite'>[] = [
+		...c.categories.map((e, position) => db.insert(t.ingredientCategory).values({ ...e, position })),
+		...c.courses.map((e, position) => db.insert(t.course).values({ ...e, position })),
+		...c.tools.map((e) => db.insert(t.tool).values(e)),
+		...c.units.map((e) => db.insert(t.unit).values(e)), // `plural` is optional: null when absent
+		...contentStatements(db, c)
+	];
+	// Never empty: valid content has at least one category.
+	await db.batch(inserts as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
 }

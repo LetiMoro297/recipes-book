@@ -4,6 +4,7 @@ import type { Choices } from './choices.ts';
 import { entryScreen, flowOf, screenById } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
 import type { PageError } from './page-error.ts';
+import type { PhotoStatus } from './photos.ts';
 import { progress } from './wizard.ts';
 
 vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
@@ -49,10 +50,15 @@ describe('field screen', () => {
 		expect(html.match(/<h1[^>]*>([^<]*)</g)).toEqual(['<h1 id="question">Titolo?<']);
 		expect(html).toContain('Deve iniziare con una lettera');
 		expect(html).toMatch(/<input id="answer" type="text"/);
-		expect(html).toContain('Domanda 1 di 15');
-		expect(html).toMatch(/<progress value="1" max="15">/);
+		expect(html).toContain('Domanda 1 di 16');
+		expect(html).toMatch(/<progress value="1" max="16">/);
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		expect(html).toContain('href="/aggiungi"');
+	});
+
+	it('offers no title choice before "Avanti"', () => {
+		const html = field('recipe', 'title', { title: 'Torta Sacher' });
+		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 	});
 
 	it('offers to skip a blank optional answer', () => {
@@ -160,22 +166,20 @@ describe('lists in the summary', () => {
 	const edits = (html: string) =>
 		[...html.matchAll(/<a href="([^"]*)">Modifica</g)].map((m) => m[1]);
 
-	it('shows the entries with their links and the new ingredients', () => {
-		const html = summary(
-			'recipe',
-			{
-				lines_grouped: false,
-				ingredients: [
-					{ ingredient: 'farina', quantity: 200, unit: 'g' },
-					{ ingredient: 'peperoncino' }
-				],
-				new_ingredients: { peperoncino: 'Peperoncino' },
-				ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
-				steps_grouped: true,
-				steps: [{ group: 'Impasto', text: 'Mescola.' }]
-			},
-			choices
-		);
+	const recipe: Draft = {
+		lines_grouped: false,
+		ingredients: [
+			{ ingredient: 'farina', quantity: 200, unit: 'g' },
+			{ ingredient: 'peperoncino' }
+		],
+		new_ingredients: { peperoncino: 'Peperoncino' },
+		ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+		steps_grouped: true,
+		steps: [{ group: 'Impasto', text: 'Mescola.' }]
+	};
+
+	it('shows the entries and the new ingredients, with a link per list', () => {
+		const html = summary('recipe', recipe, choices);
 		expect(html).toContain('<dt>Ingredienti?</dt>');
 		expect(html).toContain('<dt>Passaggi?</dt>');
 		expect(html).toMatch(/200 g Farina\s*<\/span>/);
@@ -184,15 +188,24 @@ describe('lists in the summary', () => {
 		expect(edits(html)).toEqual(
 			expect.arrayContaining([
 				'/aggiungi/ricetta/ingredients',
-				'/aggiungi/ricetta/ingredients/1/ingredient',
-				'/aggiungi/ricetta/ingredients/2/ingredient',
 				'/aggiungi/ricetta/steps',
-				'/aggiungi/ricetta/steps/1/group'
+				'/aggiungi/ricetta/new_ingredients'
 			])
 		);
 		expect(html).toContain('<dt>Ingredienti nuovi da creare?</dt>');
 		expect(html).toContain('Peperoncino: Verdura, Costo basso, Vegano');
-		expect(html).toContain('href="/aggiungi/ricetta/new_ingredients/1/category"');
+	});
+
+	it('has one link per section and none per entry', () => {
+		for (const [kind, path, draft, count] of [
+			['recipe', 'ricetta', recipe, 17],
+			['ingredient', 'ingrediente', {}, 8]
+		] as const) {
+			const links = edits(summary(kind, draft, choices));
+			expect(links).toHaveLength(count);
+			expect(new Set(links).size).toBe(count);
+			for (const link of links) expect(link).toMatch(new RegExp(`^/aggiungi/${path}/[a-z_]+$`));
+		}
 	});
 
 	it('shows a dash for an empty list', () => {
@@ -238,11 +251,11 @@ describe('groups screen', () => {
 		expect(html).toMatch(/value="yes"[^>]*\/>Sì/);
 		expect(html).toMatch(/value="no"[^>]*\/>No/);
 		expect(html).not.toContain('checked');
-		expect(html).toContain('Domanda 12 di 15');
+		expect(html).toContain('Domanda 13 di 16');
 		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
 		const steps = groups('steps_grouped');
 		expect(steps).toContain('Vuoi dividere i passaggi in gruppi?');
-		expect(steps).toContain('Domanda 14 di 15');
+		expect(steps).toContain('Domanda 15 di 16');
 	});
 
 	it('checks a stored answer and shows the error', () => {
@@ -389,7 +402,7 @@ describe('created ingredients', () => {
 		expect(html).toMatch(
 			/class="action primary"\s+href="\/aggiungi\/ricetta\/new_ingredients\/2\/category"/
 		);
-		expect(html).toContain('Domanda 16 di 16');
+		expect(html).toContain('Domanda 17 di 17');
 		expect(buttons(html).map((b) => b.trim())).toEqual([
 			'Modifica',
 			'Crea',
@@ -424,7 +437,7 @@ describe('created ingredients', () => {
 		expect(html).not.toContain('Domanda');
 	});
 
-	it('links the errors of a refused recipe to the screens that fix them, and hints the photos', () => {
+	it('links the errors of a refused recipe to the screens that fix them', () => {
 		const draft = {
 			title: 'Torta al limone',
 			ingredients: [
@@ -443,7 +456,6 @@ describe('created ingredients', () => {
 					draft,
 					choices,
 					onleave: () => {},
-					photoFolders: { recipe: 'data/photos/recipes', ingredient: 'data/photos/ingredients' },
 					errors: [
 						{
 							field: 'ingredients',
@@ -466,9 +478,90 @@ describe('created ingredients', () => {
 			'/aggiungi/ricetta/new_ingredients/1/category',
 			'/aggiungi/ricetta/title'
 		]);
-		expect(html).toContain('data/photos/recipes/torta-al-limone.jpg');
-		expect(html).toContain('data/photos/ingredients/peperoncino.jpg');
 		expect(html).toMatch(/<button type="submit">\s*Salva la ricetta\s*<\/button>/);
+	});
+});
+
+describe('photo section of the summary', () => {
+	const choices: Choices = { ...noChoices, ingredients: [{ id: 'farina', name: 'Farina' }] };
+	const draft = {
+		title: 'Torta',
+		ingredients: [{ ingredient: 'farina' }, { ingredient: 'peperoncino' }],
+		new_ingredients: { peperoncino: 'Peperoncino' }
+	};
+	/** The label and the accepted types of each file control. */
+	const controls = (html: string) =>
+		[
+			...html.matchAll(
+				/<label for="([^"]*)">([^<]*)<\/label>\s*<input type="file" id="([^"]*)" accept="([^"]*)"/g
+			)
+		].map(([, target, label, id, accept]) => [target === id && label, accept]);
+	const types = 'image/jpeg,image/png,image/webp';
+
+	it('has a control for the recipe and one for its new ingredient', () => {
+		const html = summary('recipe', draft, choices);
+		expect(html).toContain('<h2>Foto</h2>');
+		expect(html).toContain('Le foto sono facoltative.');
+		expect(html.match(/type="file"/g)).toHaveLength(2);
+		expect(controls(html)).toEqual([
+			['Foto della ricetta', types],
+			['Foto di "Peperoncino"', types]
+		]);
+		expect(html).not.toContain('data/photos');
+		expect(html).not.toContain('>Togli<');
+		expect(html.indexOf('</dl>')).toBeLessThan(html.indexOf('<h2>Foto</h2>'));
+		expect(html.indexOf('<h2>Foto</h2>')).toBeLessThan(html.indexOf('<form'));
+	});
+
+	it('has one control for an ingredient alone', () => {
+		const html = summary('ingredient', { name: 'Zenzero' });
+		expect(html.match(/type="file"/g)).toHaveLength(1);
+		expect(controls(html)).toEqual([["Foto dell'ingrediente", types]]);
+	});
+
+	it('names a chosen file, with a button to remove it', () => {
+		const photos = { photo: new File(['a'], 'IMG_1234.jpg') };
+		const html = clean(
+			render(SummaryScreen, { props: { ...props('recipe', 'riepilogo', draft, choices), photos } })
+				.body
+		);
+		expect(html).toContain('IMG_1234.jpg</span>');
+		expect(html).toMatch(
+			/<button type="button" aria-label="Togli Foto della ricetta">\s*Togli\s*<\/button>/
+		);
+		expect(html.match(/>\s*Togli\s*</g)).toHaveLength(1);
+	});
+
+	it('waits for a photo being prepared, and tells an unreadable one', () => {
+		const photos = { photo: new File(['a'], 'IMG_1234.jpg') };
+		const html = (status: PhotoStatus, entry = 'photo') =>
+			clean(
+				render(SummaryScreen, {
+					props: {
+						...props('recipe', 'riepilogo', draft, choices),
+						photos,
+						photoStatus: { [entry]: status }
+					}
+				}).body
+			);
+		const preparing = html('preparing');
+		expect(preparing).toContain('Preparo la foto…');
+		expect(preparing).toMatch(/<button type="submit" disabled/);
+		expect(preparing).toContain('aria-label="Togli Foto della ricetta"');
+		const unreadable = html('unreadable');
+		expect(unreadable).toMatch(
+			/id="photo-error"[^>]*>Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.</
+		);
+		expect(unreadable).toContain('IMG_1234.jpg</span>');
+		expect(unreadable).toMatch(/<button type="submit">/);
+		// The photo of an ingredient no longer in the recipe is not waited for.
+		expect(html('preparing', 'photo:altro')).toMatch(/<button type="submit">/);
+	});
+
+	it('sends the form as multipart', () => {
+		expect(summary('recipe', draft, choices)).toMatch(
+			/<form method="POST" action="\?\/save" enctype="multipart\/form-data"/
+		);
 	});
 });
 

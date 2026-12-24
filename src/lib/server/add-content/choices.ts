@@ -5,21 +5,23 @@ import type { Db } from '../db/index.ts';
 import { course, ingredient, ingredientCategory, tool, unit } from '../db/schema.ts';
 
 /** The options of the choice fields, from the database only: courses and categories in file order, the rest by name. */
-export function readChoices(db: Db): Choices {
+export async function readChoices(db: Db): Promise<Choices> {
 	const ordered = (t: typeof course | typeof ingredientCategory) =>
-		db.select({ id: t.id, name: t.name }).from(t).orderBy(asc(t.position)).all();
+		db.select({ id: t.id, name: t.name }).from(t).orderBy(asc(t.position));
 	const named = (t: typeof tool | typeof ingredient) =>
-		db.select({ id: t.id, name: t.name }).from(t).all().sort(byName);
+		db.select({ id: t.id, name: t.name }).from(t);
+	const [courses, categories, units, tools, ingredients] = await db.batch([
+		ordered(course),
+		ordered(ingredientCategory),
+		db.select({ id: unit.id, name: unit.name, plural: unit.plural }).from(unit),
+		named(tool),
+		named(ingredient)
+	]);
 	return {
-		courses: ordered(course),
-		categories: ordered(ingredientCategory),
-		units: db
-			.select({ id: unit.id, name: unit.name, plural: unit.plural })
-			.from(unit)
-			.all()
-			.sort(byName)
-			.map(({ plural, ...u }) => ({ ...u, ...(plural && { plural }) })),
-		tools: named(tool),
-		ingredients: named(ingredient)
+		courses,
+		categories,
+		units: units.sort(byName).map(({ plural, ...u }) => ({ ...u, ...(plural && { plural }) })),
+		tools: tools.sort(byName),
+		ingredients: ingredients.sort(byName)
 	};
 }

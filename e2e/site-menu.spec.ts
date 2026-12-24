@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { content, serve } from './support.ts';
+import { content, ownerEmail, serve, signIn } from './support.ts';
 
 const pages = [
 	'/',
@@ -36,7 +36,7 @@ test.describe('site menu', () => {
 		'<button type="button" aria-label="Chiudi il menu" popovertarget="site-menu" popovertargetaction="hide"><span aria-hidden="true">✕</span></button>',
 		'<a href="/schedario">Ricette</a>',
 		'<a href="/ingredienti">Ingredienti</a>',
-		'<a href="/aggiungi">Aggiungi</a>',
+		'<form method="post" action="/esci"><button>Esci</button></form>',
 		'</nav>'
 	];
 	const inOrder = (path: string, parts: string[]) => {
@@ -47,6 +47,12 @@ test.describe('site menu', () => {
 			`${path}: ${text}`
 		).toBe(true);
 		expect(positions, path).toEqual([...positions].sort((a, b) => a - b));
+		const nav = text.match(/<nav[\s\S]*?<\/nav>/)![0];
+		expect(
+			[...nav.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]),
+			path
+		).toEqual(['/schedario', '/ingredienti']);
+		expect(nav.match(/<button/g), path).toHaveLength(2);
 	};
 
 	test('on every page but the home, in the header before the site name, with the popover markup', () => {
@@ -62,12 +68,34 @@ test.describe('site menu', () => {
 		expect(text).not.toContain('Ricettario collaborativo');
 	});
 
+	test('has "Gestione utenti" for the owner, marked on its page', async () => {
+		const owner = await signIn(site.statePath, { email: ownerEmail.toUpperCase() });
+		const response = await site.get('/utenti', owner);
+		expect(response.status).toBe(200);
+		const text = header(await response.text());
+		expect([...text.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1])).toEqual([
+			'/schedario',
+			'/ingredienti',
+			'/utenti',
+			'/'
+		]);
+		expect(current(text)).toEqual(['Gestione utenti']);
+	});
+
+	test('is not shown to a visitor, who has the site name in the same place', async () => {
+		const html = await (await site.get('/accesso', '')).text();
+		expect(html).not.toContain('aria-label="Menu"');
+		expect(header(html)).toMatch(
+			/<span class="spacer[^>]*><\/span>\s*<a href="\/">Ricettario collaborativo<\/a>\s*<span class="spacer/
+		);
+	});
+
 	test('marks the entry of the current page only', () => {
 		expect(current(htmls['/schedario'])).toEqual(['Ricette']);
 		expect(current(htmls['/ingredienti'])).toEqual(['Ingredienti']);
-		expect(current(htmls['/aggiungi'])).toEqual(['Aggiungi']);
 		for (const path of [
 			'/',
+			'/aggiungi',
 			'/ingredienti/aglio',
 			'/ricette/pasta-aglio-olio',
 			'/aggiungi/ricetta/title'

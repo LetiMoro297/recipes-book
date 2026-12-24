@@ -2,6 +2,7 @@ import { render } from 'svelte/server';
 import { expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ params: {} as Record<string, string> }));
+vi.mock('cloudflare:workers', () => ({ env: {} }));
 vi.mock('$app/state', () => ({ page: state }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/forms', () => ({ enhance: () => ({}) }));
@@ -12,7 +13,8 @@ const { WizardState, wizardKey } =
 
 const status = (kind: string, step: string, field: string) => {
 	try {
-		load({ params: { kind, step, entry: '1', field } } as never);
+		const locals = { user: { canAdd: true } };
+		load({ locals, params: { kind, step, entry: '1', field } } as never);
 		return 200;
 	} catch (e) {
 		return (e as { status: number }).status;

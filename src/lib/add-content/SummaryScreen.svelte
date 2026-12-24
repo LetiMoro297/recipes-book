@@ -4,28 +4,42 @@
 		editLabel,
 		fixLabel,
 		newMark,
-		photoFileLabel,
-		photoHintLabel,
 		previousLabel,
 		saveFailedLabel,
 		saveIngredientLabel,
 		saveRecipeLabel,
 		skippedAnswer,
-		summaryTitle
+		summaryTitle,
+		uploadFailedError
 	} from '../labels.ts';
 	import { addEntryPath, addScreenPath } from '../urls.ts';
 	import { entryScreen, isEntryList, screenById } from './flow.ts';
 	import { pendingOf } from './lists.ts';
 	import type { PageError } from './page-error.ts';
 	import type { ScreenProps } from './screens.ts';
-	import { idFromName } from './id.ts';
+	import { photoSlots, photosCountError } from './photos.ts';
+	import PhotosSection from './PhotosSection.svelte';
 	import { summaryRows } from './wizard.ts';
 
-	let { flow, draft, choices, onleave, errors = [], onsaved, photoFolders }: ScreenProps = $props();
+	let {
+		flow,
+		draft,
+		choices,
+		onleave,
+		errors = [],
+		onsaved,
+		photos = {},
+		photoStatus = {},
+		onphoto
+	}: ScreenProps = $props();
 
 	const rows = $derived(summaryRows(flow, draft, choices));
 	const pending = $derived(flow.kind === 'recipe' ? pendingOf(draft, choices) : []);
-	const title = $derived(idFromName(String(draft.title ?? '')));
+	const slots = $derived(photoSlots(flow.kind, pending));
+	const preparing = $derived(slots.some(({ entry }) => photoStatus[entry] === 'preparing'));
+	/** The error of a save that was not sent, or that got no answer: it replaces the errors of the save before. */
+	let sendError = $state<string>();
+	const shownErrors = $derived(sendError ? [{ message: sendError }] : errors);
 
 	/** The screen that fixes an error: its entry's own screen when it names one, else the screen of its field. */
 	function fixPath(e: PageError) {
@@ -57,16 +71,6 @@
 										{e.text}
 										{#if e.isNew}<span class="mark">{newMark}</span>{/if}
 									</span>
-									<a
-										href={addEntryPath(
-											flow.kind,
-											e.screen.entry.list,
-											e.number,
-											e.screen.field.key
-										)}
-									>
-										{editLabel}
-									</a>
 								</li>
 							{/each}
 						</ol>
@@ -82,23 +86,13 @@
 	{/each}
 </dl>
 
-{#if photoFolders && flow.kind === 'recipe'}
-	<section class="photos">
-		<p>{photoHintLabel}</p>
-		<ul>
-			<li>{photoFileLabel(`${photoFolders.recipe}/${title}`)}</li>
-			{#each pending as p (p.id)}
-				<li>{photoFileLabel(`${photoFolders.ingredient}/${p.id}`)}</li>
-			{/each}
-		</ul>
-	</section>
-{/if}
+<PhotosSection {slots} {photos} status={photoStatus} {onphoto} />
 
-{#if errors.length}
+{#if shownErrors.length}
 	<div class="errors" role="alert">
 		<p>{saveFailedLabel(flow.kind)}</p>
 		<ul>
-			{#each errors as e, i (i)}
+			{#each shownErrors as e, i (i)}
 				{@const path = fixPath(e)}
 				<li>
 					<span class="message">{e.message}</span>
@@ -112,16 +106,29 @@
 <form
 	method="POST"
 	action="?/save"
-	use:enhance={() =>
-		async ({ result, update }) => {
+	enctype="multipart/form-data"
+	use:enhance={({ formData, cancel }) => {
+		sendError = photosCountError(Object.keys(photos).length);
+		if (sendError) {
+			cancel();
+			return;
+		}
+		for (const [entry, file] of Object.entries(photos)) formData.append(entry, file);
+		return async ({ result, update }) => {
+			// No valid answer, e.g. the connection was cut: the default error page would drop the summary.
+			if (result.type === 'error') {
+				sendError = uploadFailedError;
+				return;
+			}
 			if (result.type === 'redirect') onsaved?.();
 			await update();
-		}}
+		};
+	}}
 >
 	<input type="hidden" name="draft" value={JSON.stringify(draft)} />
 	<div class="buttons">
 		<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
-		<button type="submit">
+		<button type="submit" disabled={preparing}>
 			{flow.kind === 'recipe' ? saveRecipeLabel : saveIngredientLabel}
 		</button>
 	</div>
@@ -146,11 +153,6 @@
 		margin: 0;
 		padding-left: 1.5rem;
 	}
-	ol.answer li {
-		display: flex;
-		justify-content: space-between;
-		gap: 1rem;
-	}
 	.group {
 		display: block;
 		font-weight: 600;
@@ -165,10 +167,6 @@
 	.answer,
 	.message {
 		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.photos {
-		margin-top: 1.5rem;
 		overflow-wrap: anywhere;
 	}
 	a {
@@ -203,5 +201,9 @@
 	button[type='submit'] {
 		background: var(--color-accent);
 		color: var(--color-paper);
+	}
+	button:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 </style>

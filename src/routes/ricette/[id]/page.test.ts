@@ -19,6 +19,17 @@ const line = (changes: Partial<Line> = {}): Line => ({
 	group: null,
 	...changes
 });
+const ingredients: Data['ingredients'] = [
+	{
+		id: 'pasta',
+		name: 'Pasta',
+		categoryName: 'Cereali',
+		diet: 'vegan',
+		cost: 'low',
+		photo: null,
+		allergens: []
+	}
+];
 const steps = (...texts: string[]) => texts.map((text) => ({ text, group: null }));
 const grouped = (...pairs: [string, string][]) => pairs.map(([group, text]) => ({ group, text }));
 const base: Recipe = {
@@ -33,6 +44,8 @@ const base: Recipe = {
 	courseId: 'primo',
 	courseName: 'Primo',
 	source: null,
+	link: null,
+	author: 'Letizia',
 	notes: null,
 	photo: null,
 	tools: [],
@@ -44,13 +57,14 @@ const base: Recipe = {
 
 /** The body without comments and without the scoping classes of Svelte. */
 const body = (changes: Partial<Recipe> = {}) =>
-	render(Page, { props: { data: { recipe: { ...base, ...changes } } } })
+	render(Page, { props: { data: { recipe: { ...base, ...changes }, ingredients } } })
 		.body.replace(/<!--.*?-->/g, '')
 		.replace(/ ?svelte-\w+/g, '')
 		.replace(/class=" +/g, 'class="')
-		.replace(/ class=""/g, '');
+		.replace(/ class=""/g, '')
+		.replace(/ data-ingredient-name=""/g, '');
 const head = (changes: Partial<Recipe> = {}) =>
-	render(Page, { props: { data: { recipe: { ...base, ...changes } } } }).head;
+	render(Page, { props: { data: { recipe: { ...base, ...changes }, ingredients } } }).head;
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
 const inOrder = (text: string, parts: string[]) => {
 	const at = parts.map((p) => text.indexOf(p));
@@ -68,26 +82,19 @@ const lines = (text: string) =>
 const names = (text: string) => all(text, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g);
 
 describe('recipe page', () => {
-	it('starts with the back link to the card of the recipe', () => {
-		expect(body()).toMatch(
-			/^<a href="\/schedario#pasta-aglio-olio"><span aria-hidden="true">←<\/span> Scheda ricetta<\/a>/
-		);
-		expect(body()).not.toContain('Torna alla home');
-	});
-
 	it('shows every part in order', () => {
 		inOrder(
 			body({
 				photo: 'p.jpg',
 				cookMinutes: 20,
 				source: 'Nonna Maria',
+				link: 'https://example.com/pasta',
 				notes: 'Si conserva.',
 				allergens: ['milk'],
 				tools: ['Pentola', 'Forno'],
 				steps: steps('Uno', 'Due')
 			}),
 			[
-				'Scheda ricetta',
 				'<img',
 				'Primo',
 				'<h1>',
@@ -95,7 +102,9 @@ describe('recipe page', () => {
 				'Difficoltà 2 su 5',
 				'Preparazione',
 				'Cottura',
-				'Fonte',
+				'>Ideatore<',
+				'>Link<',
+				'>Autore<',
 				'Allergeni',
 				'Ingredienti',
 				'Persone',
@@ -104,6 +113,12 @@ describe('recipe page', () => {
 				'Note'
 			]
 		);
+	});
+
+	it('renders plain ingredient links and no ingredient card', () => {
+		const text = body();
+		expect(text).toContain('<a href="/ingredienti/pasta">Pasta</a>');
+		expect(text).not.toContain('ingredient-card');
 	});
 
 	it('has the title and one h1', () => {
@@ -150,10 +165,23 @@ describe('recipe page', () => {
 		expect(body({ cookMinutes: 0 })).toContain('0 min');
 	});
 
-	it('shows source and notes only when present', () => {
-		const text = body({ source: 'Nonna Maria', notes: 'Si conserva due giorni.' });
-		inOrder(text, ['Fonte', 'Nonna Maria', 'Procedimento', 'Note', 'Si conserva due giorni.']);
-		expect(body()).not.toMatch(/Fonte|Note/);
+	it('shows inventor, link, author and notes', () => {
+		const link = 'https://www.example.com/ricette/pasta';
+		const notes = 'Si conserva due giorni.';
+		const text = body({ source: 'Nonna Maria', link, author: 'Anna', notes });
+		inOrder(text, ['>Ideatore<', 'Nonna Maria', '>Link<', '>Autore<', 'Anna', '>Note<', notes]);
+		expect(text).toMatch(
+			/<a href="https:\/\/www\.example\.com\/ricette\/pasta" target="_blank" rel="noopener noreferrer">\s*example\.com\s*<\/a>/
+		);
+	});
+
+	it('shows only the author without inventor, link and notes', () => {
+		expect(body()).toMatch(/Autore<\/span>\s*<span>Letizia</);
+		expect(body()).not.toMatch(/>(Ideatore|Link|Note|Fonte)</);
+	});
+
+	it('escapes the author', () => {
+		expect(body({ author: '<i>Anna</i>' })).toContain('&lt;i>Anna&lt;/i>');
 	});
 
 	it('lists the allergens once, in EU order, or nothing', () => {

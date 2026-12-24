@@ -9,16 +9,32 @@
   server and client live in `src/lib/`, outside `server/`.
 - Schema changes only through the Drizzle schema plus a generated migration (`npm run db:generate`);
   never edit an applied migration, never change the database by hand.
+- A migration must not rebuild (drop and recreate) a table that other tables reference: D1 ignores
+  `PRAGMA foreign_keys=OFF`, so online it could delete or refuse the rows that point to it.
+- The site gets the database from `getDb()` (`src/lib/server/db/site.ts`); scripts and unit tests from
+  `openLocalDb()` (`src/lib/server/db/local.ts`), which they must close.
+- The site is closed by default: `src/hooks.server.ts` sends visitors to `/accesso` from every route not in its
+  short list, so a new route needs nothing. Pages, and each action, reserved to the owner call `requireOwner()`;
+  every load and action under `/aggiungi` calls `requireCanAdd()`.
+- D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
+  `batch()`, two selected columns with the same name need an alias.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
-- Commits: Conventional Commits (see `AGENTS.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
+- Commits: Conventional Commits (see `docs/git.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
 - Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
+
+## Deploy
+
+`.github/workflows/deploy.yml` publishes the site on every push to `master`; its settings are GitHub secrets
+([Publishing online](manual-steps.md#publishing-online)). It runs no checks: the pull request's CI did. Only it
+changes the online database (`scripts/update-online-db.ts`); the weekly [backup](content.md#backup)
+(`.github/workflows/backup.yml`, `scripts/backup.ts`) only reads it.
 
 ## Project checks
 
 CI (`.github/workflows/ci.yml`) runs on every PR to `master`. It runs all the checks below, plus the
-content import (`npm run db:migrate` then `npm run content:import` on a temporary database), plus
+content import (`npm run db:migrate` then `npm run content:import` on a temporary `D1_STATE_PATH`), plus
 `npx openspec validate --all --strict` and commitlint on the PR commits (same rules as the `commit-msg`
 hook). A failure of any of them fails the PR. It also runs `npm audit`, which only warns. The checks agents
 run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failure.
@@ -32,8 +48,10 @@ run locally: [`AGENTS.md`](../AGENTS.md), "Checks". Each exits non-zero on failu
 | End-to-end tests | `npm run test:e2e`     |
 
 `npm run format` rewrites files with Prettier. The e2e tests build and start the production app on a
-free port, picked at every run, with a throw-away database (`data/e2e.db`), send HTTP requests and spawn
-`npm start`; they need no browser.
+free port, picked at every run, with a throw-away database (`data/e2e-d1`), send HTTP requests and spawn
+servers (`vite preview`, `npm run dev`); they need no browser. They cannot use Google: `signIn()` in `e2e/support.ts` puts a user and a
+session in the database; `request` and the `get` of `serve()` already send one. The configuration is fake, set in `playwright.config.ts`. They run one at a time: servers that start together clash on the debug port.
+The test of the default address is skipped while port 3000 is taken.
 
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
 Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.

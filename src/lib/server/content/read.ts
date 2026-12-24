@@ -35,8 +35,10 @@ function readPhotos(folder: PhotoFolder, errors: ContentError[]) {
 			continue;
 		}
 		for (const photo of entries(join(folder.dir, kind))) {
-			if (photo.isFile()) folder[kind].push(photo.name);
-			else {
+			if (photo.isFile()) {
+				const bytes = readFileSync(join(folder.dir, kind, photo.name));
+				folder[kind].push({ name: photo.name, bytes });
+			} else {
 				errors.push({
 					path: join(folder.dir, kind, photo.name),
 					message: 'folders are not allowed here: put the photo file directly in this folder'
@@ -47,14 +49,13 @@ function readPhotos(folder: PhotoFolder, errors: ContentError[]) {
 }
 
 /** The only code that reads the content and photo folders. Reports structural problems. */
-export function readContent(contentPath: string, photosPath: string, inboxPath: string) {
+export function readContent(contentPath: string, photosPath: string) {
 	const errors: ContentError[] = [];
 	const snapshot: Snapshot = {
 		lists: {},
 		recipes: [],
 		ingredients: [],
-		photos: { dir: photosPath, recipes: [], ingredients: [] },
-		inbox: { dir: inboxPath, recipes: [], ingredients: [] }
+		photos: { dir: photosPath, recipes: [], ingredients: [] }
 	};
 	if (!stat(contentPath)?.isDirectory()) {
 		errors.push({ path: contentPath, message: 'content folder not found' });
@@ -82,6 +83,5 @@ export function readContent(contentPath: string, photosPath: string, inboxPath: 
 	}
 
 	readPhotos(snapshot.photos, errors);
-	readPhotos(snapshot.inbox, errors);
 	return { snapshot, errors };
 }

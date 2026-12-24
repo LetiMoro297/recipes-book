@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { closeMenuLabel, menuLabel } from './labels.ts';
+	import { closeMenuLabel, menuLabel, signOutLabel } from './labels.ts';
 	import { currentEntry, menuEntries } from './site-menu.ts';
+	import { signOutPath } from './urls.ts';
+
+	let { isOwner }: { isOwner: boolean } = $props();
 
 	let menuButton: HTMLButtonElement;
 	let closeButton: HTMLButtonElement;
@@ -41,13 +44,14 @@
 		<span aria-hidden="true">✕</span>
 	</button>
 	<ul>
-		{#each menuEntries as entry (entry.href)}
+		{#each menuEntries(isOwner) as entry (entry.href)}
 			<li>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app has no base path, and resolve() would make the link relative -->
 				<a href={entry.href} aria-current={entry === current ? 'page' : undefined}>{entry.label}</a>
 			</li>
 		{/each}
 	</ul>
+	<form method="post" action={signOutPath}><button>{signOutLabel}</button></form>
 </nav>
 
 <style>
@@ -113,6 +117,20 @@
 		border-left-color: var(--color-accent);
 		font-weight: 700;
 		text-decoration: none;
+	}
+	form {
+		margin-top: 1rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--color-line);
+	}
+	form button {
+		width: auto;
+		padding: 0 1rem;
+		border: 1px solid var(--color-accent);
+		border-radius: 4px;
+		color: var(--color-accent);
+		font-family: inherit;
+		font-size: 1rem;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		nav,

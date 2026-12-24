@@ -134,14 +134,14 @@ describe('summary and progress', () => {
 		const at = (flow: typeof recipe, id: string) => progress(flow, screenById(flow, id)!);
 		expect(at(ingredient, 'name')).toEqual({ index: 1, total: 8 });
 		expect(at(ingredient, 'allergens')).toEqual({ index: 8, total: 8 });
-		expect(at(recipe, 'tools')).toEqual({ index: 11, total: 15 });
-		expect(at(recipe, 'ingredients')).toEqual({ index: 13, total: 15 });
-		expect(at(recipe, 'steps')).toEqual({ index: 15, total: 15 });
+		expect(at(recipe, 'tools')).toEqual({ index: 12, total: 16 });
+		expect(at(recipe, 'ingredients')).toEqual({ index: 14, total: 16 });
+		expect(at(recipe, 'steps')).toEqual({ index: 16, total: 16 });
 	});
 
 	it('writes the groups answers in flow order', () => {
 		const rows = summaryRows(recipe, { lines_grouped: false }, noChoices);
-		expect(rows.slice(10).map((r) => [r.label, r.text ?? r.entries.length])).toEqual([
+		expect(rows.slice(11).map((r) => [r.label, r.text ?? r.entries.length])).toEqual([
 			['Strumenti?', '—'],
 			['Vuoi dividere gli ingredienti in gruppi?', 'No'],
 			['Ingredienti?', 0],
@@ -328,8 +328,25 @@ describe('created ingredients', () => {
 
 	it('counts the hub as one more question', () => {
 		const flow = flowOf('recipe', one);
-		expect(progress(flow, screenById(flow, 'new_ingredients')!)).toEqual({ index: 16, total: 16 });
+		expect(progress(flow, screenById(flow, 'new_ingredients')!)).toEqual({ index: 17, total: 17 });
 		const empty = flowOf('recipe');
-		expect(progress(empty, screenById(empty, 'steps')!).total).toBe(15);
+		expect(progress(empty, screenById(empty, 'steps')!).total).toBe(16);
+	});
+});
+
+describe('title initial', () => {
+	it('capitalises the title, forwards and backwards', () => {
+		for (const direction of ['next', 'back'] as const)
+			expect(
+				submit(recipeScreen('title'), {}, 'torta al limone', noChoices, direction).draft
+			).toEqual({ title: 'Torta al limone' });
+	});
+
+	it('keeps an ingredient name as typed', () => {
+		const flow = flowOf('ingredient', {});
+		const screen = screenById(flow, 'name') as Extract<Screen, { type: 'field' }>;
+		expect(submit(screen, {}, 'aglio Rosso', noChoices, 'next').draft).toEqual({
+			name: 'aglio Rosso'
+		});
 	});
 });

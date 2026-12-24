@@ -25,7 +25,8 @@ const body = (changes: Partial<Card> = {}) =>
 		.body.replace(/<!--.*?-->/g, '')
 		.replace(/ ?svelte-\w+/g, '')
 		.replace(/class=" +/g, 'class="')
-		.replace(/ class=""/g, '');
+		.replace(/ class=""/g, '')
+		.replace(/ data-ingredient-name=""/g, '');
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
 const inOrder = (text: string, parts: string[]) => {
 	const at = parts.map((p) => text.indexOf(p));
@@ -70,12 +71,12 @@ describe('index card', () => {
 				{ id: 'aglio', name: 'Aglio' }
 			])
 		});
-		expect(all(text, /<li><a href="(\/ingredienti\/[^"]+)">([^<]+)<\/a><\/li>/g)).toEqual([
+		expect(all(text, /<li>\s*<a href="(\/ingredienti\/[^"]+)">([^<]+)<\/a>\s*<\/li>/g)).toEqual([
 			'/ingredienti/aglio',
 			'/ingredienti/pasta'
 		]);
 		expect(text).toMatch(
-			/<a href="\/ingredienti\/aglio">Aglio<\/a><\/li>\s*<li><a href="\/ingredienti\/pasta">Pasta<\/a>/
+			/<a href="\/ingredienti\/aglio">Aglio<\/a>\s*<\/li>\s*<li>\s*<a href="\/ingredienti\/pasta">Pasta<\/a>/
 		);
 		for (const absent of ['500', 'spicchi', 'tritato', ' g<']) expect(text).not.toContain(absent);
 	});

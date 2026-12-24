@@ -21,7 +21,7 @@ the dependencies on other changes.
 2. Create the artifacts in `openspec/changes/<change-id>/` with the
    `openspec-propose` skill: `proposal.md`, `specs/`, `design.md`, `tasks.md`.
 3. Run `openspec validate <change-id> --strict` until it passes.
-4. Commit the artifacts (and any new ADR) in one commit.
+4. Commit the artifacts (and any new ADR) in one commit (`docs/git.md`).
 5. Hand over (see below).
 
 If the scope is ambiguous, too large for one change, or needs a decision not in

@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { content, picture, serve, tempDir } from './support.ts';
+import { content, query, serve } from './support.ts';
 
 type Site = Awaited<ReturnType<typeof serve>>;
 
@@ -44,10 +43,7 @@ test.describe('card index', () => {
 					speck: { name: 'Speck', diet: 'none' }
 				}
 			),
-			{
-				'recipes/pasta-aglio-olio.jpg': await picture('jpeg'),
-				'recipes/eclair.png': await picture('png')
-			}
+			['recipes/pasta-aglio-olio.webp', 'recipes/eclair.webp']
 		);
 	});
 	test.afterAll(() => site.stop());
@@ -88,14 +84,9 @@ test.describe('card index', () => {
 		expect(html).not.toContain('<burro>');
 	});
 
-	test('the page reflects a re-import without a restart', async () => {
-		const next = content({ pane: 'Pane nuovo' }, { aglio: 'Aglio' });
-		execFileSync('node', ['scripts/import-content.ts'], {
-			env: { ...process.env, ...site.env, PHOTOS_PATH: tempDir(), CONTENT_PATH: next }
-		});
-		const html = await page(site);
-		expect(html).toContain('<strong>Pane nuovo</strong>');
-		expect(filed(html)).toEqual({ P: ['pane'] });
+	test('the page shows the database at every request', async () => {
+		await query(site.statePath, "update recipe set title = 'Pane nuovo' where id = 'pane'");
+		expect(await page(site)).toContain('<strong>Pane nuovo</strong>');
 	});
 });
 

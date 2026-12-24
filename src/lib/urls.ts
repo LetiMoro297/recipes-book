@@ -23,6 +23,16 @@ export type AddKind = 'recipe' | 'ingredient';
 export const addKinds = { recipe: 'ricetta', ingredient: 'ingrediente' } as const;
 
 export const addPath = '/aggiungi';
+
+/** The page one level up, where the back button goes. */
+export const parentPath = (pathname: string) =>
+	pathname.startsWith(`/${sections.recipes}/`)
+		? cardIndexPath
+		: pathname.startsWith(`${ingredientsPath}/`)
+			? ingredientsPath
+			: pathname.startsWith(`${addPath}/`)
+				? addPath
+				: '/';
 export const addFlowPath = (kind: AddKind) => `${addPath}/${addKinds[kind]}`;
 export const addScreenPath = (kind: AddKind, screen: string) => `${addFlowPath(kind)}/${screen}`;
 /** The screen of field `field` of entry `number` (from 1) of the list `list`. */
@@ -31,3 +41,10 @@ export const addEntryPath = (kind: AddKind, list: string, number: number, field:
 /** The kind of an Italian path word, or `undefined`. */
 export const addKindOf = (word: string) =>
 	(Object.keys(addKinds) as AddKind[]).find((k) => addKinds[k] === word);
+
+export const signInPath = '/accesso';
+/** Where Google sends the browser back: registered in the Google client. */
+export const googleReturnPath = `${signInPath}/google`;
+export const signOutPath = '/esci';
+export const usersPath = '/utenti';
+export const invitePath = (token: string) => `/invito/${token}`;

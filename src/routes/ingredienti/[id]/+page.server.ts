@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { getIngredient } from '../../../lib/server/catalog.ts';
-import { getDb } from '../../../lib/server/db/index.ts';
+import { getDb } from '../../../lib/server/db/site.ts';
 
-export const load = ({ params }) => {
-	const ingredient = getIngredient(getDb(), params.id);
+export const load = async ({ params }) => {
+	const ingredient = await getIngredient(getDb(), params.id);
 	if (!ingredient) error(404);
 	return { ingredient };
 };

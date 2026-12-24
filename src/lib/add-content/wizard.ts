@@ -24,6 +24,7 @@ import {
 import type { Entry, ListKey } from './lists.ts';
 import { formatQuantity, unitText } from '../recipe-view.ts';
 import { textLimitError } from './limits.ts';
+import { titleCase } from './title-case.ts';
 import {
 	chooseAnswerError,
 	groupsQuestions,
@@ -100,6 +101,7 @@ export function commit(draft: Draft, field: Field, value: unknown): Draft {
 /**
  * Leaves a field screen. `next`: a wrong input keeps the draft and gives the error. `back`: a valid input is
  * committed, a wrong one dropped; never refused. An entry's value goes to its entry; a new ingredient is registered.
+ * A title is stored with its first letter capitalised.
  */
 export function submit(
 	screen: FieldScreen,
@@ -111,7 +113,11 @@ export function submit(
 	const answer = readInput(screen, input, choices);
 	if (answer.error !== undefined)
 		return direction === 'next' ? { draft, error: answer.error } : { draft };
-	if (!screen.entry) return { draft: commit(draft, screen.field, answer.value) };
+	if (!screen.entry) {
+		const value =
+			screen.field.key === 'title' ? titleCase(answer.value as string).kept : answer.value;
+		return { draft: commit(draft, screen.field, value) };
+	}
 	const { list, number } = screen.entry;
 	if (list === newIngredientsId) {
 		const id = pendingOf(draft, choices)[number - 1]?.id;

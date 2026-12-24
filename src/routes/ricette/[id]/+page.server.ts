@@ -1,9 +1,11 @@
 import { error } from '@sveltejs/kit';
-import { getRecipe } from '../../../lib/server/catalog.ts';
-import { getDb } from '../../../lib/server/db/index.ts';
+import { getRecipe, listIngredientCards } from '../../../lib/server/catalog.ts';
+import { getDb } from '../../../lib/server/db/site.ts';
 
-export const load = ({ params }) => {
-	const recipe = getRecipe(getDb(), params.id);
+export const load = async ({ params }) => {
+	const db = getDb();
+	const recipe = await getRecipe(db, params.id);
 	if (!recipe) error(404);
-	return { recipe };
+	const ids = recipe.ingredients.map((i) => i.id);
+	return { recipe, ingredients: await listIngredientCards(db, ids) };
 };

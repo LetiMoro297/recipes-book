@@ -1,5 +1,8 @@
 /** Fixed lists shared by the database schema, the import and the UI. */
 
+/** What a user may do: read; also add; also edit. */
+export const levels = ['read', 'add', 'edit'] as const;
+export type Level = (typeof levels)[number];
 export const costs = ['low', 'medium', 'high'] as const;
 export const diets = ['vegan', 'vegetarian', 'none'] as const;
 /** The 14 EU allergens. */

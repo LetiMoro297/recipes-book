@@ -1,51 +1,101 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
 import { join } from 'node:path';
-import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createDb, defaultDatabasePath, type Db } from './index.ts';
+import { rows } from '../content/test-support.ts';
+import type { Db } from './index.ts';
+import { openLocalDb } from './local.ts';
 import { runMigrations } from './migrate.ts';
 import { tempDir } from './temp-dir.ts';
 
-let db: Db | undefined;
-afterEach(() => db?.$client.close());
+let close: (() => Promise<void>) | undefined;
+afterEach(async () => {
+	await close?.();
+	close = undefined;
+});
+const open = async (path = tempDir()) => {
+	const local = await openLocalDb(path);
+	close = local.close;
+	return local.db;
+};
 
 const committed = (
 	JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8')) as { entries: unknown[] }
 ).entries.length;
 
-const applied = (db: Db) =>
-	db.$client.prepare('SELECT count(*) AS n FROM __drizzle_migrations').get() as { n: number };
+const applied = async (db: Db) =>
+	(await rows(db, 'SELECT count(*) AS n FROM __drizzle_migrations'))[0].n;
 
 describe('runMigrations', () => {
-	it('applies the committed migrations on a new database', () => {
-		db = createDb(join(tempDir(), 'test.db'));
-		runMigrations(db);
-		expect(applied(db).n).toBe(committed);
+	it('applies the committed migrations on a new database', async () => {
+		const db = await open();
+		await runMigrations(db);
+		expect(await applied(db)).toBe(committed);
 	});
 
-	it('is idempotent', () => {
-		db = createDb(join(tempDir(), 'test.db'));
-		runMigrations(db);
-		runMigrations(db);
-		expect(applied(db).n).toBe(committed);
+	it('is idempotent', async () => {
+		const db = await open();
+		await runMigrations(db);
+		await runMigrations(db);
+		expect(await applied(db)).toBe(committed);
 	});
 
-	it('adds group_name to a database holding lines and steps, kept with a null group', () => {
-		const dir = tempDir();
-		const old = join(dir, 'migrations');
+	/** The committed migrations up to the one before `tag`. */
+	const before = (tag: string) => {
+		const old = join(tempDir(), 'migrations');
 		cpSync('drizzle', old, { recursive: true });
 		const journal = join(old, 'meta/_journal.json');
 		const meta = JSON.parse(readFileSync(journal, 'utf8')) as { entries: { tag: string }[] };
 		meta.entries = meta.entries.slice(
 			0,
-			meta.entries.findIndex((e) => e.tag.startsWith('0004'))
+			meta.entries.findIndex((e) => e.tag.startsWith(tag))
 		);
 		writeFileSync(journal, JSON.stringify(meta));
+		return old;
+	};
 
-		db = createDb(join(dir, 'test.db'));
-		runMigrations(db, old);
-		db.$client.exec(`
+	it('gives the users of a database the level add, losing no user or session', async () => {
+		const db = await open();
+		await runMigrations(db, before('0008'));
+		await rows(db, "INSERT INTO user VALUES (1, 'g1', 'a@b.it', 'A', 1, NULL)");
+		await rows(db, "INSERT INTO user VALUES (2, 'g2', 'c@d.it', 'C', 1, 2)");
+		await rows(db, "INSERT INTO session VALUES ('t', 1, 9)");
+		await runMigrations(db);
+		expect(await rows(db, 'SELECT id, level FROM user')).toEqual([
+			{ id: 1, level: 'add' },
+			{ id: 2, level: 'add' }
+		]);
+		expect(await rows(db, 'SELECT token_hash FROM session')).toEqual([{ token_hash: 't' }]);
+	});
+
+	it('keeps no name or email in the log', async () => {
+		const db = await open();
+		await runMigrations(db);
+		const columns = await rows(db, "SELECT name FROM pragma_table_info('activity')");
+		expect(columns.map((c) => c.name)).toEqual([
+			'id',
+			'at',
+			'action',
+			'user_id',
+			'target_user_id',
+			'detail'
+		]);
+	});
+
+	it('adds group_name to a database holding lines and steps, kept with a null group', async () => {
+		const old = before('0004');
+
+		const db = await open();
+		await runMigrations(db, old);
+		const inserts = `
 			INSERT INTO ingredient_category VALUES ('c', 'Cat', 0);
 			INSERT INTO course VALUES ('co', 'Corso', 0);
 			INSERT INTO ingredient (id, name, category_id, cost, diet) VALUES ('i', 'Uova', 'c', 'low', 'vegetarian');
@@ -53,18 +103,19 @@ describe('runMigrations', () => {
 				VALUES ('r', 'Torta', 'Dolce', 4, 10, 2, 'co');
 			INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id) VALUES ('r', 0, 'i');
 			INSERT INTO recipe_step (recipe_id, position, text) VALUES ('r', 0, 'Mescolare.');
-		`);
-		runMigrations(db);
+		`;
+		for (const insert of inserts.split(';\n').filter((q) => q.trim())) await rows(db, insert);
+		await runMigrations(db);
 
-		expect(applied(db).n).toBe(committed);
-		const rows = (table: string) =>
-			db!.$client.prepare(`SELECT recipe_id, position, group_name FROM ${table}`).all();
+		expect(await applied(db)).toBe(committed);
+		const groups = (table: string) =>
+			rows(db, `SELECT recipe_id, position, group_name FROM ${table}`);
 		const row = { recipe_id: 'r', position: 0, group_name: null };
-		expect(rows('recipe_ingredient')).toEqual([row]);
-		expect(rows('recipe_step')).toEqual([row]);
+		expect(await groups('recipe_ingredient')).toEqual([row]);
+		expect(await groups('recipe_step')).toEqual([row]);
 	});
 
-	it('creates a table added to a schema through a generated migration', () => {
+	it('creates a table added to a schema through a generated migration', async () => {
 		const dir = tempDir();
 		writeFileSync(
 			join(dir, 'schema.ts'),
@@ -79,47 +130,39 @@ export const probe = sqliteTable('probe', { id: integer().primaryKey() });`
 		]);
 		expect(readdirSync(join(dir, 'migrations')).some((f) => f.endsWith('.sql'))).toBe(true);
 
-		db = createDb(join(dir, 'test.db'));
-		runMigrations(db, join(dir, 'migrations'));
-		expect(db.$client.prepare('SELECT count(*) AS n FROM probe').get()).toEqual({ n: 0 });
+		const db = await open();
+		await runMigrations(db, join(dir, 'migrations'));
+		expect(await rows(db, 'SELECT count(*) AS n FROM probe')).toEqual([{ n: 0 }]);
 	}, 30_000);
+
+	it('applies none of the pending migrations when one fails', async () => {
+		const folder = join(tempDir(), 'migrations');
+		mkdirSync(join(folder, 'meta'), { recursive: true });
+		const entry = (idx: number, tag: string) => ({ idx, when: idx + 1, tag, breakpoints: true });
+		const entries = [entry(0, '0000_good'), entry(1, '0001_bad')];
+		writeFileSync(join(folder, 'meta/_journal.json'), JSON.stringify({ entries }));
+		writeFileSync(join(folder, '0000_good.sql'), 'CREATE TABLE good (id integer);');
+		writeFileSync(join(folder, '0001_bad.sql'), 'CREATE TABL bad;');
+		const db = await open();
+		await expect(runMigrations(db, folder)).rejects.toThrow();
+		expect(await rows(db, "SELECT name FROM sqlite_master WHERE name = 'good'")).toEqual([]);
+		expect(await applied(db)).toBe(0);
+	});
 });
 
-describe('scripts/migrate.ts', () => {
-	it('creates the database and its missing directory on an empty location', () => {
-		const path = join(tempDir(), 'missing', 'recipes.db');
-		const run = spawnSync(process.execPath, ['scripts/migrate.ts'], {
-			env: { ...process.env, DATABASE_PATH: path },
-			encoding: 'utf8'
-		});
-		expect(run.status, run.stderr).toBe(0);
-		expect(existsSync(path)).toBe(true);
-
-		const sqlite = new Database(path, { readonly: true });
-		try {
-			const tables = sqlite
-				.prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-				.pluck()
-				.all() as string[];
-			expect(tables).toEqual(
-				expect.arrayContaining(['recipe', 'ingredient', '__drizzle_migrations'])
-			);
-		} finally {
-			sqlite.close();
+describe('npm run db:migrate', () => {
+	it('creates the database in a missing folder, twice without error, and not in data/d1', async () => {
+		const path = join(tempDir(), 'missing', 'd1');
+		const state = () => (existsSync('data/d1') ? statSync('data/d1').mtimeMs : undefined);
+		const before = state();
+		for (let i = 0; i < 2; i++) {
+			const run = spawnSync('npm', ['run', 'db:migrate'], {
+				env: { ...process.env, D1_STATE_PATH: path },
+				encoding: 'utf8'
+			});
+			expect(run.status, run.stderr).toBe(0);
 		}
-	}, 30_000);
-
-	it('defaults to data/recipes.db, which is git-ignored', () => {
-		const saved = process.env.DATABASE_PATH;
-		delete process.env.DATABASE_PATH;
-		try {
-			expect(defaultDatabasePath()).toBe('data/recipes.db');
-		} finally {
-			if (saved === undefined) delete process.env.DATABASE_PATH;
-			else process.env.DATABASE_PATH = saved;
-		}
-		expect(execFileSync('git', ['check-ignore', 'data/recipes.db']).toString().trim()).toBe(
-			'data/recipes.db'
-		);
-	});
+		expect(state()).toBe(before);
+		expect(await applied(await open(path))).toBe(committed);
+	}, 60_000);
 });

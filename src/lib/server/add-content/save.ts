@@ -1,146 +1,75 @@
-/**
- * The only write seam of the content: `save` creates the files of a checked addition, runs the import and undoes
- * its own files on failure. No other module writes under the content folder (docs/content.md). It never reads or
- * moves photos and performs no git operation.
- */
-import { mkdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { ContentError } from '../content/errors.ts';
-import { importContent } from '../content/import.ts';
-import type { ImportResult } from '../content/import.ts';
-import { isId } from '../content/validate.ts';
+import type { BatchItem } from 'drizzle-orm/batch';
+import { draftId } from '../../add-content/draft.ts';
+import type { PageError } from '../../add-content/page-error.ts';
+import { photoSlots } from '../../add-content/photos.ts';
+import { saveFailedError } from '../../labels.ts';
+import { contentStatements } from '../content/write.ts';
 import type { Db } from '../db/index.ts';
-import type { CheckResult, NewFile } from './check.ts';
+import { activity } from '../db/schema.ts';
+import { checkAddition } from './check.ts';
+import type { Addition, Rows } from './check.ts';
+import { readExisting } from './existing.ts';
+import { readPhotos } from './photos.ts';
 
-export type Paths = { contentPath: string; photosPath: string; photosInboxPath: string };
-export type Saved = { kind: NewFile['kind']; id: string; path: string; photoFolder: string };
 export type SaveResult =
-	| { ok: true; saved: Saved[]; imported: { recipes: number; ingredients: number } }
-	| {
-			ok: false;
-			step: 'check' | 'exists' | 'write' | 'import';
-			message: string;
-			errors?: ContentError[];
-	  };
+	{ ok: true; id: string } | { ok: false; status: 400 | 500; errors: PageError[] };
 
-/** The folder of the photos of a kind in the photos inbox: `recipes` or `ingredients`. */
-export const photoFolderOf = (photosInboxPath: string, kind: NewFile['kind']) =>
-	join(photosInboxPath, `${kind}s`);
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
-const errorCode = (e: unknown) => (e instanceof Error && 'code' in e ? e.code : undefined);
-
-/** A file of an `ok` check, as `save` may write it: a valid id and the path of its kind's folder. */
-const isNewFile = (f: unknown, contentPath: string): f is NewFile =>
-	isRecord(f) &&
-	(f.kind === 'recipe' || f.kind === 'ingredient') &&
-	typeof f.id === 'string' &&
-	isId(f.id) &&
-	typeof f.text === 'string' &&
-	f.path === join(contentPath, `${f.kind}s`, `${f.id}.yaml`);
-
-/** The files to write, or the Italian reason to refuse. `check` may come from a form action, so nothing is trusted. */
-function filesToWrite(check: unknown, contentPath: string): NewFile[] | string {
-	if (
-		!isRecord(check) ||
-		check.ok !== true ||
-		!Array.isArray(check.pending) ||
-		!Array.isArray(check.files)
-	) {
-		return "Il controllo dell'aggiunta non è valido: non è stato salvato nulla.";
-	}
-	const pending: unknown[] = check.pending;
-	if (pending.length) {
-		const ids = pending.map((p) => (isRecord(p) ? p.id : undefined)).join(', ');
-		return `Gli ingredienti ${ids} devono essere completati prima di salvare: non è stato salvato nulla.`;
-	}
-	const files: unknown[] = check.files;
-	if (!files.length) return "Non ci sono file da salvare nell'aggiunta.";
-	if (!files.every((f): f is NewFile => isNewFile(f, contentPath))) {
-		return "Un file dell'aggiunta non è nella cartella del suo tipo: non è stato salvato nulla.";
-	}
-	return files;
-}
-
-/** Removes the files and folders this call created, newest first; returns the paths that stay. */
-function undo(files: string[], folders: string[]) {
-	const left: string[] = [];
-	for (const path of files.toReversed()) {
-		try {
-			rmSync(path, { force: true });
-		} catch {
-			left.push(path);
-		}
-	}
-	for (const folder of folders.toReversed()) {
-		try {
-			rmdirSync(folder);
-		} catch {
-			left.push(folder);
-		}
-	}
-	return left;
-}
-
-/** Saves a checked addition: writes its files (new ingredients first), runs the import, undoes everything on failure. */
-export async function save(check: CheckResult, db: Db, paths: Paths): Promise<SaveResult> {
-	const files = filesToWrite(check, paths.contentPath);
-	if (typeof files === 'string') return { ok: false, step: 'check', message: files };
-
-	const created: string[] = [];
-	const folders: string[] = [];
-	const failed = (
-		step: 'exists' | 'write' | 'import',
-		message: string,
-		errors?: ContentError[]
-	) => {
-		const left = undo(created, folders);
-		const note = left.length ? ` Non è stato possibile rimuovere: ${left.join(', ')}.` : '';
-		return { ok: false as const, step, message: message + note, ...(errors && { errors }) };
+/** Gives each row the photo sent for it. The column only says that there is one: the format is told by the bytes. */
+function attachPhotos({ recipes, ingredients }: Rows, photos: Map<string, Uint8Array>) {
+	const attach = (row: Rows['recipes' | 'ingredients'][number], entry: string) => {
+		const bytes = photos.get(entry);
+		if (bytes) Object.assign(row, { photo: `${row.id}.jpg`, photoBytes: bytes });
 	};
+	for (const r of recipes) attach(r, 'photo');
+	for (const i of ingredients) attach(i, recipes.length ? `photo:${i.id}` : 'photo');
+}
 
-	for (const file of files) {
-		const folder = join(paths.contentPath, `${file.kind}s`);
-		try {
-			mkdirSync(folder);
-			folders.push(folder);
-		} catch (e) {
-			if (errorCode(e) !== 'EEXIST')
-				return failed('write', `Non è stato possibile creare ${folder}.`);
-		}
-		try {
-			writeFileSync(file.path, file.text, { flag: 'wx' });
-		} catch (e) {
-			if (errorCode(e) === 'EEXIST') {
-				return failed('exists', `L'id "${file.id}" esiste già: è stato creato dopo il controllo.`);
-			}
-			return failed('write', `Non è stato possibile scrivere ${file.path}.`);
-		}
-		created.push(file.path);
-	}
+/**
+ * Checks a parsed addition with the photos of its form and writes it with its log entry, all or nothing: the only
+ * way the site writes content. Nothing existing is overwritten: the keys of the tables make the write fail, and a
+ * second check tells a conflict with another save from any other failure.
+ */
+export async function saveAddition(
+	db: Db,
+	userId: number,
+	author: string,
+	addition: Addition,
+	form: FormData
+): Promise<SaveResult> {
+	const { recipe, ingredients } = addition;
+	const id = draftId(recipe ?? ingredients[0]);
+	const slots = recipe
+		? photoSlots(
+				'recipe',
+				ingredients.map((d) => ({ id: draftId(d), name: d.name! }))
+			)
+		: photoSlots('ingredient', []);
+	const { photos, errors: photoErrors } = await readPhotos(form, slots);
 
-	let result: ImportResult;
-	try {
-		result = await importContent(db, paths);
-	} catch (e) {
-		const message = e instanceof Error ? e.message : String(e);
-		result = { ok: false, errors: [{ path: 'database', message: `import failed: ${message}` }] };
-	}
-	if (!result.ok) {
-		return failed(
-			'import',
-			'Il contenuto non supera i controlli dell’importazione: non è stato salvato nulla.',
-			result.errors
+	const recipeId = recipe && id;
+	const checked = checkAddition(addition, await readExisting(db, recipeId));
+	const errors = [...(checked.ok ? [] : checked.errors), ...photoErrors];
+	if (!checked.ok || errors.length) return { ok: false, status: 400, errors };
+	attachPhotos(checked.rows, photos);
+	// Set here, after the check: no request can choose it.
+	for (const row of checked.rows.recipes) row.author = author;
+
+	const statements = contentStatements(db, checked.rows);
+	if (recipeId)
+		statements.push(
+			db.insert(activity).values({ at: new Date(), action: 'add_recipe', userId, detail: recipeId })
 		);
+	try {
+		// Never empty: an addition has a recipe or an ingredient.
+		await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
+		return { ok: true, id };
+	} catch (e) {
+		// A database that does not answer now either is not a conflict.
+		const now = await readExisting(db, recipeId).catch(() => undefined);
+		const again = now && checkAddition(addition, now, true);
+		if (again && !again.ok) return { ok: false, status: 400, errors: again.errors };
+		// Drizzle's own message is the whole statement, photos included; D1's is in the cause.
+		console.error('Save failed:', e instanceof Error && e.cause ? e.cause : e);
+		return { ok: false, status: 500, errors: [{ message: saveFailedError }] };
 	}
-	return {
-		ok: true,
-		saved: files.map((f) => ({
-			kind: f.kind,
-			id: f.id,
-			path: f.path,
-			photoFolder: photoFolderOf(paths.photosInboxPath, f.kind)
-		})),
-		imported: { recipes: result.recipes, ingredients: result.ingredients }
-	};
 }

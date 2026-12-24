@@ -1,72 +1,54 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { hasScreen, summaryId } from '../../../../lib/add-content/flow.ts';
-import { pendingOf } from '../../../../lib/add-content/lists.ts';
-import { checkAddition } from '../../../../lib/server/add-content/check.ts';
+import { uploadFailedError } from '../../../../lib/labels.ts';
+import { requireCanAdd } from '../../../../lib/server/access/sign-in.ts';
 import { readChoices } from '../../../../lib/server/add-content/choices.ts';
-import { readExisting } from '../../../../lib/server/add-content/existing.ts';
-import { photoFolderOf, save } from '../../../../lib/server/add-content/save.ts';
+import { authorName } from '../../../../lib/server/access/author.ts';
+import { saveAddition } from '../../../../lib/server/add-content/save.ts';
 import {
-	pageErrors,
 	parseIngredientDraft,
 	parseRecipeDraft
 } from '../../../../lib/server/add-content/submit.ts';
-import {
-	defaultContentPath,
-	defaultPhotosInboxPath,
-	defaultPhotosPath
-} from '../../../../lib/server/content/paths.ts';
-import { getDb } from '../../../../lib/server/db/index.ts';
+import { getDb } from '../../../../lib/server/db/site.ts';
 import { addKindOf, ingredientPath, recipePath } from '../../../../lib/urls.ts';
 
-export const load = ({ params }) => {
+/** The most bytes of the body of a save: 20 photos of 400 000 bytes, and the texts. */
+const maxBodyBytes = 10_000_000;
+
+export const load = ({ locals, params }) => {
+	requireCanAdd(locals);
 	const kind = addKindOf(params.kind);
 	if (!kind || !hasScreen(kind, params.step)) error(404);
-	const inbox = defaultPhotosInboxPath();
-	return {
-		photoFolders: {
-			recipe: photoFolderOf(inbox, 'recipe'),
-			ingredient: photoFolderOf(inbox, 'ingredient')
-		}
-	};
 };
 
-const paths = () => ({
-	contentPath: defaultContentPath(),
-	photosPath: defaultPhotosPath(),
-	photosInboxPath: defaultPhotosInboxPath()
-});
-
 export const actions = {
-	/**
-	 * Saves the summary's addition. The draft is untrusted: it is parsed and checked again, then `save` writes.
-	 * An ingredient saves one ingredient; a recipe its new ingredients first, then itself.
-	 */
-	save: async ({ params, request }) => {
+	/** Saves the draft with its photos and opens the page of the new item, or answers why nothing was saved. */
+	save: async ({ locals, params, request }) => {
+		requireCanAdd(locals);
 		const kind = addKindOf(params.kind);
 		if (!kind || params.step !== summaryId) error(404);
-		const db = getDb();
-		const text = (await request.formData()).get('draft');
-		const choices = readChoices(db);
-		if (kind === 'ingredient') {
-			const parsed = parseIngredientDraft(text, choices);
-			if (!parsed.ok) return fail(400, { errors: parsed.errors });
-			const check = checkAddition(
-				{ ingredients: [parsed.draft] },
-				readExisting(defaultContentPath())
-			);
-			if (!check.ok) return fail(422, { errors: pageErrors(check) });
-			const result = await save(check, db, paths());
-			if (!result.ok) return fail(500, { errors: pageErrors(result) });
-			redirect(303, ingredientPath(result.saved[0].id));
+		if (Number(request.headers.get('Content-Length')) > maxBodyBytes) {
+			// Discarded as it arrives, never kept in memory: an answer with the body unread can cut the connection.
+			await request.body?.pipeTo(new WritableStream()).catch(() => {});
+			return fail(413, { errors: [{ message: uploadFailedError }] });
 		}
-		const parsed = parseRecipeDraft(text, choices);
+		let form: FormData;
+		try {
+			form = await request.formData();
+		} catch {
+			return fail(400, { errors: [{ message: uploadFailedError }] });
+		}
+
+		const db = getDb();
+		const choices = await readChoices(db);
+		const draft = form.get('draft');
+		const parsed =
+			kind === 'recipe' ? parseRecipeDraft(draft, choices) : parseIngredientDraft(draft, choices);
 		if (!parsed.ok) return fail(400, { errors: parsed.errors });
-		const { recipe, ingredients } = parsed.draft;
-		const pending = pendingOf(recipe, choices);
-		const check = checkAddition({ recipe, ingredients }, readExisting(defaultContentPath()));
-		if (!check.ok) return fail(422, { errors: pageErrors(check, pending) });
-		const result = await save(check, db, paths());
-		if (!result.ok) return fail(500, { errors: pageErrors(result, pending) });
-		redirect(303, recipePath(result.saved.find((s) => s.kind === 'recipe')!.id));
+		const addition = 'recipe' in parsed.draft ? parsed.draft : { ingredients: [parsed.draft] };
+		const { id, ...names } = locals.user!;
+		const saved = await saveAddition(db, id, authorName(names), addition, form);
+		if (!saved.ok) return fail(saved.status, { errors: saved.errors });
+		redirect(303, kind === 'recipe' ? recipePath(saved.id) : ingredientPath(saved.id));
 	}
 };

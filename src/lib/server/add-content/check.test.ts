@@ -1,25 +1,12 @@
-import { cpSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addNewIngredient, emptyRecipeDraft } from '../../add-content/draft.ts';
+import { addNewIngredient, draftId, emptyRecipeDraft } from '../../add-content/draft.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
-import { importContent } from '../content/import.ts';
-import { readContent } from '../content/read.ts';
-import {
-	dump,
-	image,
-	ingredientWith,
-	migratedDb,
-	project,
-	recipeWith
-} from '../content/test-support.ts';
+import { ingredientWith, recipeWith, snap } from '../content/test-support.ts';
 import { validate } from '../content/validate.ts';
 import { checkAddition } from './check.ts';
-import type { CheckResult } from './check.ts';
-import { readExisting } from './existing.ts';
-import { recipeToYaml } from './serialize.ts';
+import type { Addition } from './check.ts';
+import { ingredientToYaml, recipeToYaml } from './serialize.ts';
 
-// `project()` has the lists (verdura, primo, g, forno...), the ingredient `pomodoro` and the recipe `pasta`.
 const recipe = (o: Partial<RecipeDraft> = {}): RecipeDraft => ({
 	...emptyRecipeDraft(),
 	title: 'Sugo semplice',
@@ -40,234 +27,166 @@ const ingredient = (o: IngredientDraft = {}): IngredientDraft => ({
 	diet: 'vegan',
 	...o
 });
-/** A recipe using the new, registered `peperoncino`. */
-const withPeperoncino = () => {
-	const r = recipe();
-	r.ingredients.push({ ingredient: addNewIngredient(r, 'Peperoncino') });
-	return r;
-};
-const check = (
-	addition: Parameters<typeof checkAddition>[0],
-	files: Record<string, string | null> = {}
-) => {
-	const { contentPath } = project(files);
-	return { contentPath, result: checkAddition(addition, readExisting(contentPath)) };
-};
-const failed = (r: CheckResult) => {
-	if (r.ok) throw new Error('expected a failed check');
+/** A recipe that uses new ingredients, after an existing one. */
+const using = (names: string[], o: Partial<RecipeDraft> = {}) => {
+	const r = recipe(o);
+	for (const name of names) r.ingredients.push({ ingredient: addNewIngredient(r, name) });
 	return r;
 };
 
-describe('checkAddition', () => {
-	it('accepts a valid recipe, giving its file', () => {
-		const draft = recipe();
-		const { contentPath, result } = check({ recipe: draft, ingredients: [] });
-		expect(result).toEqual({
-			ok: true,
-			pending: [],
-			files: [
-				{
-					kind: 'recipe',
-					id: 'sugo-semplice',
-					path: join(contentPath, 'recipes/sugo-semplice.yaml'),
-					text: recipeToYaml(draft)
-				}
-			]
-		});
-	});
+const existing = {
+	ingredients: [
+		{ id: 'pomodoro', name: 'Pomodoro' },
+		{ id: 'aglio', name: 'Aglio' },
+		{ id: 'pesto', name: 'Pesto' },
+		{ id: 'agrume', name: 'Limone' }
+	],
+	recipeExists: false
+};
+const errorsOf = (addition: Addition, state = existing, retry = false) => {
+	const result = checkAddition(addition, state, retry);
+	return result.ok ? [] : result.errors;
+};
+const repeated = 'La stessa scelta è ripetuta.';
 
-	it('reports exactly the errors of the import, with their field', () => {
-		const draft = recipe({
-			course: 'primi',
-			index_title: 'Pomodoro',
-			ingredients: [{ ingredient: 'pomodoro', unit: 'g' }]
-		});
-		const { contentPath, result } = check({ recipe: draft, ingredients: [] });
-		const path = join(contentPath, 'recipes/sugo-semplice.yaml');
-		const snapshot = readContent(contentPath, '', '').snapshot;
-		snapshot.recipes.push({ id: 'sugo-semplice', path, text: recipeToYaml(draft) });
-		const expected = validate(snapshot).errors;
-		expect(expected).toHaveLength(3);
-		const { errors, contentErrors } = failed(result);
-		expect(contentErrors).toEqual([]);
-		expect(errors.map(({ line, message }) => ({ path, line, message }))).toEqual(expected);
-		expect(errors.map((e) => e.field).sort()).toEqual(['course', 'index_title', 'ingredients']);
-		for (const e of errors) expect(e.target).toEqual({ kind: 'recipe', id: 'sugo-semplice' });
-	});
-
-	it('reports a name used by an existing ingredient', () => {
-		const { errors } = failed(check({ ingredients: [ingredient({ name: 'POMODORO ' })] }).result);
-		expect(errors).toEqual([
-			{
-				target: { kind: 'ingredient', id: 'pomodoro' },
-				field: 'name',
-				message: expect.stringContaining('esiste già')
-			}
-		]);
-		const other = failed(
-			check(
-				{ ingredients: [ingredient({ name: 'LIMONE' })] },
-				{
-					'content/ingredients/agrume.yaml': ingredientWith('name: Limone')
-				}
-			).result
-		);
-		expect(other.errors).toEqual([
-			expect.objectContaining({
-				target: { kind: 'ingredient', id: 'limone' },
-				field: 'name',
-				message: expect.stringContaining('name repeats the name of')
+describe('same verdict and rows as the import', () => {
+	/** What the import says of the same content, beside the same existing one. */
+	const imported = ({ recipe: r, ingredients }: Addition) =>
+		validate(
+			snap({
+				ingredients: {
+					...Object.fromEntries(
+						existing.ingredients.map(({ id, name }) => [id, ingredientWith(`name: ${name}`)])
+					),
+					...Object.fromEntries(ingredients.map((d) => [draftId(d), ingredientToYaml(d)]))
+				},
+				recipes: { pasta: recipeWith(), ...(r && { [draftId(r)]: recipeToYaml(r) }) }
 			})
-		]);
-	});
-
-	it('is not ok while the existing content is broken', () => {
-		const { contentPath, result } = check(
-			{ recipe: recipe(), ingredients: [] },
-			{ 'content/recipes/pasta.yaml': recipeWith('servings: 0') }
 		);
-		const { errors, contentErrors } = failed(result);
-		expect(errors).toEqual([]);
-		expect(contentErrors).toEqual([
-			{
-				path: join(contentPath, 'recipes/pasta.yaml'),
-				line: 3,
-				message: expect.stringContaining('servings')
-			}
-		]);
-	});
+	const alone = (o: IngredientDraft) => ({ ingredients: [ingredient(o)] });
+	const only = (o: Partial<RecipeDraft>) => ({ recipe: recipe(o), ingredients: [] });
+	const cases: [string, Addition, string[]][] = [
+		['a recipe', only({}), []],
+		['no tools', only({ tools: undefined }), []],
+		[
+			'every optional answer',
+			only({
+				index_title: 'semplice',
+				cook_minutes: 0,
+				source: 'Nonna',
+				link: 'https://example.com/pasta',
+				notes: 'Buono.',
+				lines_grouped: true,
+				steps_grouped: true,
+				ingredients: [{ ingredient: 'aglio', note: 'tritato', group: 'Base' }],
+				steps: [{ text: 'Cuocere.', group: 'Cottura' }]
+			}),
+			[]
+		],
+		['an ingredient', alone({ months: [11, 12], origin: ['CN', 'IN'], allergens: ['milk'] }), []],
+		[
+			'a recipe with a new ingredient',
+			{ recipe: using(['Peperoncino']), ingredients: [ingredient()] },
+			[]
+		],
+		['a name already used', alone({ name: 'LIMONE' }), ['name']],
+		[
+			'an index title not in the title',
+			only({ title: 'Pasta al limone', index_title: 'Limone' }),
+			['index_title']
+		],
+		['a title starting with a digit', only({ title: '4 formaggi' }), ['title']],
+		['its index title', only({ title: '4 formaggi', index_title: 'formaggi' }), []],
+		[
+			'an index title starting with a digit',
+			only({ title: 'I 4 formaggi', index_title: '4 formaggi' }),
+			['index_title']
+		],
+		['an accented first letter', only({ title: 'È pronto' }), []],
+		['a repeated tool', only({ tools: ['forno', 'forno'] }), ['tools']],
+		['a repeated month', alone({ months: [1, 1] }), ['months']],
+		['a repeated origin', alone({ origin: ['IT', 'IT'] }), ['origin']],
+		['a repeated allergen', alone({ allergens: ['milk', 'milk'] }), ['allergens']]
+	];
 
-	it('ignores the photos', () => {
-		const { result } = check(
-			{ recipe: recipe(), ingredients: [] },
-			{ 'photos/recipes/nessuno.png': 'x', 'inbox/recipes/pasta.txt': 'x' }
-		);
-		expect(result.ok).toBe(true);
+	it.each(cases)('%s', (_name, addition, fields) => {
+		const { content, errors } = imported(addition);
+		const result = checkAddition(addition, existing);
+		expect(errors).toHaveLength(fields.length);
+		if (!result.ok) return expect(result.errors.map((e) => e.field)).toEqual(fields);
+		expect(fields).toEqual([]);
+		expect(result.rows).toEqual({
+			recipes: content!.recipes.slice(1),
+			ingredients: content!.ingredients.slice(existing.ingredients.length)
+		});
 	});
 });
 
-describe('recipe and new ingredients', () => {
-	it('checks them together: ingredients first, then the recipe', () => {
-		const { contentPath, result } = check({
-			recipe: withPeperoncino(),
-			ingredients: [ingredient()]
-		});
-		if (!result.ok) throw new Error(JSON.stringify(result));
-		expect(result.pending).toEqual([]);
-		expect(result.files.map((f) => f.path)).toEqual([
-			join(contentPath, 'ingredients/peperoncino.yaml'),
-			join(contentPath, 'recipes/sugo-semplice.yaml')
-		]);
-	});
-
-	it('accepts the recipe first, with the new ingredient pending', () => {
-		const { result } = check({ recipe: withPeperoncino(), ingredients: [] });
-		if (!result.ok) throw new Error(JSON.stringify(result));
-		expect(result.pending).toEqual([{ id: 'peperoncino', name: 'Peperoncino' }]);
-		expect(result.files.map((f) => f.id)).toEqual(['sugo-semplice']);
-	});
-
-	it('reports an unknown ingredient', () => {
-		const r = recipe();
-		r.ingredients.push({ ingredient: 'peperoncino' });
-		const { errors } = failed(check({ recipe: r, ingredients: [] }).result);
-		expect(errors).toEqual([
+describe('ids', () => {
+	it('refuses the id of an existing recipe, at the title', () => {
+		const addition = { recipe: recipe({ title: 'Pasta aglio olio' }), ingredients: [] };
+		expect(errorsOf(addition, { ...existing, recipeExists: true })).toEqual([
 			{
-				target: { kind: 'recipe', id: 'sugo-semplice' },
-				field: 'ingredients',
-				line: expect.any(Number),
-				message: expect.stringContaining("unknown id 'peperoncino'")
-			}
-		]);
-	});
-
-	it('reports an invalid new ingredient on its own field', () => {
-		const draft = ingredient({ category: 'spezie' });
-		const { errors } = failed(check({ recipe: withPeperoncino(), ingredients: [draft] }).result);
-		expect(errors).toEqual([
-			expect.objectContaining({
-				target: { kind: 'ingredient', id: 'peperoncino' },
-				field: 'category'
-			})
-		]);
-	});
-});
-
-describe('existing ids', () => {
-	it('are never overwritten', () => {
-		const { errors } = failed(
-			check({ recipe: recipe({ title: 'Pasta' }), ingredients: [] }).result
-		);
-		expect(errors).toEqual([
-			{
-				target: { kind: 'recipe', id: 'pasta' },
 				field: 'title',
-				message: expect.stringContaining('"pasta"')
+				message: 'L\'id "pasta-aglio-olio" esiste già: scegli un altro nome.'
 			}
 		]);
 	});
 
-	it('give their own error, as does an empty id or a repeated draft, without the import validation', () => {
-		const drafts = [
-			ingredient({ name: 'Pomodoro' }),
-			ingredient({ name: '!!!' }),
-			ingredient(),
-			ingredient()
-		];
-		const { errors } = failed(check({ ingredients: drafts }).result);
-		expect(errors).toEqual([
-			{
-				target: { kind: 'ingredient', id: 'pomodoro' },
-				field: 'name',
-				message: expect.stringContaining('esiste già')
-			},
-			{
-				target: { kind: 'ingredient', id: '' },
-				field: 'name',
-				message: expect.stringContaining('id')
-			},
-			{
-				target: { kind: 'ingredient', id: 'peperoncino' },
-				field: 'name',
-				message: expect.stringContaining('bozza')
-			}
+	it('refuses an existing, an empty and a repeated id of an ingredient, at the name', () => {
+		expect(errorsOf({ ingredients: [ingredient({ name: 'Aglio' })] })).toEqual([
+			{ field: 'name', message: 'L\'id "aglio" esiste già: scegli un altro nome.' }
 		]);
+		const empty = 'Il nome non dà un id: usa almeno una lettera o una cifra.';
+		expect(errorsOf({ ingredients: [ingredient({ name: '!!!' })] })).toEqual([
+			{ field: 'name', message: empty }
+		]);
+		expect(errorsOf({ recipe: recipe({ title: '!!!' }), ingredients: [] })).toEqual([
+			{ field: 'title', message: empty }
+		]);
+		expect(errorsOf({ ingredients: [ingredient(), ingredient()] })).toEqual([
+			{ field: 'name', message: expect.stringContaining("un'altra bozza") }
+		]);
+	});
+
+	it('lets a recipe have the id of an ingredient', () => {
+		expect(errorsOf({ recipe: recipe({ title: 'Pesto' }), ingredients: [] })).toEqual([]);
 	});
 });
 
-/** Every file under `dir`, by relative path, with its bytes. */
-const files = (dir: string): Record<string, string> =>
-	Object.fromEntries(
-		readdirSync(dir, { recursive: true, encoding: 'utf8' })
-			.filter((p) => statSync(join(dir, p)).isFile())
-			.map((p) => [p, readFileSync(join(dir, p)).toString('base64')])
-	);
+describe('recipe with its new ingredients', () => {
+	it('reports the errors of both at once, naming the entry', () => {
+		const addition = {
+			recipe: using(['Peperoncino', 'Burro'], { index_title: 'Altro' }),
+			ingredients: [ingredient(), ingredient({ name: 'Burro', allergens: ['milk', 'milk'] })]
+		};
+		expect(errorsOf(addition)).toEqual([
+			{ field: 'index_title', message: expect.any(String) },
+			{
+				field: 'new_ingredients',
+				entry: { number: 2, field: 'allergens' },
+				message: `Burro: ${repeated}`
+			}
+		]);
+	});
 
-it('writes nothing, ok or not', async () => {
-	const dirs = project({ 'inbox/recipes/pasta.png': await image() });
-	const db = migratedDb();
-	expect(await importContent(db, dirs)).toMatchObject({ ok: true });
-	const before = { files: files(dirs.root), db: dump(db) };
-	const existing = readExisting(dirs.contentPath);
-	expect(
-		checkAddition({ recipe: withPeperoncino(), ingredients: [ingredient()] }, existing).ok
-	).toBe(true);
-	expect(
-		checkAddition({ recipe: recipe({ course: 'nessuno' }), ingredients: [] }, existing).ok
-	).toBe(false);
-	expect({ files: files(dirs.root), db: dump(db) }).toEqual(before);
-});
+	it('links a name already used to the line where it is written', () => {
+		const addition = { recipe: using(['LIMONE']), ingredients: [ingredient({ name: 'LIMONE' })] };
+		expect(errorsOf(addition)).toEqual([
+			{
+				field: 'ingredients',
+				entry: { number: 2, field: 'ingredient' },
+				message: expect.stringContaining('"LIMONE"')
+			}
+		]);
+	});
 
-it('gives files that import once written', async () => {
-	const dirs = project();
-	const copy = project({ 'content/recipes/pasta.yaml': null });
-	cpSync(dirs.contentPath, copy.contentPath, { recursive: true });
-	const result = checkAddition(
-		{ recipe: withPeperoncino(), ingredients: [ingredient()] },
-		readExisting(dirs.contentPath)
-	);
-	if (!result.ok) throw new Error(JSON.stringify(result));
-	for (const f of result.files)
-		writeFileSync(f.path.replace(dirs.contentPath, copy.contentPath), f.text);
-	expect(await importContent(migratedDb(), copy)).toEqual({ ok: true, recipes: 2, ingredients: 2 });
+	it('says on a retry that a new ingredient was just added by someone else', () => {
+		const addition = { recipe: using(['Aglio']), ingredients: [ingredient({ name: 'Aglio' })] };
+		expect(errorsOf(addition, existing, true)).toEqual([
+			{
+				message: '"Aglio" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.'
+			}
+		]);
+	});
 });

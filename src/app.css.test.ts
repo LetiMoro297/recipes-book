@@ -54,22 +54,12 @@ it('fills the viewport from the shared layout, with a small bottom padding', () 
 	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;[^}]*padding-bottom:\s*2rem/);
 	for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
 		if (file.endsWith('.svelte') && !file.endsWith('+layout.svelte')) {
-			expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(/100dvh|100vh|min-height/);
+			// A minimum in rem sizes a control; any other minimum height could fill the screen.
+			expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(
+				/100dvh|100vh|min-height:(?!\s*[\d.]+rem\b)/
+			);
 		}
 	}
-});
-
-it('defines the back link texts once, in the labels, and uses one component', () => {
-	const read = (f: string) => readFileSync(`src/${f}`, 'utf8');
-	expect(read('lib/labels.ts')).toContain("ingredientsLabel = 'Ingredienti'");
-	expect(read('lib/labels.ts')).toContain("cardLinkLabel = 'Scheda ricetta'");
-	for (const page of ['ricette', 'ingredienti']) {
-		const source = read(`routes/${page}/[id]/+page.svelte`);
-		expect(source).not.toMatch(/Torna alla home|Scheda ricetta|<a href="\/">/);
-		expect(source).toContain('<BackLink ');
-	}
-	// The recipe page has its own "Ingredienti" heading: only the ingredient page is checked for it.
-	expect(read('routes/ingredienti/[id]/+page.svelte')).not.toContain('Ingredienti');
 });
 
 it('defines the menu texts in the labels, renders the menu from the layout only', () => {

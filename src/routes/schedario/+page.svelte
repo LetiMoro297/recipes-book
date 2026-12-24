@@ -7,8 +7,10 @@
 	import type { TransitionConfig } from 'svelte/transition';
 	import BackButton from '../../lib/BackButton.svelte';
 	import IndexCard from '../../lib/IndexCard.svelte';
+	import IngredientCard from '../../lib/IngredientCard.svelte';
 	import { cardMotionDuration, extractFrame } from '../../lib/card-motion.ts';
 	import { dividerPosition, fileCards, openCardId, titleParts } from '../../lib/card-index.ts';
+	import { ingredientCardState } from '../../lib/ingredient-card-state.svelte.ts';
 	import { cardIndexTitle } from '../../lib/labels.ts';
 	import { pageTitle } from '../../lib/site.ts';
 	import { cardIndexPath, cardPath } from '../../lib/urls.ts';
@@ -22,6 +24,13 @@
 		)
 	);
 	const open = $derived(data.cards.find((c) => c.id === openId));
+
+	// The ingredient card beside the recipe card (32rem wide); it goes with the recipe card.
+	const beside = ingredientCardState(32);
+	const ingredient = $derived(data.ingredients.find((i) => i.id === beside.id));
+	$effect(() => {
+		if (openId !== undefined) return beside.close;
+	});
 
 	// The last open card: the closing card keeps its content and finds its tab.
 	let shown = $state(untrack(() => open));
@@ -77,7 +86,23 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative
 		else goto(cardIndexPath, { replace: true, reset: false });
 	};
+
+	// A click outside or Escape closes the ingredient card first, then the recipe card.
+	const onclick = (e: MouseEvent) => {
+		if (beside.id) beside.clickOutside(e);
+		else if (e.target === e.currentTarget) close();
+	};
+	const onkeydown = (e: KeyboardEvent) => {
+		if (e.key !== 'Escape' || !open) return;
+		// No `cancel` then: Chrome may close the dialog on a second one whatever its handler does.
+		e.preventDefault();
+		if (e.repeat) return;
+		if (beside.id) beside.escape();
+		else close();
+	};
 </script>
+
+<svelte:window {onkeydown} onresize={beside.resize} />
 
 <svelte:head>
 	<title>{pageTitle(cardIndexTitle)}</title>
@@ -115,7 +140,7 @@
 </ol>
 
 {#if open && shown}
-	<!-- Escape arrives as `cancel`; a click on the dialog itself is a click outside the card. -->
+	<!-- A click on the dialog itself is a click outside the card; `cancel` covers the other ways to dismiss. -->
 	<dialog
 		aria-labelledby="card-title"
 		transition:dim
@@ -124,12 +149,15 @@
 			e.preventDefault();
 			close();
 		}}
-		onclick={(e) => e.target === e.currentTarget && close()}
+		{onclick}
 	>
 		<div class="card-slot" transition:extract={shown.id}>
-			<IndexCard card={shown} />
+			<IndexCard card={shown} oningredient={beside.open} />
 		</div>
-		<BackButton onback={close} />
+		{#if ingredient}
+			<IngredientCard {ingredient} contentRem={beside.contentRem} />
+		{/if}
+		<BackButton />
 	</dialog>
 {/if}
 
@@ -222,6 +250,10 @@
 	}
 	dialog::backdrop {
 		background: transparent;
+	}
+	/* While the dialog leaves, its content no longer updates: the ingredient card goes at once. */
+	dialog:global([inert]) :global(#ingredient-card) {
+		display: none;
 	}
 	/* Keeps the card's sizing: up to 32rem wide, a tall card scrolls inside. */
 	.card-slot {

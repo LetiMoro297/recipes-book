@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		chooseLabel,
 		entryLabel,
+		keepTitleLabel,
 		newIngredientEntryLabel,
 		newIngredientNote,
 		nextLabel,
 		noOptionsLabel,
 		previousLabel,
 		progressLabel,
-		skipLabel
+		skipLabel,
+		useTitleLabel
 	} from '../labels.ts';
 	import { addPath } from '../urls.ts';
 	import { choicesOf } from './choices.ts';
@@ -18,7 +20,8 @@
 	import type { FieldScreen } from './flow.ts';
 	import { entriesOf, pendingOf, resolveIngredient } from './lists.ts';
 	import type { ScreenProps } from './screens.ts';
-	import { inputOf, readInput, submit } from './wizard.ts';
+	import { titleCase } from './title-case.ts';
+	import { commit, inputOf, readInput, submit } from './wizard.ts';
 	import type { Input } from './wizard.ts';
 
 	let {
@@ -64,6 +67,9 @@
 	let input = $state(untrack(() => initial.input ?? inputOf(screen, draft, choices)));
 	let touched = $state(untrack(() => initial.touched ?? false));
 	let control = $state<HTMLElement>();
+	/** The two titles to choose from, after "Avanti" on a title with a lower case suggestion. */
+	let casing = $state<{ kept: string; suggested: string }>();
+	let useButton = $state<HTMLButtonElement>();
 
 	const error = $derived(touched ? readInput(screen, input, choices).error : undefined);
 	const blank = $derived(typeof input === 'string' ? !input.trim() : !input.length);
@@ -80,13 +86,23 @@
 			: undefined
 	);
 
-	function next(e: SubmitEvent) {
+	async function next(e: SubmitEvent) {
 		e.preventDefault();
 		touched = true;
 		const result = submit(screen, draft, input, choices, 'next');
-		if (result.error) control?.focus();
-		else onleave('next', result.draft);
+		if (result.error) return control?.focus();
+		if (field.key === 'title') {
+			const { kept, suggested } = titleCase(result.draft.title as string);
+			if (suggested) {
+				casing = { kept, suggested };
+				await tick();
+				useButton?.focus();
+				return;
+			}
+		}
+		onleave('next', result.draft);
 	}
+	const choose = (title: string) => onleave('next', commit(draft, field, title));
 	const back = () => onleave('back', submit(screen, draft, input, choices, 'back').draft);
 	const touch = () => (touched = true);
 </script>
@@ -166,16 +182,30 @@
 				? 'numeric'
 				: field.kind === 'number'
 					? 'decimal'
-					: undefined}
+					: field.address
+						? 'url'
+						: undefined}
 			bind:this={control}
 			bind:value={input}
 			aria-labelledby="question"
 			aria-invalid={error ? 'true' : undefined}
 			aria-describedby={describedby}
-			oninput={touch}
+			oninput={() => {
+				casing = undefined;
+				touch();
+			}}
 		/>
 	{/if}
 	{#if error}<p id="answer-error" class="error" role="alert">{error}</p>{/if}
+	{#if casing}
+		{@const { kept, suggested } = casing}
+		<div class="casing">
+			<button type="button" bind:this={useButton} onclick={() => choose(suggested)}>
+				{useTitleLabel(suggested)}
+			</button>
+			<button type="button" onclick={() => choose(kept)}>{keepTitleLabel(kept)}</button>
+		</div>
+	{/if}
 
 	{#if progress}
 		<p class="progress">
@@ -238,7 +268,14 @@
 		justify-content: space-between;
 		gap: 1rem;
 	}
-	.buttons > * {
+	.casing {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+	.buttons > *,
+	.casing > * {
 		padding: 0.6rem 1.25rem;
 		border: 1px solid var(--color-accent);
 		border-radius: 4px;

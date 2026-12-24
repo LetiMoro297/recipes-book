@@ -8,8 +8,8 @@
 # Texts that contain `: ` or start with a special character (`"`, `[`, `{`, `*`, `&`, `-`, `?`)
 # go in double quotes. Names must be unique among ingredients, ignoring case.
 #
-# Photo (optional): put the file in data/photos/ingredients/<id>.jpg (also .jpeg, .png, .webp).
-# The import shrinks it to <id>.webp (at most 1200 px, no metadata, 400 KB) and replaces it.
+# Photo (optional): content/photos/ingredients/<id>.webp, already in its final form (WebP, at most
+# 1200 px on the longest side and 400 KB).
 # There is no `photo` field: the file is found by its name.
 
 # Required. The name shown in the book.

@@ -23,6 +23,7 @@ export type RecipeDraft = {
 	difficulty?: number;
 	course?: string;
 	source?: string;
+	link?: string;
 	notes?: string;
 	tools?: string[];
 	ingredients: LineDraft[];

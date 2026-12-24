@@ -1,8 +1,9 @@
 import { isMap } from 'yaml';
-import { basename, extname, join, parse as parsePath } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
+import { isWebAddress } from '../../web-address.ts';
 import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
@@ -12,7 +13,7 @@ import type {
 	Entry,
 	Ingredient,
 	ListName,
-	PhotoFile,
+	PhotoFolder,
 	Recipe,
 	Snapshot,
 	Source
@@ -20,8 +21,6 @@ import type {
 
 export const idRule = 'use only lowercase letters a-z, digits and hyphens';
 export const isId = (id: string) => /^[a-z0-9-]+$/.test(id);
-
-const photoExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
 
 /** Ids a reference may use; undefined when the list is broken (then it is not checked). */
 type Refs = Partial<Record<ListName, Set<string>>> & { ingredients: Set<string> };
@@ -125,6 +124,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		difficulty: true,
 		course: true,
 		source: false,
+		link: false,
 		notes: false,
 		tools: false,
 		ingredients: true,
@@ -183,6 +183,9 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 			);
 		}
 	}
+	const link = text(ctx, m.link);
+	if (m.link && link !== undefined && !isWebAddress(link))
+		bad(ctx, m.link, 'must be a web address starting with https:// or http://');
 	const value = {
 		id: src.id,
 		title,
@@ -194,6 +197,7 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		difficulty: int(ctx, m.difficulty, 1, 5),
 		courseId: ref(ctx, m.course, refs.courses, 'courses.yaml'),
 		source: text(ctx, m.source),
+		link,
 		notes: text(ctx, m.notes),
 		tools: unique(ctx, items(ctx, m.tools), (c, f) => ref(c, f, refs.tools, 'tools.yaml')),
 		lines,
@@ -202,43 +206,34 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 	return errors.length === before ? (value as Recipe) : undefined;
 }
 
-/** Matches the photos of one kind with the ids; returns id → path of the photo file. */
-function photos(dir: string, kind: 'recipes' | 'ingredients', files: string[], ids: Set<string>) {
-	const errors: ContentError[] = [];
-	const found = new Map<string, string[]>();
-	for (const name of files) {
-		const path = join(dir, kind, name);
-		if (!photoExtensions.includes(extname(name).toLowerCase())) {
-			errors.push({
-				path,
-				message: `unsupported photo extension: use ${photoExtensions.join(', ')}`
-			});
-			continue;
-		}
-		const id = parsePath(name).name;
-		if (ids.has(id)) found.set(id, [...(found.get(id) ?? []), name]);
-		else
+const maxPhotoBytes = 400_000;
+
+/** Matches the photos of one kind with the ids; returns the bytes by id. The photos are not decoded. */
+function photos(
+	folder: PhotoFolder,
+	kind: 'recipes' | 'ingredients',
+	ids: Set<string>,
+	errors: ContentError[]
+) {
+	const found = new Map<string, Buffer>();
+	for (const { name, bytes } of folder[kind]) {
+		const path = join(folder.dir, kind, name);
+		const id = basename(name, '.webp');
+		if (extname(name) !== '.webp') {
+			errors.push({ path, message: 'the extension of a photo must be .webp' });
+		} else if (!ids.has(id)) {
 			errors.push({
 				path,
 				message: `no ${kind.slice(0, -1)} has the id '${id}': name the photo after the id`
 			});
+		} else if (bytes.length > maxPhotoBytes) {
+			errors.push({ path, message: 'the photo is over the limit of 400 000 bytes' });
+		} else found.set(id, bytes);
 	}
-	for (const [id, names] of found) {
-		if (names.length > 1) {
-			errors.push({
-				path: join(dir, kind, names[1]),
-				message: `two photos for '${id}': ${names.join(' and ')}`
-			});
-		}
-	}
-	return { errors, found: new Map([...found].map(([id, names]) => [id, join(dir, kind, names[0])])) };
+	return found;
 }
 
-/**
- * Checks every file, photo and cross-file rule. `content` is present only without errors; `photoFiles` are the
- * photos that passed the photo checks, to be shrunk by the import into `<id>.webp`. A photo's name in `content`
- * is `<id>.webp`, the name the import gives it.
- */
+/** Checks every file, photo and cross-file rule. `content` is present only without errors. */
 export function validate(s: Snapshot) {
 	const errors: ContentError[] = [];
 	const lists: Partial<Record<ListName, Entry[]>> = {};
@@ -271,36 +266,19 @@ export function validate(s: Snapshot) {
 	}
 	const recipes = s.recipes.flatMap((src) => recipe(src, refs, errors) ?? []);
 
-	const photoFiles: PhotoFile[] = [];
-	const withPhoto = { recipes: new Set<string>(), ingredients: new Set<string>() };
-	const ids = { recipes: new Set(s.recipes.map((r) => r.id)), ingredients: refs.ingredients };
-	for (const kind of ['recipes', 'ingredients'] as const) {
-		const tracked = photos(s.photos.dir, kind, s.photos[kind], ids[kind]);
-		const inbox = photos(s.inbox.dir, kind, s.inbox[kind], ids[kind]);
-		errors.push(...tracked.errors, ...inbox.errors);
-		for (const [id, path] of inbox.found) {
-			const other = tracked.found.get(id);
-			if (other && basename(other) !== `${id}.webp`) {
-				errors.push({ path, message: `two photos for '${id}': ${path} and ${other}` });
-			}
-			photoFiles.push({ path, target: join(s.photos.dir, kind, `${id}.webp`), inbox: true });
-		}
-		// A tracked photo that an inbox photo replaces is not shrunk: both would be written to the same file.
-		for (const [id, path] of tracked.found) {
-			if (!inbox.found.has(id)) {
-				photoFiles.push({ path, target: join(s.photos.dir, kind, `${id}.webp`), inbox: false });
-			}
-		}
-		withPhoto[kind] = new Set([...tracked.found.keys(), ...inbox.found.keys()]);
-	}
-	for (const r of recipes) r.photo = withPhoto.recipes.has(r.id) ? `${r.id}.webp` : undefined;
-	for (const i of ingredients) i.photo = withPhoto.ingredients.has(i.id) ? `${i.id}.webp` : undefined;
+	const recipePhotos = photos(s.photos, 'recipes', new Set(s.recipes.map((r) => r.id)), errors);
+	const ingredientPhotos = photos(s.photos, 'ingredients', refs.ingredients, errors);
+	const attach = (item: Recipe | Ingredient, bytes: Buffer | undefined) => {
+		item.photo = bytes && `${item.id}.webp`;
+		item.photoBytes = bytes;
+	};
+	for (const r of recipes) attach(r, recipePhotos.get(r.id));
+	for (const i of ingredients) attach(i, ingredientPhotos.get(i.id));
 
 	const { categories, courses, tools, units } = lists;
-	if (errors.length || !categories || !courses || !tools || !units) return { errors, photoFiles };
+	if (errors.length || !categories || !courses || !tools || !units) return { errors };
 	return {
 		errors,
-		photoFiles,
 		content: { categories, courses, tools, units, ingredients, recipes } as Content
 	};
 }
