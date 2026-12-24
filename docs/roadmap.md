@@ -27,6 +27,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
+| Adding a recipe on a narrow phone (360 px, seen in WebKit): the fixed "Indietro" arrow covers the "Avanti" button and catches the tap. The browser test presses Enter to get around it: restore the click once fixed. | mid | mid |
 | Photo upload leftovers (`site-photo-upload` evaluation): the send error stays after removing photos; a huge image (>270 MP) is reported as unreadable. | low | low |
 | ADR 0008 says the repository holds no real content, but the `backup` branch (ADR 0007) and git history do: name the exception. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
