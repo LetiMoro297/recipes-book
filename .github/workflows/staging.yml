@@ -1,7 +1,7 @@
 name: Staging
 
 # Publishes the staging site from develop; a run by hand also resets its database.
-# The settings come from GitHub secrets: see docs/manual-steps.md, "Staging site".
+# The settings come from GitHub secrets: see docs/publishing.md, "Staging site".
 on:
   push:
     branches: [develop]

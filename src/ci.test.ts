@@ -51,10 +51,14 @@ describe('CI workflow', () => {
 	});
 
 	it('Project checks reported', () => {
-		const conventions = readFileSync('docs/conventions.md', 'utf8');
-		const table = conventions.slice(conventions.indexOf('## Project checks'));
-		const commands = [...table.matchAll(/^\| [^|]+\| `([^`]+)`/gm)].map((match) => match[1]);
-		expect(commands).toHaveLength(6);
+		const commands = [
+			'npm run lint',
+			'npm run format:check',
+			'npm run check',
+			'npm run test:unit',
+			'npm run test:e2e',
+			'npm run test:browser'
+		];
 		const steps = workflow.jobs.checks.steps.filter((step) => commands.includes(step.run ?? ''));
 		expect(steps.map((step) => step.run)).toEqual(commands);
 		steps.forEach((step, index) => {

@@ -37,12 +37,13 @@ describe('field catalogue', () => {
 		expect(keys(stepFields)).toEqual(['group', 'text']);
 		expect(at(recipeFields, 'ingredients').fields).toBe(lineFields);
 		expect(at(recipeFields, 'steps').fields).toBe(stepFields);
-		const docs = ['docs/content.md', 'content/templates/ingredient.yaml']
+		const templates = ['recipe', 'ingredient']
+			.map((kind) => `content/templates/${kind}.yaml`)
 			.map((p) => readFileSync(p, 'utf8'))
 			.join('');
 		for (const f of all) {
 			expect(['id', 'photo']).not.toContain(f.key);
-			expect(docs + readFileSync('content/templates/recipe.yaml', 'utf8')).toContain(f.key);
+			expect(templates).toContain(f.key);
 		}
 	});
 

@@ -10,9 +10,8 @@ it('pins Node 26 in package.json and .nvmrc, and npm enforces it', () => {
 	expect(read('.npmrc')).toMatch(/^engine-strict=true$/m);
 });
 
-it('keeps npm cache and node-gyp headers inside .cache/', () => {
+it('keeps the npm cache inside .cache/', () => {
 	expect(read('.npmrc')).toMatch(/^cache=\.cache\/npm$/m);
-	expect(read('.npmrc')).toMatch(/^devdir=\.cache\/node-gyp$/m);
 });
 
 it('git-ignores generated paths, caches, the database and worktrees', () => {
@@ -59,27 +58,6 @@ it('keeps no real content: content/ holds only the templates', () => {
 	);
 });
 
-it('keeps the README sections and indexes the documents that hold the rest', () => {
-	const readme = read('README.md');
-	for (const heading of ['Description', 'Stack', 'Setup and run', 'Documentation']) {
-		expect(readme).toContain(`## ${heading}`);
-	}
-	for (const file of ['docs/conventions.md', 'docs/content.md', 'docs/manual-steps.md']) {
-		expect(readme, file).toContain(`](${file})`);
-		expect(existsSync(file), file).toBe(true);
-	}
-	for (const heading of ['Coding conventions', 'Content', 'Manual steps', 'Project checks']) {
-		expect(readme).not.toMatch(new RegExp(`^## ${heading}$`, 'm'));
-	}
-});
-
-it('gives the documents that hold the rest of the README their headings', () => {
-	expect(read('docs/conventions.md')).toMatch(/^## Coding conventions$/m);
-	expect(read('docs/conventions.md')).toMatch(/^## Project checks$/m);
-	expect(read('docs/content.md')).toMatch(/^# Content$/m);
-	expect(read('docs/manual-steps.md')).toMatch(/^# Manual steps$/m);
-});
-
 it('makes ESLint and Prettier ignore the build output of the adapter', () => {
 	for (const file of ['eslint.config.js', '.prettierignore'])
 		expect(read(file), file).toContain('.cloudflare/');
@@ -96,25 +74,6 @@ it('makes every tool that scans the project ignore .worktrees/', () => {
 	for (const file of ['eslint.config.js', '.prettierignore', 'vite.config.ts', 'tsconfig.json']) {
 		expect(read(file), file).toContain('.worktrees');
 	}
-});
-
-it('documents the git hooks, how npm ci installs them and that they are never bypassed', () => {
-	const readme = read('README.md');
-	expect(readme).toContain('npm ci --ignore-scripts');
-	expect(readme).toContain('git commit --no-verify');
-	const setup = readme.slice(
-		readme.indexOf('## Setup and run'),
-		readme.indexOf('## Documentation')
-	);
-	expect(setup).toContain('[`docs/manual-steps.md`](docs/manual-steps.md#git-hooks)');
-	const manual = read('docs/manual-steps.md');
-	expect(manual).toMatch(/^## Git hooks$/m);
-	expect(manual).toContain('git clone . "$TMPDIR/hooks-check"');
-	expect(manual).toContain('rm -rf "$TMPDIR/hooks-check" "$TMPDIR/hooks-check-wt"');
-});
-
-it('documents the CI workflow in docs/conventions.md', () => {
-	expect(read('docs/conventions.md')).toContain('.github/workflows/ci.yml');
 });
 
 it('makes Prettier ignore the content files, but not the code folders named content', () => {
@@ -155,74 +114,12 @@ it('runs the browser tests in both engines at both widths, on the synthetic data
 		expect(config).toContain(said);
 });
 
-it('documents who runs the browser tests, why not agents in their sandbox, and how', () => {
-	const checks = section('docs/conventions.md', 'Project checks');
-	for (const said of [
-		/CI runs them/,
-		/only outside the agents' sandbox: by the human .* or by an agent only when the human asks, each time/,
-		/Agents do not run them on their own/,
-		/Chromium exits with .*Permission denied \(1100\)/,
-		/WebKit hangs .*com\.apple\.hiservices-xpcservice/,
-		/`npm run browsers:install`.*`npm run test:browser`/
-	])
-		expect(checks).toMatch(said);
-});
-
-it('keeps in the manual steps only what the browser tests do not check', () => {
-	const manual = read('docs/manual-steps.md');
-	expect(manual).toContain('check part of the browser behaviour; these steps check the rest');
-	expect(manual).not.toMatch(
-		/\*\*(Mouse|Home button|Unknown id|Open from the card index|Replace|Narrow screen)\*\*/
-	);
-	expect(manual).not.toMatch(
-		/\*\*(Link to the full page|Click and Escape on a recipe page|Ingredient card first|Back with both)/
-	);
-	// The tests submit the wizard from the keyboard: the click stays a manual check.
-	expect(section('docs/manual-steps.md', 'Aggiungi')).toMatch(
-		/"Salva la ricetta" work with a click or tap/
-	);
-});
-
 it('has no command to start or show the site, or to add from the terminal', () => {
 	const { scripts } = JSON.parse(read('package.json'));
 	for (const name of ['start', 'site', 'content:add', 'content:import'])
 		expect(scripts[name]).toBeUndefined();
 	for (const file of ['scripts/site.ts', 'scripts/add-content.ts'])
 		expect(existsSync(file), file).toBe(false);
-});
-
-/** The text under a heading, up to the next one of level 2, with the line breaks as spaces. */
-const section = (path: string, heading: string) =>
-	read(path).split(`\n## ${heading}\n`)[1].split('\n## ')[0].replace(/\s+/g, ' ');
-
-it('documents what the backup holds and leaves out, when it runs, and how to start and check it', () => {
-	const content = section('docs/content.md', 'Backup');
-	for (const said of [
-		/Holds\*\*: every recipe \(with its `author`.*ingredient, the four lists and the photos.*`\.webp` and `\.jpg`/,
-		/Leaves out\*\*: everything about accounts/,
-		/every Monday/,
-		/"Actions" > "Backup" > "Run workflow"/,
-		/Check\*\*: the run is green and the branch `backup` holds the files/,
-		/switches off the scheduled workflows of a public repository after 60 days without activity/,
-		/Nothing imports it/
-	])
-		expect(content).toMatch(said);
-	expect(read('README.md')).toContain('(docs/content.md#backup)');
-	expect(section('docs/manual-steps.md', 'Backup')).toMatch(
-		/reaches `master`.*"Run workflow".*the branch `backup` appears/
-	);
-});
-
-it('documents npm run dev and none of the removed commands', () => {
-	expect(section('README.md', 'Setup and run')).toMatch(
-		/npm run dev # applies the migrations, loads the content once, then serves http:\/\/localhost:3000/
-	);
-	expect(read('docs/manual-steps.md')).toMatch(/adds a migration, run `npm run dev`/);
-	const docs = readdirSync('docs', { recursive: true, encoding: 'utf8' })
-		.filter((file) => file.endsWith('.md') && !/^(adr|agents)\//.test(file))
-		.map((file) => `docs/${file}`);
-	for (const file of ['README.md', ...docs])
-		expect(read(file), file).not.toMatch(/npm start|npm run (site|content:add|content:import)/);
 });
 
 it('keeps the e2e tests in tests/e2e/, where Playwright runs them and they are type-checked', () => {

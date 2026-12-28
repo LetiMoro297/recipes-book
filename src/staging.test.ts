@@ -42,34 +42,6 @@ const run = (script: string, env: Record<string, string>) =>
 	});
 const secret = (name: string) => `\${{ secrets.${name} }}`;
 
-describe('docs/manual-steps.md, "Staging site"', () => {
-	it('Complete list', () => {
-		const section = readFileSync('docs/manual-steps.md', 'utf8')
-			.split('\n## Staging site\n')[1]
-			.split('\n## ')[0];
-		// In the order the human does them.
-		const items = [
-			/\*\*Database\.\*\*[\s\S]*?`recipes-book-staging`/,
-			/`STAGING_D1_DATABASE_ID`[\s\S]*?reused/,
-			...settings.filter((n) => !n.startsWith('STAGING')).map((n) => new RegExp(`\`${n}\``)),
-			/redirect URI[\s\S]*?recipes-book-staging\.<subdomain>\.workers\.dev\/accesso\/google/,
-			/\*\*First run\.\*\* Push `develop`/,
-			/\*\*First sign-in\.\*\*/,
-			/Re-run all jobs[\s\S]*?still there/,
-			/\*\*Reset the data\.\*\*[\s\S]*?on the branch `develop`/,
-			/deletes everything/,
-			/only once the workflow is on `master`/,
-			/no backup/
-		];
-		let rest = section;
-		for (const item of items) {
-			const found = item.exec(rest);
-			expect(found, `${item}`).not.toBeNull();
-			rest = rest.slice(found!.index + found![0].length);
-		}
-	});
-});
-
 describe('Staging workflow', () => {
 	it('Triggers and permissions', () => {
 		expect(Object.keys(workflow.jobs)).toEqual(['branch', 'checks', 'deploy']);
@@ -93,10 +65,14 @@ describe('Staging workflow', () => {
 	});
 
 	it('Same checks as CI', () => {
-		const conventions = readFileSync('docs/conventions.md', 'utf8');
-		const table = conventions.slice(conventions.indexOf('## Project checks'));
-		const commands = [...table.matchAll(/^\| [^|]+\| `([^`]+)`/gm)].map((match) => match[1]);
-		expect(commands).toHaveLength(6);
+		const commands = [
+			'npm run lint',
+			'npm run format:check',
+			'npm run check',
+			'npm run test:unit',
+			'npm run test:e2e',
+			'npm run test:browser'
+		];
 		const found = checks.steps.filter((s) => commands.includes(s.run ?? ''));
 		expect(found.map((s) => s.run)).toEqual(commands);
 		for (const s of found.slice(1)) expect(s.if).toBe('${{ !cancelled() }}');

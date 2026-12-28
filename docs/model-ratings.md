@@ -173,3 +173,8 @@ Reasoning `—`: not recorded.
 | 20261224-0944 | browser-e2e | Evaluator | claude-sonnet-5-6 | medium | 9 | 134638 |
 | 20261224-0944 | browser-e2e | Evaluator | claude-sonnet-5-6 | medium | 9 | 147319 |
 | 20261224-0944 | — | Orchestrator | claude-sonnet-5-6 | medium | 8.5 | 751199 |
+| 20261228-0903 | tests-docs-cleanup | Planner | claude-sonnet-5-6 | medium | 8.5 | 235073 |
+| 20261228-0903 | tests-docs-cleanup | Generator | claude-sonnet-5-6 | medium | 8 | 145934 |
+| 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 8.5 | 133184 |
+| 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 9 | 138011 |
+| 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 9 | 145793 |

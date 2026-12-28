@@ -66,21 +66,6 @@ The server SHALL refuse the whole save, with HTTP 400 and nothing written, when 
 - **WHEN** a JPEG of 400 000 bytes, and then one of 400 001, is posted
 - **THEN** the first is saved and the second is refused with that error
 
-### Requirement: Content files untouched by the site
-Adding from the site SHALL NOT write any file. `docs/content.md` SHALL say that the database is the source of truth, that editing the YAML files has no effect once they are loaded, and that content is added from the site.
-
-#### Scenario: No file written
-- **WHEN** a recipe and an ingredient are added with photos
-- **THEN** the content and photos folders are unchanged
-
-#### Scenario: Documented
-- **WHEN** `docs/content.md` is read
-- **THEN** it says so and no longer says that adding is suspended
-
-#### Scenario: Restart
-- **WHEN** a recipe is added and the site is stopped and started again with `npm run dev`
-- **THEN** the recipe is still there
-
 ### Requirement: Author of a saved recipe
 The server SHALL set the `author` of a recipe saved from the site to the first name of the signed-in user, never taking it from the request: the given name Google sent at the last sign-in; without one, the first word of the user's name. A value that is empty or contains `@` is not usable; with neither usable, the author SHALL be `Utente senza nome`.
 
@@ -99,4 +84,15 @@ The server SHALL set the `author` of a recipe saved from the site to the first n
 #### Scenario: No usable name
 - **WHEN** a user with no stored given name and the name `anna@example.com` saves a recipe
 - **THEN** the recipe has `author` `Utente senza nome`
+
+### Requirement: The site writes no content file
+Adding from the site SHALL NOT write any file.
+
+#### Scenario: No file written
+- **WHEN** a recipe and an ingredient are added with photos
+- **THEN** the content and photos folders are unchanged
+
+#### Scenario: Restart
+- **WHEN** a recipe is added and the site is stopped and started again with `npm run dev`
+- **THEN** the recipe is still there
 

@@ -26,6 +26,8 @@ const viewports = [
 export default defineConfig({
 	testDir: 'tests/e2e',
 	globalSetup: './tests/e2e/global-setup.ts',
+	// Importing `support` above chose the folder of the run's temporary files.
+	globalTeardown: './tests/e2e/global-teardown.ts',
 	// One server at a time: previews that start together pick the same debug port, and all but one answer 500.
 	workers: 1,
 	use: { baseURL: `http://localhost:${port}` },

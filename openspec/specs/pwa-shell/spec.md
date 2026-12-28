@@ -14,23 +14,8 @@ The app SHALL serve a valid web app manifest, linked from every page, with a nam
 - **WHEN** each icon listed in the manifest is requested
 - **THEN** it answers HTTP 200 with an image content type and its real size matches the declared size
 
-### Requirement: Stub service worker
-The app SHALL register a service worker in the production build. The service worker SHALL only handle its own install and activate lifecycle (taking control of open pages) and SHALL NOT cache anything or alter any response.
-
-#### Scenario: Worker script served
-- **WHEN** `GET /service-worker.js` is requested on the production build, over HTTP
-- **THEN** it answers HTTP 200 with a JavaScript content type
-
-#### Scenario: Registered and active (manual)
-- **WHEN** `/` is loaded in a browser on the production build, waits for the service worker to be ready and is reloaded
-- **THEN** a service worker is registered, activated and controlling the page, and the page content is unchanged; this is a manual step in `docs/manual-steps.md`
-
-#### Scenario: No interference (manual)
-- **WHEN** the service worker is active and `/` is requested again
-- **THEN** the response comes from the server, with the same content as before; manual step as above
-
 ### Requirement: Installable on desktop
-The app SHALL meet the browser installability criteria on `http://localhost` in Chromium: valid manifest, icons, registered service worker. This is verified manually, not by an automated test.
+The app SHALL meet the browser installability criteria on `http://localhost` in Chromium: valid manifest and icons. This is verified manually, not by an automated test.
 
 #### Scenario: Installability check (manual)
 - **WHEN** the production build is opened on `http://localhost` in Chromium (or another Chromium-based browser)
@@ -64,4 +49,26 @@ In the maskable icon the whole chest SHALL lie inside the safe zone, the central
 #### Scenario: Maskable chest inside the safe zone
 - **WHEN** the pixels of `icon-maskable-512.png` farther than 205 px from its centre are read
 - **THEN** they all have the same colour, equal to the colour of the corner pixel, and that colour is the paper colour `#fbf3e2` (each channel within 3)
+
+### Requirement: No service worker
+The app SHALL NOT register a service worker.
+
+#### Scenario: No registration
+- **WHEN** `GET /` is requested on the production build
+- **THEN** the page and the scripts it loads register no service worker
+
+### Requirement: Old service worker removed
+`GET /service-worker.js` SHALL answer, also without a session, with a script that only removes its own registration: it takes over at once, unregisters, and handles no request. A browser that registered the earlier worker thereby drops it after a visit, with nothing for the user to do.
+
+#### Scenario: Script served
+- **WHEN** `GET /service-worker.js` is requested on the production build, without a session
+- **THEN** it answers HTTP 200 with a JavaScript content type
+
+#### Scenario: Script behaviour
+- **WHEN** the script is run with a stand-in for the worker's global scope and its `install` and `activate` events are fired
+- **THEN** it skips waiting, unregisters its registration, and listens to no `fetch` event
+
+#### Scenario: Browser with the old worker (manual)
+- **WHEN** a browser where the earlier worker is registered opens the site, and later opens it again
+- **THEN** no service worker is registered for the site
 

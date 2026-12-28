@@ -43,3 +43,17 @@ test('the service worker script is served as JavaScript', async ({ request }) =>
 	expect(response.status()).toBe(200);
 	expect(response.headers()['content-type']).toMatch(/javascript/);
 });
+
+test('the home page and its scripts register no service worker', async ({ request }) => {
+	const html = await (await request.get('/')).text();
+	const registration = /serviceWorker\s*\.\s*register/;
+	expect(html).not.toMatch(registration);
+	// Module preloads and the dynamic imports of the inline script.
+	const scripts = [...new Set(html.match(/[\w./-]*_app\/immutable\/[\w./-]+\.js/g))];
+	expect(scripts.length).toBeGreaterThan(0);
+	for (const script of scripts) {
+		const response = await request.get(new URL(script, 'http://site/').pathname);
+		expect(response.status()).toBe(200);
+		expect(await response.text(), script).not.toMatch(registration);
+	}
+});

@@ -3,9 +3,7 @@
 ## Purpose
 
 Defines the staging site: a second copy of the recipes book, published from `develop` after the checks, holding only synthetic data and kept apart from production.
-
 ## Requirements
-
 ### Requirement: Staging runs on develop
 A GitHub Actions workflow SHALL run on every push to `develop` and when started by hand, and on no other event. A run not on `develop` SHALL fail before publishing or touching a database. Runs SHALL NOT overlap, and a running one SHALL NOT be cancelled. The workflow SHALL have read-only access to the repository and create no PR, branch, tag or commit.
 
@@ -18,11 +16,11 @@ A GitHub Actions workflow SHALL run on every push to `develop` and when started 
 - **THEN** it exits non-zero, saying to run the workflow on `develop`, and no later step or job runs
 
 ### Requirement: Publish only when the checks pass
-The staging workflow SHALL run every command of the "Project checks" table of `docs/conventions.md`, each reported even when an earlier one fails. It SHALL update the staging database and publish only when all of them passed.
+The staging workflow SHALL run the same project check commands as CI's `checks` job (capability `ci-checks`), each reported even when an earlier one fails. It SHALL update the staging database and publish only when all of them passed.
 
 #### Scenario: Same checks as CI
-- **WHEN** the workflow and the table are read
-- **THEN** the checks job has one step per table command, in order, every step after the first check has `if: ${{ !cancelled() }}`, none has `continue-on-error`, and the job that publishes `needs` it with no `if:` of its own
+- **WHEN** the workflow is compared with the six commands listed in the test itself
+- **THEN** the checks job has one step per command, in order, every step after the first check has `if: ${{ !cancelled() }}`, none has `continue-on-error`, and the job that publishes `needs` it with no `if:` of its own
 
 ### Requirement: Staging is a separate Worker and database
 Staging SHALL be published as the Worker `recipes-book-staging`, bound to its own D1 database, on its `workers.dev` address with preview addresses off. Production's Worker name and database SHALL stay as before.
@@ -91,9 +89,3 @@ A run started by hand SHALL delete everything in the staging database, accounts,
 - **WHEN** the workflow file is read
 - **THEN** the reset is requested only when the event is `workflow_dispatch`
 
-### Requirement: Staging steps for the human
-`docs/manual-steps.md` SHALL have a section "Staging site" listing in order the steps only the human can do, and how to reset the data.
-
-#### Scenario: Complete list
-- **WHEN** the section is read
-- **THEN** it covers: the database `recipes-book-staging`, the secret `STAGING_D1_DATABASE_ID` and the reused ones, the redirect URI of the staging address, the first run by a push of `develop`, the first sign-in, the check that a change survives a second deploy, the reset (available once the workflow is on `master`, run on `develop`, deletes everything) and that staging has no backup

@@ -23,10 +23,10 @@ Turn on two-step verification for the owner's Google account: who controls it co
 ## Online
 
 The published site uses the same client, with its own redirect address added, and reads the three values from
-GitHub secrets instead of `.env`: [Publishing online](manual-steps.md#publishing-online), steps 6 and 7.
-The [staging site](manual-steps.md#staging-site) needs its own redirect address too.
+GitHub secrets instead of `.env`: [Publishing online](publishing.md#publishing-online), steps 6 and 7.
+The [staging site](publishing.md#staging-site) needs its own redirect address too.
 After changing a secret, re-run the "Deploy" and "Staging" workflows. **Re-running a "Staging" run started by
-hand deletes the staging data**: see [Staging site](manual-steps.md#staging-site).
+hand deletes the staging data**: see [Staging site](publishing.md#staging-site).
 
 ## If something does not work
 

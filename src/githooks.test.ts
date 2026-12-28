@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { tempDir } from './lib/server/db/temp-dir.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -22,18 +22,14 @@ it('points core.hooksPath to .githooks from the prepare script', () => {
 });
 
 it('refuses the commit and says to run npm ci when the dependencies are missing', () => {
-	const dir = mkdtempSync(join(tmpdir(), 'githooks-'));
-	try {
-		for (const hook of hooks) {
-			const result = spawnSync(join(root, '.githooks', hook), [join(dir, 'COMMIT_EDITMSG')], {
-				cwd: dir,
-				encoding: 'utf8'
-			});
-			expect(result.status, hook).not.toBe(0);
-			expect(result.stderr, hook).toContain('npm ci');
-		}
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
+	const dir = resolve(tempDir());
+	for (const hook of hooks) {
+		const result = spawnSync(join(root, '.githooks', hook), [join(dir, 'COMMIT_EDITMSG')], {
+			cwd: dir,
+			encoding: 'utf8'
+		});
+		expect(result.status, hook).not.toBe(0);
+		expect(result.stderr, hook).toContain('npm ci');
 	}
 });
 
