@@ -196,3 +196,64 @@ The code follows `design.md` and the conventions. It adds no dependencies, has n
 - SvelteKit compares `If-None-Match` as a single string, so a list containing the current tag gets 200. A browser revalidating its stored photo sends one tag.
 
 Temporary files: none left
+
+## Iteration 4 — 2026-12-28 — PASS
+
+No blocking findings.
+
+### Alignment
+- Proposal, delta specs, design and tasks agree, including the exclusions (pre-hook answers, `error.html`, 304s) and the dev-server exception.
+- The modified "Photo response" requirement keeps the main spec's scenario and fits "Photo revalidation".
+- I found no contradiction with the main specs I searched (`site-photos` read in full, the others by keyword) or with the ADR titles.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate photo-cache-headers --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 888/888 passed (88 files) |
+| `npm run test:e2e -- tests/e2e/access.spec.ts` | 13/13 passed |
+| `npm run test:e2e -- tests/e2e/site.spec.ts` | 8/8 passed |
+| `npm run test:e2e -- tests/e2e/dev.spec.ts` | 4/4 passed |
+| SHA-256 and `toBase64` in `workerd`, compatibility date 2026-12-01 | works (tests run on Node, production does not) |
+| Browser tests | not run (agents do not run them; CI does) |
+
+`git status` is clean.
+
+### Completeness
+Tasks: 12/12. Requirements: 6/6.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Content security policy | Page policy | yes | `vite.config.ts:15-32`; `tests/e2e/access.spec.ts:52` |
+| Content security policy | Dev server | yes | `vite.config.ts` (`worker-src` condition); `tests/e2e/dev.spec.ts:38` |
+| Content security policy | Nonce per answer | yes | `csp.mode: 'auto'`; `access.spec.ts:52` (second request) |
+| Policy breaks nothing | Browsing | by reading only | `tests/e2e/browser/fixtures.ts:39-56`; runs in CI |
+| Policy breaks nothing | Sign-in still leaves for Google | yes | no `form-action` in `vite.config.ts`; `access.spec.ts:52`, `:125` |
+| No framing | Pages and other answers | yes | `src/hooks.server.ts:25-26`; `access.spec.ts:52`, `src/hooks.server.test.ts` |
+| No framing | Redirected data request | yes | `hooks.server.ts:15-19`; `access.spec.ts:84` |
+| Referrer policy | Headers | yes | `hooks.server.ts:23`; `access.spec.ts:52` |
+| Referrer policy | Redirected data request | yes | `hooks.server.ts:15-19`; `access.spec.ts:84`, `hooks.server.test.ts` |
+| Referrer policy | Forms still accepted | yes (browser part in CI) | `same-origin`; browser tests `add-recipe.spec.ts:88`, `menu.spec.ts:75` |
+| Photo response | Content types | yes | `src/routes/foto/[section=section]/[id]/+server.ts`; `photo.test.ts`, `site.spec.ts:70` |
+| Photo revalidation | Unchanged photo | yes | `+server.ts` (`ETag`); `site.spec.ts:85` |
+| Photo revalidation | Replaced photo | yes | `photo.test.ts` (other bytes, other tag); `site.spec.ts:85` (stale tag gets 200) |
+| Photo revalidation | Visitor with a valid ETag | yes | `hooks.server.ts:19`; `site.spec.ts:85` |
+
+### Quality
+- The code follows `design.md` and the conventions.
+- There are no new dependencies, no dead code and no changes outside the scope.
+- `docs/conventions.md` is updated.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. **Lists in `If-None-Match`:** SvelteKit compares the whole header with the tag, after removing a leading `W/`. So `"other", "<current>"` or `*` gets 200 with the full photo, not 304. The requirement says "names the current one", which could be read to include lists. A browser holding one stored answer sends one tag, so I see no practical effect. The spec could say "is the current one".
+2. **Limits of the violation fixture:** it covers production browser tests with JavaScript only. Blocked resources on `npm run dev` are checked only through the policy header, not in a browser. The "Browsing" scenario stays unverified until CI runs.
+3. **Data-request redirect:** `hooks.server.ts:17` now builds the redirect JSON that SvelteKit built before. It depends on SvelteKit's internal format. `access.spec.ts:84` checks our output, not that SvelteKit's client still reads that format after an upgrade.
+
+Temporary files: none left
