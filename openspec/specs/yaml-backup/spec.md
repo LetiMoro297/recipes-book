@@ -79,3 +79,10 @@ An ingredient declared free of allergens SHALL be exported with `allergens: [non
 - **WHEN** ingredients with `milk`, declared without allergens and not stated are backed up, and the files imported into an empty database
 - **THEN** the files have `allergens: [milk]`, `allergens: [none]` and no `allergens`, and the imported ingredients are in the same three states
 
+### Requirement: Photo removed during a backup
+A photo removed from the site after the backup has listed it and before it has read it SHALL be left out, without failing the run.
+
+#### Scenario: Removed in between
+- **WHEN** a recipe is listed with a photo and the photo's row is gone when it is read
+- **THEN** the backup succeeds, with the recipe's file and no photo file for it
+

@@ -7,6 +7,9 @@ import {
 	addScreenPath,
 	cardIndexPath,
 	cardPath,
+	editEntryPath,
+	editFlowPath,
+	editScreenPath,
 	ingredientPath,
 	ingredientsPath,
 	parentPath,
@@ -28,6 +31,22 @@ describe('urls', () => {
 				'/aggiungi'
 			].map(parentPath)
 		).toEqual(['/schedario', '/ingredienti', '/aggiungi', '/aggiungi', '/aggiungi', '/', '/', '/']);
+	});
+
+	it('goes from an edit to the recipe', () => {
+		expect(
+			['/modifica/ricetta/torta/riepilogo', '/modifica/ricetta/torta/ingredients/1/quantity'].map(
+				parentPath
+			)
+		).toEqual(['/ricette/torta', '/ricette/torta']);
+	});
+
+	it('builds the paths of editing content', () => {
+		expect(editFlowPath('recipe', 'torta')).toBe('/modifica/ricetta/torta');
+		expect(editScreenPath('recipe', 'torta', 'title')).toBe('/modifica/ricetta/torta/title');
+		expect(editEntryPath('recipe', 'torta', 'steps', 1, 'text')).toBe(
+			'/modifica/ricetta/torta/steps/1/text'
+		);
 	});
 
 	it('builds the page paths', () => {

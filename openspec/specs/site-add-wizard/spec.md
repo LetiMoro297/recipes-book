@@ -217,10 +217,10 @@ The summary SHALL show the errors of a refused save in Italian, above the form a
 - **THEN** the answers are still there, and `/aggiungi` offers "Riprendi" for the recipe; manual step in `docs/manual-steps.md`
 
 ### Requirement: One write seam
-The pages of the flow SHALL write nothing themselves: the action of the summary writes only through the save of `content-add-save`. No module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
+The pages of the flow, adding or editing, SHALL write nothing themselves: the action of the summary writes only through the save of `content-add-save` for an addition and of `recipe-edit` for an edit. No module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
 
 #### Scenario: No file writes
-- **WHEN** the source files under `src/routes/aggiungi/` and `src/lib/add-content/` are read
+- **WHEN** the source files under `src/routes/` and `src/lib/add-content/` are read
 - **THEN** none imports `node:fs` or `fs`, and none inserts, updates or deletes in the database; checked in a unit test
 
 ### Requirement: Texts defined once

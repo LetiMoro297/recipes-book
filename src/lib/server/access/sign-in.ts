@@ -93,3 +93,8 @@ export function requireOwner({ user }: App.Locals) {
 export function requireCanAdd({ user }: App.Locals) {
 	if (!user?.canAdd) error(404);
 }
+
+/** The edit pages do not exist for who cannot edit. */
+export function requireCanEdit({ user }: App.Locals) {
+	if (!user?.canEdit) error(404);
+}

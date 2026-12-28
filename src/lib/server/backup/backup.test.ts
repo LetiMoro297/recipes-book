@@ -249,6 +249,26 @@ describe('export', () => {
 		expect((await sharp(twin).metadata()).format).toBe('jpeg');
 	});
 
+	it('leaves out a photo removed after it was listed', async () => {
+		await seed();
+		await db.insert(t.recipePhoto).values({ recipeId: 'torta', ...photo(jpeg) });
+		// The listing is the only batch of the export.
+		const removing = new Proxy(db, {
+			get(object, key) {
+				if (key !== 'batch') return Reflect.get(object, key);
+				return async (statements: never) => {
+					const listed = await object.batch(statements);
+					await object.delete(t.recipePhoto);
+					return listed;
+				};
+			}
+		});
+		const out = tempDir();
+		await exportContent(removing, out);
+		expect(existsSync(join(out, 'recipes/torta.yaml'))).toBe(true);
+		expect(readdirSync(join(out, 'photos/recipes'))).toEqual([]);
+	});
+
 	it('fails naming the item whose photo is not a readable image', async () => {
 		await seed();
 		await db

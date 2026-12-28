@@ -205,3 +205,7 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | session merge | Resolver | claude-sonnet-5-6 | low | 9 | 81216 |
 | 20261228-0903 | session merge | Evaluator | claude-sonnet-5-6 | medium | 9 | 71907 |
 | 20261228-0903 | — | Orchestrator | claude-sonnet-5-6 | medium | 9 | 834551 |
+| 20261228-1449 | recipe-edit | Planner | claude-opus-5-6 | low | 9 | 244685 |
+| 20261228-1449 | recipe-edit | Generator | claude-opus-5-6 | low | 9 | 298013 |
+| 20261228-1449 | recipe-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 166676 |
+| 20261228-1449 | recipe-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 181347 |

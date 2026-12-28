@@ -143,9 +143,11 @@ export const recipe = sqliteTable(
 		source: text(),
 		notes: text(),
 		photo: text(),
-		// No `check` on these two: drizzle-kit would rebuild `recipe`, cascading over its lines, steps and photo.
+		// No `check` on these three: drizzle-kit would rebuild `recipe`, cascading over its lines, steps and photo.
 		link: text(),
-		author: text().notNull().default('Letizia')
+		author: text().notNull().default('Letizia'),
+		/** Grows by one at every edit: a save that started from an older one is refused. */
+		version: integer().notNull().default(1)
 	},
 	(t) => [
 		check('recipe_servings_check', intIn(t.servings, '> 0')),
@@ -259,12 +261,14 @@ export const user = sqliteTable('user', {
 export const activity = sqliteTable('activity', {
 	id: integer().primaryKey(),
 	at: integer({ mode: 'timestamp' }).notNull(),
-	action: text({ enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe'] }).notNull(),
+	action: text({
+		enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe', 'edit_recipe']
+	}).notNull(),
 	userId: integer('user_id')
 		.notNull()
 		.references(() => user.id),
 	targetUserId: integer('target_user_id').references(() => user.id),
-	/** The new level, or the id of the added recipe: no foreign key, so the entry outlives the recipe. */
+	/** The new level, or the id of the added or edited recipe: no foreign key, so the entry outlives the recipe. */
 	detail: text()
 });
 

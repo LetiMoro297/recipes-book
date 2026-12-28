@@ -30,7 +30,7 @@ A save SHALL write everything (content, photos and log entry) or nothing. When t
 - **THEN** the answer is HTTP 500 with that error, and no row of any table has changed
 
 ### Requirement: Conflict with another save
-When someone else adds the same recipe or ingredient between the check and the write, the save SHALL write nothing and answer HTTP 400 with the errors of a new check, not a generic failure. Nothing existing SHALL ever be overwritten.
+When someone else adds the same recipe or ingredient between the check and the write, the save of an addition SHALL write nothing and answer HTTP 400 with the errors of a new check, not a generic failure. An addition SHALL never overwrite anything existing; saving an edit is in capability `recipe-edit`.
 
 #### Scenario: Same recipe at the same time
 - **WHEN** two users who can add save a recipe with the same title at the same moment

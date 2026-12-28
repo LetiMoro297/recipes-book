@@ -10,6 +10,7 @@
 		incompleteAllergensLabel,
 		closeShoppingListLabel,
 		dietLabel,
+		editLabel,
 		shoppingListLabel
 	} from '../../../lib/labels.ts';
 	import {
@@ -25,7 +26,7 @@
 	} from '../../../lib/recipe-view.ts';
 	import { shoppingList } from '../../../lib/shopping-list.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { ingredientPath, photoPath } from '../../../lib/urls.ts';
+	import { editScreenPath, ingredientPath, photoPath, summaryId } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const recipe = $derived(data.recipe);
@@ -92,6 +93,10 @@
 	<p class="meta">
 		<span>{recipe.courseName}</span>
 		{#if badge}<span class="badge">{badge[0].toUpperCase() + badge.slice(1)}</span>{/if}
+		{#if data.canEdit}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+			<a class="edit" href={editScreenPath('recipe', recipe.id, summaryId)}>{editLabel}</a>
+		{/if}
 	</p>
 	<h1>{recipe.title}</h1>
 	<p>{recipe.description}</p>
@@ -254,6 +259,15 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin: 1rem 0 0;
+	}
+	/* At the end of the line, and tall enough to tap. */
+	.edit {
+		margin-left: auto;
+		padding: 0.6rem 1.25rem;
+		border: 1px solid var(--color-accent);
+		border-radius: 4px;
+		color: var(--color-accent);
+		text-decoration: none;
 	}
 	h1 {
 		margin: 0.25rem 0;

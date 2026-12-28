@@ -2,14 +2,21 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
 import { ingredient, recipe } from '../db/schema.ts';
 
-/** What the check of an addition compares with: every ingredient, and whether the id of the new recipe is taken. */
-export type Existing = { ingredients: { id: string; name: string }[]; recipeExists: boolean };
+/**
+ * What the check of an addition compares with: every ingredient, whether the id of the recipe is taken and, for an
+ * edit, the version of the recipe that has it.
+ */
+export type Existing = {
+	ingredients: { id: string; name: string }[];
+	recipeExists: boolean;
+	recipeVersion?: number;
+};
 
 /** Reads it in one database call. */
 export async function readExisting(db: Db, recipeId = ''): Promise<Existing> {
 	const [ingredients, recipes] = await db.batch([
 		db.select({ id: ingredient.id, name: ingredient.name }).from(ingredient),
-		db.select({ id: recipe.id }).from(recipe).where(eq(recipe.id, recipeId))
+		db.select({ version: recipe.version }).from(recipe).where(eq(recipe.id, recipeId))
 	]);
-	return { ingredients, recipeExists: recipes.length > 0 };
+	return { ingredients, recipeExists: recipes.length > 0, recipeVersion: recipes[0]?.version };
 }

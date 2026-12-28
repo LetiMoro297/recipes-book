@@ -120,7 +120,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** the text is exactly `name: Limone`, `category: frutta`, `cost: low`, `diet: vegan`, `months: [11, 12]`, `origin: [IT]`, each on its own line, with a final newline
 
 ### Requirement: Existing ids are never overwritten
-The check SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed and no existing item is a candidate for editing.
+The check of an addition SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed, and adding never edits an existing item. In an edit (capability `recipe-edit`) this holds for the new ingredients, not for the recipe itself.
 
 #### Scenario: Existing recipe
 - **WHEN** a recipe draft has the title `Pasta aglio olio` and `pasta-aglio-olio` exists

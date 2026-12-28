@@ -12,8 +12,8 @@
 		progressLabel,
 		toCompleteLabel
 	} from '../labels.ts';
-	import { addEntryPath } from '../urls.ts';
 	import { createdFields, createdProblem } from './created.ts';
+	import { entryPath } from './flow.ts';
 	import { answersOf, pendingOf } from './lists.ts';
 	import type { ScreenProps } from './screens.ts';
 
@@ -58,7 +58,7 @@
 				<a
 					class="action"
 					class:primary={i === open}
-					href={addEntryPath(flow.kind, 'new_ingredients', i + 1, first)}
+					href={entryPath(flow, 'new_ingredients', i + 1, first)}
 				>
 					{Object.keys(answersOf(draft, p.id)).length ? editLabel : createLabel}
 				</a>

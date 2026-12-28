@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { Db } from '../db/index.ts';
 import * as t from '../db/schema.ts';
-import type { Content } from './types.ts';
+import type { Content, Recipe } from './types.ts';
 
 /** The tables of the content, each after those it refers to. */
 export const contentTables = [
@@ -31,6 +31,21 @@ export async function hasContent(db: Db) {
 	return (await db.get<{ loaded: number }>(sql`select ${any} as loaded`)).loaded === 1;
 }
 
+/** The statements that write the tools, lines and steps of a recipe that has none. */
+export const recipeChildren = (
+	db: Db,
+	recipeId: string,
+	{ tools, lines, steps }: Pick<Recipe, 'tools' | 'lines' | 'steps'>
+) => [
+	...tools.map((toolId, position) =>
+		db.insert(t.recipeTool).values({ recipeId, position, toolId })
+	),
+	...lines.map((line, position) =>
+		db.insert(t.recipeIngredient).values({ recipeId, position, ...line })
+	),
+	...steps.map((step, position) => db.insert(t.recipeStep).values({ recipeId, position, ...step }))
+];
+
 /** The statements that write ingredients, then recipes, with their photos. */
 export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'recipes'>) {
 	// One row per statement: a statement has at most 100 parameters.
@@ -56,15 +71,7 @@ export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'reci
 		const recipeId = row.id;
 		inserts.push(
 			db.insert(t.recipe).values(row),
-			...tools.map((toolId, position) =>
-				db.insert(t.recipeTool).values({ recipeId, position, toolId })
-			),
-			...lines.map((line, position) =>
-				db.insert(t.recipeIngredient).values({ recipeId, position, ...line })
-			),
-			...steps.map((step, position) =>
-				db.insert(t.recipeStep).values({ recipeId, position, ...step })
-			)
+			...recipeChildren(db, recipeId, { tools, lines, steps })
 		);
 		if (photoBytes) {
 			const data = photoBytes.toBase64();

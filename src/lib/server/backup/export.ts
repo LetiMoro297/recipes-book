@@ -6,6 +6,7 @@ import { Document, isMap, isSeq } from 'yaml';
 import { noAllergensValue } from '../../content-codes.ts';
 import { allergenState } from '../../ingredient-view.ts';
 import { ingredientToYaml, recipeToYaml } from '../add-content/serialize.ts';
+import { recipeDraftOf } from '../add-content/stored.ts';
 import { listFiles } from '../content/types.ts';
 import type { Db } from '../db/index.ts';
 import * as t from '../db/schema.ts';
@@ -123,35 +124,16 @@ export async function exportContent(db: Db, out: string, previous?: string) {
 	for (const r of recipes) {
 		const own = <T extends { recipeId: string }>(rows: T[]) =>
 			rows.filter((row) => row.recipeId === r.id);
-		const draft = {
-			title: r.title,
-			index_title: r.indexTitle ?? undefined,
-			description: r.description,
-			servings: r.servings,
-			prep_minutes: r.prepMinutes,
-			cook_minutes: r.cookMinutes ?? undefined,
-			difficulty: r.difficulty,
-			course: r.courseId,
-			source: r.source ?? undefined,
-			link: r.link ?? undefined,
-			notes: r.notes ?? undefined,
-			tools: own(recipeTools).map((row) => row.toolId),
-			ingredients: own(lines).map((l) => ({
-				ingredient: l.ingredientId,
-				quantity: l.quantity ?? undefined,
-				unit: l.unitId ?? undefined,
-				note: l.note ?? undefined,
-				group: l.group ?? undefined
-			})),
-			steps: own(steps).map((s) => ({ text: s.text, group: s.group ?? undefined })),
-			lines_grouped: true,
-			steps_grouped: true,
-			new_ingredients: {}
-		};
+		const draft = recipeDraftOf({
+			recipe: r,
+			tools: own(recipeTools),
+			lines: own(lines),
+			steps: own(steps)
+		});
 		write(`recipes/${r.id}.yaml`, recipeToYaml(draft, r.author));
 	}
 
-	// One query per photo, to keep the responses small: content is never edited from the site.
+	// One query per photo, to keep the responses small: a photo removed from the site since the list was read is skipped.
 	const photos = [
 		['recipe', recipePhotos, t.recipePhoto, t.recipePhoto.recipeId],
 		['ingredient', ingredientPhotos, t.ingredientPhoto, t.ingredientPhoto.ingredientId]
@@ -159,6 +141,7 @@ export async function exportContent(db: Db, out: string, previous?: string) {
 	for (const [kind, ids, table, idColumn] of photos)
 		for (const { id } of ids) {
 			const [row] = await db.select({ data: table.data }).from(table).where(eq(idColumn, id));
+			if (!row) continue;
 			const file = `photos/${kind}s/${id}`;
 			try {
 				await writePhoto(

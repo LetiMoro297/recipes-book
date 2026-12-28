@@ -325,3 +325,14 @@ The database SHALL have a `recipe_photo` table and an `ingredient_photo` table, 
 - **WHEN** the migration runs on a database with ingredients, with and without allergens, and recipes using them
 - **THEN** every ingredient, allergen row and recipe line is still there, `no_allergens` is false for all, and `PRAGMA foreign_key_check` is empty
 
+### Requirement: Recipe version
+`recipe` SHALL have the required integer column `version`, 1 by default, which grows by one at every saved edit of the recipe. The migration that adds it SHALL NOT drop or recreate any table.
+
+#### Scenario: Existing database
+- **WHEN** the migrations are applied to a database that holds recipes with lines, steps, tools and photos
+- **THEN** each recipe has `version` 1 and no other row or value has changed
+
+#### Scenario: Growing
+- **WHEN** a recipe is added and then edited twice
+- **THEN** its `version` is 1, then 2, then 3
+

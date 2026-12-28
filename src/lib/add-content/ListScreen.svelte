@@ -16,7 +16,7 @@
 		toCompleteLabel,
 		upLabel
 	} from '../labels.ts';
-	import { addEntryPath } from '../urls.ts';
+	import { entryPath } from './flow.ts';
 	import type { EntryScreen, Screen } from './flow.ts';
 	import { maxEntries } from './limits.ts';
 	import {
@@ -56,15 +56,14 @@
 	const rows = $derived(entryRows(list, draft, choices));
 	const error = $derived(touched ? listProblem(field, draft, choices) : undefined);
 	const addPath = $derived(
-		addEntryPath(
-			flow.kind,
+		entryPath(
+			flow,
 			list,
 			entriesOf(draft, list).length + 1,
 			entryFieldsOf(field, {}, isGrouped(draft, list))[0].key
 		)
 	);
-	const pathOf = (s: EntryScreen) =>
-		addEntryPath(flow.kind, s.entry.list, s.entry.number, s.field.key);
+	const pathOf = (s: EntryScreen) => entryPath(flow, s.entry.list, s.entry.number, s.field.key);
 
 	function next(e: SubmitEvent) {
 		e.preventDefault();

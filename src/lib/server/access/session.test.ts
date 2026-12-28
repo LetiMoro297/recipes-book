@@ -3,7 +3,7 @@ import { accessDb, browser, site } from './test-support.ts';
 
 vi.mock('cloudflare:workers', async () => (await import('./test-support.ts')).site);
 const { createSession, deleteSession, readSession } = await import('./session.ts');
-const { requireCanAdd } = await import('./sign-in.ts');
+const { requireCanAdd, requireCanEdit } = await import('./sign-in.ts');
 
 const { db, query, addUser } = await accessDb();
 const read = (token?: string) =>
@@ -26,7 +26,8 @@ it('creates a session of one year, holding only the hash of the cookie', async (
 		name: 'U1',
 		givenName: null,
 		isOwner: false,
-		canAdd: true
+		canAdd: true,
+		canEdit: false
 	});
 });
 
@@ -71,18 +72,17 @@ it('signs out: the old cookie is useless, the other sessions stay', async () => 
 	expect(await read(other)).toBeDefined();
 });
 
-it('lets who has the level add or edit add, and the owner whatever the level, at once', async () => {
+it('lets who has the level add or edit add, edit alone edit, and the owner both whatever the level, at once', async () => {
 	const guest = await addUser(1);
 	const owner = await addUser(2, 'owner@example.com');
-	for (const [level, canAdd] of [
-		['read', false],
-		['add', true],
-		['edit', true]
+	for (const [level, canAdd, canEdit] of [
+		['read', false, false],
+		['add', true, false],
+		['edit', true, true]
 	] as const) {
 		await query(`update user set level = '${level}'`);
-		const { canAdd: found } = (await read(guest))!;
-		expect(found, level).toBe(canAdd);
-		expect((await read(owner))!.canAdd, level).toBe(true);
+		expect(await read(guest), level).toMatchObject({ canAdd, canEdit });
+		expect(await read(owner), level).toMatchObject({ canAdd: true, canEdit: true });
 	}
 });
 
@@ -103,8 +103,15 @@ it('logs each sign-in with its time', async () => {
 });
 
 it('refuses the add pages to who cannot add, and to visitors', () => {
-	const user = { id: 1, name: 'U1', givenName: null, isOwner: false, canAdd: true };
+	const user = { id: 1, name: 'U1', givenName: null, isOwner: false, canAdd: true, canEdit: false };
 	expect(() => requireCanAdd({ user })).not.toThrow();
 	for (const locals of [{ user: { ...user, canAdd: false } }, {}])
 		expect(() => requireCanAdd(locals)).toThrow(expect.objectContaining({ status: 404 }));
+});
+
+it('refuses the edit pages to who cannot edit, and to visitors', () => {
+	const user = { id: 1, name: 'U1', givenName: null, isOwner: false, canAdd: true, canEdit: true };
+	expect(() => requireCanEdit({ user })).not.toThrow();
+	for (const locals of [{ user: { ...user, canEdit: false } }, {}])
+		expect(() => requireCanEdit(locals)).toThrow(expect.objectContaining({ status: 404 }));
 });

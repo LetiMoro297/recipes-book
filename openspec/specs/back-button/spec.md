@@ -69,11 +69,15 @@ The button SHALL be a plain link: activating it (click, Enter) follows it as any
 - **THEN** the ingredient list is shown; manual step in `docs/manual-steps.md`
 
 ### Requirement: Back button parent page
-The button SHALL go up one level, decided by the address alone and never by the history: from a recipe page to `/schedario`, from an ingredient page to `/ingredienti`, from any screen of the add wizard to `/aggiungi`, from `/schedario`, `/ingredienti`, `/aggiungi` and any error page to `/`.
+The button SHALL go up one level, decided by the address alone and never by the history: from a recipe page to `/schedario`, from an ingredient page to `/ingredienti`, from any screen of the add wizard to `/aggiungi`, from any screen of the edit of a recipe to its page, from `/schedario`, `/ingredienti`, `/aggiungi` and any error page to `/`.
 
 #### Scenario: Parent of each address (checked on the pure function)
 - **WHEN** the parent is computed for `/ricette/pasta-aglio-olio`, `/ingredienti/aglio`, `/aggiungi/ricetta/title`, `/aggiungi/ricetta/ingredients/1/quantity`, `/aggiungi/ingrediente/riepilogo`, `/schedario`, `/ingredienti` and `/aggiungi`
 - **THEN** the results are, in order: `/schedario`, `/ingredienti`, `/aggiungi`, `/aggiungi`, `/aggiungi`, `/`, `/`, `/`
+
+#### Scenario: Parent of an edit (checked on the pure function)
+- **WHEN** the parent is computed for `/modifica/ricetta/torta/riepilogo` and `/modifica/ricetta/torta/ingredients/1/quantity`
+- **THEN** both results are `/ricette/torta`
 
 #### Scenario: Not through history (manual)
 - **WHEN** an ingredient page is opened, then one of its recipes, and the button is pressed twice

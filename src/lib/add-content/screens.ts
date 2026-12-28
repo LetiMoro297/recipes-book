@@ -31,6 +31,23 @@ export type ScreenProps = {
 	photoStatus?: Record<string, PhotoStatus>;
 	/** Prepares and keeps the photo chosen for an entry, or removes it when no file is given. */
 	onphoto?: (entry: string, file?: File) => void;
+	/** What the summary of an edit adds; none when adding. */
+	edit?: EditProps;
+};
+
+export type EditProps = {
+	/** The version of the item the edit started from, sent with the save. */
+	version: number;
+	/** Whether some answers differ from those of the stored item. */
+	changed: boolean;
+	/** Whether the changes come from an earlier visit. */
+	restored?: boolean;
+	/** The address of the stored photo, when there is one, and whether it is to be removed. */
+	photo?: string;
+	photoRemoved?: boolean;
+	onphotoremoved?: (removed: boolean) => void;
+	/** Discards the changes and leaves the edit. */
+	oncancel?: () => void;
 };
 
 /** The component of each screen type: a type without one is a type error. */

@@ -15,6 +15,9 @@ import {
 	pendingOf
 } from './lists.ts';
 import type { ListKey } from './lists.ts';
+import { addEntryPath, addScreenPath, editEntryPath, editScreenPath, summaryId } from '../urls.ts';
+
+export { summaryId };
 
 export type FlowKind = 'recipe' | 'ingredient';
 /** The answers of a flow, keyed by the catalogue's keys. */
@@ -34,11 +37,10 @@ export type Screen =
 	| { id: string; type: 'list'; field: Field }
 	| { id: typeof newIngredientsId; type: 'create' }
 	| { id: 'riepilogo'; type: 'summary' };
-export type Flow = { kind: FlowKind; screens: Screen[] };
+/** `editing` is the existing item a flow edits; none when it adds one. */
+export type Flow = { kind: FlowKind; screens: Screen[]; editing?: { id: string } };
 export type FieldScreen = Extract<Screen, { type: 'field' }>;
 export type EntryScreen = FieldScreen & { entry: EntryRef };
-
-export const summaryId = 'riepilogo';
 
 export const fieldsOf = (kind: FlowKind) => (kind === 'recipe' ? recipeFields : ingredientFields);
 
@@ -56,8 +58,9 @@ const screenOf = (field: Field): Screen[] => {
  * The screens of a kind, in the catalogue's order, then the summary. A recipe with a pending new ingredient has
  * the hub of the new ingredients before the summary.
  */
-export const flowOf = (kind: FlowKind, draft: Draft = {}): Flow => ({
+export const flowOf = (kind: FlowKind, draft: Draft = {}, editing?: { id: string }): Flow => ({
 	kind,
+	...(editing && { editing }),
 	screens: [
 		...fieldsOf(kind).flatMap(screenOf),
 		...(kind === 'recipe' && pendingOf(draft).length
@@ -69,9 +72,35 @@ export const flowOf = (kind: FlowKind, draft: Draft = {}): Flow => ({
 
 export const screenById = (flow: Flow, id: string) => flow.screens.find((s) => s.id === id);
 
+/** The address of a screen of the flow. */
+export const screenPath = ({ kind, editing }: Flow, id: string) =>
+	editing ? editScreenPath(kind, editing.id, id) : addScreenPath(kind, id);
+/** The address of the screen of field `field` of an entry of the flow. */
+export const entryPath = (
+	{ kind, editing }: Flow,
+	list: EntryList,
+	number: number,
+	field: string
+) =>
+	editing
+		? editEntryPath(kind, editing.id, list, number, field)
+		: addEntryPath(kind, list, number, field);
+
 /** Whether a step address exists for a kind without a draft: the hub is in the recipe flow only with pending ingredients. */
 export const hasScreen = (kind: FlowKind, id: string) =>
 	(kind === 'recipe' && id === newIngredientsId) || !!screenById(flowOf(kind), id);
+
+/** Whether an entry address exists for a kind without a draft: a field of a list's entries, or of a new ingredient's. */
+export function hasEntryScreen(kind: FlowKind, id: string, field: string) {
+	const screen = screenById(flowOf(kind), id);
+	const fields =
+		screen?.type === 'list'
+			? screen.field.fields
+			: kind === 'recipe' && id === newIngredientsId
+				? createdFields
+				: undefined;
+	return !!fields?.some((f) => f.key === field);
+}
 
 /** Whether an address segment is a list or the hub of the new ingredients: the lists an entry address can name. */
 export const isEntryList = (id: string): id is EntryList =>
@@ -108,8 +137,28 @@ export function isDone(screen: Screen, draft: Draft, choices?: Choices) {
 export const firstOpen = (flow: Flow, draft: Draft, choices?: Choices) =>
 	flow.screens.find((s) => !isDone(s, draft, choices)) ?? flow.screens[flow.screens.length - 1];
 
-/** Whether every screen before `screen` is done. */
+/**
+ * The screen a screen is left for: its neighbour. In an edit "Avanti" goes to the first screen not done, or the
+ * summary, and "Precedente" to the summary.
+ */
+export const screenAfter = (
+	flow: Flow,
+	screen: Screen,
+	draft: Draft,
+	choices: Choices,
+	direction: 'next' | 'back'
+) =>
+	flow.editing
+		? direction === 'next'
+			? firstOpen(flow, draft, choices)
+			: screenById(flow, summaryId)
+		: direction === 'next'
+			? nextScreen(flow, screen)
+			: previousScreen(flow, screen);
+
+/** Whether every screen before `screen` is done; in an edit every screen is open. */
 export const reachable = (flow: Flow, screen: Screen, draft: Draft, choices: Choices) =>
+	!!flow.editing ||
 	flow.screens.slice(0, indexOf(flow, screen)).every((s) => isDone(s, draft, choices));
 
 /** The answers of an entry: a list's entry, or a new ingredient's answers by its position among the pending ones. */
@@ -156,7 +205,8 @@ export function entryStep(
 
 /**
  * Whether an entry screen can be reached: its list or hub screen is, the entry exists or is the next (a new
- * ingredient's position is at most the pending count), the field is asked and every earlier one is done.
+ * ingredient's position is at most the pending count), the field is asked and every earlier one is done. In an edit
+ * the fields of an entry that exists are open in any order.
  */
 export function entryReachable(flow: Flow, screen: EntryScreen, draft: Draft, choices: Choices) {
 	const { list, number } = screen.entry;
@@ -167,11 +217,14 @@ export function entryReachable(flow: Flow, screen: EntryScreen, draft: Draft, ch
 			? pendingOf(draft, choices).length
 			: entriesOf(draft, list).length + 1;
 	if (number > count) return false;
+	const exists = list === newIngredientsId || number < count;
 	const fields = fieldsAsked(draft, screen.entry);
 	const i = fields.findIndex((f) => f.key === screen.field.key);
 	const entry = entryOf(draft, screen.entry);
 	const newIngredients = (draft.new_ingredients ?? {}) as Record<string, string>;
 	return (
-		i >= 0 && fields.slice(0, i).every((f) => !entryFieldError(f, entry, choices, newIngredients))
+		i >= 0 &&
+		((!!flow.editing && exists) ||
+			fields.slice(0, i).every((f) => !entryFieldError(f, entry, choices, newIngredients)))
 	);
 }

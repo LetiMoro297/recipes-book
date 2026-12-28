@@ -192,3 +192,35 @@ describe('recipe with its new ingredients', () => {
 		]);
 	});
 });
+
+describe('an edit', () => {
+	const taken = { ...existing, recipeExists: true, recipeVersion: 1 };
+	const edited = (o: Partial<RecipeDraft>) => ({
+		recipe: recipe(o),
+		ingredients: [],
+		editing: 'torta'
+	});
+
+	it('keeps the id of the recipe, whatever recipe has the id of the title', () => {
+		for (const title of ['Torta', 'Pasta']) {
+			const result = checkAddition(edited({ title }), taken);
+			expect(result.ok && result.rows.recipes, title).toMatchObject([{ id: 'torta', title }]);
+		}
+	});
+
+	it('follows the other rules of an addition', () => {
+		expect(errorsOf(edited({ title: '!!!' }), taken)).toMatchObject([{ field: 'title' }]);
+		expect(errorsOf(edited({ title: 'Torta', index_title: 'limone' }), taken)).toMatchObject([
+			{ field: 'index_title' }
+		]);
+		const r = using(['Aglio', 'Peperoncino'], { title: 'Torta' });
+		const ingredients = [ingredient({ name: 'Aglio' }), ingredient()];
+		expect(errorsOf({ recipe: r, ingredients, editing: 'torta' }, taken)).toEqual([
+			{
+				field: 'ingredients',
+				entry: { number: 2, field: 'ingredient' },
+				message: 'L\'id "aglio" esiste già: scegli un altro nome.'
+			}
+		]);
+	});
+});

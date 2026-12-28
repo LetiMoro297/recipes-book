@@ -3,8 +3,8 @@
 The database (Cloudflare D1) is the only source of truth for recipes and ingredients
 ([ADR 0008](adr/0008-no-real-content-in-the-repository.md)). Texts are Italian, keys are English.
 
-**Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add: it goes straight to the
-database and no file is written.
+**Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add, and recipes are edited from
+their page by who can edit: it goes straight to the database and no file is written.
 
 The YAML files of a content folder are loaded once, into an empty database. **Editing them has no effect once they
 are loaded.** They only give local runs and tests some data: the repository's, in `tests/fixtures/content/`, is
@@ -43,6 +43,15 @@ format; they are never imported. The rest of this page describes that format.
   when someone else takes it during the save: nothing is overwritten. The draft leaves the browser only after a
   successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`. A recipe is
   for 1 to 30 people, with 0 to 2880 minutes of preparation and 0 to 2880 of cooking (`src/lib/recipe-limits.ts`).
+- **Editing a recipe** (`/modifica/ricetta/<id>`, [ADR 0009](adr/0009-editing-recipes.md)): the same screens, parser
+  and checks as adding, starting from the summary filled with the recipe; every screen is open at any time. The
+  address and the author never change.
+  - **Unsaved changes**: one slot per recipe (`ricettario:modifica:ricetta:<id>`), with the version they started
+    from; none while the answers equal the stored ones. A save or "Annulla" removes it.
+  - **Save** (`saveRecipeEdit` in `save.ts`): replaces answers and lists and logs it (`edit_recipe`) in one batch.
+    `recipe.version` grows by one at every edit: a save that started from another version is refused (409). The
+    log entry is the first statement and fails on another version, which undoes the whole batch.
+  - **Photo**: kept as it is, replaced by a chosen one or removed ("Togli"), only at the save.
 - **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
   signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
   have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another

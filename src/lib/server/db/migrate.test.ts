@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { rows } from '../content/test-support.ts';
+import { dump, rows } from '../content/test-support.ts';
 import type { Db } from './index.ts';
 import { openLocalDb } from './local.ts';
 import { runMigrations } from './migrate.ts';
@@ -140,6 +140,33 @@ describe('runMigrations', () => {
 		]);
 		expect(await rows(db, 'SELECT ingredient_id FROM recipe_ingredient')).toHaveLength(2);
 		expect(await rows(db, 'PRAGMA foreign_key_check')).toEqual([]);
+	});
+
+	it('adds the version 1 to every recipe of a database with content, changing nothing else', async () => {
+		const db = await open();
+		await runMigrations(db, before('0011'));
+		const inserts = [
+			"INSERT INTO ingredient_category VALUES ('c', 'Cat', 0)",
+			"INSERT INTO course VALUES ('co', 'Corso', 0)",
+			"INSERT INTO tool VALUES ('t', 'Forno')",
+			"INSERT INTO ingredient (id, name, category_id, cost, diet) VALUES ('i', 'Uova', 'c', 'low', 'vegetarian')",
+			`INSERT INTO recipe (id, title, description, servings, prep_minutes, difficulty, course_id)
+				VALUES ('r', 'Torta', 'Dolce', 4, 10, 2, 'co'), ('s', 'Pane', 'Buono', 2, 5, 1, 'co')`,
+			"INSERT INTO recipe_tool VALUES ('r', 0, 't')",
+			"INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id) VALUES ('r', 0, 'i')",
+			"INSERT INTO recipe_step (recipe_id, position, text) VALUES ('r', 0, 'Mescolare.')",
+			"INSERT INTO recipe_photo VALUES ('r', 'AAAA')"
+		];
+		for (const insert of inserts) await rows(db, insert);
+		const old = await dump(db);
+		await runMigrations(db);
+
+		expect(await dump(db)).toEqual({
+			...old,
+			recipe: old.recipe.map((r) => ({ ...r, version: 1 }))
+		});
+		const migration = readFileSync('drizzle/0011_add_recipe_version.sql', 'utf8');
+		expect(migration.trim()).toMatch(/^ALTER TABLE `recipe` ADD [^;]*;$/);
 	});
 
 	it('creates a table added to a schema through a generated migration', async () => {

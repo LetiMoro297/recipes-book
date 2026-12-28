@@ -1,10 +1,13 @@
 <script lang="ts">
 	import {
+		currentPhotoLabel,
+		photoToRemoveNote,
 		photosHeading,
 		photosNote,
 		preparingPhotoNote,
 		removeChoiceLabel,
 		removeLabel,
+		restorePhotoLabel,
 		unreadablePhotoError
 	} from '../labels.ts';
 	import { photoTypes } from './photos.ts';
@@ -14,7 +17,10 @@
 		slots,
 		photos,
 		status = {},
-		onphoto
+		onphoto,
+		current,
+		removed = false,
+		onremoved
 	}: {
 		slots: PhotoSlot[];
 		/** The chosen files, by entry name. */
@@ -22,6 +28,11 @@
 		status?: Record<string, PhotoStatus>;
 		/** Keeps the file chosen for an entry, or removes it. */
 		onphoto?: (entry: string, file?: File) => void;
+		/** The address of the stored photo of the item, in an edit. */
+		current?: string;
+		/** Whether the stored photo is to be removed. */
+		removed?: boolean;
+		onremoved?: (removed: boolean) => void;
 	} = $props();
 
 	function pick(entry: string, input: HTMLInputElement) {
@@ -74,6 +85,19 @@
 						{removeLabel}
 					</button>
 				</p>
+			{:else if current && entry === 'photo'}
+				<p class="file">
+					<!-- Always present, so screen readers announce the note when it appears. -->
+					<span role="status">{removed ? photoToRemoveNote : ''}</span>
+					{#if !removed}<img src={current} alt={currentPhotoLabel} />{/if}
+					<button
+						type="button"
+						aria-label={removed ? undefined : removeChoiceLabel(label)}
+						onclick={() => onremoved?.(!removed)}
+					>
+						{removed ? restorePhotoLabel : removeLabel}
+					</button>
+				</p>
 			{/if}
 		</div>
 	{/each}
@@ -118,6 +142,11 @@
 		justify-content: space-between;
 		gap: 1rem;
 		margin: 0.5rem 0 0;
+	}
+	.file img {
+		width: 8rem;
+		max-width: 50%;
+		border-radius: 4px;
 	}
 	.file span {
 		min-width: 0;

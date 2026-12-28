@@ -8,12 +8,14 @@ declare namespace App {
 			givenName: string | null;
 			isOwner: boolean;
 			canAdd: boolean;
+			canEdit: boolean;
 		};
 	}
 	interface PageData {
 		/** Undefined for a visitor. */
 		isOwner?: boolean;
 		canAdd?: boolean;
+		canEdit?: boolean;
 	}
 }
 

@@ -1,10 +1,17 @@
 <script lang="ts">
+	import { tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import {
+		cancelEditQuestion,
+		cancelLabel,
+		confirmCancelEditLabel,
+		continueEditLabel,
 		editLabel,
 		fixLabel,
 		newMark,
 		previousLabel,
+		restoredEditNote,
+		saveEditLabel,
 		saveFailedLabel,
 		saveIngredientLabel,
 		saveRecipeLabel,
@@ -12,8 +19,7 @@
 		summaryTitle,
 		uploadFailedError
 	} from '../labels.ts';
-	import { addEntryPath, addScreenPath } from '../urls.ts';
-	import { entryScreen, isEntryList, screenById } from './flow.ts';
+	import { entryPath, entryScreen, isEntryList, screenById, screenPath } from './flow.ts';
 	import { pendingOf } from './lists.ts';
 	import type { PageError } from './page-error.ts';
 	import type { ScreenProps } from './screens.ts';
@@ -30,8 +36,13 @@
 		onsaved,
 		photos = {},
 		photoStatus = {},
-		onphoto
-	}: ScreenProps = $props();
+		onphoto,
+		edit,
+		...initial
+	}: ScreenProps & {
+		/** Whether the cancellation waits for a confirmation (tests). */
+		confirming?: boolean;
+	} = $props();
 
 	const rows = $derived(summaryRows(flow, draft, choices));
 	const pending = $derived(flow.kind === 'recipe' ? pendingOf(draft, choices) : []);
@@ -41,6 +52,26 @@
 	let sendError = $state<string>();
 	const shownErrors = $derived(sendError ? [{ message: sendError }] : errors);
 
+	const changed = $derived(
+		!!edit && (edit.changed || edit.photoRemoved || preparing || Object.keys(photos).length > 0)
+	);
+	let confirming = $state(untrack(() => initial.confirming ?? false));
+	let cancelButton = $state<HTMLButtonElement>();
+	let continueButton = $state<HTMLButtonElement>();
+
+	/** Leaves the edit, or first asks when there is something to lose. The focus follows the buttons. */
+	async function cancelEdit() {
+		if (!changed) return edit?.oncancel?.();
+		confirming = true;
+		await tick();
+		continueButton?.focus();
+	}
+	async function continueEdit() {
+		confirming = false;
+		await tick();
+		cancelButton?.focus();
+	}
+
 	/** The screen that fixes an error: its entry's own screen when it names one, else the screen of its field. */
 	function fixPath(e: PageError) {
 		if (!e.field) return;
@@ -49,13 +80,14 @@
 			isEntryList(e.field) &&
 			entryScreen(e.field, e.entry.number, e.entry.field, draft)
 		)
-			return addEntryPath(flow.kind, e.field, e.entry.number, e.entry.field);
-		if (screenById(flow, e.field)) return addScreenPath(flow.kind, e.field);
+			return entryPath(flow, e.field, e.entry.number, e.entry.field);
+		if (screenById(flow, e.field)) return screenPath(flow, e.field);
 	}
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- no base path; the paths come from urls.ts -->
 <h1>{summaryTitle}</h1>
+{#if edit?.restored}<p role="status">{restoredEditNote}</p>{/if}
 <dl>
 	{#each rows as row (row.screen.id)}
 		<div>
@@ -80,13 +112,21 @@
 				{:else}
 					<span class="answer">{row.text}</span>
 				{/if}
-				<a href={addScreenPath(flow.kind, row.screen.id)}>{editLabel}</a>
+				<a href={screenPath(flow, row.screen.id)}>{editLabel}</a>
 			</dd>
 		</div>
 	{/each}
 </dl>
 
-<PhotosSection {slots} {photos} status={photoStatus} {onphoto} />
+<PhotosSection
+	{slots}
+	{photos}
+	status={photoStatus}
+	{onphoto}
+	current={edit?.photo}
+	removed={edit?.photoRemoved}
+	onremoved={edit?.onphotoremoved}
+/>
 
 {#if shownErrors.length}
 	<div class="errors" role="alert">
@@ -126,12 +166,30 @@
 	}}
 >
 	<input type="hidden" name="draft" value={JSON.stringify(draft)} />
-	<div class="buttons">
-		<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
-		<button type="submit" disabled={preparing}>
-			{flow.kind === 'recipe' ? saveRecipeLabel : saveIngredientLabel}
-		</button>
-	</div>
+	{#if edit}
+		<input type="hidden" name="version" value={edit.version} />
+		{#if edit.photoRemoved}<input type="hidden" name="photo_removed" value="1" />{/if}
+	{/if}
+	{#if confirming}
+		<p id="cancel-question">{cancelEditQuestion}</p>
+		<div class="buttons" role="group" aria-labelledby="cancel-question">
+			<button type="button" onclick={() => edit?.oncancel?.()}>{confirmCancelEditLabel}</button>
+			<button type="button" bind:this={continueButton} onclick={continueEdit}>
+				{continueEditLabel}
+			</button>
+		</div>
+	{:else}
+		<div class="buttons">
+			{#if edit}
+				<button type="button" bind:this={cancelButton} onclick={cancelEdit}>{cancelLabel}</button>
+			{:else}
+				<button type="button" onclick={() => onleave('back', draft)}>{previousLabel}</button>
+			{/if}
+			<button type="submit" disabled={preparing}>
+				{edit ? saveEditLabel : flow.kind === 'recipe' ? saveRecipeLabel : saveIngredientLabel}
+			</button>
+		</div>
+	{/if}
 </form>
 
 <style>

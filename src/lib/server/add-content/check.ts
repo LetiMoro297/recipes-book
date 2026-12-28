@@ -18,8 +18,11 @@ import {
 import type { Ingredient, Recipe } from '../content/types.ts';
 import type { Existing } from './existing.ts';
 
-/** A recipe with the ingredients it creates, or one ingredient alone, as the parsers of `submit.ts` give them. */
-export type Addition = { recipe?: RecipeDraft; ingredients: IngredientDraft[] };
+/**
+ * A recipe with the ingredients it creates, or one ingredient alone, as the parsers of `submit.ts` give them.
+ * `editing` is the id of the existing recipe that `recipe` replaces, which keeps it whatever the title.
+ */
+export type Addition = { recipe?: RecipeDraft; ingredients: IngredientDraft[]; editing?: string };
 export type Rows = { recipes: Recipe[]; ingredients: Ingredient[] };
 export type CheckResult = { ok: true; rows: Rows } | { ok: false; errors: PageError[] };
 
@@ -37,8 +40,8 @@ const ingredientRow = (d: IngredientDraft): Ingredient => ({
 	origin: d.origin ?? [],
 	...splitAllergens(d.allergens)
 });
-const recipeRow = (d: RecipeDraft): Recipe => ({
-	id: draftId(d),
+const recipeRow = (d: RecipeDraft, id = draftId(d)): Recipe => ({
+	id,
 	title: d.title!,
 	indexTitle: d.index_title,
 	description: d.description!,
@@ -61,11 +64,11 @@ const recipeRow = (d: RecipeDraft): Recipe => ({
 	steps: d.steps.map((s) => ({ text: s.text!, group: s.group }))
 });
 
-function recipeErrors(d: RecipeDraft, { recipeExists }: Existing): PageError[] {
+function recipeErrors(d: RecipeDraft, { recipeExists }: Existing, editing?: string): PageError[] {
 	const id = draftId(d);
 	const errors: PageError[] = [];
 	if (!id) errors.push({ field: 'title', message: noIdError });
-	else if (recipeExists) errors.push({ field: 'title', message: idExistsError(id) });
+	else if (recipeExists && !editing) errors.push({ field: 'title', message: idExistsError(id) });
 	if (d.index_title && !d.title!.includes(d.index_title))
 		errors.push({ field: 'index_title', message: indexTitleError });
 	else if (id && !indexLetter(indexKey(d.title!, d.index_title)))
@@ -80,14 +83,14 @@ function recipeErrors(d: RecipeDraft, { recipeExists }: Existing): PageError[] {
  * a recipe that exists was then added by someone else in the meantime. Reads and writes nothing.
  */
 export function checkAddition(
-	{ recipe, ingredients }: Addition,
+	{ recipe, ingredients, editing }: Addition,
 	existing: Existing,
 	retry = false
 ): CheckResult {
 	const existingIds = new Set(existing.ingredients.map((i) => i.id));
 	const names = new Set(existing.ingredients.map((i) => i.name.toLowerCase()));
 	const newIds = new Set<string>();
-	const errors = recipe ? recipeErrors(recipe, existing) : [];
+	const errors = recipe ? recipeErrors(recipe, existing, editing) : [];
 
 	for (const [i, d] of ingredients.entries()) {
 		const id = draftId(d);
@@ -133,7 +136,7 @@ export function checkAddition(
 	return {
 		ok: true,
 		rows: {
-			recipes: recipe ? [recipeRow(recipe)] : [],
+			recipes: recipe ? [recipeRow(recipe, editing)] : [],
 			ingredients: ingredients.map(ingredientRow)
 		}
 	};

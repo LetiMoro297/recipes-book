@@ -49,6 +49,7 @@ const base: Recipe = {
 	author: 'Letizia',
 	notes: null,
 	photo: null,
+	version: 1,
 	tools: [],
 	ingredients: [line()],
 	steps: steps('Bollire l’acqua.'),
@@ -84,6 +85,17 @@ const lines = (text: string) =>
 const names = (text: string) => all(text, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g);
 
 describe('recipe page', () => {
+	it('links to the edit only for who can edit', () => {
+		const links = (canEdit?: boolean) => {
+			const { body } = render(Page, { props: { data: { recipe: base, ingredients, canEdit } } });
+			return body.match(/<a [^>]*href="\/modifica[^>]*>[^<]*</g) ?? [];
+		};
+		expect(links(true)).toEqual([
+			expect.stringMatching(/href="\/modifica\/ricetta\/pasta-aglio-olio\/riepilogo".*>Modifica</)
+		]);
+		expect([...links(false), ...links()]).toEqual([]);
+	});
+
 	it('shows every part in order', () => {
 		inOrder(
 			body({

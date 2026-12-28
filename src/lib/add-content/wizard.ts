@@ -27,8 +27,11 @@ import { textLimitError } from './limits.ts';
 import { titleCase } from './title-case.ts';
 import {
 	chooseAnswerError,
+	editRecipeLabel,
 	groupsQuestions,
+	newIngredientLabel,
 	newIngredientsQuestion,
+	newRecipeLabel,
 	noLabel,
 	skippedAnswer,
 	summaryTitle,
@@ -254,6 +257,10 @@ export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
 				return [];
 		}
 	});
+
+/** The line above the heading of every screen of a flow. */
+export const flowLabel = (flow: Flow) =>
+	flow.editing ? editRecipeLabel : flow.kind === 'recipe' ? newRecipeLabel : newIngredientLabel;
 
 /** The question of a screen, for the page title. */
 export const screenTitle = (screen: Screen) =>

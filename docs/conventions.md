@@ -15,7 +15,7 @@
   `openLocalDb()` (`src/lib/server/db/local.ts`), which they must close.
 - The site is closed by default: `src/hooks.server.ts` sends visitors to `/accesso` from every route not in its
   short list, so a new route needs nothing. Pages, and each action, reserved to the owner call `requireOwner()`;
-  every load and action under `/aggiungi` calls `requireCanAdd()`.
+  every load and action under `/aggiungi` calls `requireCanAdd()`, and under `/modifica` `requireCanEdit()`.
 - D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
   `batch()`, two selected columns with the same name need an alias.
 - Pages load only the site's own resources: the browser blocks anything else. The content security policy is the

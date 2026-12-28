@@ -1,20 +1,16 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { hasScreen, summaryId } from '../../../../lib/add-content/flow.ts';
-import { uploadFailedError } from '../../../../lib/labels.ts';
 import { requireCanAdd } from '../../../../lib/server/access/sign-in.ts';
 import { readChoices } from '../../../../lib/server/add-content/choices.ts';
 import { authorName } from '../../../../lib/server/access/author.ts';
+import { readSaveForm } from '../../../../lib/server/add-content/form.ts';
 import { saveAddition } from '../../../../lib/server/add-content/save.ts';
 import {
 	parseIngredientDraft,
 	parseRecipeDraft
 } from '../../../../lib/server/add-content/submit.ts';
 import { getDb } from '../../../../lib/server/db/site.ts';
-import { readBody } from '../../../../lib/server/read-body.ts';
 import { addKindOf, ingredientPath, recipePath } from '../../../../lib/urls.ts';
-
-/** The most bytes of the body of a save: 20 photos of 400 000 bytes, and the texts. */
-const maxBodyBytes = 10_000_000;
 
 export const load = ({ locals, params }) => {
 	requireCanAdd(locals);
@@ -28,15 +24,9 @@ export const actions = {
 		requireCanAdd(locals);
 		const kind = addKindOf(params.kind);
 		if (!kind || params.step !== summaryId) error(404);
-		const body = await readBody(request, maxBodyBytes);
-		if (typeof body === 'number') return fail(body, { errors: [{ message: uploadFailedError }] });
-		let form: FormData;
-		try {
-			const type = request.headers.get('Content-Type') ?? '';
-			form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
-		} catch {
-			return fail(400, { errors: [{ message: uploadFailedError }] });
-		}
+		const read = await readSaveForm(request);
+		if (!read.ok) return read.failure;
+		const { form } = read;
 
 		const db = getDb();
 		const choices = await readChoices(db);

@@ -23,6 +23,8 @@ export type AddKind = 'recipe' | 'ingredient';
 export const addKinds = { recipe: 'ricetta', ingredient: 'ingrediente' } as const;
 
 export const addPath = '/aggiungi';
+/** The path word of the last screen of a flow. */
+export const summaryId = 'riepilogo';
 
 /** The page one level up, where the back button goes. */
 export const parentPath = (pathname: string) =>
@@ -32,12 +34,27 @@ export const parentPath = (pathname: string) =>
 			? ingredientsPath
 			: pathname.startsWith(`${addPath}/`)
 				? addPath
-				: '/';
+				: pathname.startsWith(editFlowPath('recipe', ''))
+					? recipePath(pathname.split('/')[3])
+					: '/';
 export const addFlowPath = (kind: AddKind) => `${addPath}/${addKinds[kind]}`;
 export const addScreenPath = (kind: AddKind, screen: string) => `${addFlowPath(kind)}/${screen}`;
 /** The screen of field `field` of entry `number` (from 1) of the list `list`. */
 export const addEntryPath = (kind: AddKind, list: string, number: number, field: string) =>
 	`${addScreenPath(kind, list)}/${number}/${field}`;
+
+/** The edit of an existing item, whose screens mirror those of adding. */
+export const editFlowPath = (kind: AddKind, id: string) => `/modifica/${addKinds[kind]}/${id}`;
+export const editScreenPath = (kind: AddKind, id: string, screen: string) =>
+	`${editFlowPath(kind, id)}/${screen}`;
+export const editEntryPath = (
+	kind: AddKind,
+	id: string,
+	list: string,
+	number: number,
+	field: string
+) => `${editScreenPath(kind, id, list)}/${number}/${field}`;
+
 /** The kind of an Italian path word, or `undefined`. */
 export const addKindOf = (word: string) =>
 	(Object.keys(addKinds) as AddKind[]).find((k) => addKinds[k] === word);

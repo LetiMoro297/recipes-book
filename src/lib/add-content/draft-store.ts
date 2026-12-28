@@ -98,22 +98,64 @@ export function loadDraft(storage: Storage, kind: FlowKind): Draft {
 	}
 }
 
-/** Stores a draft; a storage that throws (disabled, full) leaves it in memory only. */
-export function saveDraft(storage: Storage, kind: FlowKind, draft: Draft) {
+/** Stores a draft in a slot; a storage that throws (disabled, full) leaves it in memory only. */
+export function saveSlot(
+	storage: Storage,
+	slot: string,
+	content: { draft: Draft; version?: number }
+) {
 	try {
-		storage.setItem(draftKey(kind), JSON.stringify({ v: version, draft }));
+		storage.setItem(slot, JSON.stringify({ v: version, ...content }));
 	} catch {
 		// nothing persists; the wizard keeps working in memory
 	}
 }
 
-export function discardDraft(storage: Storage, kind: FlowKind) {
+export function discardSlot(storage: Storage, slot: string) {
 	try {
-		storage.removeItem(draftKey(kind));
+		storage.removeItem(slot);
 	} catch {
 		// nothing stored can be removed
 	}
 }
+export const discardDraft = (storage: Storage, kind: FlowKind) =>
+	discardSlot(storage, draftKey(kind));
+
+/** The slot of the unsaved changes of an item, one per item. */
+export const editKey = (kind: FlowKind, id: string) =>
+	`ricettario:modifica:${addKinds[kind]}:${id}`;
+
+/**
+ * The unsaved changes of an item, sanitized, with the version of the item they started from; `undefined` when
+ * missing, damaged or unreadable. Never throws.
+ */
+export function loadEdit(storage: Storage, kind: FlowKind, id: string) {
+	try {
+		const stored = JSON.parse(storage.getItem(editKey(kind, id)) ?? 'null');
+		if (stored?.v !== version || !Number.isSafeInteger(stored.version) || stored.version < 1)
+			return;
+		const draft = sanitizeDraft(kind, stored.draft);
+		// An edit cannot empty the required answers: nothing valid is a damaged draft.
+		return Object.keys(draft).length ? { draft, version: stored.version as number } : undefined;
+	} catch {
+		return;
+	}
+}
+
+/** A value with its keys in order and without the blank ones: a missing answer and an empty one are the same. */
+const canonical = (value: unknown): unknown =>
+	Array.isArray(value)
+		? value.map(canonical)
+		: isRecord(value)
+			? Object.keys(value)
+					.sort()
+					.map((k) => [k, canonical(value[k])] as const)
+					.filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length))
+			: value;
+
+/** Whether two drafts have the same answers, whatever the order of their keys. */
+export const sameDraft = (a: Draft, b: Draft) =>
+	JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
 export const hasDraft = (storage: Storage, kind: FlowKind) =>
 	Object.keys(loadDraft(storage, kind)).length > 0;

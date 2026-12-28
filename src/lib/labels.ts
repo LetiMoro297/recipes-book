@@ -82,6 +82,7 @@ export const addRecipeLabel = 'Una ricetta';
 export const addIngredientLabel = 'Un ingrediente';
 export const addAloneNote = 'Un ingrediente si può aggiungere anche da solo, senza una ricetta.';
 export const newRecipeLabel = 'Nuova ricetta';
+export const editRecipeLabel = 'Modifica ricetta';
 export const newIngredientLabel = 'Nuovo ingrediente';
 export const previousLabel = 'Precedente';
 export const nextLabel = 'Avanti';
@@ -149,11 +150,21 @@ export const createLabel = 'Crea';
 export const completeNewIngredientsError = 'Completa gli ingredienti segnati.';
 export const newIngredientEntryLabel = (name: string) => `Ingrediente nuovo: ${name}`;
 export const saveRecipeLabel = 'Salva la ricetta';
+export const saveEditLabel = 'Salva le modifiche';
+export const restoredEditNote = 'Hai ripreso le modifiche non salvate.';
+export const confirmCancelEditLabel = 'Sì, annulla le modifiche';
+export const continueEditLabel = 'Continua a modificare';
+export const cancelEditQuestion = 'Vuoi annullare le modifiche?';
+export const editConflictError =
+	'Nel frattempo questa ricetta è stata modificata: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.';
 export const photosHeading = 'Foto';
 export const photosNote =
 	'Le foto sono facoltative. Se ricarichi la pagina, devi sceglierle di nuovo.';
 export const itemPhotoLabel = (kind: 'recipe' | 'ingredient') =>
 	kind === 'recipe' ? 'Foto della ricetta' : "Foto dell'ingrediente";
+export const currentPhotoLabel = 'Foto attuale';
+export const photoToRemoveNote = 'La foto sarà tolta quando salvi.';
+export const restorePhotoLabel = 'Rimetti';
 export const newIngredientPhotoLabel = (name: string) => `Foto di "${name}"`;
 export const preparingPhotoNote = 'Preparo la foto…';
 export const unreadablePhotoError = "Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.";
