@@ -9,7 +9,7 @@ database and no file is written.
 The YAML files of a content folder are loaded once, into an empty database. **Editing them has no effect once they
 are loaded.** They only give local runs and tests some data: the repository's, in `tests/fixtures/content/`, is
 invented and holds no real content. The production database
-gets no first load: the deploy only applies migrations. The [staging site](manual-steps.md#staging-site) loads the
+gets no first load: the deploy only applies migrations. The [staging site](publishing.md#staging-site) loads the
 repository's data into its own database while that has no content.
 
 | Path in a content folder                                                 | Content                           |
@@ -41,14 +41,16 @@ format; they are never imported. The rest of this page describes that format.
   writes content, photos and the log entry of a recipe (`activity`) in one batch: all or nothing. An id comes from
   the title or name (accents folded, `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error, also
   when someone else takes it during the save: nothing is overwritten. The draft leaves the browser only after a
-  successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`.
+  successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`. A recipe is
+  for 1 to 30 people, with 0 to 2880 minutes of preparation and 0 to 2880 of cooking (`src/lib/recipe-limits.ts`).
 - **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
   signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
   have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another
   site, `http` or `https` only (`src/lib/web-address.ts`).
 - **Photos of the site**: the browser turns each chosen photo into an upright JPEG with no metadata, at most
   1200 px on the longest side and 400 000 bytes (`src/lib/add-content/shrink.ts`). At most 20 photos and
-  10 000 000 bytes per save; the server refuses a photo that is not a JPEG or is too heavy.
+  10 000 000 bytes per save, counted as they arrive; the server refuses a photo that is not a JPEG or is too
+  heavy.
 - **Title casing**: a recipe title has only its first letter upper case, except proper names (`Torta Sacher`).
   The wizard capitalises the first letter and, when the title has other capitals, suggests the lower
   case title: the person takes it or keeps their own (`src/lib/add-content/title-case.ts`). The import does not
@@ -56,6 +58,10 @@ format; they are never imported. The rest of this page describes that format.
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
+- **Allergens** of an ingredient have three states: listed (`allergens: [milk]`), none (`allergens: [none]`,
+  alone) and not stated (no field). The site requires an answer ("Nessuno" for none); files may leave the field
+  out, and the backup keeps the difference. The database stores "none" as `ingredient.no_allergens`. The pages of an
+  ingredient say "Nessuno" or "non indicato"; a recipe and its card warn when an ingredient's are not stated.
 - **Groups**: an ingredient line may have an optional `group` (free text, e.g. `Impasto`), and a step may
   be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
   has a group, every one needs it. Line and step groups are independent (a recipe may group only its

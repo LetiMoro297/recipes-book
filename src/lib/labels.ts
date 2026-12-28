@@ -42,6 +42,12 @@ export const allergenLabels: Record<Allergen, string> = {
 	lupin: 'Lupini',
 	molluscs: 'Molluschi'
 };
+export const noAllergensLabel = 'Nessuno';
+export const unstatedAllergensLabel = 'non indicato';
+export const incompleteAllergensLabel = (names: string[]) =>
+	`Allergeni incompleti: non indicati per ${names.join(', ')}.`;
+export const exclusiveChoiceError = (label: string) =>
+	`"${label}" non si può scegliere insieme ad altri.`;
 
 export const monthNames = [
 	'gennaio',

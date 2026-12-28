@@ -25,6 +25,17 @@ it.each([
 	});
 });
 
+it('tags a photo by its bytes alone', async () => {
+	const tag = async (...bytes: number[]) => {
+		state.photo = new Uint8Array(bytes);
+		return (await get()).headers.get('etag');
+	};
+	const first = await tag(1, 2);
+	expect(first).toMatch(/^"[^"]+"$/);
+	expect(await tag(1, 2)).toBe(first);
+	expect(await tag(1, 3)).not.toBe(first);
+});
+
 it('is 404 without a photo', async () => {
 	state.photo = undefined;
 	await expect(get()).rejects.toMatchObject({ status: 404 });

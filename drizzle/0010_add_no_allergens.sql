@@ -1,0 +1,1 @@
+ALTER TABLE `ingredient` ADD `no_allergens` integer DEFAULT false NOT NULL;

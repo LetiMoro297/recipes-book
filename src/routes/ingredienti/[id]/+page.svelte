@@ -1,8 +1,8 @@
 <script lang="ts">
 	import CostSigns from '../../../lib/CostSigns.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
-	import { orderAllergens, seasonCells, visibleOrigin } from '../../../lib/ingredient-view.ts';
-	import { allergenLabels, countryFlag, countryName, dietLabel } from '../../../lib/labels.ts';
+	import { allergenTexts, seasonCells, visibleOrigin } from '../../../lib/ingredient-view.ts';
+	import { countryFlag, countryName, dietLabel } from '../../../lib/labels.ts';
 	import { pageTitle } from '../../../lib/site.ts';
 	import { photoPath, recipePath } from '../../../lib/urls.ts';
 
@@ -50,16 +50,14 @@
 		</div>
 	{/if}
 
-	{#if ingredient.allergens.length}
-		<div class="line">
-			<span class="label">Allergeni</span>
-			<ul>
-				{#each orderAllergens(ingredient.allergens) as allergen (allergen)}
-					<li>{allergenLabels[allergen]}</li>
-				{/each}
-			</ul>
-		</div>
-	{/if}
+	<div class="line">
+		<span class="label">Allergeni</span>
+		<ul>
+			{#each allergenTexts(ingredient) as text (text)}
+				<li>{text}</li>
+			{/each}
+		</ul>
+	</div>
 
 	{#if ingredient.recipes.length}
 		<details>

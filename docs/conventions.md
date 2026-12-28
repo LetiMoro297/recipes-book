@@ -18,20 +18,31 @@
   every load and action under `/aggiungi` calls `requireCanAdd()`.
 - D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
   `batch()`, two selected columns with the same name need an alias.
+- Pages load only the site's own resources: the browser blocks anything else. The content security policy is the
+  `csp` option in `vite.config.ts`.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `tests/e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
 - Commits: Conventional Commits (see `docs/git.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
 - Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
 
+## Images
+
+- **App icons** (the chest): drawn in `scripts/app-icon.svg`; `npm run icons:render` rewrites the three PNG files in
+  `static/icons/` from it. The maskable chest must stay inside the central circle of 80% of the side.
+- **Home box**: three layers (box, closed lid, open lid; 1200 × 900, transparent, 8-bit palette) in
+  `src/lib/assets/home/`, following the geometry in `src/lib/home-box.ts`. To redraw: keep the uncompressed originals
+  outside `src/` (e.g. `.cache/home-box/original/`, git-ignored), then run `npm run home-box:compress -- <folder>`
+  (`--lossless` keeps every colour). Always compress from the originals, never twice.
+
 ## Deploy
 
 `.github/workflows/deploy.yml` publishes the site on every push to `master`; its settings are GitHub secrets
-([Publishing online](manual-steps.md#publishing-online)). It runs no checks: the pull request's CI did. Only it
+([Publishing online](publishing.md#publishing-online)). It runs no checks: the pull request's CI did. Only it
 changes the production database (`scripts/update-online-db.ts`); the weekly [backup](content.md#backup)
 (`.github/workflows/backup.yml`, `scripts/backup.ts`) only reads it.
 
-`.github/workflows/staging.yml` publishes the [staging site](manual-steps.md#staging-site) on every push to
+`.github/workflows/staging.yml` publishes the [staging site](publishing.md#staging-site) on every push to
 `develop`, only if the project checks pass. It has its own Worker and database (`SITE_ENV=staging`), which only it
 changes (`scripts/update-staging-db.ts`). Its check steps copy CI's: change them together.
 

@@ -68,10 +68,10 @@ The browser tests SHALL check the sign-in page of a visitor, the side menu of a 
 - **THEN** both end on `/accesso`
 
 ### Requirement: Add a recipe flow
-The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page. A retry SHALL NOT fail because an earlier attempt on the same database saved the recipe and the ingredient.
+The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page, clicking the wizard buttons at both widths. A retry SHALL NOT fail because an earlier attempt on the same database saved the recipe and the ingredient.
 
 #### Scenario: Recipe with a photo
-- **WHEN** a user who can add clicks "+ Aggiungi" on the home, chooses a recipe, answers the screens with an existing ingredient, a new ingredient and a step, chooses a photo in the summary and presses "Salva la ricetta" (wizard buttons may be pressed from the keyboard)
+- **WHEN** a user who can add clicks "+ Aggiungi" on the home, chooses a recipe, answers the screens with an existing ingredient, a new ingredient and a step, chooses a photo in the summary and clicks "Salva la ricetta"; "Avanti", "Salta" and "Salva la ricetta" are clicked, not pressed from the keyboard
 - **THEN** the new recipe's page opens with its title, both ingredients and the step, and its photo is displayed and served as `image/jpeg`
 
 #### Scenario: Draft gone after saving
@@ -147,24 +147,6 @@ Where there is no room for an ingredient card, the browser tests SHALL check tha
 #### Scenario: Narrow screen
 - **WHEN** "Zucca" is clicked on a recipe card and on a recipe page at 360 px, and on a recipe page at 1100 px
 - **THEN** `/ingredienti/zucca` opens and no ingredient card shows
-
-### Requirement: Manual steps without covered checks
-`docs/manual-steps.md` SHALL NOT list a check that the browser tests make in full; a step they cover in part SHALL keep only the rest.
-
-#### Scenario: Covered steps dropped
-- **WHEN** `docs/manual-steps.md` is compared with the browser tests
-- **THEN** the steps marked dropped in this change's design are gone, the trimmed ones keep what no test checks, and the introduction no longer says browser behaviour has no automated test
-
-#### Scenario: Clicks the tests do not make
-- **WHEN** the tests press a button from the keyboard instead of clicking it
-- **THEN** a manual step still checks that button with a click or tap
-
-### Requirement: Who runs the browser tests is documented
-`docs/conventions.md` SHALL say that CI runs the browser tests, and that locally they run only outside the agents' sandbox: by the human in a normal terminal, or by an agent only when the human asks, each time. Agents SHALL NOT run them on their own.
-
-#### Scenario: Recorded answer
-- **WHEN** `docs/conventions.md` is read
-- **THEN** it says for Chromium and for WebKit that they do not start in the agents' sandbox, with the observed reason, states who may run the tests locally and that CI runs them, and names `npm run browsers:install` and `npm run test:browser`
 
 ### Requirement: Retries on GitHub only
 In a GitHub Actions run, a failed browser test SHALL be retried up to 2 times. One that passes on a retry SHALL be reported as flaky and SHALL NOT fail the run. Elsewhere, and in `test:e2e` everywhere, no test SHALL be retried. Test timeouts SHALL NOT change.

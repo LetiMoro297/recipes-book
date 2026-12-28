@@ -6,7 +6,7 @@ import { pruneNewIngredients } from './lists.ts';
 
 const noChoices: Choices = { courses: [], categories: [], units: [], tools: [], ingredients: [] };
 const choices: Choices = { ...noChoices, categories: [{ id: 'verdura', name: 'Verdura' }] };
-const described = { category: 'verdura', cost: 'low', diet: 'vegan' };
+const described = { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] };
 const draft: Draft = {
 	new_ingredients: { peperoncino: 'Peperoncino' },
 	ingredient_drafts: { peperoncino: described }

@@ -1,6 +1,15 @@
-import { allergens, costs, countryCodes, diets } from '../content-codes.ts';
+import { allergens, costs, countryCodes, diets, noAllergensValue } from '../content-codes.ts';
 import { isWebAddress } from '../web-address.ts';
-import { allergenLabels, costLabels, countryName, monthName, webAddressError } from '../labels.ts';
+import { recipeMax } from '../recipe-limits.ts';
+import {
+	allergenLabels,
+	costLabels,
+	countryName,
+	exclusiveChoiceError,
+	monthName,
+	noAllergensLabel,
+	webAddressError
+} from '../labels.ts';
 import type { ChoiceSource } from './choices.ts';
 
 /**
@@ -24,6 +33,8 @@ export type Field = {
 	fields?: Field[];
 	/** A `text` that must be a web address. */
 	address?: boolean;
+	/** The option of a `choices` that excludes every other. */
+	exclusive?: string;
 };
 
 const field = (
@@ -99,19 +110,29 @@ export const recipeFields: Field[] = [
 		'La parte del titolo sotto cui archiviarla, copiata uguale (ad esempio "aglio e olio"). Lascia vuoto per usare il titolo.'
 	),
 	field('description', 'longtext', true, 'Descrizione?', 'Una breve presentazione del piatto.'),
-	field('servings', 'integer', true, 'Per quante persone?', 'Un numero intero, almeno 1.', {
-		min: 1
-	}),
-	field('prep_minutes', 'integer', true, 'Minuti di preparazione?', 'Un numero intero, 0 o più.', {
-		min: 0
-	}),
+	field(
+		'servings',
+		'integer',
+		true,
+		'Per quante persone?',
+		`Un numero intero, da 1 a ${recipeMax.servings}.`,
+		{ min: 1, max: recipeMax.servings }
+	),
+	field(
+		'prep_minutes',
+		'integer',
+		true,
+		'Minuti di preparazione?',
+		`Un numero intero, da 0 a ${recipeMax.prep_minutes}.`,
+		{ min: 0, max: recipeMax.prep_minutes }
+	),
 	field(
 		'cook_minutes',
 		'integer',
 		false,
 		'Minuti di cottura?',
-		'Un numero intero, 0 o più. Lascia vuoto se non si cuoce.',
-		{ min: 0 }
+		`Un numero intero, da 0 a ${recipeMax.cook_minutes}. Lascia vuoto se non si cuoce.`,
+		{ min: 0, max: recipeMax.cook_minutes }
 	),
 	field('difficulty', 'integer', true, 'Difficoltà?', 'Da 1 (facile) a 5 (difficile).', {
 		min: 1,
@@ -176,10 +197,25 @@ export const ingredientFields: Field[] = [
 		"Nell'ordine in cui mostrarli, senza ripetizioni.",
 		{ options: countryCodes.map((c) => ({ value: c, label: countryName(c) })) }
 	),
-	field('allergens', 'choices', false, 'Allergeni?', 'Quelli contenuti, senza ripetizioni.', {
-		options: allergens.map((a) => ({ value: a, label: allergenLabels[a] }))
-	})
+	field(
+		'allergens',
+		'choices',
+		true,
+		'Allergeni?',
+		`Quelli contenuti, senza ripetizioni, oppure "${noAllergensLabel}".`,
+		{
+			options: [
+				{ value: noAllergensValue, label: noAllergensLabel },
+				...allergens.map((a) => ({ value: a, label: allergenLabels[a] }))
+			],
+			exclusive: noAllergensValue
+		}
+	)
 ];
+
+/** The picks of a `choices` after one more: the `exclusive` one and the others replace each other. */
+export const addPick = (picks: string[], picked: string, exclusive?: string) =>
+	picked === exclusive ? [picked] : [...picks.filter((p) => p !== exclusive), picked];
 
 export type Answer = { value: unknown; error?: undefined } | { value?: undefined; error: string };
 
@@ -234,4 +270,7 @@ export function checkAnswer(f: Field, value: unknown, options = f.options): stri
 		const bad = [value].flat().find((v) => !values.includes(v as string | number));
 		if (bad !== undefined) return `"${bad}" non è tra le scelte possibili.`;
 	}
+	const chosen = [value].flat();
+	if (f.exclusive && chosen.includes(f.exclusive) && chosen.some((v) => v !== f.exclusive))
+		return exclusiveChoiceError(options!.find((o) => o.value === f.exclusive)!.label);
 }

@@ -1,6 +1,6 @@
 name: Deploy
 
-# Publishes the site. The settings come from GitHub secrets: see docs/manual-steps.md, "Publishing online".
+# Publishes the site. The settings come from GitHub secrets: see docs/publishing.md, "Publishing online".
 on:
   push:
     branches: [master]

@@ -74,13 +74,6 @@ The published site SHALL be served on the Worker's `workers.dev` address, with p
 - **WHEN** the workflow file is read
 - **THEN** the publishing step passes the three values in a file outside the checkout, does not create missing Cloudflare resources, and the workflow prints no secret
 
-### Requirement: Steps for the human
-`docs/manual-steps.md` SHALL list in order every step only the human can do to get the site online, and how to check once online that saving a long recipe succeeds within the free plan's limits.
-
-#### Scenario: Complete list
-- **WHEN** the section on publishing is read
-- **THEN** it covers: the Cloudflare account without a payment card, the `workers.dev` subdomain, the database, the account id, the API token and its permissions, the Google redirect address, the six GitHub secrets, the merge and its log, that a new database starts with no courses, units, categories or tools, the first sign-in, the limits check and the removal of the test recipe
-
 ### Requirement: The deploy loads no content
 The deploy SHALL change the online database only by applying migrations: it reads no content file and writes no recipe, ingredient, list entry or photo.
 

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from '@playwright/test';
@@ -9,6 +9,7 @@ import type { Level } from '../../src/lib/content-codes.ts';
 import { hashToken } from '../../src/lib/server/access/tokens.ts';
 import { openLocalDb } from '../../src/lib/server/db/local.ts';
 import { session, user } from '../../src/lib/server/db/schema.ts';
+import { tempDir } from '../../src/lib/server/db/temp-dir.ts';
 
 export const ownerEmail = 'owner@example.com';
 
@@ -20,10 +21,7 @@ export const freePort = () =>
 		});
 	});
 
-export const tempDir = () => {
-	mkdirSync('.cache/test', { recursive: true });
-	return mkdtempSync('.cache/test/e2e-');
-};
+export { tempDir };
 
 /** Runs a query on the database of a state folder, also while a server is using it. */
 export async function query(statePath: string, text: string) {

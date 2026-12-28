@@ -30,13 +30,13 @@ title: Ricetta di esempio
 # Required. Italian text: a short presentation of the dish.
 description: Una breve descrizione del piatto.
 
-# Required. Whole number, at least 1.
+# Required. Whole number, 1 to 30.
 servings: 4
 
-# Required. Preparation time in minutes, a whole number, 0 or more.
+# Required. Preparation time in minutes, a whole number, 0 to 2880.
 prep_minutes: 15
 
-# cook_minutes: cooking time in minutes, a whole number, 0 or more. Without it, there is no cooking.
+# cook_minutes: cooking time in minutes, a whole number, 0 to 2880. Without it, there is no cooking.
 # cook_minutes: 30
 
 # Required. Whole number from 1 (easy) to 5 (hard).

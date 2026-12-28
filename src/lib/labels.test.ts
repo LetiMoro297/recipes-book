@@ -6,8 +6,11 @@ import {
 	countryFlag,
 	countryName,
 	dietLabel,
+	incompleteAllergensLabel,
 	monthName,
-	monthNames
+	monthNames,
+	noAllergensLabel,
+	unstatedAllergensLabel
 } from './labels.ts';
 
 describe('labels', () => {
@@ -37,6 +40,10 @@ describe('labels', () => {
 		expect(allergenLabels.sulphites).toBe('Anidride solforosa e solfiti');
 		expect(monthName(1)).toBe('gennaio');
 		expect(monthName(12)).toBe('dicembre');
+		expect([noAllergensLabel, unstatedAllergensLabel]).toEqual(['Nessuno', 'non indicato']);
+		expect(incompleteAllergensLabel(['Pasta', 'Uova'])).toBe(
+			'Allergeni incompleti: non indicati per Pasta, Uova.'
+		);
 	});
 });
 

@@ -59,15 +59,15 @@ The page SHALL show the preparation time under the label "Preparazione" and, onl
 - **THEN** the page shows "Preparazione" and the HTML does not contain the label "Cottura"
 
 ### Requirement: Allergens
-When at least one ingredient of the recipe has allergens, the page SHALL show, under the label "Allergeni", the Italian names from `src/lib/labels.ts` of the union of the allergens of its ingredients, each once, in the order of the EU list of `src/lib/content-codes.ts` (the logic of the ingredient page, reused). Without allergens the line, with its label, is not shown.
+When at least one ingredient of the recipe has allergens, the page SHALL show, under the label "Allergeni", the Italian names from `src/lib/labels.ts` of the union of the allergens of its ingredients, each once, in the order of the EU list of `src/lib/content-codes.ts`. Without allergens the line, with its label, is not shown.
 
 #### Scenario: Union in EU order
 - **WHEN** one ingredient has the allergens `[milk]`, another `[gluten, milk]`, and a third `[eggs]`
-- **THEN** the page lists "Glutine", "Uova", "Latte" in this order, each once
+- **THEN** the page lists "Glutine", "Uova", "Latte", each once
 
 #### Scenario: No allergens
-- **WHEN** no ingredient of the recipe has an allergen
-- **THEN** the HTML does not contain the label "Allergeni"
+- **WHEN** every ingredient of the recipe is declared without allergens
+- **THEN** the HTML contains neither the label "Allergeni" nor "Allergeni incompleti"
 
 ### Requirement: Tools
 When the recipe has tools, the page SHALL show the heading "Strumenti" and the names of the tools (from the tools list, not the ids) in the order written. Without tools the heading is not shown.
@@ -333,4 +333,15 @@ The page SHALL show the recipe's author under the label "Autore"; its `source`, 
 #### Scenario: Both absent
 - **WHEN** a recipe has no source, no link and no notes
 - **THEN** the page shows "Autore" and the HTML contains none of "Ideatore", "Link", "Note" or "Fonte" as a label
+
+### Requirement: Incomplete allergens warning
+When ingredients of the recipe have allergens not stated, the page SHALL show, where the allergens belong (after their line, if any), the warning of `site-labels` naming each such ingredient once, in Italian alphabetical order. It is in the server HTML.
+
+#### Scenario: Beside known allergens
+- **WHEN** a recipe uses "Latte intero" (`milk`), and "Uova" in two groups and "Pasta", both not stated
+- **THEN** the page lists "Latte" under "Allergeni" and then shows "Allergeni incompleti: non indicati per Pasta, Uova."
+
+#### Scenario: No known allergen
+- **WHEN** a recipe uses "Sale", not stated, and ingredients declared without allergens
+- **THEN** the page shows no "Allergeni" list and shows "Allergeni incompleti: non indicati per Sale."
 

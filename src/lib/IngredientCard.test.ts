@@ -10,7 +10,8 @@ const base: IngredientCardData = {
 	diet: 'vegetarian',
 	cost: 'medium',
 	photo: 'burro.jpg',
-	allergens: ['milk']
+	allergens: ['milk'],
+	noAllergens: false
 };
 
 const body = (changes: Partial<IngredientCardData> = {}) =>
@@ -49,8 +50,13 @@ it('shows the parts of a full ingredient in order, and nothing else of it', () =
 });
 
 it('leaves out the parts without data', () => {
-	const text = body({ diet: 'none', photo: null, allergens: [] });
-	for (const absent of ['<img', '<svg', 'badge', 'Allergeni']) expect(text).not.toContain(absent);
+	const text = body({ diet: 'none', photo: null, allergens: [], noAllergens: true });
+	for (const absent of ['<img', '<svg', 'badge']) expect(text).not.toContain(absent);
+	expect(text).toMatch(/Allergeni<\/span>\s*<ul>\s*<li>Nessuno<\/li>/);
+});
+
+it('says when the allergens are not stated', () => {
+	expect(body({ allergens: [] })).toMatch(/Allergeni<\/span>\s*<ul>\s*<li>non indicato<\/li>/);
 });
 
 it('is a region labelled by the name, in the colours of its diet', () => {

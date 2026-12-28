@@ -176,6 +176,42 @@ describe('export', () => {
 		expect(await comparable(second.db)).toEqual(await comparable(db));
 	});
 
+	it('keeps listed, none and not stated allergens apart, through an import', async () => {
+		const ingredient = (name: string, ...more: string[]) =>
+			[`name: ${name}`, 'category: verdura', 'cost: low', 'diet: vegan', ...more].join('\n');
+		await writeContent(
+			db,
+			validContent({
+				lists,
+				ingredients: {
+					latte: ingredient('Latte', 'allergens: [milk]'),
+					riso: ingredient('Riso', 'allergens: [none]'),
+					sale: ingredient('Sale')
+				},
+				recipes: {}
+			})
+		);
+		const out = await exported();
+		const allergensOf = (id: string) => yamlOf(out, `ingredients/${id}.yaml`).allergens;
+		expect(['latte', 'riso', 'sale'].map(allergensOf)).toEqual([['milk'], ['none'], undefined]);
+
+		await second.empty();
+		expect(await importContent(second.db, { contentPath: out, photosPath: tempDir() })).toEqual(
+			expect.objectContaining({ ok: true })
+		);
+		const states = async (database: typeof db) =>
+			rows(
+				database,
+				'select id, no_allergens, allergen from ingredient left join ingredient_allergen on ingredient_id = id order by id'
+			);
+		expect(await states(second.db)).toEqual(await states(db));
+		expect(await states(second.db)).toEqual([
+			{ id: 'latte', no_allergens: 0, allergen: 'milk' },
+			{ id: 'riso', no_allergens: 1, allergen: null },
+			{ id: 'sale', no_allergens: 0, allergen: null }
+		]);
+	});
+
 	it('writes each photo in both formats, keeping the stored bytes, with white for transparency', async () => {
 		await seed();
 		await db.insert(t.recipePhoto).values({ recipeId: 'pasta', ...photo(transparent) });

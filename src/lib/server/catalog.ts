@@ -1,6 +1,7 @@
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { byIndexKey, cardIngredients } from '../card-index.ts';
 import type { CountryCode } from '../content-codes.ts';
+import { allergenState } from '../ingredient-view.ts';
 import { recipeDiet } from '../recipe-view.ts';
 import { byName } from '../sort.ts';
 import type { Db } from './db/index.ts';
@@ -80,7 +81,8 @@ export const listIngredientCards = async (db: Db, ids: string[]) => {
 				categoryName: sql<string>`${ingredientCategory.name}`.as('category_name'),
 				diet: ingredient.diet,
 				cost: ingredient.cost,
-				photo: ingredient.photo
+				photo: ingredient.photo,
+				noAllergens: ingredient.noAllergens
 			})
 			.from(ingredient)
 			.innerJoin(ingredientCategory, eq(ingredient.categoryId, ingredientCategory.id))
@@ -109,6 +111,7 @@ const recipeQueries = (db: Db, id?: string) =>
 				id: ingredient.id,
 				name: ingredient.name,
 				diet: ingredient.diet,
+				noAllergens: ingredient.noAllergens,
 				quantity: recipeIngredient.quantity,
 				// An alias for the reason given in `getIngredient`.
 				unitName: sql<string | null>`${unit.name}`.as('unit_name'),
@@ -128,7 +131,11 @@ const recipeQueries = (db: Db, id?: string) =>
 			.where(id === undefined ? undefined : eq(recipeTool.recipeId, id))
 			.orderBy(asc(recipeTool.position)),
 		db
-			.select({ recipeId: recipeIngredient.recipeId, allergen: ingredientAllergen.allergen })
+			.select({
+				recipeId: recipeIngredient.recipeId,
+				ingredientId: recipeIngredient.ingredientId,
+				allergen: ingredientAllergen.allergen
+			})
 			.from(recipeIngredient)
 			.innerJoin(
 				ingredientAllergen,
@@ -150,6 +157,15 @@ function assembleRecipes(rows: Rows<ReturnType<typeof recipeQueries>>) {
 	const allergensOf = Map.groupBy(allergens, (r) => r.recipeId);
 	return recipes.map(({ recipe, courseName }) => {
 		const ingredients = linesOf.get(recipe.id) ?? [];
+		const listed = allergensOf.get(recipe.id) ?? [];
+		const withRows = new Set(listed.map((r) => r.ingredientId));
+		const unstated = ingredients.filter(
+			(i) =>
+				allergenState({
+					allergens: withRows.has(i.id) ? [i.id] : [],
+					noAllergens: i.noAllergens
+				}) === 'unstated'
+		);
 		return {
 			...recipe,
 			courseName,
@@ -162,7 +178,11 @@ function assembleRecipes(rows: Rows<ReturnType<typeof recipeQueries>>) {
 				note: i.note,
 				group: i.group
 			})),
-			allergens: [...new Set((allergensOf.get(recipe.id) ?? []).map((r) => r.allergen))],
+			allergens: [...new Set(listed.map((r) => r.allergen))],
+			// Each name once: an ingredient can be on several lines.
+			unstatedAllergens: [...new Map(unstated.map((i) => [i.id, i])).values()]
+				.sort(byName)
+				.map((i) => i.name),
 			diet: recipeDiet(ingredients.map((i) => i.diet))
 		};
 	});
@@ -197,6 +217,7 @@ export const listCards = async (db: Db) =>
 			difficulty: r.difficulty,
 			tools: r.tools,
 			allergens: r.allergens,
+			unstatedAllergens: r.unstatedAllergens,
 			ingredients: cardIngredients(r.ingredients)
 		}))
 		.sort(byIndexKey);

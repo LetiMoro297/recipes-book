@@ -40,7 +40,13 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 });
 
-const zenzero = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+const zenzero = {
+	name: 'Zenzero',
+	category: 'verdura',
+	cost: 'low',
+	diet: 'vegan',
+	allergens: ['none']
+};
 const torta = {
 	title: 'Torta al limone',
 	description: 'Buona.',
@@ -52,7 +58,9 @@ const torta = {
 	steps_grouped: false,
 	ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
 	new_ingredients: { peperoncino: 'Peperoncino' },
-	ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+	ingredient_drafts: {
+		peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+	},
 	steps: [{ text: 'Mescola.' }, { text: 'Cuoci.' }]
 };
 
@@ -124,6 +132,37 @@ describe('save action', () => {
 		]);
 		expect(await query('select id from recipe')).toEqual([{ id: 'pasta' }]);
 		expect(await log()).toEqual([]);
+	});
+
+	it('saves "Nessuno" as a declaration and the allergens as rows', async () => {
+		const described = { category: 'verdura', cost: 'low', diet: 'vegan' };
+		const draft = {
+			...torta,
+			ingredients: [{ ingredient: 'peperoncino' }, { ingredient: 'burro' }],
+			new_ingredients: { peperoncino: 'Peperoncino', burro: 'Burro' },
+			ingredient_drafts: {
+				peperoncino: { ...described, allergens: ['none'] },
+				burro: { ...described, allergens: ['milk'] }
+			}
+		};
+		expect(await save('ricetta', draft)).toMatchObject({ status: 303 });
+		expect(
+			await query(
+				"select id, no_allergens, allergen from ingredient left join ingredient_allergen on ingredient_id = id where id in ('burro', 'peperoncino') order by id"
+			)
+		).toEqual([
+			{ id: 'burro', no_allergens: 0, allergen: 'milk' },
+			{ id: 'peperoncino', no_allergens: 1, allergen: null }
+		]);
+	});
+
+	it('refuses an ingredient without allergens, writing nothing', async () => {
+		const before = await everything();
+		const { allergens: _, ...draft } = zenzero; // eslint-disable-line @typescript-eslint/no-unused-vars
+		expect(await save('ingrediente', draft)).toMatchObject(
+			refused(400, { field: 'allergens', message: 'Questa risposta è obbligatoria.' })
+		);
+		expect(await everything()).toEqual(before);
 	});
 
 	it('writes the rows of the first load of the same content', async () => {
@@ -226,29 +265,48 @@ describe('save action', () => {
 		expect(await everything()).toEqual(before);
 	});
 
-	it('refuses a declared body over 10 000 000 bytes, discarding it', async () => {
-		const request = (length: number, body: BodyInit = 'x') =>
-			requestOf({
-				body,
-				headers: { 'Content-Length': String(length) },
-				duplex: 'half'
-			} as RequestInit);
-		const before = await everything();
-		const over = request(10_000_001);
-		const parsed = vi.spyOn(over, 'formData');
-		expect(await send('ricetta', 'riepilogo', over)).toMatchObject({ status: 413 });
-		expect(over.bodyUsed).toBe(true);
-		expect(parsed).not.toHaveBeenCalled();
-		const cut = new ReadableStream({
-			pull: () => {
-				throw new Error('disconnected');
+	/** A save whose body is a stream of `size` zeros, with no `Content-Length`; `cut` fails after them. */
+	const streamed = (size: number, cut = false) => {
+		let sent = 0;
+		const body = new ReadableStream({
+			pull: (controller) => {
+				if (sent < size) {
+					const chunk = new Uint8Array(Math.min(1_000_000, size - sent));
+					sent += chunk.length;
+					controller.enqueue(chunk);
+				} else if (cut) controller.error(new Error('disconnected'));
+				else controller.close();
 			}
 		});
-		expect(await send('ricetta', 'riepilogo', request(10_000_001, cut))).toMatchObject({
-			status: 413
-		});
+		const headers = { 'Content-Type': 'multipart/form-data; boundary=x' };
+		return requestOf({ body, headers, duplex: 'half' } as RequestInit);
+	};
+
+	it.each([
+		['over 10 000 000 bytes', 10_000_001, false, 413],
+		['cut after the limit', 10_000_001, true, 413],
+		['of 10 000 000 bytes, not a form', 10_000_000, false, 400],
+		['cut before the limit', 1000, true, 400]
+	])('answers a body %s', async (_, size, cut, status) => {
+		const before = await everything();
+		const request = streamed(size, cut);
+		expect(await send('ricetta', 'riepilogo', request)).toMatchObject({ status });
+		expect(request.bodyUsed).toBe(true);
 		expect(await everything()).toEqual(before);
-		expect(await send('ricetta', 'riepilogo', request(10_000_000))).toMatchObject({ status: 400 });
+	});
+
+	it.each([
+		['servings', 31, 'da 1 a 30'],
+		['servings', 150, 'da 1 a 30'],
+		['servings', 1e20, 'da 1 a 30'],
+		['prep_minutes', 2881, 'da 0 a 2880'],
+		['cook_minutes', 2881, 'da 0 a 2880']
+	])('refuses %s: %d, writing nothing', async (field, value, range) => {
+		const before = await everything();
+		expect(await save('ricetta', { ...torta, [field]: value })).toMatchObject(
+			refused(400, { field, message: `Scrivi un numero intero ${range}.` })
+		);
+		expect(await everything()).toEqual(before);
 	});
 });
 

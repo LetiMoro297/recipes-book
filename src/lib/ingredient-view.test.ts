@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { costLevel, orderAllergens, seasonCells, visibleOrigin } from './ingredient-view.ts';
+import {
+	allergenTexts,
+	costLevel,
+	orderAllergens,
+	seasonCells,
+	visibleOrigin
+} from './ingredient-view.ts';
 
 describe('visibleOrigin', () => {
 	it('puts Italy first', () => {
@@ -45,6 +51,12 @@ describe('seasonCells', () => {
 
 it('gives the cost level', () => {
 	expect([costLevel('low'), costLevel('medium'), costLevel('high')]).toEqual([1, 2, 3]);
+});
+
+it('shows listed allergens even if declared without, else why there are none', () => {
+	expect(allergenTexts({ allergens: ['milk'], noAllergens: true })).toEqual(['Latte']);
+	expect(allergenTexts({ allergens: [], noAllergens: true })).toEqual(['Nessuno']);
+	expect(allergenTexts({ allergens: [], noAllergens: false })).toEqual(['non indicato']);
 });
 
 it('orders the allergens as the EU list', () => {

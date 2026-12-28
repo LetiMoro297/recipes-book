@@ -27,7 +27,8 @@ const ingredients: Data['ingredients'] = [
 		diet: 'vegan',
 		cost: 'low',
 		photo: null,
-		allergens: []
+		allergens: [],
+		noAllergens: true
 	}
 ];
 const steps = (...texts: string[]) => texts.map((text) => ({ text, group: null }));
@@ -52,6 +53,7 @@ const base: Recipe = {
 	ingredients: [line()],
 	steps: steps('Bollire l’acqua.'),
 	allergens: [],
+	unstatedAllergens: [],
 	diet: 'vegan'
 };
 
@@ -188,6 +190,19 @@ describe('recipe page', () => {
 		const text = body({ allergens: ['milk', 'eggs', 'gluten'] });
 		expect(all(text, /<li>(Glutine|Uova|Latte)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
 		expect(body()).not.toContain('Allergeni');
+	});
+
+	it('warns, after the known allergens, about the ingredients that state none', () => {
+		const unstatedAllergens = ['Pasta', 'Uova'];
+		const warning = '<p>Allergeni incompleti: non indicati per Pasta, Uova.</p>';
+		inOrder(body({ allergens: ['milk'], unstatedAllergens }), [
+			'<li>Latte</li>',
+			warning,
+			'>Ingredienti<'
+		]);
+		const alone = body({ unstatedAllergens });
+		expect(alone).toContain(warning);
+		expect(alone).not.toContain('>Allergeni<');
 	});
 
 	describe('ingredients', () => {

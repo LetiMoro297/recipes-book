@@ -68,6 +68,7 @@ describe('listIngredientCards', () => {
 				diet: 'vegan',
 				cost: 'low',
 				photo: null,
+				noAllergens: false,
 				allergens: expect.arrayContaining(['milk', 'gluten'])
 			}
 		]);
@@ -253,6 +254,33 @@ describe('getRecipe', () => {
 		expect((await read(recipeWith())).allergens).toEqual([]);
 	});
 
+	it('names once, in Italian order, the ingredients whose allergens are not stated', async () => {
+		await writeContent(
+			db,
+			validContent({
+				ingredients: {
+					latte: ingredientWith('name: Latte intero', 'allergens: [milk]'),
+					uova: ingredientWith('name: Uova'),
+					pasta: ingredientWith('name: Pasta'),
+					riso: ingredientWith('name: Riso', 'allergens: [none]')
+				},
+				recipes: {
+					torta: recipeWith(
+						'ingredients:\n  - {ingredient: uova, group: A}\n  - {ingredient: latte, group: A}\n  - {ingredient: uova, group: B}\n  - {ingredient: pasta, group: B}\n  - {ingredient: riso, group: B}'
+					),
+					pane: recipeWith('title: Pane', 'ingredients:\n  - ingredient: riso')
+				}
+			})
+		);
+		expect((await getRecipe(db, 'torta'))!.unstatedAllergens).toEqual(['Pasta', 'Uova']);
+		expect((await listCards(db)).map((c) => [c.id, c.unstatedAllergens])).toEqual([
+			['pane', []],
+			['torta', ['Pasta', 'Uova']]
+		]);
+		expect(await getIngredient(db, 'riso')).toMatchObject({ noAllergens: true, allergens: [] });
+		expect(await listIngredientCards(db, ['riso'])).toMatchObject([{ noAllergens: true }]);
+	});
+
 	it('derives the diet from the ingredients', async () => {
 		expect((await read()).diet).toBe('none');
 		expect((await read(recipeWith())).diet).toBe('vegan');
@@ -278,6 +306,7 @@ describe('getRecipe', () => {
 			);
 			const [card] = await listCards(db);
 			expect({ ...card, allergens: [...card.allergens].sort() }).toEqual({
+				unstatedAllergens: ['Sale'],
 				id: 'pasta',
 				title: 'Pasta',
 				indexTitle: null,

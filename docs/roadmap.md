@@ -9,12 +9,12 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
-| `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |
-| `recipe-delete` | feat | Second session. Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
-| `ingredient-delete` | feat | Second session. Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
+| `recipe-edit` | feat | Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
+| `ingredient-edit` | feat | The same for ingredients. | `recipe-edit` | medium |
+| `recipe-delete` | feat | Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
+| `ingredient-delete` | feat | Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
+| `manage-lists` | feat | Still to explore. Courses, units, tools and ingredient categories: in the wizard a choice "Altro" opens a text screen; the entry is cleaned (spaces, first letter upper case) and added to the list. Only the super user corrects entries, on a "Gestione" page. Open: whether the super user is the owner or a new level; units stay lower case and may have a plural; near duplicates; splitting it in two changes. | `recipe-edit` | to agree |
 
-The human agreed two sessions: this one ends after `browser-e2e`; a second one does the rest.
 
 ## Ideas
 
@@ -26,7 +26,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Adding a recipe on a narrow phone (360 px, seen in WebKit): the fixed "Indietro" arrow covers the "Avanti" button and catches the tap. The browser test presses Enter to get around it: restore the click once fixed. | mid | mid |
+| The backup cannot be restored: the import refuses its `author` field and `.jpg` photos (tried on 2026-12-28), and users and invites are not in it. A restore command with a round-trip test; it changes ADR 0007 and 0008 ("never back"), so it needs a new ADR. | high | low |
 | Photo upload leftovers (`site-photo-upload` evaluation): the send error stays after removing photos; a huge image (>270 MP) is reported as unreadable. | low | low |
 | ADR 0008 says the repository holds no real content, but the `backup` branch (ADR 0007) and git history do: name the exception. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
@@ -34,8 +34,8 @@ urgency, then impact.
 | Recipe link leftovers (`recipe-origin`): `https://www.` is accepted and shows as an empty link; a very long host may overflow on a phone (not checked). | low | low |
 | Photo inbox leftovers (from the `photo-flow` evaluation): the photo comment in the two templates and in `pasta.yaml` / `olio.yaml` still says the import "replaces" the photo (the original is now kept); a tracked `<id>.WEBP` (uppercase) next to an inbox photo gives "two photos"; no import-level test for an ingredient photo from the inbox; the `docs/content.md` table rows are not aligned. | low | low |
 | Small leftovers of the add core (`checkAnswer`/`parseAnswer`, from the terminal and wizard evaluations): `months` and `origin` lists accept duplicates (`['IT','IT']`); a typo in a numeric option list (months) reads `"NaN" non è tra le scelte possibili.`; a non-string value for a `choice` field reads `"[object Object]" non è tra le scelte possibili.` (only hand-built requests); the server action does not trim string values (the wizard does); two Italian messages in `submit.ts` are not in `labels.ts`; "nothing sent before the end" has no automated test. | low | low |
-| Small leftovers of the site wizard (from the lists and finish evaluations): `removeEntry` has no range guard (not reachable from the UI); `entryOf`/`fieldsAsked` in `flow.ts` call `pendingOf(draft)` without the database's ingredients while `submit`, `inputOf` and the hub pass them, so an ingredient created by someone else while a draft is open can shift a position (answers stay keyed by id); `docs/manual-steps.md` "Aggiungi" has two "Look and phone" bullets to merge. | low | low |
-| Sign-in leftovers (`google-login` evaluations): an owner `POST /utenti?/create` sent as `text/plain` answers 500 (only hand-built requests); a save with an expired session shows the upload error instead of the sign-in page (draft kept); no test reads the session `Set-Cookie` attributes; `site-access` "Closed site" wording ignores visitors and SvelteKit's own 308/403 answers; the invite name limit (60) is written three times; the README says every page has a ☰ button, but visitors see none. | low | low |
+| Small leftovers of the site wizard (from the lists and finish evaluations): `removeEntry` has no range guard (not reachable from the UI); `entryOf`/`fieldsAsked` in `flow.ts` call `pendingOf(draft)` without the database's ingredients while `submit`, `inputOf` and the hub pass them, so an ingredient created by someone else while a draft is open can shift a position (answers stay keyed by id). | low | low |
+| Sign-in leftovers (`google-login` evaluations): an owner `POST /utenti?/create` sent as `text/plain` answers 500 (only hand-built requests); a save with an expired session shows the upload error instead of the sign-in page (draft kept); no test reads the session `Set-Cookie` attributes; `site-access` "Closed site" wording ignores visitors and SvelteKit's own 308/403 answers; the invite name limit (60) is written three times. | low | low |
 
 ### Frontend
 
@@ -46,6 +46,7 @@ urgency, then impact.
 | Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |
 | Check by hand the shopping list sheet with a long list (it scrolls inside the sheet, rows stay on the rules) once a recipe with groups has many ingredients: today's recipes only give short lists. | low | low |
 | Users page: same row layout for every user. The level menu and buttons always go below name and email, never beside them (today they sit beside a short email). | low | low |
+| Contrast of the ingredient names on the terracotta recipe card: about 4.36:1, below the WCAG AA 4.5:1 for normal text. | low | low |
 
 ### Features
 
@@ -53,6 +54,7 @@ urgency, then impact.
 |---|---|---|
 | Add a recipe from a link or a text with an LLM, after the migration: read `schema.org/Recipe` data without an LLM when present; LM Studio locally to translate and match ingredients; send a draft to the online database, reviewed in the summary screen before saving. No database sync. | mid | low |
 | Nutritional values of ingredients (e.g. kcal per 100 g). | low | low |
+| Sessions, if the site gets a wider audience: a button "Esci da tutti i dispositivi" and sessions of 90 days renewed by use (today 365, fixed). Until then a lost phone is handled by blocking its user; the owner cannot be blocked. | mid | low |
 | Site in Italian or English, with automatic translation of the content. | low | low |
 
 ### Tooling
@@ -60,7 +62,11 @@ urgency, then impact.
 | Idea | Impact | Urgency |
 |---|---|---|
 | Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
-| Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
+| Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. It is slow mostly because `.npmrc` gives each worktree its own cache: try copying `node_modules` from the session worktree (`cp -c -R`, only with an identical `package-lock.json`; not tried yet), else a shared cache (`--cache`, `--prefer-offline`). Process session. | mid | low |
+| `.claude/settings.json`: remove `rm -rf .cache/test/*` and the `git -C *` rules; limit `git worktree add` and `remove` to `.worktrees/`. `docs/agents/orchestrator.md`, §2: the spawn example says reasoning `high`, the table `medium` or `low`. Process session. | mid | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
+| Inserts by column position (`sign-in.ts`, `users.ts`): name the columns, when those tables change. | low | low |
+| Database index on `recipe_ingredient.ingredient_id`: "recipes using this ingredient" reads the whole table. Only once there are thousands of recipe lines. | low | low |
 | `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the change `browser-e2e`), saved in a git-ignored folder for the human to upload. Process session. | low | low |
+| `docs/git.md` says only `checks` is required on `master`, but the human adds `openspec` and `commitlint` on GitHub: align it. Process session. | low | low |

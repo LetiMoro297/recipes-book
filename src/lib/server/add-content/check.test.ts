@@ -106,7 +106,9 @@ describe('same verdict and rows as the import', () => {
 		['a repeated tool', only({ tools: ['forno', 'forno'] }), ['tools']],
 		['a repeated month', alone({ months: [1, 1] }), ['months']],
 		['a repeated origin', alone({ origin: ['IT', 'IT'] }), ['origin']],
-		['a repeated allergen', alone({ allergens: ['milk', 'milk'] }), ['allergens']]
+		['a repeated allergen', alone({ allergens: ['milk', 'milk'] }), ['allergens']],
+		['no allergens declared', alone({ allergens: ['none'] }), []],
+		['none with an allergen', alone({ allergens: ['none', 'milk'] }), ['allergens']]
 	];
 
 	it.each(cases)('%s', (_name, addition, fields) => {

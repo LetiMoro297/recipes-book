@@ -1,9 +1,11 @@
 import { isMap } from 'yaml';
 import { basename, extname, join } from 'node:path';
-import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
+import { allergens, costs, countryCodes, diets, noAllergensValue } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
+import { splitAllergens } from '../../ingredient-view.ts';
 import { isWebAddress } from '../../web-address.ts';
+import { recipeMax } from '../../recipe-limits.ts';
 import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
@@ -90,6 +92,11 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 	});
 	if (!m) return {};
 	const name = text(ctx, m.name);
+	const answer = unique(ctx, items(ctx, m.allergens), (c, f) =>
+		oneOf(c, f, [noAllergensValue, ...allergens])
+	);
+	if (m.allergens && answer.includes(noAllergensValue) && answer.length > 1)
+		bad(ctx, m.allergens, `'${noAllergensValue}' goes alone: remove it or the allergens`);
 	const value = {
 		id: src.id,
 		name,
@@ -99,7 +106,7 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		description: text(ctx, m.description),
 		months: unique(ctx, items(ctx, m.months), (c, f) => int(c, f, 1, 12)),
 		origin: unique(ctx, items(ctx, m.origin), country),
-		allergens: unique(ctx, items(ctx, m.allergens), (c, f) => oneOf(c, f, allergens))
+		...splitAllergens(answer)
 	};
 	return {
 		// A valid name is compared even when the file has other errors; an invalid one is not.
@@ -205,9 +212,9 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		title,
 		indexTitle,
 		description: text(ctx, m.description),
-		servings: int(ctx, m.servings, 1),
-		prepMinutes: int(ctx, m.prep_minutes, 0),
-		cookMinutes: int(ctx, m.cook_minutes, 0),
+		servings: int(ctx, m.servings, 1, recipeMax.servings),
+		prepMinutes: int(ctx, m.prep_minutes, 0, recipeMax.prep_minutes),
+		cookMinutes: int(ctx, m.cook_minutes, 0, recipeMax.cook_minutes),
 		difficulty: int(ctx, m.difficulty, 1, 5),
 		courseId: ref(ctx, m.course, refs.courses, 'courses.yaml'),
 		source: text(ctx, m.source),

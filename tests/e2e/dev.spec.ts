@@ -35,6 +35,19 @@ test.describe('npm run dev', () => {
 		}
 	});
 
+	test('allows injected styles and the reload worker, but no inline script without its nonce', async () => {
+		const { stop, get } = await dev({ D1_STATE_PATH: `${tempDir()}/d1` });
+		try {
+			const policy = (await get('/accesso')).headers.get('content-security-policy')!.split('; ');
+			expect(policy).toContain("style-src 'self' 'unsafe-inline'");
+			expect(policy).toContain("worker-src 'self' blob:");
+			const scripts = policy.find((directive) => directive.startsWith('script-src '));
+			expect(scripts).toMatch(/^script-src 'self' 'nonce-[^']+'$/);
+		} finally {
+			stop();
+		}
+	});
+
 	test('invalid content is reported and the dev server answers', async () => {
 		const { stop, get, output } = await dev({
 			D1_STATE_PATH: `${tempDir()}/d1`,

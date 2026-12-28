@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the shared Italian texts for the fixed content codes (diets, costs, allergens, months) and the Italian country names and flags.
-
 ## Requirements
-
 ### Requirement: Country names and flags
 The module SHALL give, for a country code of `src/lib/content-codes.ts`, its Italian name and its flag emoji. The name SHALL come from the platform's Italian region names (`Intl.DisplayNames`), not from a list written in the code. The flag SHALL be computed from the two letters of the code (the two regional-indicator symbols), with no table of flags.
 
@@ -47,3 +45,11 @@ The Italian texts for the codes of `src/lib/content-codes.ts` SHALL be defined o
 #### Scenario: Texts
 - **WHEN** the cost of `medium`, the allergen `nuts`, the allergen `sulphites` and the month 1 and 12 are asked
 - **THEN** the answers are "Costo medio", "Frutta a guscio", "Anidride solforosa e solfiti", "gennaio" and "dicembre"
+
+### Requirement: Allergen state texts
+`src/lib/labels.ts` SHALL define "Nessuno" (no allergens), "non indicato" (not stated) and the warning "Allergeni incompleti: non indicati per <names>.", the names separated by ", ".
+
+#### Scenario: Warning text
+- **WHEN** the warning is asked for "Pasta" and "Uova"
+- **THEN** it is "Allergeni incompleti: non indicati per Pasta, Uova."
+

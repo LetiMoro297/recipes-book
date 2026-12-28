@@ -7,6 +7,7 @@ import { validate } from '../server/content/validate.ts';
 import { emptyRecipeDraft } from './draft.ts';
 import type { RecipeDraft } from './draft.ts';
 import {
+	addPick,
 	checkAnswer,
 	ingredientFields,
 	lineFields,
@@ -37,12 +38,13 @@ describe('field catalogue', () => {
 		expect(keys(stepFields)).toEqual(['group', 'text']);
 		expect(at(recipeFields, 'ingredients').fields).toBe(lineFields);
 		expect(at(recipeFields, 'steps').fields).toBe(stepFields);
-		const docs = ['docs/content.md', 'content/templates/ingredient.yaml']
+		const templates = ['recipe', 'ingredient']
+			.map((kind) => `content/templates/${kind}.yaml`)
 			.map((p) => readFileSync(p, 'utf8'))
 			.join('');
 		for (const f of all) {
 			expect(['id', 'photo']).not.toContain(f.key);
-			expect(docs + readFileSync('content/templates/recipe.yaml', 'utf8')).toContain(f.key);
+			expect(templates).toContain(f.key);
 		}
 	});
 
@@ -73,7 +75,8 @@ describe('field catalogue', () => {
 			...['title', 'description', 'servings', 'prep_minutes', 'difficulty', 'course'],
 			...['ingredients', 'steps']
 		]);
-		expect(required(ingredientFields)).toEqual(['name', 'category', 'cost', 'diet']);
+		// The import leaves the allergens optional: a file can say "not stated".
+		expect(required(ingredientFields)).toEqual(['name', 'category', 'cost', 'diet', 'allergens']);
 		expect(required(lineFields)).toEqual(['ingredient']);
 		expect(required(stepFields)).toEqual(['text']);
 	});
@@ -92,11 +95,14 @@ describe('field catalogue', () => {
 		const values = (f: Field) => f.options!.map((o) => o.value);
 		expect(values(at(ingredientFields, 'cost'))).toEqual(costs);
 		expect(values(at(ingredientFields, 'diet'))).toEqual(diets);
-		expect(values(at(ingredientFields, 'allergens'))).toEqual(allergens);
+		expect(values(at(ingredientFields, 'allergens'))).toEqual(['none', ...allergens]);
 		expect(values(at(ingredientFields, 'months'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 		expect(values(at(ingredientFields, 'origin'))).toEqual(countryCodes);
 		expect(at(ingredientFields, 'cost').options![0].label).toBe('Costo basso');
-		expect(at(ingredientFields, 'allergens').options![0].label).toBe('Glutine');
+		expect(at(ingredientFields, 'allergens').options!.slice(0, 2)).toEqual([
+			{ value: 'none', label: 'Nessuno' },
+			{ value: 'gluten', label: 'Glutine' }
+		]);
 		expect(at(ingredientFields, 'months').options![0].label).toBe('Gennaio');
 		expect(at(ingredientFields, 'origin').options!.find((o) => o.value === 'IT')!.label).toBe(
 			'Italia'
@@ -157,6 +163,29 @@ describe('checkAnswer', () => {
 		expect(checkAnswer(course, undefined)).toMatch(/obbligatoria/);
 	});
 
+	it('requires the allergens, and "Nessuno" alone', () => {
+		const field = at(ingredientFields, 'allergens');
+		const required = 'Questa risposta è obbligatoria.';
+		expect(
+			[undefined, [], ['none'], ['milk'], ['none', 'milk']].map((v) => checkAnswer(field, v))
+		).toEqual([
+			required,
+			required,
+			undefined,
+			undefined,
+			'"Nessuno" non si può scegliere insieme ad altri.'
+		]);
+	});
+
+	it('replaces the picks when "Nessuno" or an allergen follows the other', () => {
+		let picks: string[] = [];
+		const after = ['milk', 'eggs', 'none', 'gluten'].map(
+			(v) => (picks = addPick(picks, v, 'none'))
+		);
+		expect(after).toEqual([['milk'], ['milk', 'eggs'], ['none'], ['gluten']]);
+		expect(addPick(['1'], '2')).toEqual(['1', '2']);
+	});
+
 	// `snap()` has the ingredient `pomodoro`, the course `primo` and the unit `g`.
 	const base: RecipeDraft = {
 		...emptyRecipeDraft(),
@@ -176,7 +205,20 @@ describe('checkAnswer', () => {
 		return !errors.some((e) => e.line === line);
 	};
 
-	it.each([0, 1, 5, 6, -1])('gives the verdict of the import on %d', (n) => {
+	it('refuses numbers over their upper limits', () => {
+		for (const [key, max, range] of [
+			['servings', 30, 'da 1 a 30'],
+			['prep_minutes', 2880, 'da 0 a 2880'],
+			['cook_minutes', 2880, 'da 0 a 2880']
+		] as const) {
+			const field = at(recipeFields, key);
+			expect(checkAnswer(field, max), key).toBeUndefined();
+			for (const n of [max + 1, 1e20])
+				expect(checkAnswer(field, n), key).toBe(`Scrivi un numero intero ${range}.`);
+		}
+	});
+
+	it.each([0, 1, 5, 6, -1, 30, 31, 2880, 2881])('gives the verdict of the import on %d', (n) => {
 		for (const key of ['servings', 'prep_minutes', 'cook_minutes', 'difficulty']) {
 			expect(checkAnswer(at(recipeFields, key), n) === undefined, key).toBe(
 				importAccepts({ ...base, [key]: n }, key)

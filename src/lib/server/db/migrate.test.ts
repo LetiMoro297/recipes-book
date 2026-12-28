@@ -115,6 +115,33 @@ describe('runMigrations', () => {
 		expect(await groups('recipe_step')).toEqual([row]);
 	});
 
+	it('adds no_allergens to a database with content, false for every ingredient, losing nothing', async () => {
+		const db = await open();
+		await runMigrations(db, before('0010'));
+		const inserts = [
+			"INSERT INTO ingredient_category VALUES ('c', 'Cat', 0)",
+			"INSERT INTO course VALUES ('co', 'Corso', 0)",
+			"INSERT INTO ingredient (id, name, category_id, cost, diet) VALUES ('i', 'Latte', 'c', 'low', 'vegetarian')",
+			"INSERT INTO ingredient (id, name, category_id, cost, diet) VALUES ('s', 'Sale', 'c', 'low', 'vegan')",
+			"INSERT INTO ingredient_allergen VALUES ('i', 'milk')",
+			`INSERT INTO recipe (id, title, description, servings, prep_minutes, difficulty, course_id)
+				VALUES ('r', 'Torta', 'Dolce', 4, 10, 2, 'co')`,
+			"INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id) VALUES ('r', 0, 'i'), ('r', 1, 's')"
+		];
+		for (const insert of inserts) await rows(db, insert);
+		await runMigrations(db);
+
+		expect(await rows(db, 'SELECT id, no_allergens FROM ingredient ORDER BY id')).toEqual([
+			{ id: 'i', no_allergens: 0 },
+			{ id: 's', no_allergens: 0 }
+		]);
+		expect(await rows(db, 'SELECT * FROM ingredient_allergen')).toEqual([
+			{ ingredient_id: 'i', allergen: 'milk' }
+		]);
+		expect(await rows(db, 'SELECT ingredient_id FROM recipe_ingredient')).toHaveLength(2);
+		expect(await rows(db, 'PRAGMA foreign_key_check')).toEqual([]);
+	});
+
 	it('creates a table added to a schema through a generated migration', async () => {
 		const dir = tempDir();
 		writeFileSync(

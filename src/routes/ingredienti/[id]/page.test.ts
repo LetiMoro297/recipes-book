@@ -20,6 +20,7 @@ const aglio: Ingredient = {
 	months: [],
 	origin: [],
 	allergens: [],
+	noAllergens: false,
 	recipes: []
 };
 
@@ -113,7 +114,7 @@ describe('ingredient page', () => {
 
 	it('shows the season strip with accessible names', () => {
 		const text = body({ months: [8, 6, 7] });
-		const cells = all(text, /<li[^>]*>(.*?)<\/li>/g);
+		const cells = all(text.match(/<ol[\s\S]*?<\/ol>/)![0], /<li[^>]*>(.*?)<\/li>/g);
 		expect(cells).toHaveLength(12);
 		expect(all(text, /<span aria-hidden="true">(.)<\/span>/g).join('')).toBe('GFMAMGLASOND');
 		expect(all(text, /class="sr-only[^"]*">([^<]*)</g)).toEqual([
@@ -146,7 +147,8 @@ describe('ingredient page', () => {
 		expect(text).toContain('🇮🇹');
 		expect(text).not.toContain('e altri');
 		const many = body({ origin: ['FR', 'ES', 'DE', 'IT', 'PT'] });
-		expect(all(many, /<li>(?:<span[^>]*>[^<]*<\/span> )?([^<]*)<\/li>/g)).toEqual([
+		const list = many.match(/Origine<\/span>\s*<ul>[\s\S]*?<\/ul>/)![0];
+		expect(all(list, /<li>(?:<span[^>]*>[^<]*<\/span> )?([^<]*)<\/li>/g)).toEqual([
 			'Italia',
 			'Francia',
 			'Spagna',
@@ -154,10 +156,14 @@ describe('ingredient page', () => {
 		]);
 	});
 
-	it('hides origin and allergens when there are none', () => {
-		const text = body();
-		expect(text).not.toContain('Origine');
-		expect(text).not.toContain('Allergeni');
+	it('hides the origin when there is none', () => {
+		expect(body()).not.toContain('Origine');
+	});
+
+	it('always says what is known of the allergens', () => {
+		const line = (value: string) => new RegExp(`Allergeni</span>\\s*<ul>\\s*<li>${value}</li>`);
+		expect(body()).toMatch(line('non indicato'));
+		expect(body({ noAllergens: true })).toMatch(line('Nessuno'));
 	});
 
 	it('lists the allergens in the EU order', () => {

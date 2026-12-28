@@ -135,11 +135,19 @@ The files SHALL be parsed as YAML 1.2. The import SHALL report as errors: a YAML
 - **THEN** `NO` is read as the text `NO` (Norway), not as a boolean, and no error is reported
 
 ### Requirement: Type and range checks
-The import SHALL report as errors: a value of the wrong type (text where a number is expected, a number or a mapping where a text is expected, a number that is not whole where a whole number is expected, a quantity that is not a finite number); a number out of range (`servings` 0, `difficulty` 6, `quantity` 0 or negative, `prep_minutes` negative, a month outside 1–12); a value outside an enumeration (`cost`, `diet`, an allergen code).
+The import SHALL report as errors: a value of the wrong type (text where a number is expected, a number or mapping where a text is expected, a number not whole where a whole one is expected, a quantity not finite); a number out of range (`servings` outside 1–30, `prep_minutes` or `cook_minutes` outside 0–2880, `difficulty` outside 1–5, `quantity` 0 or negative, a month outside 1–12); a value outside an enumeration (`cost`, `diet`, an allergen code).
 
 #### Scenario: Ranges and types
 - **WHEN** recipes have `servings: 0`, `difficulty: 6`, `prep_minutes: -5`, `servings: 2.5`, `servings: "4"` or `quantity: 1/2` (text) or `quantity: 0`
 - **THEN** each is reported as an error on its line
+
+#### Scenario: Upper limits
+- **WHEN** recipes have `servings: 31`, `servings: 1e20`, `prep_minutes: 2881` or `cook_minutes: 2881`
+- **THEN** each is reported as an error on its line
+
+#### Scenario: At the limits
+- **WHEN** a recipe has `servings: 30`, `prep_minutes: 2880` and `cook_minutes: 2880`
+- **THEN** it is imported with these values
 
 ### Requirement: Empty and repeated values
 The import SHALL report as errors: an empty text after trimming, or an empty list, in a field that is written; a repeated month, country, allergen or tool in a list.

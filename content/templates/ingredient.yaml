@@ -42,4 +42,5 @@ diet: vegan
 
 # allergens: Fixed code. Any of gluten, crustaceans, eggs, fish, peanuts, soy, milk, nuts, celery,
 # mustard, sesame, sulphites, lupin, molluscs. No repetition.
+# Write [none], alone, when it contains none of them. Without the field they are "not stated".
 # allergens: [celery]

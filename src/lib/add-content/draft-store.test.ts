@@ -42,6 +42,7 @@ describe('draft store', () => {
 		expect(
 			load('{"v":1,"draft":{"servings":"x","title":"Torta","extra":1,"prep_minutes":-1}}')
 		).toEqual({ title: 'Torta' });
+		expect(load('{"v":1,"draft":{"title":"Torta","servings":150}}')).toEqual({ title: 'Torta' });
 		expect(load('{"v":1,"draft":{"title":5,"tools":[1],"ingredients":[]}}')).toEqual({});
 		expect(loadDraft(fakeStorage(), 'recipe')).toEqual({});
 	});

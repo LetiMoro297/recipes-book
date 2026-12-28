@@ -213,9 +213,52 @@ test.describe('add wizard', () => {
 		expect((await post(site, 'ricetta', wrong, {}, reader)).status).toBe(404);
 		expect(await stored()).toEqual(before);
 	});
+
+	test('refuses 21 photos, and a body over the limit with or without its length', async () => {
+		const before = await stored();
+		const ids = Array.from({ length: 21 }, (_, i) => `erba-${i}`);
+		const many = {
+			...torta,
+			title: 'Erbe',
+			ingredients: ids.map((ingredient) => ({ ingredient })),
+			new_ingredients: Object.fromEntries(ids.map((id, i) => [id, `Erba ${i}`])),
+			ingredient_drafts: Object.fromEntries(
+				ids.map((id) => [id, torta.ingredient_drafts.peperoncino])
+			)
+		};
+		const photos = Object.fromEntries(ids.map((id) => [`photo:${id}`, jpeg(10)]));
+		const tooMany = await post(site, 'ricetta', many, photos);
+		expect(tooMany.status).toBe(400);
+		expect(main(await tooMany.text())).toContain('Troppe foto: al massimo 20 per volta.');
+
+		const bytes = new Uint8Array(10_000_001);
+		// A stream has no known length: it is sent chunked, without `Content-Length`.
+		for (const body of [bytes, new Blob([bytes]).stream()]) {
+			const response = await fetch(`${site.url}/aggiungi/ricetta/riepilogo?/save`, {
+				method: 'POST',
+				headers: {
+					Cookie: site.cookie,
+					Origin: site.url,
+					Accept: 'text/html',
+					'Content-Type': 'multipart/form-data; boundary=x'
+				},
+				body,
+				duplex: 'half'
+			} as RequestInit);
+			expect(response.status).toBe(413);
+			await response.text();
+		}
+		expect(await stored()).toEqual(before);
+	});
 });
 
-const zenzero = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+const zenzero = {
+	name: 'Zenzero',
+	category: 'verdura',
+	cost: 'low',
+	diet: 'vegan',
+	allergens: ['none']
+};
 const torta = {
 	title: 'Torta al limone',
 	description: 'Buona.',
@@ -227,7 +270,9 @@ const torta = {
 	steps_grouped: false,
 	ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
 	new_ingredients: { peperoncino: 'Peperoncino' },
-	ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+	ingredient_drafts: {
+		peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+	},
 	steps: [{ text: 'Mescola.' }, { text: 'Cuoci.' }]
 };
 /** The first bytes of a JPEG, then zeros. */

@@ -64,7 +64,7 @@ describe('submit', () => {
 		const draft = { servings: 4 };
 		expect(submit(recipeScreen('servings'), draft, 'abc', noChoices, 'next')).toEqual({
 			draft: { servings: 4 },
-			error: 'Scrivi un numero intero, almeno 1.'
+			error: 'Scrivi un numero intero da 1 a 30.'
 		});
 		expect(draft).toEqual({ servings: 4 });
 	});

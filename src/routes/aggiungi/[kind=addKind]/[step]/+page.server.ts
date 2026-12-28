@@ -10,6 +10,7 @@ import {
 	parseRecipeDraft
 } from '../../../../lib/server/add-content/submit.ts';
 import { getDb } from '../../../../lib/server/db/site.ts';
+import { readBody } from '../../../../lib/server/read-body.ts';
 import { addKindOf, ingredientPath, recipePath } from '../../../../lib/urls.ts';
 
 /** The most bytes of the body of a save: 20 photos of 400 000 bytes, and the texts. */
@@ -27,14 +28,12 @@ export const actions = {
 		requireCanAdd(locals);
 		const kind = addKindOf(params.kind);
 		if (!kind || params.step !== summaryId) error(404);
-		if (Number(request.headers.get('Content-Length')) > maxBodyBytes) {
-			// Discarded as it arrives, never kept in memory: an answer with the body unread can cut the connection.
-			await request.body?.pipeTo(new WritableStream()).catch(() => {});
-			return fail(413, { errors: [{ message: uploadFailedError }] });
-		}
+		const body = await readBody(request, maxBodyBytes);
+		if (typeof body === 'number') return fail(body, { errors: [{ message: uploadFailedError }] });
 		let form: FormData;
 		try {
-			form = await request.formData();
+			const type = request.headers.get('Content-Type') ?? '';
+			form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
 		} catch {
 			return fail(400, { errors: [{ message: uploadFailedError }] });
 		}

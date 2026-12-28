@@ -72,10 +72,10 @@ The backup SHALL write nothing to the database. No npm script SHALL run it.
 - **WHEN** the backup runs
 - **THEN** every table has the same rows before and after, and `package.json` has no script for it
 
-### Requirement: Backup documented
-The documentation SHALL say what the backup holds and leaves out, when it runs, how to start it by hand and check it, that GitHub switches off scheduled workflows of a public repository after 60 days without activity, and that nothing imports it.
+### Requirement: Allergen declaration exported
+An ingredient declared free of allergens SHALL be exported with `allergens: [none]`; one with allergens not stated SHALL have no `allergens` field.
 
-#### Scenario: Manual step
-- **WHEN** `docs/manual-steps.md`, `docs/content.md` and `README.md` are read
-- **THEN** together they say all of the above, and the manual steps include running the workflow once after it reaches `master` and checking the branch
+#### Scenario: The three states
+- **WHEN** ingredients with `milk`, declared without allergens and not stated are backed up, and the files imported into an empty database
+- **THEN** the files have `allergens: [milk]`, `allergens: [none]` and no `allergens`, and the imported ingredients are in the same three states
 

@@ -3,8 +3,7 @@ import { expect, hydrated, open, test, unique } from './fixtures.ts';
 
 const heading = (page: Page, name: string) =>
 	page.getByRole('heading', { level: 1, name, exact: true });
-// Enter, not a click: at 360 px the fixed back arrow can cover the bottom right button, also scrolled to the end.
-const next = (page: Page) => page.getByRole('button', { name: /^(Avanti|Salta)$/ }).press('Enter');
+const next = (page: Page) => page.getByRole('button', { name: /^(Avanti|Salta)$/ }).click();
 
 /** Answers the screen of `question`; without a value an optional question is skipped. */
 async function answer(page: Page, question: string, value?: string) {
@@ -78,7 +77,7 @@ test('adds a recipe with a photo and a new ingredient', async ({ page, signedIn 
 	await answer(page, 'Descrizione?');
 	await answer(page, 'Mesi di stagione?');
 	await answer(page, 'Paesi di origine?');
-	await answer(page, 'Allergeni?');
+	await answer(page, 'Allergeni?', 'Nessuno');
 	await expect(heading(page, 'Ingredienti nuovi da creare?')).toBeVisible();
 	await next(page);
 
@@ -93,7 +92,7 @@ test('adds a recipe with a photo and a new ingredient', async ({ page, signedIn 
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
-	await save.press('Enter');
+	await save.click();
 
 	await expect(page).toHaveURL(/\/ricette\/zuppa-/);
 	await expect(heading(page, title)).toBeVisible();

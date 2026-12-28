@@ -52,3 +52,35 @@ it('forbids shared caches, keeping only a wish to revalidate', async () => {
 		expect(response.headers.get('cache-control')).toBe(sent);
 	}
 });
+
+it('sends the referrer and framing headers, keeping the policy of a page', async () => {
+	const session = await addUser(1);
+	for (const [id, cookie] of [
+		['/schedario', undefined],
+		['/accesso', undefined],
+		['/schedario', session]
+	] as const) {
+		const { headers } = (await ask(id, cookie)).response;
+		expect(headers.get('referrer-policy'), id).toBe('same-origin');
+		expect(headers.get('content-security-policy'), id).toBe("frame-ancestors 'none'");
+	}
+	const policy = "default-src 'self'; frame-ancestors 'none'";
+	const { response } = await ask('/schedario', session, { 'Content-Security-Policy': policy });
+	expect(response.headers.get('content-security-policy')).toBe(policy);
+});
+
+it('turns a data request away itself, so that the answer keeps the headers', async () => {
+	const event = {
+		route: { id: '/schedario' },
+		isDataRequest: true,
+		locals: {},
+		cookies: browser({}).cookies
+	};
+	const response = await handle({ event, resolve: vi.fn() } as never);
+	expect(await response.json()).toEqual({ type: 'redirect', status: 303, location: '/accesso' });
+	expect(Object.fromEntries(response.headers)).toMatchObject({
+		'cache-control': 'private, no-store',
+		'content-security-policy': "frame-ancestors 'none'",
+		'referrer-policy': 'same-origin'
+	});
+});

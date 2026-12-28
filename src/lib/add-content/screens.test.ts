@@ -75,6 +75,15 @@ describe('field screen', () => {
 		expect(field('recipe', 'description')).toContain('<textarea');
 	});
 
+	it('states the range of the limited numbers in their hints', () => {
+		for (const [id, hint] of [
+			['servings', 'Un numero intero, da 1 a 30.'],
+			['prep_minutes', 'Un numero intero, da 0 a 2880.'],
+			['cook_minutes', 'Un numero intero, da 0 a 2880. Lascia vuoto se non si cuoce.']
+		])
+			expect(field('recipe', id)).toContain(`>${hint}<`);
+	});
+
 	it('offers the options of a choice', () => {
 		const html = field('recipe', 'course', {}, courses);
 		expect(html.match(/<select/g)).toHaveLength(1);
@@ -107,7 +116,7 @@ describe('field screen', () => {
 	it('shows the error of a touched wrong answer', () => {
 		const html = field('recipe', 'servings', {}, noChoices, { input: 'abc', touched: true });
 		expect(html).toMatch(
-			/<p id="answer-error"[^>]*role="alert">Scrivi un numero intero, almeno 1\.</
+			/<p id="answer-error"[^>]*role="alert">Scrivi un numero intero da 1 a 30\.</
 		);
 		expect(html).toContain('aria-invalid="true"');
 		expect(html).toContain('aria-describedby="hint answer-error"');
@@ -119,11 +128,18 @@ describe('field screen', () => {
 
 describe('summary screen', () => {
 	const choices = { ...noChoices, categories: [{ id: 'verdura', name: 'Verdura' }] };
-	const aglio = { name: 'Aglio', category: 'verdura', cost: 'low', diet: 'vegan' };
+	const aglio = {
+		name: 'Aglio',
+		category: 'verdura',
+		cost: 'low',
+		diet: 'vegan',
+		allergens: ['none']
+	};
 
 	it('lists the answers with links to edit them', () => {
 		const html = summary('ingredient', aglio, choices);
 		expect(html).toContain('Verdura');
+		expect(html).toMatch(/Allergeni\?[\s\S]*?Nessuno/);
 		expect(html).toContain('Costo basso');
 		const edits = [...html.matchAll(/<a href="([^"]*)">Modifica</g)].map((m) => m[1]);
 		expect(edits).toHaveLength(8);
@@ -173,7 +189,9 @@ describe('lists in the summary', () => {
 			{ ingredient: 'peperoncino' }
 		],
 		new_ingredients: { peperoncino: 'Peperoncino' },
-		ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+		ingredient_drafts: {
+			peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+		},
 		steps_grouped: true,
 		steps: [{ group: 'Impasto', text: 'Mescola.' }]
 	};
@@ -369,7 +387,7 @@ describe('created ingredients', () => {
 		ingredients: [{ ingredient: 'peperoncino' }, { ingredient: 'zenzero' }],
 		new_ingredients: { peperoncino: 'Peperoncino', zenzero: 'Zenzero' }
 	};
-	const described = { category: 'verdura', cost: 'low', diet: 'vegan' };
+	const described = { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] };
 	const hub = (draft: Draft, extra = {}) => {
 		const flow = flowOf('recipe', draft);
 		const screen = screenById(flow, 'new_ingredients')!;

@@ -119,9 +119,23 @@ describe('ingredient file', () => {
 				description: 'Fresca',
 				months: [6, 7, 8],
 				origin: ['IT', 'ES'],
-				allergens: ['milk']
+				allergens: ['milk'],
+				noAllergens: false
 			}
 		]);
+	});
+
+	it('reads [none] as declared without allergens', () => {
+		const text = ingredientWith('allergens: [none]');
+		expect(ok({ ingredients: { pomodoro: text } }).ingredients[0]).toMatchObject({
+			allergens: [],
+			noAllergens: true
+		});
+	});
+
+	it('reports none written with an allergen', () => {
+		const text = ingredientWith('allergens: [none, milk]');
+		expectErrors(errorsOf({ ingredients: { pomodoro: text } }), [I, 5, 'goes alone']);
 	});
 
 	it('reads a minimal ingredient', () => {
@@ -134,7 +148,8 @@ describe('ingredient file', () => {
 			description: undefined,
 			months: [],
 			origin: [],
-			allergens: []
+			allergens: [],
+			noAllergens: false
 		});
 	});
 
@@ -280,13 +295,26 @@ describe('recipe file', () => {
 		expect(ok({ recipes: { pasta: text } }).recipes[0].servings).toBe(4);
 	});
 
+	it('accepts the numbers at their upper limits', () => {
+		const text = recipeWith('servings: 30', 'prep_minutes: 2880', 'cook_minutes: 2880');
+		expect(ok({ recipes: { pasta: text } }).recipes[0]).toMatchObject({
+			servings: 30,
+			prepMinutes: 2880,
+			cookMinutes: 2880
+		});
+	});
+
 	it.each([
-		['servings 0', 'servings: 0', 3, 'at least 1'],
+		['servings 0', 'servings: 0', 3, 'between 1 and 30'],
 		['servings 2.5', 'servings: 2.5', 3, 'whole number'],
 		['servings as a text', 'servings: "4"', 3, 'whole number'],
 		['difficulty 6', 'difficulty: 6', 5, 'between 1 and 5'],
-		['negative prep_minutes', 'prep_minutes: -5', 4, 'at least 0'],
-		['negative cook_minutes', 'cook_minutes: -1', 11, 'at least 0'],
+		['negative prep_minutes', 'prep_minutes: -5', 4, 'between 0 and 2880'],
+		['negative cook_minutes', 'cook_minutes: -1', 11, 'between 0 and 2880'],
+		['servings 31', 'servings: 31', 3, 'between 1 and 30'],
+		['servings 1e20', 'servings: 1e20', 3, 'between 1 and 30'],
+		['prep_minutes 2881', 'prep_minutes: 2881', 4, 'between 0 and 2880'],
+		['cook_minutes 2881', 'cook_minutes: 2881', 11, 'between 0 and 2880'],
 		['an unknown course', 'course: primi', 6, "unknown id 'primi'"],
 		['an unknown tool', 'tools: [forn]', 11, "unknown id 'forn'"],
 		['a repeated tool', 'tools:\n  - forno\n  - forno', 13, 'repeats'],

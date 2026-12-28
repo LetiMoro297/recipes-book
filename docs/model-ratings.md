@@ -173,6 +173,28 @@ Reasoning `—`: not recorded.
 | 20261224-0944 | browser-e2e | Evaluator | claude-sonnet-5-6 | medium | 9 | 134638 |
 | 20261224-0944 | browser-e2e | Evaluator | claude-sonnet-5-6 | medium | 9 | 147319 |
 | 20261224-0944 | — | Orchestrator | claude-sonnet-5-6 | medium | 8.5 | 751199 |
+| 20261228-0903 | tests-docs-cleanup | Planner | claude-sonnet-5-6 | medium | 8.5 | 235073 |
+| 20261228-0903 | tests-docs-cleanup | Generator | claude-sonnet-5-6 | medium | 8 | 145934 |
+| 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 8.5 | 133184 |
+| 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 9 | 138011 |
+| 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 9 | 145793 |
+| 20261228-0903 | card-link-contrast | Planner | claude-sonnet-5-6 | medium | 9 | 72405 |
+| 20261228-0903 | card-link-contrast | Generator | claude-sonnet-5-6 | low | 9 | 53750 |
+| 20261228-0903 | card-link-contrast | Evaluator | claude-sonnet-5-6 | medium | 9 | 83858 |
+| 20261228-0903 | wizard-limits | Planner | claude-sonnet-5-6 | medium | 9 | 154636 |
+| 20261228-0903 | wizard-limits | Generator | claude-sonnet-5-6 | medium | 9 | 137985 |
+| 20261228-0903 | wizard-limits | Evaluator | claude-sonnet-5-6 | medium | 9 | 102424 |
+| 20261228-0903 | photo-cache-headers | Planner | claude-sonnet-5-6 | medium | 7.5 | 124800 |
+| 20261228-0903 | photo-cache-headers | Generator | claude-sonnet-5-6 | medium | 9 | 102145 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 91624 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 79179 |
+| 20261228-0903 | photo-cache-headers | Advisor | claude-opus-5-6 | low | 9 | 52849 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 93137 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 95112 |
+| 20261228-0903 | allergens-declared | Planner | claude-sonnet-5-6 | medium | 8 | 196716 |
+| 20261228-0903 | allergens-declared | Generator | claude-sonnet-5-6 | medium | 9 | 296044 |
+| 20261228-0903 | allergens-declared | Evaluator | claude-sonnet-5-6 | medium | 9 | 131370 |
+| 20261228-0903 | allergens-declared | Evaluator | claude-sonnet-5-6 | medium | 9 | 148351 |
 | 20261228-0905 | browser-test-retries | Planner | claude-sonnet-5-6 | medium | 9 | 101504 |
 | 20261228-0905 | browser-test-retries | Generator | claude-sonnet-5-6 | low | 8 | 77679 |
 | 20261228-0905 | browser-test-retries | Evaluator | claude-sonnet-5-6 | medium | 9 | 84527 |
@@ -180,3 +202,6 @@ Reasoning `—`: not recorded.
 | 20261228-0905 | unique-retry-names | Generator | claude-sonnet-5-6 | low | 9 | 59288 |
 | 20261228-0905 | unique-retry-names | Evaluator | claude-sonnet-5-6 | medium | 9 | 68305 |
 | 20261228-0905 | — | Orchestrator | claude-sonnet-5-6 | low | 7 | 293235 |
+| 20261228-0903 | session merge | Resolver | claude-sonnet-5-6 | low | 9 | 81216 |
+| 20261228-0903 | session merge | Evaluator | claude-sonnet-5-6 | medium | 9 | 71907 |
+| 20261228-0903 | — | Orchestrator | claude-sonnet-5-6 | medium | 9 | 834551 |

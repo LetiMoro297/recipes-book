@@ -136,32 +136,3 @@ describe('Release tag', () => {
 		}
 	);
 });
-
-describe('docs/manual-steps.md, "Publishing online"', () => {
-	it('Complete list', () => {
-		const section = readFileSync('docs/manual-steps.md', 'utf8')
-			.split('\n## Publishing online\n')[1]
-			.split('\n## ')[0];
-		// In the order the human does them.
-		const items = [
-			/Cloudflare account[\s\S]*?payment card/,
-			/workers\.dev/,
-			/\*\*Database\.\*\*[\s\S]*?Create Database/,
-			/\*\*Account ID\.\*\*/,
-			/\*\*API token\*\*[\s\S]*?"Edit Cloudflare Workers"[\s\S]*?"D1", "Edit"/,
-			/Authorized redirect URI[\s\S]*?\/accesso\/google/,
-			...settings.map((name) => new RegExp(`\\| \`${name}\``)),
-			/Merge the pull request into `master`[\s\S]*?follow the run/,
-			/new database starts with no courses, units, categories or tools/,
-			/sign in with the owner's account/,
-			/Free plan limits[\s\S]*?cpuTimeMs[\s\S]*?1102/,
-			/Remove the test recipe[\s\S]*?DELETE FROM recipe[\s\S]*?DELETE FROM ingredient/
-		];
-		let rest = section;
-		for (const item of items) {
-			const found = item.exec(rest);
-			expect(found, `${item}`).not.toBeNull();
-			rest = rest.slice(found!.index + found![0].length);
-		}
-	});
-});

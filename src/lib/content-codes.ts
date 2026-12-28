@@ -22,6 +22,8 @@ export const allergens = [
 	'lupin',
 	'molluscs'
 ] as const;
+/** The answer "no allergens", alone: not an allergen. */
+export const noAllergensValue = 'none' as const;
 
 /** The 249 officially assigned ISO 3166-1 alpha-2 country codes. */
 export const countryCodes = [
@@ -280,3 +282,4 @@ export type Cost = (typeof costs)[number];
 export type Diet = (typeof diets)[number];
 export type Allergen = (typeof allergens)[number];
 export type CountryCode = (typeof countryCodes)[number];
+export type AllergenAnswer = Allergen | typeof noAllergensValue;

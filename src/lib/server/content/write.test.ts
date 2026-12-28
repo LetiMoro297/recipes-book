@@ -76,6 +76,9 @@ describe('writeContent', () => {
 			]
 		);
 		expect(await rows('select allergen from ingredient_allergen')).toHaveLength(2);
+		expect(await rows("select no_allergens from ingredient where id = 'pomodoro'")).toEqual([
+			{ no_allergens: 0 }
+		]);
 		expect(
 			await rows(
 				"select position, tool_id from recipe_tool where recipe_id = 'pasta' order by position"

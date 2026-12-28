@@ -71,6 +71,13 @@
       "when": 1798017966683,
       "tag": "0009_add_origin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798453664708,
+      "tag": "0010_add_no_allergens",
+      "breakpoints": true
     }
   ]
 }

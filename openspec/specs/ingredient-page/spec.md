@@ -71,15 +71,23 @@ When the ingredient has an origin, the page SHALL show, under the label "Origine
 - **THEN** the HTML does not contain the label "Origine"
 
 ### Requirement: Allergens
-When the ingredient has allergens, the page SHALL show, under the label "Allergeni", their Italian names from `src/lib/labels.ts`, in the order of the EU list of `src/lib/content-codes.ts` whatever the order written in the content. Without allergens the line, with its label, is not shown.
+The page SHALL always show the label "Allergeni" followed by: the Italian names of the ingredient's allergens, in the order of the EU list of `src/lib/content-codes.ts` whatever the order written; or "Nessuno" when declared without allergens; or "non indicato" when not stated.
 
 #### Scenario: EU order
 - **WHEN** the allergens written are `[milk, gluten, eggs]`
-- **THEN** the page lists "Glutine", "Uova", "Latte" in this order
+- **THEN** the page lists "Glutine", "Uova", "Latte"
+
+#### Scenario: Declared none
+- **WHEN** the ingredient is declared without allergens
+- **THEN** the page shows "Allergeni" with "Nessuno"
+
+#### Scenario: Not stated
+- **WHEN** the ingredient has no allergen and no declaration
+- **THEN** the page shows "Allergeni" with "non indicato"
 
 #### Scenario: No allergens
-- **WHEN** the ingredient has no allergen
-- **THEN** the HTML does not contain the label "Allergeni"
+- **WHEN** the ingredient has no allergen row
+- **THEN** the HTML still contains the label "Allergeni", with the value of the two scenarios above
 
 ### Requirement: Page look
 The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the custom properties of `src/app.css` (palette, fonts, diet colours) instead of repeating colour values.

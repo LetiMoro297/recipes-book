@@ -82,6 +82,32 @@ test.describe('photos', () => {
 		}
 	});
 
+	test('answers 304 to the current ETag, also weak, and only to a signed-in user', async () => {
+		const path = '/foto/ricette/pasta';
+		const etag = (await site.get(path)).headers.get('etag')!;
+		const revalidate = (tag: string, Cookie = site.cookie) =>
+			fetch(`${site.url}${path}`, {
+				headers: { Cookie, 'If-None-Match': tag },
+				redirect: 'manual'
+			});
+		for (const tag of [etag, `W/${etag}`]) {
+			const response = await revalidate(tag);
+			expect(response.status, tag).toBe(304);
+			expect(response.headers.get('etag')).toBe(etag);
+			expect(response.headers.get('cache-control')).toBe('private, no-cache');
+			expect(await response.text()).toBe('');
+		}
+		// The tag of another photo stands for the former one of a replaced photo.
+		const stale = (await site.get('/foto/ingredienti/aglio')).headers.get('etag')!;
+		const changed = await revalidate(stale);
+		expect(changed.status).toBe(200);
+		expect(changed.headers.get('etag')).toBe(etag);
+		expect(Buffer.from(await changed.arrayBuffer()).equals(pasta)).toBe(true);
+		const visitor = await revalidate(etag, '');
+		expect(visitor.status).toBe(303);
+		expect(visitor.headers.get('location')).toBe('/accesso');
+	});
+
 	test('answers 404 for unknown ids, items without photo and other sections', async () => {
 		for (const path of [
 			'/foto/ricette/nope',

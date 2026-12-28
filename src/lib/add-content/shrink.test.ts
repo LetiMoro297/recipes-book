@@ -45,6 +45,16 @@ it('encodes a small photo again, at its size', async () => {
 	);
 });
 
+it('accepts a file over the upload limit, sending a light one', async () => {
+	const huge = new File([new Uint8Array(20_000_000)], 'IMG_2.jpg', { type: 'image/jpeg' });
+	const result = await shrink(
+		huge,
+		async () => decoded(8000, 6000),
+		async () => new Blob([new Uint8Array(400_000)])
+	);
+	expect(result.size).toBe(400_000);
+});
+
 it('rejects an unreadable file', async () => {
 	const unreadable = async () => {
 		throw new Error('unreadable');

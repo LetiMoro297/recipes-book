@@ -49,9 +49,43 @@ test.describe('access', () => {
 		expect((await site.get('/schedario')).status).toBe(200);
 	});
 
+	test('pages limit what they load; no answer can be framed or passes its address on', async () => {
+		const policy = async (path: string, as?: string) => {
+			const response = await site.get(path, as);
+			expect(response.headers.get('referrer-policy'), path).toBe('same-origin');
+			const header = response.headers.get('content-security-policy')!;
+			expect(header, path).toContain("frame-ancestors 'none'");
+			return { header, response };
+		};
+		for (const [path, as] of [['/accesso', ''], ['/'], ['/no-such-page']] as const) {
+			const { header, response } = await policy(path, as);
+			const nonce = header.match(/script-src 'self' 'nonce-([^']+)'/)![1];
+			for (const directive of [
+				"default-src 'self'",
+				"style-src 'self'",
+				"style-src-attr 'unsafe-inline'",
+				"img-src 'self' blob:",
+				"object-src 'none'",
+				"base-uri 'none'"
+			])
+				expect(header.split('; '), path).toContain(directive);
+			expect(header, path).not.toContain('form-action');
+			// Only the dev server has it.
+			expect(header, path).not.toContain('worker-src');
+			expect(await response.text(), path).toContain(`<script nonce="${nonce}">`);
+			expect((await policy(path, as)).header, path).not.toContain(nonce);
+		}
+		// Answers that are not pages: a photo, a redirect. The invite link is a page like the others.
+		await policy('/foto/ricette/pasta-aglio-olio');
+		await policy('/schedario', '');
+		await policy('/invito/made-up', '');
+	});
+
 	test('the data of a page is a redirect to the sign-in', async () => {
 		const response = await visit('/schedario/__data.json');
 		expect(await response.json()).toMatchObject({ type: 'redirect', location: '/accesso' });
+		expect(response.headers.get('referrer-policy')).toBe('same-origin');
+		expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
 	});
 
 	test('a posted form leads to the sign-in and changes nothing', async () => {

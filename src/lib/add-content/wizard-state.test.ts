@@ -168,7 +168,8 @@ describe('wizard state', () => {
 
 	it('leaves the redirect of a successful save alone', () => {
 		const wizard = new WizardState('ingredient', fakeStorage());
-		wizard.move({ name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' });
+		const zenzero = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+		wizard.move({ ...zenzero, allergens: ['none'] });
 		expect(
 			wizard.redirectTarget('riepilogo', {
 				...noChoices,

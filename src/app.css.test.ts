@@ -38,6 +38,22 @@ it('defines a strong and a soft colour for exactly the diets', () => {
 	}
 });
 
+it('writes the card links in the dark diet shade, readable on the soft colour', () => {
+	for (const diet of diets) {
+		const [ink, soft] = [color(`--diet-${diet}-ink`), color(`--diet-${diet}-soft`)];
+		expect(contrast(ink!, soft!), diet).toBeGreaterThanOrEqual(4.5);
+	}
+	for (const [file, selector] of [
+		['src/lib/IndexCard.svelte', '\\.recipe'],
+		['src/lib/IngredientCard.svelte', 'a']
+	]) {
+		const rule = readFileSync(file, 'utf8').match(
+			new RegExp(`\\n\\t${selector}\\s*\\{[^}]*\\}`)
+		)?.[0];
+		expect(rule, file).toMatch(/\scolor:\s*var\(--accent-ink\);/);
+	}
+});
+
 it('defines the hidden text style once, in the stylesheet', () => {
 	expect(css).toMatch(/\.sr-only\s*\{/);
 	const components = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) =>
@@ -49,9 +65,15 @@ it('defines the hidden text style once, in the stylesheet', () => {
 	}
 });
 
-it('fills the viewport from the shared layout, with a small bottom padding', () => {
+it('fills the viewport from the shared layout, with room for the back button at the bottom', () => {
 	expect(css).toMatch(/body\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*100dvh/);
-	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;[^}]*padding-bottom:\s*2rem/);
+	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;/);
+	const button = readFileSync('src/lib/BackButton.svelte', 'utf8');
+	const rem = (source: string, property: string) =>
+		Number(source.match(new RegExp(`\\s${property}:\\s*([\\d.]+)rem;`))?.[1]);
+	const padding = rem(css.match(/main\.page\s*\{[^}]*\}/)![0], 'padding-bottom');
+	expect(padding).toBeGreaterThanOrEqual(rem(button, 'bottom') + rem(button, 'height'));
+	expect(padding).toBeLessThanOrEqual(6);
 	for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
 		if (file.endsWith('.svelte') && !file.endsWith('+layout.svelte')) {
 			// A minimum in rem sizes a control; any other minimum height could fill the screen.

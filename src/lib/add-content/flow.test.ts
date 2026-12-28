@@ -91,8 +91,12 @@ describe('flow', () => {
 		const reach = (d: Draft) =>
 			ingredient.screens.filter((s) => reachable(ingredient, s, d, choices)).map((s) => s.id);
 		const partial = { name: 'Aglio', category: 'verdura' };
-		const complete = { ...partial, cost: 'low', diet: 'vegan' };
+		const complete = { ...partial, cost: 'low', diet: 'vegan', allergens: ['none'] };
 		expect([{}, partial, complete].map(open)).toEqual(['name', 'cost', 'riepilogo']);
+		// A draft stored before allergens were required.
+		const before = { ...partial, cost: 'low', diet: 'vegan' };
+		expect(open(before)).toBe('allergens');
+		expect(reach(before)).not.toContain('riepilogo');
 		expect(reach({})).toEqual(['name']);
 		expect(reach(partial)).toEqual(['name', 'category', 'cost']);
 		expect(reach(complete)).toEqual(ingredient.screens.map((s) => s.id));
@@ -203,7 +207,8 @@ describe('new ingredients in the flow', () => {
 	const described = {
 		category: 'verdura',
 		cost: 'low',
-		diet: 'vegan'
+		diet: 'vegan',
+		allergens: ['none']
 	};
 	const hub = (d: Draft) => flowOf('recipe', d);
 
