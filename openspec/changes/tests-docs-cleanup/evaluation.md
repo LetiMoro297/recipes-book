@@ -129,3 +129,66 @@ The code is small and follows the design. There is no new dependency and nothing
 - `.cache/tmp/` holds several `miniflare-*` folders left by earlier builds or runs. They are not the tests' own folders, so the requirement does not cover them.
 
 Temporary files: my clones and probe file are deleted. Tool caches in `$TMPDIR` (`node-compile-cache`, `playwright-transform-cache-501`, `tsx-501`), which my runs may have written to, are left because they may be shared.
+## Iteration 3 — 2026-12-28 — PASS
+
+### Alignment
+- Proposal, design, delta specs, tasks and main specs agree. I found no ADR conflict.
+- A trial `openspec archive` in a throw-away clone applied cleanly (+6, ~7, −18, `pr-template` retired). The resulting main specs pass `openspec validate --specs --strict` (36/36).
+- No remaining main requirement asks for `devdir`, a registered service worker or documentation content that a test must read.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate tests-docs-cleanup --strict` | valid |
+| `npm run lint`, `npm run format:check`, `npm run check` | pass (0 errors, 0 warnings) |
+| `npm run test:unit` | 885/885; `.cache/test/` empty before and after |
+| `npm run test:e2e -- tests/e2e/pwa.spec.ts` | 5/5; no folder left |
+| `npm run test:e2e -- tests/e2e/add-wizard.spec.ts` | 13/13; no folder left |
+| Forced failures: `vitest run --testTimeout=1` (331 failed) and one Playwright test with `--timeout=300` | no folder left |
+| `vitest run` on a clone with every `*.md` outside `openspec/` blanked | 885/885 |
+| `cf d1 time-travel restore --help`, run as `docs/publishing.md` writes it | command and options exist; the restore itself was not run |
+| `npm config get cache` | `<repo>/.cache/npm` |
+| `git status` | clean |
+
+The browser tests (`test:browser`) were not run: agents do not run them on their own.
+
+### Completeness
+Tasks: 16/16. Requirements: 31/31 delta entries (6 added, 7 modified, 18 removed).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| No Dependabot file | No Dependabot file | yes | `src/ci.test.ts:113` |
+| Project checks fail the PR | Project checks reported | yes | `src/ci.test.ts:53` |
+| Publish only when the checks pass | Same checks as CI | yes | `src/staging.test.ts:67` |
+| Field catalogue | Every file field | yes | `src/lib/add-content/fields.test.ts:33` |
+| Field catalogue | Questions complete; Fixed options | yes | `fields.test.ts:82`, `:92` |
+| The site writes no content file | No file written | yes | `tests/e2e/add-wizard.spec.ts:153` |
+| The site writes no content file | Restart | yes | `tests/e2e/add-wizard.spec.ts:260` |
+| Caches and ignored paths | Caches inside the repository | yes | `.npmrc`, `src/project.test.ts:13`; checked `npm config get cache` |
+| Caches and ignored paths | Ignored paths; Other worktrees | yes | `src/project.test.ts:17`, `:73`; clean `git status` |
+| No test reads Markdown | Documentation edited | yes | by hand (blanked clone) |
+| No test reads Markdown | No read in the tests | yes | by search of `src/` and `tests/` |
+| Test runs delete their folder | Passing run; Failing run | yes | `src/lib/server/db/temp-dir.ts:6-15`, `vite.config.ts:24`, `playwright.config.ts:30`, `temp-dir.test.ts`; runs above |
+| Test runs delete their folder | Parallel run | yes | `temp-dir.test.ts:9` |
+| Spec scenarios covered by tests | Coverage; Cited step not listed | yes | by review |
+| End-to-end test coverage | Initial suite | yes | `tests/e2e/pwa.spec.ts:41`; by review |
+| No service worker | No registration | yes | `tests/e2e/pwa.spec.ts:47` |
+| Old service worker removed | Script served | yes | `tests/e2e/pwa.spec.ts:41`, `tests/e2e/access.spec.ts:76` |
+| Old service worker removed | Script behaviour | yes | `static/service-worker.js:2-3`, `src/old-service-worker.test.ts:5` |
+| Old service worker removed | Browser with the old worker (manual) | not tried in a browser | accepted risk in `design.md` |
+| Installable on desktop | Installability (manual) | not tried in a browser | `docs/manual-steps.md`, step 11 |
+
+### Quality
+The code follows `design.md` and the conventions. I found no dead code, out-of-scope change or new dependency. The documentation matches the design: `README.md` is 55 lines, there are 11 browser checks, `docs/publishing.md` has "Going back", and the links point to the new places.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `openspec/specs/pwa-shell/spec.md:48` cites a manual step "Install as a PWA"; the step is now "Install". The new "Cited step not listed" scenario allows this.
+2. `docs/roadmap.md:43` still mentions two "Look and phone" bullets under "Aggiungi" in `docs/manual-steps.md`, which no longer exist. The Orchestrator could drop that part.
+3. `src/lib/server/db/temp-dir.ts:6,15`: the teardown deletes whatever `TEST_RUN_DIR` points to. If someone had that variable already set in their shell, that folder would be removed. This is unlikely.
+4. "No read in the tests" is checked only by search. A small test could automate it, but `design.md` says nothing replaces the removed checks.
+
+Temporary files: none left
