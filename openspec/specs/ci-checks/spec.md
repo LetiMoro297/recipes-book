@@ -16,14 +16,14 @@ The repository SHALL contain the GitHub Actions workflow `.github/workflows/ci.y
 
 #### Scenario: Official actions only
 - **WHEN** the `uses:` entries of the workflow are listed
-- **THEN** they are only `actions/checkout` and `actions/setup-node`, each pinned by major tag (`@vN`)
+- **THEN** they are only `actions/checkout`, `actions/setup-node` and `actions/upload-artifact`, each pinned by major tag (`@vN`)
 
 ### Requirement: Project checks fail the PR
 The workflow SHALL have a job `checks` that runs, as separate steps and in this order, the commands of the `docs/conventions.md` "Project checks" table: `npm run lint`, `npm run format:check`, `npm run check`, `npm run test:unit`, `npm run test:e2e`, `npm run test:browser`. A failing step SHALL NOT prevent the later ones from running, and SHALL fail the job.
 
 #### Scenario: Project checks reported
 - **WHEN** the `checks` job and the `docs/conventions.md` "Project checks" table are read
-- **THEN** the job has one step per table command, with exactly that command, in the table's order, every step after the first has `if: ${{ !cancelled() }}` (so one failing check does not hide the others) and none has `continue-on-error`; the only other steps after `npm ci` install the browsers
+- **THEN** the job has one step per table command, with exactly that command, in the table's order, every step after the first has `if: ${{ !cancelled() }}` (so one failing check does not hide the others) and none has `continue-on-error`; the only other steps after `npm ci` install the browsers and upload their traces
 
 ### Requirement: OpenSpec validated
 The workflow SHALL have a job `openspec` that runs `openspec validate --all --strict` with the version locked in `package-lock.json`: `@fission-ai/openspec` is a dev dependency and the command runs through `npx` (no global installation, no download at run time). A validation error SHALL fail the PR.
@@ -90,4 +90,15 @@ The workflows that run the project checks (`ci.yml` and `staging.yml`) SHALL ins
 #### Scenario: Push to develop and PR to master
 - **WHEN** `develop` is pushed, or a PR to `master` is opened
 - **THEN** the run's `checks` job runs the browser tests in the four combinations, and a failing one fails the run and stops the publish
+
+### Requirement: Browser test traces uploaded
+The `checks` job of `ci.yml` and `staging.yml` SHALL upload the traces of the browser tests as an artifact of the run, after those tests, whether they passed or failed. A run with no trace SHALL upload nothing and SHALL NOT fail for it. The artifacts of different attempts of one run SHALL NOT clash.
+
+#### Scenario: Upload step
+- **WHEN** `ci.yml` and `staging.yml` are read
+- **THEN** after `npm run test:browser` the `checks` job has a step using `actions/upload-artifact`, with `if: ${{ !cancelled() }}` and no `continue-on-error`, path `test-results/`, `if-no-files-found: ignore`, and a name containing `github.run_attempt`
+
+#### Scenario: Flaky run
+- **WHEN** a browser test fails once and passes on the retry in a run on GitHub
+- **THEN** the run is green and offers an artifact holding the trace of the failed attempt
 

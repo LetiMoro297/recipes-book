@@ -43,6 +43,14 @@ jobs:
       - name: Browser tests
         if: ${{ !cancelled() }}
         run: npm run test:browser
+      - name: Browser test traces
+        # Also after a green run: a test that passed on a retry left a trace of its failure.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-traces-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
 
   openspec:
     runs-on: ubuntu-latest

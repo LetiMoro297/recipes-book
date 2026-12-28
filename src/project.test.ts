@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -153,6 +153,26 @@ it('runs the browser tests in both engines at both widths, on the synthetic data
 		"PHOTOS_PATH: 'tests/fixtures/content/photos'"
 	])
 		expect(config).toContain(said);
+});
+
+it.each([
+	['on GitHub', 'true', 2, 'retain-on-failure'],
+	['in a local run', undefined, 0, 'off']
+])('retries and traces only the browser tests %s', async (_, github, retries, trace) => {
+	vi.stubEnv('GITHUB_ACTIONS', github);
+	vi.resetModules();
+	const { default: config } = await import('../playwright.config');
+	vi.unstubAllEnvs();
+	const [e2e, ...browsers] = config.projects!;
+	expect(browsers).toHaveLength(4);
+	for (const project of browsers) {
+		expect(project.retries, project.name).toBe(retries);
+		expect(project.use?.trace, project.name).toBe(trace);
+	}
+	for (const settings of [config, e2e]) {
+		expect(settings.retries).toBeUndefined();
+		expect(settings.use?.trace).toBeUndefined();
+	}
 });
 
 it('documents who runs the browser tests, why not agents in their sandbox, and how', () => {
