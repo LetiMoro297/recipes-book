@@ -38,6 +38,22 @@ it('defines a strong and a soft colour for exactly the diets', () => {
 	}
 });
 
+it('writes the card links in the dark diet shade, readable on the soft colour', () => {
+	for (const diet of diets) {
+		const [ink, soft] = [color(`--diet-${diet}-ink`), color(`--diet-${diet}-soft`)];
+		expect(contrast(ink!, soft!), diet).toBeGreaterThanOrEqual(4.5);
+	}
+	for (const [file, selector] of [
+		['src/lib/IndexCard.svelte', '\\.recipe'],
+		['src/lib/IngredientCard.svelte', 'a']
+	]) {
+		const rule = readFileSync(file, 'utf8').match(
+			new RegExp(`\\n\\t${selector}\\s*\\{[^}]*\\}`)
+		)?.[0];
+		expect(rule, file).toMatch(/\scolor:\s*var\(--accent-ink\);/);
+	}
+});
+
 it('defines the hidden text style once, in the stylesheet', () => {
 	expect(css).toMatch(/\.sr-only\s*\{/);
 	const components = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) =>

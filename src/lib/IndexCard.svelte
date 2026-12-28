@@ -118,6 +118,6 @@
 		margin-top: 0.75rem;
 		font-family: var(--font-serif);
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--accent-ink);
 	}
 </style>

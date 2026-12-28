@@ -178,3 +178,6 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 8.5 | 133184 |
 | 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 9 | 138011 |
 | 20261228-0903 | tests-docs-cleanup | Evaluator | claude-sonnet-5-6 | medium | 9 | 145793 |
+| 20261228-0903 | card-link-contrast | Planner | claude-sonnet-5-6 | medium | 9 | 72405 |
+| 20261228-0903 | card-link-contrast | Generator | claude-sonnet-5-6 | low | 9 | 53750 |
+| 20261228-0903 | card-link-contrast | Evaluator | claude-sonnet-5-6 | medium | 9 | 83858 |
