@@ -32,7 +32,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| The backup cannot be restored: the import refuses its `author` field and `.jpg` photos (tried on 2026-12-28), and users and invites are not in it. A restore command with a round-trip test; it changes ADR 0007 and 0008 ("never back"), so it needs a new ADR. | high | mid |
+| The backup cannot be restored: the import refuses its `author` field and `.jpg` photos (tried on 2026-12-28), and users and invites are not in it. A restore command with a round-trip test; it changes ADR 0007 and 0008 ("never back"), so it needs a new ADR. | high | low |
 | Photo upload leftovers (`site-photo-upload` evaluation): the send error stays after removing photos; a huge image (>270 MP) is reported as unreadable. | low | low |
 | ADR 0008 says the repository holds no real content, but the `backup` branch (ADR 0007) and git history do: name the exception. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
