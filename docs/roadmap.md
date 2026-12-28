@@ -46,6 +46,7 @@ urgency, then impact.
 | Letters of the chest-opening transition in the schedario divider colour. The human redraws the transition images (`src/lib/assets/home/`); check whether any code change is needed. | low | low |
 | Check by hand the shopping list sheet with a long list (it scrolls inside the sheet, rows stay on the rules) once a recipe with groups has many ingredients: today's recipes only give short lists. | low | low |
 | Users page: same row layout for every user. The level menu and buttons always go below name and email, never beside them (today they sit beside a short email). | low | low |
+| Contrast of the ingredient names on the terracotta recipe card: about 4.36:1, below the WCAG AA 4.5:1 for normal text. | low | low |
 
 ### Features
 
@@ -68,3 +69,4 @@ urgency, then impact.
 | Database index on `recipe_ingredient.ingredient_id`: "recipes using this ingredient" reads the whole table. Only once there are thousands of recipe lines. | low | low |
 | `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the change `browser-e2e`), saved in a git-ignored folder for the human to upload. Process session. | low | low |
+| `docs/git.md` says only `checks` is required on `master`, but the human adds `openspec` and `commitlint` on GitHub: align it. Process session. | low | low |

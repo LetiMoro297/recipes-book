@@ -202,3 +202,6 @@ Reasoning `—`: not recorded.
 | 20261228-0905 | unique-retry-names | Generator | claude-sonnet-5-6 | low | 9 | 59288 |
 | 20261228-0905 | unique-retry-names | Evaluator | claude-sonnet-5-6 | medium | 9 | 68305 |
 | 20261228-0905 | — | Orchestrator | claude-sonnet-5-6 | low | 7 | 293235 |
+| 20261228-0903 | session merge | Resolver | claude-sonnet-5-6 | low | 9 | 81216 |
+| 20261228-0903 | session merge | Evaluator | claude-sonnet-5-6 | medium | 9 | 71907 |
+| 20261228-0903 | — | Orchestrator | claude-sonnet-5-6 | medium | 9 | 834551 |
