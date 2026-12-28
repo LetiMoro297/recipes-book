@@ -1,0 +1,28 @@
+title: Cioccolata calda alla vaniglia
+description: Bevanda calda alla vaniglia, con la consistenza della cioccolata calda ma senza cacao
+servings: 2
+prep_minutes: 10
+cook_minutes: 10
+difficulty: 1
+course: dolce
+source: Monica
+tools: [pentola, setaccio, frusta]
+ingredients:
+  - ingredient: latte
+    quantity: 500
+    unit: ml
+    note: intero
+  - ingredient: amido-di-mais
+    quantity: 40
+    unit: g
+  - ingredient: vaniglia
+    quantity: 1
+    unit: cucchiaino
+    note: estratto
+steps:
+  - Pesare l'amido di mais e setacciarlo nel pentolino
+  - Aggiungere un quinto del latte a filo e mischiare con la frusta
+  - Una volta che l'amido si è ben sciolto aggiungere il resto del latte e mescolare
+  - Aggiungere l'aroma di vaniglia e mettere a cuocere a fuoco medio
+  - Quando la crema si è addensata servire
+author: Letizia
