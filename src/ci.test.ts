@@ -47,7 +47,8 @@ describe('CI workflow', () => {
 	it('Official actions only', () => {
 		const uses = jobs.flatMap(([, job]) => job.steps.map((step) => step.uses)).filter(Boolean);
 		expect(uses.length).toBeGreaterThan(0);
-		for (const use of uses) expect(use).toMatch(/^actions\/(checkout|setup-node)@v\d+$/);
+		for (const use of uses)
+			expect(use).toMatch(/^actions\/(checkout|setup-node|upload-artifact)@v\d+$/);
 	});
 
 	it('Project checks reported', () => {
@@ -79,6 +80,24 @@ describe('CI workflow', () => {
 				expect(step.if).toBe('${{ !cancelled() }}');
 				expect(step).not.toHaveProperty('continue-on-error');
 			}
+		}
+	});
+
+	it('Upload step', () => {
+		for (const file of ['ci.yml', 'staging.yml']) {
+			const { jobs } = parse(readFileSync(`.github/workflows/${file}`, 'utf8')) as typeof workflow;
+			const { steps } = jobs.checks;
+			const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'));
+			expect(upload).toBeGreaterThan(
+				steps.findIndex((step) => step.run === 'npm run test:browser')
+			);
+			expect(steps[upload].if).toBe('${{ !cancelled() }}');
+			expect(steps[upload]).not.toHaveProperty('continue-on-error');
+			expect(steps[upload].with).toEqual({
+				name: expect.stringContaining('github.run_attempt'),
+				path: 'test-results/',
+				'if-no-files-found': 'ignore'
+			});
 		}
 	});
 

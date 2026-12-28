@@ -81,5 +81,9 @@ them on their own: in their sandbox no browser starts. Chromium exits with
 tests by lint, formatting, types and reading it. To run them: `npm run browsers:install` (into `.cache/`), then
 `npm run test:browser`, or one file with `npm run test:browser -- tests/e2e/browser/<file>`.
 
+On GitHub only (`GITHUB_ACTIONS=true`), a failed browser test is retried up to 2 times. One that passes on a retry is
+listed as flaky and the run succeeds. The trace of every failed attempt is uploaded as the run's artifact
+`browser-traces-<attempt>`: download it, unzip it and open a `trace.zip` at <https://trace.playwright.dev>.
+
 Dependabot: the human enables the alerts in the repository's GitHub settings (Settings → Code security →
 Dependabot alerts). There is no `.github/dependabot.yml` and no update PRs.

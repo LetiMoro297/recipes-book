@@ -195,3 +195,10 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | allergens-declared | Generator | claude-sonnet-5-6 | medium | 9 | 296044 |
 | 20261228-0903 | allergens-declared | Evaluator | claude-sonnet-5-6 | medium | 9 | 131370 |
 | 20261228-0903 | allergens-declared | Evaluator | claude-sonnet-5-6 | medium | 9 | 148351 |
+| 20261228-0905 | browser-test-retries | Planner | claude-sonnet-5-6 | medium | 9 | 101504 |
+| 20261228-0905 | browser-test-retries | Generator | claude-sonnet-5-6 | low | 8 | 77679 |
+| 20261228-0905 | browser-test-retries | Evaluator | claude-sonnet-5-6 | medium | 9 | 84527 |
+| 20261228-0905 | unique-retry-names | Planner | claude-sonnet-5-6 | medium | 9 | 77210 |
+| 20261228-0905 | unique-retry-names | Generator | claude-sonnet-5-6 | low | 9 | 59288 |
+| 20261228-0905 | unique-retry-names | Evaluator | claude-sonnet-5-6 | medium | 9 | 68305 |
+| 20261228-0905 | — | Orchestrator | claude-sonnet-5-6 | low | 7 | 293235 |

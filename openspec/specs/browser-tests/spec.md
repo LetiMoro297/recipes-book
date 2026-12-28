@@ -68,7 +68,7 @@ The browser tests SHALL check the sign-in page of a visitor, the side menu of a 
 - **THEN** both end on `/accesso`
 
 ### Requirement: Add a recipe flow
-The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page, clicking the wizard buttons at both widths.
+The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page, clicking the wizard buttons at both widths. A retry SHALL NOT fail because an earlier attempt on the same database saved the recipe and the ingredient.
 
 #### Scenario: Recipe with a photo
 - **WHEN** a user who can add clicks "+ Aggiungi" on the home, chooses a recipe, answers the screens with an existing ingredient, a new ingredient and a step, chooses a photo in the summary and clicks "Salva la ricetta"; "Avanti", "Salta" and "Salva la ricetta" are clicked, not pressed from the keyboard
@@ -81,6 +81,11 @@ The browser tests SHALL add a recipe with a photo and a new ingredient through t
 #### Scenario: No horizontal overflow
 - **WHEN** the summary is shown with the photo chosen, at 360 and at 1280 px
 - **THEN** the page is not wider than the viewport
+
+#### Scenario: Retry after the save
+- **GIVEN** an attempt of the test failed after its recipe and new ingredient were saved
+- **WHEN** the test is retried on the same database
+- **THEN** the recipe title and the new ingredient name differ from those of every earlier attempt and of the other projects, so the wizard asks to create the ingredient again
 
 ### Requirement: Recipe card flow
 The browser tests SHALL open and close the cards of the card index by tab, address and history.
@@ -142,4 +147,40 @@ Where there is no room for an ingredient card, the browser tests SHALL check tha
 #### Scenario: Narrow screen
 - **WHEN** "Zucca" is clicked on a recipe card and on a recipe page at 360 px, and on a recipe page at 1100 px
 - **THEN** `/ingredienti/zucca` opens and no ingredient card shows
+
+### Requirement: Retries on GitHub only
+In a GitHub Actions run, a failed browser test SHALL be retried up to 2 times. One that passes on a retry SHALL be reported as flaky and SHALL NOT fail the run. Elsewhere, and in `test:e2e` everywhere, no test SHALL be retried. Test timeouts SHALL NOT change.
+
+#### Scenario: Passes on retry
+- **GIVEN** a run with `GITHUB_ACTIONS=true`
+- **WHEN** a browser test fails once and passes on the retry
+- **THEN** the summary counts it as flaky and `npm run test:browser` exits 0
+
+#### Scenario: Always fails
+- **GIVEN** a run with `GITHUB_ACTIONS=true`
+- **WHEN** a browser test fails every time
+- **THEN** it runs 3 times, is reported as failed and `npm run test:browser` exits non-zero
+
+#### Scenario: Local run
+- **GIVEN** `GITHUB_ACTIONS` is not set
+- **WHEN** a browser test fails
+- **THEN** it runs once and no trace is recorded
+
+#### Scenario: End-to-end tests
+- **GIVEN** a run with `GITHUB_ACTIONS=true`
+- **WHEN** a test of `npm run test:e2e` fails
+- **THEN** it runs once and no trace is recorded
+
+### Requirement: Trace of every failed attempt
+In a GitHub Actions run, the browser tests SHALL keep a trace of every failed attempt, the first one included, also when a later attempt passes. An attempt that passes SHALL leave no trace.
+
+#### Scenario: Flaky test
+- **GIVEN** a run with `GITHUB_ACTIONS=true`
+- **WHEN** a browser test fails once and passes on the retry
+- **THEN** `test-results/` holds one `trace.zip` for that test, of the failed attempt
+
+#### Scenario: Three failures
+- **GIVEN** a run with `GITHUB_ACTIONS=true`
+- **WHEN** a browser test fails every time
+- **THEN** `test-results/` holds three `trace.zip` for that test
 

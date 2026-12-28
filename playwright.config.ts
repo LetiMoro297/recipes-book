@@ -22,6 +22,9 @@ const viewports = [
 	{ width: 1280, height: 800 }
 ];
 
+// GitHub's machines are slow: only there a failed browser test is retried, and every failed attempt traced.
+const onGitHub = process.env.GITHUB_ACTIONS === 'true';
+
 // `e2e` uses Playwright as a test runner only; the other projects drive a browser.
 export default defineConfig({
 	testDir: 'tests/e2e',
@@ -42,7 +45,9 @@ export default defineConfig({
 			viewports.map((viewport) => ({
 				name: `${browserName}-${viewport.width}`,
 				testDir: 'tests/e2e/browser',
+				retries: onGitHub ? 2 : 0,
 				use: {
+					trace: onGitHub ? ('retain-on-failure' as const) : ('off' as const),
 					browserName,
 					viewport,
 					// The full build: on macOS the GPU process of the headless shell crashes, and takes the browser with it.
