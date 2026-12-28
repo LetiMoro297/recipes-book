@@ -64,3 +64,68 @@ The code is small and follows `design.md`. There is no new dependency, no dead c
 - "Browser with the old worker (manual)" has no step in `docs/manual-steps.md`. It can only be tried with a browser that still has the old worker.
 
 Temporary files: none left
+## Iteration 2 — 2026-12-28 — FAIL
+
+One blocking finding: a test still creates its temporary folder outside the run's folder. It leaves nothing behind, and every scenario is satisfied.
+
+### Alignment
+- The artifacts agree with each other. I saw no conflict with the ADRs.
+- In a throw-away clone, archiving the change applied every delta (+6, ~7, −18, `pr-template` retired), and `openspec validate --all --strict` then passed 36/36.
+- `design.md` says test temporary folders come from two helpers only. That is incomplete (see the finding).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate tests-docs-cleanup --strict` | pass |
+| `npm run lint`, `format:check`, `check` | pass |
+| `npm run test:unit` | 885/885; `.cache/test/` empty afterwards |
+| `npm run test:e2e -- tests/e2e/pwa.spec.ts` | 5/5 |
+| `npm run test:e2e -- tests/e2e/access.spec.ts` | 12/12 |
+| Clone: every `*.md` outside `openspec/` replaced, one failing unit test, another run's folder present | only the added test failed; only the other folder remained |
+| Clone: failing e2e test, another run's folder present | only the other folder remained |
+| `cf d1 time-travel restore --help`, run as `docs/publishing.md` does | the command and `--timestamp` exist; no restore was run |
+| `npm run test:browser` | not run (cannot run in the agent sandbox) |
+
+### Completeness
+Tasks: 15/15. Requirements added or modified: 12/13 implemented.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| No test reads Markdown | Documentation edited | yes | clone run above |
+| | No read in the tests | yes | search of `src/` and `tests/`: no `.md` file is read |
+| Test runs delete their folder | Passing run | yes | `temp-dir.ts:6-15`; unit and e2e runs; `temp-dir.test.ts:9` |
+| | Failing run | yes | `vite.config.ts:24`, `playwright.config.ts:30`; clone runs; `temp-dir.test.ts:35` |
+| | Parallel run | yes | `temp-dir.test.ts:9-32`; clone runs |
+| Scenarios covered by tests | Coverage, Cited step not listed | yes | by review |
+| E2E coverage | Initial suite | yes | `pwa.spec.ts:41-59`, by review |
+| No service worker | No registration | yes | `pwa.spec.ts:47` |
+| Old service worker removed | Script served | yes | `access.spec.ts:72-77` (without session), `pwa.spec.ts:41` (content type) |
+| | Script behaviour | yes | `static/service-worker.js:2-3`, `old-service-worker.test.ts` |
+| | Browser with the old worker | manual | not tried |
+| Installable on desktop | Installability check | manual | `manual-steps.md`, step 11 |
+| No Dependabot file | No Dependabot file | yes | `ci.test.ts:114` |
+| Project checks fail the PR | Checks reported | yes | `ci.test.ts:53` |
+| Publish only when checks pass | Same checks as CI | yes | `staging.test.ts:67` |
+| Caches and ignored paths | Caches inside the repository | partly checked | `npm config get cache` prints `<repo>/.cache/npm` with no warning; no fresh `npm ci` |
+| | Ignored paths, Other worktrees | yes | `git status` clean after the runs; `project.test.ts` |
+| The site writes no content file | No file written, Restart | yes | `add-wizard.spec.ts:139`, `:260` (read, not run) |
+| Field catalogue | Three scenarios | yes | `fields.test.ts:33`, `:82`, `:92` |
+
+### Quality
+The code is small and follows the design. There is no new dependency and nothing outside the scope. `README.md` is within the length limit.
+
+### Blocking findings
+1. **[behaviour] `src/githooks.test.ts:25`**
+   - **What happens:** the test calls `mkdtempSync(join(tmpdir(), 'githooks-'))`. Under Vitest, `tmpdir()` is `<repo>/.cache/tmp`, because `vite.config.ts:1` sets `TMPDIR`. So the folder is not inside the run's folder.
+   - **What is expected:** the new requirement "Test runs delete their temporary folder" says every run SHALL create the temporary folders of its tests inside its own folder under `.cache/test/`.
+   - **How to reproduce:** in a clone, a test that writes `tmpdir()` to a file gives `…/.cache/tmp`.
+   - **Impact:** none in a completed run, since the test deletes the folder in `finally`.
+   - **Fix:** use `tempDir()`. I tried it in a clone and the file's 6 tests passed. Also decide whether the requirement covers the `d1-` folders that `openLocalDb()` creates (`src/lib/server/db/local.ts:13`, removed on close). If it does not, narrow the wording to the folders made by the test helpers.
+
+### Non-blocking notes
+- `design.md`, "Going back", still gives `npx cf …`. `docs/publishing.md:82` uses `node --import … tools-env.ts`, which keeps files inside the repository. The document is the better of the two.
+- `openspec/specs/pwa-shell/spec.md:48` cites "Install as a PWA" in `docs/manual-steps.md`, and that name is gone. The new "Cited step not listed" rule covers it.
+- `.cache/tmp/` holds several `miniflare-*` folders left by earlier builds or runs. They are not the tests' own folders, so the requirement does not cover them.
+
+Temporary files: my clones and probe file are deleted. Tool caches in `$TMPDIR` (`node-compile-cache`, `playwright-transform-cache-501`, `tsx-501`), which my runs may have written to, are left because they may be shared.
