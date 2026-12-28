@@ -226,29 +226,48 @@ describe('save action', () => {
 		expect(await everything()).toEqual(before);
 	});
 
-	it('refuses a declared body over 10 000 000 bytes, discarding it', async () => {
-		const request = (length: number, body: BodyInit = 'x') =>
-			requestOf({
-				body,
-				headers: { 'Content-Length': String(length) },
-				duplex: 'half'
-			} as RequestInit);
-		const before = await everything();
-		const over = request(10_000_001);
-		const parsed = vi.spyOn(over, 'formData');
-		expect(await send('ricetta', 'riepilogo', over)).toMatchObject({ status: 413 });
-		expect(over.bodyUsed).toBe(true);
-		expect(parsed).not.toHaveBeenCalled();
-		const cut = new ReadableStream({
-			pull: () => {
-				throw new Error('disconnected');
+	/** A save whose body is a stream of `size` zeros, with no `Content-Length`; `cut` fails after them. */
+	const streamed = (size: number, cut = false) => {
+		let sent = 0;
+		const body = new ReadableStream({
+			pull: (controller) => {
+				if (sent < size) {
+					const chunk = new Uint8Array(Math.min(1_000_000, size - sent));
+					sent += chunk.length;
+					controller.enqueue(chunk);
+				} else if (cut) controller.error(new Error('disconnected'));
+				else controller.close();
 			}
 		});
-		expect(await send('ricetta', 'riepilogo', request(10_000_001, cut))).toMatchObject({
-			status: 413
-		});
+		const headers = { 'Content-Type': 'multipart/form-data; boundary=x' };
+		return requestOf({ body, headers, duplex: 'half' } as RequestInit);
+	};
+
+	it.each([
+		['over 10 000 000 bytes', 10_000_001, false, 413],
+		['cut after the limit', 10_000_001, true, 413],
+		['of 10 000 000 bytes, not a form', 10_000_000, false, 400],
+		['cut before the limit', 1000, true, 400]
+	])('answers a body %s', async (_, size, cut, status) => {
+		const before = await everything();
+		const request = streamed(size, cut);
+		expect(await send('ricetta', 'riepilogo', request)).toMatchObject({ status });
+		expect(request.bodyUsed).toBe(true);
 		expect(await everything()).toEqual(before);
-		expect(await send('ricetta', 'riepilogo', request(10_000_000))).toMatchObject({ status: 400 });
+	});
+
+	it.each([
+		['servings', 31, 'da 1 a 30'],
+		['servings', 150, 'da 1 a 30'],
+		['servings', 1e20, 'da 1 a 30'],
+		['prep_minutes', 2881, 'da 0 a 2880'],
+		['cook_minutes', 2881, 'da 0 a 2880']
+	])('refuses %s: %d, writing nothing', async (field, value, range) => {
+		const before = await everything();
+		expect(await save('ricetta', { ...torta, [field]: value })).toMatchObject(
+			refused(400, { field, message: `Scrivi un numero intero ${range}.` })
+		);
+		expect(await everything()).toEqual(before);
 	});
 });
 

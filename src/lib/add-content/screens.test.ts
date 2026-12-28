@@ -75,6 +75,15 @@ describe('field screen', () => {
 		expect(field('recipe', 'description')).toContain('<textarea');
 	});
 
+	it('states the range of the limited numbers in their hints', () => {
+		for (const [id, hint] of [
+			['servings', 'Un numero intero, da 1 a 30.'],
+			['prep_minutes', 'Un numero intero, da 0 a 2880.'],
+			['cook_minutes', 'Un numero intero, da 0 a 2880. Lascia vuoto se non si cuoce.']
+		])
+			expect(field('recipe', id)).toContain(`>${hint}<`);
+	});
+
 	it('offers the options of a choice', () => {
 		const html = field('recipe', 'course', {}, courses);
 		expect(html.match(/<select/g)).toHaveLength(1);
@@ -107,7 +116,7 @@ describe('field screen', () => {
 	it('shows the error of a touched wrong answer', () => {
 		const html = field('recipe', 'servings', {}, noChoices, { input: 'abc', touched: true });
 		expect(html).toMatch(
-			/<p id="answer-error"[^>]*role="alert">Scrivi un numero intero, almeno 1\.</
+			/<p id="answer-error"[^>]*role="alert">Scrivi un numero intero da 1 a 30\.</
 		);
 		expect(html).toContain('aria-invalid="true"');
 		expect(html).toContain('aria-describedby="hint answer-error"');

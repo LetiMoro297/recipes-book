@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `wizard-limits` | fix | On a narrow phone (360 px) the back arrow no longer covers "Avanti"; the browser test clicks again instead of pressing Enter. A recipe is for at most 30 people; preparation and cooking at most 2880 minutes each; the servings control of the recipe page stays 1 to 99. The 10 MB limit of a save counts the bytes as they arrive, also without `Content-Length`. Choosing a photo of any size stays possible: the browser compresses it before sending. | none | medium |
 | `photo-cache-headers` | feat | Photos answer with an `ETag`, and 304 when unchanged. Security headers on every page: Content-Security-Policy, `frame-ancestors`, `Referrer-Policy`. | none | medium |
 | `allergens-declared` | feat | The question "Allergeni?" becomes required, with an explicit "Nessuno"; ingredients saved before without allergens show "non indicato" instead of nothing. A recipe using one warns that its allergens are incomplete and names the ingredient. | `wizard-limits` | medium |
 | `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |

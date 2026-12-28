@@ -65,9 +65,15 @@ it('defines the hidden text style once, in the stylesheet', () => {
 	}
 });
 
-it('fills the viewport from the shared layout, with a small bottom padding', () => {
+it('fills the viewport from the shared layout, with room for the back button at the bottom', () => {
 	expect(css).toMatch(/body\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*100dvh/);
-	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;[^}]*padding-bottom:\s*2rem/);
+	expect(css).toMatch(/main\.page\s*\{[^}]*flex:\s*1;/);
+	const button = readFileSync('src/lib/BackButton.svelte', 'utf8');
+	const rem = (source: string, property: string) =>
+		Number(source.match(new RegExp(`\\s${property}:\\s*([\\d.]+)rem;`))?.[1]);
+	const padding = rem(css.match(/main\.page\s*\{[^}]*\}/)![0], 'padding-bottom');
+	expect(padding).toBeGreaterThanOrEqual(rem(button, 'bottom') + rem(button, 'height'));
+	expect(padding).toBeLessThanOrEqual(6);
 	for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
 		if (file.endsWith('.svelte') && !file.endsWith('+layout.svelte')) {
 			// A minimum in rem sizes a control; any other minimum height could fill the screen.

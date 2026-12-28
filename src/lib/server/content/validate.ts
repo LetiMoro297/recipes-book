@@ -4,6 +4,7 @@ import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
 import { isWebAddress } from '../../web-address.ts';
+import { recipeMax } from '../../recipe-limits.ts';
 import type { ContentError } from './errors.ts';
 import { bad, fields, int, items, oneOf, parse, positive, ref, text, unique } from './reader.ts';
 import type { Ctx, Field } from './reader.ts';
@@ -205,9 +206,9 @@ function recipe(src: Source, refs: Refs, errors: ContentError[]) {
 		title,
 		indexTitle,
 		description: text(ctx, m.description),
-		servings: int(ctx, m.servings, 1),
-		prepMinutes: int(ctx, m.prep_minutes, 0),
-		cookMinutes: int(ctx, m.cook_minutes, 0),
+		servings: int(ctx, m.servings, 1, recipeMax.servings),
+		prepMinutes: int(ctx, m.prep_minutes, 0, recipeMax.prep_minutes),
+		cookMinutes: int(ctx, m.cook_minutes, 0, recipeMax.cook_minutes),
 		difficulty: int(ctx, m.difficulty, 1, 5),
 		courseId: ref(ctx, m.course, refs.courses, 'courses.yaml'),
 		source: text(ctx, m.source),

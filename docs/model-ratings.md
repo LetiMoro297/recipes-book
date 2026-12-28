@@ -181,3 +181,6 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | card-link-contrast | Planner | claude-sonnet-5-6 | medium | 9 | 72405 |
 | 20261228-0903 | card-link-contrast | Generator | claude-sonnet-5-6 | low | 9 | 53750 |
 | 20261228-0903 | card-link-contrast | Evaluator | claude-sonnet-5-6 | medium | 9 | 83858 |
+| 20261228-0903 | wizard-limits | Planner | claude-sonnet-5-6 | medium | 9 | 154636 |
+| 20261228-0903 | wizard-limits | Generator | claude-sonnet-5-6 | medium | 9 | 137985 |
+| 20261228-0903 | wizard-limits | Evaluator | claude-sonnet-5-6 | medium | 9 | 102424 |

@@ -68,10 +68,10 @@ The browser tests SHALL check the sign-in page of a visitor, the side menu of a 
 - **THEN** both end on `/accesso`
 
 ### Requirement: Add a recipe flow
-The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page.
+The browser tests SHALL add a recipe with a photo and a new ingredient through the wizard, from the home to the new recipe's page, clicking the wizard buttons at both widths.
 
 #### Scenario: Recipe with a photo
-- **WHEN** a user who can add clicks "+ Aggiungi" on the home, chooses a recipe, answers the screens with an existing ingredient, a new ingredient and a step, chooses a photo in the summary and presses "Salva la ricetta" (wizard buttons may be pressed from the keyboard)
+- **WHEN** a user who can add clicks "+ Aggiungi" on the home, chooses a recipe, answers the screens with an existing ingredient, a new ingredient and a step, chooses a photo in the summary and clicks "Salva la ricetta"; "Avanti", "Salta" and "Salva la ricetta" are clicked, not pressed from the keyboard
 - **THEN** the new recipe's page opens with its title, both ingredients and the step, and its photo is displayed and served as `image/jpeg`
 
 #### Scenario: Draft gone after saving

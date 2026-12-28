@@ -51,8 +51,12 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **WHEN** a required text gets `   ` and an optional one gets `   `
 - **THEN** the first gives an error and the second a skipped value (`undefined`)
 
+#### Scenario: Upper limits
+- **WHEN** `checkAnswer` gets 30, 31 and 1e20 for `servings`, and 2880 and 2881 for `prep_minutes` and for `cook_minutes`
+- **THEN** 30 and 2880 are accepted; the others give "Scrivi un numero intero da 1 a 30." for `servings` and "Scrivi un numero intero da 0 a 2880." for the times
+
 #### Scenario: Same verdict as the import
-- **WHEN** `servings`, `prep_minutes`, `cook_minutes`, `difficulty` and `quantity` get values around their limits (`0`, `1`, `5`, `6`, `-1`)
+- **WHEN** `servings`, `prep_minutes`, `cook_minutes`, `difficulty` and `quantity` get values around their limits (`-1`, `0`, `1`, `5`, `6`, `30`, `31`, `2880`, `2881`)
 - **THEN** `checkAnswer` accepts a value exactly when the check of the YAML with that value reports no error on that field
 
 ### Requirement: Choices from the database

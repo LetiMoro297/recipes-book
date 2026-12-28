@@ -177,7 +177,20 @@ describe('checkAnswer', () => {
 		return !errors.some((e) => e.line === line);
 	};
 
-	it.each([0, 1, 5, 6, -1])('gives the verdict of the import on %d', (n) => {
+	it('refuses numbers over their upper limits', () => {
+		for (const [key, max, range] of [
+			['servings', 30, 'da 1 a 30'],
+			['prep_minutes', 2880, 'da 0 a 2880'],
+			['cook_minutes', 2880, 'da 0 a 2880']
+		] as const) {
+			const field = at(recipeFields, key);
+			expect(checkAnswer(field, max), key).toBeUndefined();
+			for (const n of [max + 1, 1e20])
+				expect(checkAnswer(field, n), key).toBe(`Scrivi un numero intero ${range}.`);
+		}
+	});
+
+	it.each([0, 1, 5, 6, -1, 30, 31, 2880, 2881])('gives the verdict of the import on %d', (n) => {
 		for (const key of ['servings', 'prep_minutes', 'cook_minutes', 'difficulty']) {
 			expect(checkAnswer(at(recipeFields, key), n) === undefined, key).toBe(
 				importAccepts({ ...base, [key]: n }, key)

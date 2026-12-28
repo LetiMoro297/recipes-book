@@ -1,5 +1,6 @@
 import { allergens, costs, countryCodes, diets } from '../content-codes.ts';
 import { isWebAddress } from '../web-address.ts';
+import { recipeMax } from '../recipe-limits.ts';
 import { allergenLabels, costLabels, countryName, monthName, webAddressError } from '../labels.ts';
 import type { ChoiceSource } from './choices.ts';
 
@@ -99,19 +100,29 @@ export const recipeFields: Field[] = [
 		'La parte del titolo sotto cui archiviarla, copiata uguale (ad esempio "aglio e olio"). Lascia vuoto per usare il titolo.'
 	),
 	field('description', 'longtext', true, 'Descrizione?', 'Una breve presentazione del piatto.'),
-	field('servings', 'integer', true, 'Per quante persone?', 'Un numero intero, almeno 1.', {
-		min: 1
-	}),
-	field('prep_minutes', 'integer', true, 'Minuti di preparazione?', 'Un numero intero, 0 o più.', {
-		min: 0
-	}),
+	field(
+		'servings',
+		'integer',
+		true,
+		'Per quante persone?',
+		`Un numero intero, da 1 a ${recipeMax.servings}.`,
+		{ min: 1, max: recipeMax.servings }
+	),
+	field(
+		'prep_minutes',
+		'integer',
+		true,
+		'Minuti di preparazione?',
+		`Un numero intero, da 0 a ${recipeMax.prep_minutes}.`,
+		{ min: 0, max: recipeMax.prep_minutes }
+	),
 	field(
 		'cook_minutes',
 		'integer',
 		false,
 		'Minuti di cottura?',
-		'Un numero intero, 0 o più. Lascia vuoto se non si cuoce.',
-		{ min: 0 }
+		`Un numero intero, da 0 a ${recipeMax.cook_minutes}. Lascia vuoto se non si cuoce.`,
+		{ min: 0, max: recipeMax.cook_minutes }
 	),
 	field('difficulty', 'integer', true, 'Difficoltà?', 'Da 1 (facile) a 5 (difficile).', {
 		min: 1,

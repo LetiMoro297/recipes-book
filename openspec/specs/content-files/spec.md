@@ -11,7 +11,7 @@ The `id` of a recipe or an ingredient SHALL be its file name without the `.yaml`
 - **THEN** their ids are `pomodoro-san-marzano` and `torta-2-cioccolati`
 
 ### Requirement: Recipe file
-A recipe file SHALL be a YAML mapping with exactly these required fields and the optional ones of "Recipe optional fields": `title` and `description` (non-empty text), `servings` (whole number >= 1), `prep_minutes` (whole number >= 0), `difficulty` (whole number 1–5), `course` (id of `courses.yaml`), `ingredients` (list of at least one line, see "Recipe ingredient lines"), `steps` (list of at least one step, see "Recipe steps"). A field not in these lists is an error.
+A recipe file SHALL be a YAML mapping with exactly these required fields and the optional ones of "Recipe optional fields": `title` and `description` (non-empty text), `servings` (whole number 1–30), `prep_minutes` (whole number 0–2880), `difficulty` (whole number 1–5), `course` (id of `courses.yaml`), `ingredients` (list of at least one line, see "Recipe ingredient lines"), `steps` (list of at least one step, see "Recipe steps"). A field not in these lists is an error.
 
 #### Scenario: Complete recipe
 - **WHEN** a recipe file has every field, two tools, three ingredient lines (`quantity` and `unit`; `quantity` only; none of them) and two steps
@@ -48,7 +48,7 @@ The import SHALL remove the whitespace at the start and at the end of every text
 - **THEN** it succeeds with one recipe and one ingredient
 
 ### Requirement: Recipe optional fields
-A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number >= 0; absent means no cooking), `source`, `link` and `notes` (non-empty text; `link` a web address), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
+A recipe file MAY have these optional fields: `index_title` (see "Recipe index key and title"), `cook_minutes` (whole number 0–2880; absent means no cooking), `source`, `link` and `notes` (non-empty text; `link` a web address), `tools` (list of ids of `tools.yaml`, without repetition, order kept from position 0). As for ingredients, an optional field that is written SHALL have a value.
 
 #### Scenario: Optional fields kept
 - **WHEN** a recipe file has `cook_minutes: 10`, `source: Nonna`, `link: https://example.com/pasta`, `notes: Servire caldo` and `tools: [pentola, padella]`
@@ -263,7 +263,6 @@ The photos of the synthetic data SHALL be in git, in `tests/fixtures/content/pho
 - **WHEN** the list files are read
 - **THEN** they have the ids the templates use (`verdura`, `primo`, `g`) and at least one unit with a `plural`
 
-
 ### Requirement: Templates mark the kind of each value
 The comment explaining a template field that takes neither a number nor a web address SHALL name its kind: `Fixed code` (written exactly as listed, never translated), `Id` (copied exactly from a list file or a file name) or `Italian text` (free). Each template SHALL explain, at the top, the kinds it uses. No comment SHALL present ids as English.
 
@@ -282,3 +281,4 @@ The comment explaining a template field that takes neither a number nor a web ad
 #### Scenario: Legend
 - **WHEN** the comment block at the top of each template is read
 - **THEN** the ingredient template explains `Fixed code`, `Id` and `Italian text`, and the recipe template explains `Id` and `Italian text`
+
