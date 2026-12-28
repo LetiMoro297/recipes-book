@@ -9,13 +9,18 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `allergens-declared` | feat | The question "Allergeni?" becomes required, with an explicit "Nessuno"; ingredients saved before without allergens show "non indicato" instead of nothing. A recipe using one warns that its allergens are incomplete and names the ingredient. | none | medium (to confirm) |
+| `tests-docs-cleanup` | chore | No test reads Markdown any more: remove those checks and the spec requirements asking for them; the test that CI runs every project check keeps the commands listed in the test. Shorten `README.md`. Split `docs/manual-steps.md`: publishing, staging and backup go to `docs/publishing.md`, with half a page on going back to the previous version, recovering the database and deleting the owner's sessions from the Cloudflare console (lost phone); the browser checks shrink to about ten, done before a release. Test runs delete their own temporary folder, also after a failure, without touching a parallel run's. Remove `devdir` from `.npmrc`. Remove the service worker; manifest and icons stay. | none | medium |
+| `wizard-limits` | fix | On a narrow phone (360 px) the back arrow no longer covers "Avanti"; the browser test clicks again instead of pressing Enter. A recipe is for at most 30 people; preparation and cooking at most 2880 minutes each; the servings control of the recipe page stays 1 to 99. The 10 MB limit of a save counts the bytes as they arrive, also without `Content-Length`. Choosing a photo of any size stays possible: the browser compresses it before sending. | `tests-docs-cleanup` | medium |
+| `photo-cache-headers` | feat | Photos answer with an `ETag`, and 304 when unchanged. Security headers on every page: Content-Security-Policy, `frame-ancestors`, `Referrer-Policy`. | `tests-docs-cleanup` | medium |
+| `card-link-contrast` | fix | The link "Vai alla ricetta" and the one of the ingredient card reach a contrast of 4.5:1 for the three diets (`--accent-ink`). | `tests-docs-cleanup` | easy |
+| `allergens-declared` | feat | The question "Allergeni?" becomes required, with an explicit "Nessuno"; ingredients saved before without allergens show "non indicato" instead of nothing. A recipe using one warns that its allergens are incomplete and names the ingredient. | `wizard-limits` | medium |
 | `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
 | `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |
 | `recipe-delete` | feat | Second session. Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
 | `ingredient-delete` | feat | Second session. Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
+| `manage-lists` | feat | Second session, still to explore. Courses, units, tools and ingredient categories: in the wizard a choice "Altro" opens a text screen; the entry is cleaned (spaces, first letter upper case) and added to the list. Only the super user corrects entries, on a "Gestione" page. Open: whether the super user is the owner or a new level; units stay lower case and may have a plural; near duplicates; splitting it in two changes. | `recipe-edit` | to agree |
 
-The human agreed two sessions: this one ends after `browser-e2e`; a second one does the rest.
+Session `20261228-0903` does the changes from `tests-docs-cleanup` to `allergens-declared`; a second session does the rest.
 
 ## Ideas
 
@@ -27,7 +32,7 @@ urgency, then impact.
 
 | Idea | Impact | Urgency |
 |---|---|---|
-| Adding a recipe on a narrow phone (360 px, seen in WebKit): the fixed "Indietro" arrow covers the "Avanti" button and catches the tap. The browser test presses Enter to get around it: restore the click once fixed. | mid | mid |
+| The backup cannot be restored: the import refuses its `author` field and `.jpg` photos (tried on 2026-12-28), and users and invites are not in it. A restore command with a round-trip test; it changes ADR 0007 and 0008 ("never back"), so it needs a new ADR. | high | mid |
 | Photo upload leftovers (`site-photo-upload` evaluation): the send error stays after removing photos; a huge image (>270 MP) is reported as unreadable. | low | low |
 | ADR 0008 says the repository holds no real content, but the `backup` branch (ADR 0007) and git history do: name the exception. | low | low |
 | Update `drizzle-kit` to 1.0 once stable: it drops `@esbuild-kit`, which brings the old `esbuild` flagged by `npm audit` (4 moderate; dev tooling only, its dev server is never started). | low | low |
@@ -63,7 +68,9 @@ urgency, then impact.
 |---|---|---|
 | Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. Process session. | mid | low |
+| `.claude/settings.json`: remove `rm -rf .cache/test/*` (after `tests-docs-cleanup`) and the `git -C *` rules; limit `git worktree add` and `remove` to `.worktrees/`. `docs/agents/orchestrator.md`, §2: the spawn example says reasoning `high`, the table `medium` or `low`. Process session. | mid | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
+| Inserts by column position (`sign-in.ts`, `users.ts`): name the columns, when those tables change. | low | low |
 | Database index on `recipe_ingredient.ingredient_id`: "recipes using this ingredient" reads the whole table. Only once there are thousands of recipe lines. | low | low |
 | `pr-description` skill mentions `content/`, stale after `synthetic-content`. Process session. | low | low |
 | `pr-description` skill: an agent takes the before/after screenshots it lists today (needs a browser, see the change `browser-e2e`), saved in a git-ignored folder for the human to upload. Process session. | low | low |
