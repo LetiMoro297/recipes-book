@@ -33,8 +33,9 @@ async function addIngredientLine(page: Page, name: string) {
 }
 
 test('adds a recipe with a photo and a new ingredient', async ({ page, signedIn }, testInfo) => {
-	const title = unique('Zuppa', testInfo);
-	const newIngredient = unique('Radicchio', testInfo);
+	// The database outlives a failed attempt: a retry needs its own names.
+	const title = `${unique('Zuppa', testInfo)} ${testInfo.retry}`;
+	const newIngredient = `${unique('Radicchio', testInfo)} ${testInfo.retry}`;
 	const step = 'Cuocere tutto insieme.';
 	await signedIn();
 	await open(page, '/');
