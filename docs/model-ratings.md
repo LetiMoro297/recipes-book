@@ -179,3 +179,4 @@ Reasoning `—`: not recorded.
 | 20261228-0905 | unique-retry-names | Planner | claude-sonnet-5-6 | medium | 9 | 77210 |
 | 20261228-0905 | unique-retry-names | Generator | claude-sonnet-5-6 | low | 9 | 59288 |
 | 20261228-0905 | unique-retry-names | Evaluator | claude-sonnet-5-6 | medium | 9 | 68305 |
+| 20261228-0905 | — | Orchestrator | claude-sonnet-5-6 | low | 7 | 293235 |
