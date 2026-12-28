@@ -191,3 +191,7 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | photo-cache-headers | Advisor | claude-opus-5-6 | low | 9 | 52849 |
 | 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 93137 |
 | 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 95112 |
+| 20261228-0903 | allergens-declared | Planner | claude-sonnet-5-6 | medium | 8 | 196716 |
+| 20261228-0903 | allergens-declared | Generator | claude-sonnet-5-6 | medium | 9 | 296044 |
+| 20261228-0903 | allergens-declared | Evaluator | claude-sonnet-5-6 | medium | 9 | 131370 |
+| 20261228-0903 | allergens-declared | Evaluator | claude-sonnet-5-6 | medium | 9 | 148351 |

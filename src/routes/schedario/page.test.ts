@@ -21,6 +21,7 @@ const card = (id: string, title: string, changes: Partial<Card> = {}): Card => (
 	difficulty: 1,
 	tools: [],
 	allergens: [],
+	unstatedAllergens: [],
 	ingredients: [],
 	...changes
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Difficulty from './Difficulty.svelte';
 	import { orderAllergens } from './ingredient-view.ts';
-	import { allergenLabels, recipeLinkLabel } from './labels.ts';
+	import { allergenLabels, incompleteAllergensLabel, recipeLinkLabel } from './labels.ts';
 	import { formatMinutes } from './recipe-view.ts';
 	import type { Card } from './server/catalog.ts';
 	import { ingredientPath, photoPath, recipePath } from './urls.ts';
@@ -71,6 +71,9 @@
 				{/each}
 			</ul>
 		</div>
+	{/if}
+	{#if card.unstatedAllergens.length}
+		<p>{incompleteAllergensLabel(card.unstatedAllergens)}</p>
 	{/if}
 
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->

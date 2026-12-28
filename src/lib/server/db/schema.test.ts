@@ -170,6 +170,13 @@ describe('ingredient', () => {
 });
 
 describe('months, origins and allergens', () => {
+	it('leaves no_allergens false when not given', () => {
+		ingredient.ok();
+		expect(all("SELECT no_allergens FROM ingredient WHERE id = 'i2'")).toEqual([
+			{ no_allergens: 0 }
+		]);
+	});
+
 	it('accepts valid months, and an ingredient with none', () => {
 		month.ok({ month: 1 });
 		month.ok({ month: 12 });

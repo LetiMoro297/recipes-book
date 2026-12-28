@@ -58,7 +58,7 @@ test.describe('recipe page', () => {
 						],
 						steps: ["Bollire l'acqua.", 'Scolare la pasta.']
 					},
-					torta: { title: 'Torta', course: 'dolce', ingredients: ['sale'] },
+					torta: { title: 'Torta', course: 'dolce', ingredients: ['zucchero'] },
 					pane: {
 						title: 'Pane & <burro>',
 						description: '<b>buono</b>',
@@ -119,7 +119,7 @@ test.describe('recipe page', () => {
 					uova: { name: 'Uova', diet: 'vegetarian', allergens: ['eggs'] },
 					speck: { name: 'Speck', diet: 'none' },
 					sale: 'Sale',
-					zucchero: 'Zucchero',
+					zucchero: { name: 'Zucchero', allergens: ['none'] },
 					farina: 'Farina',
 					burro: 'Burro',
 					acini: 'Àcini'
@@ -297,6 +297,12 @@ test.describe('recipe page', () => {
 		const html = await page(site, '/ricette/pasta-aglio-olio');
 		const list = html.match(/Allergeni<\/span>\s*<ul>([\s\S]*?)<\/ul>/)?.[1];
 		expect(all(list ?? '', /<li>([^<]*)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
+	});
+
+	test('allergens: a warning names the ingredients that state none', async () => {
+		const warning = 'Allergeni incompleti: non indicati per Sale.';
+		inOrder(await page(site, '/ricette/pasta-aglio-olio'), ['>Latte<', warning, '>Ingredienti<']);
+		expect(await page(site, '/ricette/torta')).not.toContain('Allergeni incompleti');
 	});
 
 	test('the shopping list: a button for a recipe with groups, its ingredients summed, none without groups', async () => {

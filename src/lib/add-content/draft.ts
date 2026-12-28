@@ -1,4 +1,4 @@
-import type { Allergen, Cost, CountryCode, Diet } from '../content-codes.ts';
+import type { AllergenAnswer, Cost, CountryCode, Diet } from '../content-codes.ts';
 import { idFromName } from './id.ts';
 
 // Keys are the YAML keys of the content files; a skipped optional value is left undefined.
@@ -42,7 +42,7 @@ export type IngredientDraft = {
 	description?: string;
 	months?: number[];
 	origin?: CountryCode[];
-	allergens?: Allergen[];
+	allergens?: AllergenAnswer[];
 };
 
 export const emptyRecipeDraft = (): RecipeDraft => ({

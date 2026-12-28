@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { addChoiceLabel, chooseLabel, removeChoiceLabel } from '../labels.ts';
-	import type { Option } from './fields.ts';
+	import { addPick, type Option } from './fields.ts';
 
 	let {
 		value = $bindable(),
@@ -8,7 +8,8 @@
 		id,
 		invalid,
 		describedby,
-		onchange
+		onchange,
+		exclusive
 	}: {
 		/** The chosen values, in the order picked. */
 		value: string[];
@@ -17,13 +18,15 @@
 		invalid: boolean;
 		describedby: string;
 		onchange: () => void;
+		/** The value that is never picked together with another. */
+		exclusive?: string;
 	} = $props();
 
 	const label = (v: string) => options.find((o) => String(o.value) === v)?.label ?? v;
 	const rest = $derived(options.filter((o) => !value.includes(String(o.value))));
 
 	function pick(e: Event & { currentTarget: HTMLSelectElement }) {
-		if (e.currentTarget.value) value = [...value, e.currentTarget.value];
+		if (e.currentTarget.value) value = addPick(value, e.currentTarget.value, exclusive);
 		e.currentTarget.value = '';
 		onchange();
 	}

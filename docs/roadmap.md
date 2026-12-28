@@ -9,14 +9,12 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `allergens-declared` | feat | The question "Allergeni?" becomes required, with an explicit "Nessuno"; ingredients saved before without allergens show "non indicato" instead of nothing. A recipe using one warns that its allergens are incomplete and names the ingredient. | `wizard-limits` | medium |
-| `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
-| `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |
-| `recipe-delete` | feat | Second session. Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
-| `ingredient-delete` | feat | Second session. Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
-| `manage-lists` | feat | Second session, still to explore. Courses, units, tools and ingredient categories: in the wizard a choice "Altro" opens a text screen; the entry is cleaned (spaces, first letter upper case) and added to the list. Only the super user corrects entries, on a "Gestione" page. Open: whether the super user is the owner or a new level; units stay lower case and may have a plural; near duplicates; splitting it in two changes. | `recipe-edit` | to agree |
+| `recipe-edit` | feat | Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
+| `ingredient-edit` | feat | The same for ingredients. | `recipe-edit` | medium |
+| `recipe-delete` | feat | Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
+| `ingredient-delete` | feat | Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
+| `manage-lists` | feat | Still to explore. Courses, units, tools and ingredient categories: in the wizard a choice "Altro" opens a text screen; the entry is cleaned (spaces, first letter upper case) and added to the list. Only the super user corrects entries, on a "Gestione" page. Open: whether the super user is the owner or a new level; units stay lower case and may have a plural; near duplicates; splitting it in two changes. | `recipe-edit` | to agree |
 
-Session `20261228-0903` does the changes from `wizard-limits` to `allergens-declared`; a second session does the rest.
 
 ## Ideas
 

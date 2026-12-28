@@ -7,6 +7,7 @@ import { validate } from '../server/content/validate.ts';
 import { emptyRecipeDraft } from './draft.ts';
 import type { RecipeDraft } from './draft.ts';
 import {
+	addPick,
 	checkAnswer,
 	ingredientFields,
 	lineFields,
@@ -74,7 +75,8 @@ describe('field catalogue', () => {
 			...['title', 'description', 'servings', 'prep_minutes', 'difficulty', 'course'],
 			...['ingredients', 'steps']
 		]);
-		expect(required(ingredientFields)).toEqual(['name', 'category', 'cost', 'diet']);
+		// The import leaves the allergens optional: a file can say "not stated".
+		expect(required(ingredientFields)).toEqual(['name', 'category', 'cost', 'diet', 'allergens']);
 		expect(required(lineFields)).toEqual(['ingredient']);
 		expect(required(stepFields)).toEqual(['text']);
 	});
@@ -93,11 +95,14 @@ describe('field catalogue', () => {
 		const values = (f: Field) => f.options!.map((o) => o.value);
 		expect(values(at(ingredientFields, 'cost'))).toEqual(costs);
 		expect(values(at(ingredientFields, 'diet'))).toEqual(diets);
-		expect(values(at(ingredientFields, 'allergens'))).toEqual(allergens);
+		expect(values(at(ingredientFields, 'allergens'))).toEqual(['none', ...allergens]);
 		expect(values(at(ingredientFields, 'months'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 		expect(values(at(ingredientFields, 'origin'))).toEqual(countryCodes);
 		expect(at(ingredientFields, 'cost').options![0].label).toBe('Costo basso');
-		expect(at(ingredientFields, 'allergens').options![0].label).toBe('Glutine');
+		expect(at(ingredientFields, 'allergens').options!.slice(0, 2)).toEqual([
+			{ value: 'none', label: 'Nessuno' },
+			{ value: 'gluten', label: 'Glutine' }
+		]);
 		expect(at(ingredientFields, 'months').options![0].label).toBe('Gennaio');
 		expect(at(ingredientFields, 'origin').options!.find((o) => o.value === 'IT')!.label).toBe(
 			'Italia'
@@ -156,6 +161,29 @@ describe('checkAnswer', () => {
 		expect(checkAnswer(course, 'primi')).toBeUndefined();
 		expect(checkAnswer(course, 'primi', [{ value: 'primo', label: 'Primo' }])).toMatch(/scelte/);
 		expect(checkAnswer(course, undefined)).toMatch(/obbligatoria/);
+	});
+
+	it('requires the allergens, and "Nessuno" alone', () => {
+		const field = at(ingredientFields, 'allergens');
+		const required = 'Questa risposta è obbligatoria.';
+		expect(
+			[undefined, [], ['none'], ['milk'], ['none', 'milk']].map((v) => checkAnswer(field, v))
+		).toEqual([
+			required,
+			required,
+			undefined,
+			undefined,
+			'"Nessuno" non si può scegliere insieme ad altri.'
+		]);
+	});
+
+	it('replaces the picks when "Nessuno" or an allergen follows the other', () => {
+		let picks: string[] = [];
+		const after = ['milk', 'eggs', 'none', 'gluten'].map(
+			(v) => (picks = addPick(picks, v, 'none'))
+		);
+		expect(after).toEqual([['milk'], ['milk', 'eggs'], ['none'], ['gluten']]);
+		expect(addPick(['1'], '2')).toEqual(['1', '2']);
 	});
 
 	// `snap()` has the ingredient `pomodoro`, the course `primo` and the unit `g`.

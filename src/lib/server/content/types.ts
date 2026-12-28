@@ -38,6 +38,7 @@ export type Ingredient = {
 	months: number[];
 	origin: CountryCode[];
 	allergens: Allergen[];
+	noAllergens: boolean;
 };
 
 export type RecipeLine = {

@@ -252,7 +252,13 @@ test.describe('add wizard', () => {
 	});
 });
 
-const zenzero = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+const zenzero = {
+	name: 'Zenzero',
+	category: 'verdura',
+	cost: 'low',
+	diet: 'vegan',
+	allergens: ['none']
+};
 const torta = {
 	title: 'Torta al limone',
 	description: 'Buona.',
@@ -264,7 +270,9 @@ const torta = {
 	steps_grouped: false,
 	ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
 	new_ingredients: { peperoncino: 'Peperoncino' },
-	ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+	ingredient_drafts: {
+		peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+	},
 	steps: [{ text: 'Mescola.' }, { text: 'Cuoci.' }]
 };
 /** The first bytes of a JPEG, then zeros. */

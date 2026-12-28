@@ -67,7 +67,9 @@ export const ingredient = sqliteTable(
 		cost: text({ enum: costs }).notNull(),
 		diet: text({ enum: diets }).notNull(),
 		description: text(),
-		photo: text()
+		photo: text(),
+		// Declared free of allergens; false with no `ingredient_allergen` row means "not stated".
+		noAllergens: integer('no_allergens', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [
 		uniqueName('ingredient', t.name),

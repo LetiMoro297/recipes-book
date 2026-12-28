@@ -16,6 +16,7 @@ const base: Card = {
 	difficulty: 2,
 	tools: [],
 	allergens: [],
+	unstatedAllergens: [],
 	ingredients: [{ id: 'pasta', name: 'Pasta' }]
 };
 
@@ -127,6 +128,17 @@ describe('index card', () => {
 	it('lists the allergens once, in EU order', () => {
 		const text = body({ allergens: ['milk', 'gluten', 'eggs'] });
 		expect(all(text, /<li>(Glutine|Uova|Latte)<\/li>/g)).toEqual(['Glutine', 'Uova', 'Latte']);
+	});
+
+	it('warns after the allergens when some are not stated', () => {
+		const warning = 'Allergeni incompleti: non indicati per Sale.';
+		inOrder(body({ allergens: ['milk'], unstatedAllergens: ['Sale'] }), [
+			'<li>Latte</li>',
+			`<p>${warning}</p>`,
+			'Vai alla ricetta'
+		]);
+		expect(body({ unstatedAllergens: ['Sale'] })).toContain(warning);
+		expect(body({ allergens: ['milk'] })).not.toContain('Allergeni incompleti');
 	});
 
 	it.each(['vegan', 'vegetarian', 'none'] as const)('carries the diet %s', (diet) => {

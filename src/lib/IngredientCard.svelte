@@ -1,8 +1,8 @@
 <script lang="ts">
 	import CostSigns from './CostSigns.svelte';
 	import { ingredientCardId } from './ingredient-card-state.svelte.ts';
-	import { orderAllergens } from './ingredient-view.ts';
-	import { allergenLabels, dietLabel, ingredientLinkLabel } from './labels.ts';
+	import { allergenTexts } from './ingredient-view.ts';
+	import { dietLabel, ingredientLinkLabel } from './labels.ts';
 	import type { IngredientCardData } from './server/catalog.ts';
 	import { ingredientPath, photoPath } from './urls.ts';
 
@@ -31,14 +31,12 @@
 
 	<CostSigns cost={ingredient.cost} />
 
-	{#if ingredient.allergens.length}
-		<span class="label">Allergeni</span>
-		<ul>
-			{#each orderAllergens(ingredient.allergens) as allergen (allergen)}
-				<li>{allergenLabels[allergen]}</li>
-			{/each}
-		</ul>
-	{/if}
+	<span class="label">Allergeni</span>
+	<ul>
+		{#each allergenTexts(ingredient) as text (text)}
+			<li>{text}</li>
+		{/each}
+	</ul>
 
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
 	<a href={ingredientPath(ingredient.id)}>

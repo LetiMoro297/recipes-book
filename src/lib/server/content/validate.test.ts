@@ -119,9 +119,23 @@ describe('ingredient file', () => {
 				description: 'Fresca',
 				months: [6, 7, 8],
 				origin: ['IT', 'ES'],
-				allergens: ['milk']
+				allergens: ['milk'],
+				noAllergens: false
 			}
 		]);
+	});
+
+	it('reads [none] as declared without allergens', () => {
+		const text = ingredientWith('allergens: [none]');
+		expect(ok({ ingredients: { pomodoro: text } }).ingredients[0]).toMatchObject({
+			allergens: [],
+			noAllergens: true
+		});
+	});
+
+	it('reports none written with an allergen', () => {
+		const text = ingredientWith('allergens: [none, milk]');
+		expectErrors(errorsOf({ ingredients: { pomodoro: text } }), [I, 5, 'goes alone']);
 	});
 
 	it('reads a minimal ingredient', () => {
@@ -134,7 +148,8 @@ describe('ingredient file', () => {
 			description: undefined,
 			months: [],
 			origin: [],
-			allergens: []
+			allergens: [],
+			noAllergens: false
 		});
 	});
 

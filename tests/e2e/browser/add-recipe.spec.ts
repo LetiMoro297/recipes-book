@@ -76,7 +76,7 @@ test('adds a recipe with a photo and a new ingredient', async ({ page, signedIn 
 	await answer(page, 'Descrizione?');
 	await answer(page, 'Mesi di stagione?');
 	await answer(page, 'Paesi di origine?');
-	await answer(page, 'Allergeni?');
+	await answer(page, 'Allergeni?', 'Nessuno');
 	await expect(heading(page, 'Ingredienti nuovi da creare?')).toBeVisible();
 	await next(page);
 

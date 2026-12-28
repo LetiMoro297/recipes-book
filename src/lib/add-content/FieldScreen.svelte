@@ -148,6 +148,7 @@
 			invalid={!!error}
 			{describedby}
 			onchange={touch}
+			exclusive={field.exclusive}
 		/>
 	{:else if field.kind === 'choice'}
 		<select

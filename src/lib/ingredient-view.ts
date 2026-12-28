@@ -1,5 +1,13 @@
-import { allergens, costs, type Allergen, type Cost, type CountryCode } from './content-codes.ts';
-import { monthName } from './labels.ts';
+import {
+	allergens,
+	costs,
+	noAllergensValue,
+	type Allergen,
+	type AllergenAnswer,
+	type Cost,
+	type CountryCode
+} from './content-codes.ts';
+import { allergenLabels, monthName, noAllergensLabel, unstatedAllergensLabel } from './labels.ts';
 
 const maxCountries = 3;
 
@@ -30,3 +38,20 @@ export const costLevel = (cost: Cost) => costs.indexOf(cost) + 1;
 /** The allergens in the order of the EU list. */
 export const orderAllergens = (list: Allergen[]) =>
 	[...list].sort((a, b) => allergens.indexOf(a) - allergens.indexOf(b));
+
+/** What is known of an ingredient's allergens. Listed ones win over the declaration (the cautious side). */
+export const allergenState = (i: { allergens: readonly unknown[]; noAllergens: boolean }) =>
+	i.allergens.length ? 'listed' : i.noAllergens ? 'none' : 'unstated';
+
+/** An answer of allergen codes, or `none` alone, as the ingredient stores it. */
+export const splitAllergens = (answer: AllergenAnswer[] = []) => ({
+	allergens: answer.filter((a) => a !== noAllergensValue),
+	noAllergens: answer.includes(noAllergensValue)
+});
+
+/** The values of "Allergeni" of an ingredient: its allergens, or why there are none. */
+export const allergenTexts = (i: { allergens: Allergen[]; noAllergens: boolean }) => {
+	const state = allergenState(i);
+	if (state === 'listed') return orderAllergens(i.allergens).map((a) => allergenLabels[a]);
+	return [state === 'none' ? noAllergensLabel : unstatedAllergensLabel];
+};

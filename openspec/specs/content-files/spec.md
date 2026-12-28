@@ -172,11 +172,23 @@ An ingredient file SHALL accept the optional fields `description` (non-empty tex
 - **THEN** after the import the ingredient has its three months, its origins `IT` at position 0 and `ES` at position 1, and its allergen
 
 ### Requirement: Ingredient origin and allergens
-An ingredient file SHALL accept the optional fields `origin` (list of ISO 3166-1 alpha-2 country codes in capital letters (`IT`), real countries, without repetition; the order written is kept) and `allergens` (list of allergen codes of `src/lib/content-codes.ts`, without repetition).
+An ingredient file SHALL accept the optional fields `origin` (ISO 3166-1 alpha-2 country codes in capital letters, real countries, no repetition, order kept) and `allergens` (either allergen codes of `src/lib/content-codes.ts`, no repetition, or `[none]` alone: no allergens). Without `allergens` they are not stated.
 
 #### Scenario: Origin and allergens
 - **WHEN** an ingredient file has `origin` with `IT` then `FR` and `allergens` with `milk`
-- **THEN** after the import the ingredient has the origins `IT` then `FR` in the order written and the allergen `milk`
+- **THEN** after the import the ingredient has the origins `IT` then `FR` in the order written, the allergen `milk` and `no_allergens` false
+
+#### Scenario: Declared none
+- **WHEN** an ingredient file has `allergens: [none]`
+- **THEN** after the import it has no allergen row and `no_allergens` true
+
+#### Scenario: Not stated
+- **WHEN** an ingredient file has no `allergens`
+- **THEN** after the import it has no allergen row and `no_allergens` false
+
+#### Scenario: None with an allergen
+- **WHEN** an ingredient file has `allergens: [none, milk]`
+- **THEN** the import reports an error on the line of `allergens` and writes nothing
 
 ### Requirement: Recipe index key and title
 The **index key** of a recipe SHALL be its `index_title` when written, otherwise its `title` (both trimmed). Recipes are sorted and filed in the card index by their index key. The `index_title` SHALL be a part of the `title`: it appears in the title as written, with the same letters, case, accents and spaces.

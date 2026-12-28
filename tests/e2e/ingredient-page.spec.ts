@@ -41,7 +41,13 @@ test.describe('ingredient page', () => {
 						origin: ['ES', 'IT'],
 						allergens: ['milk', 'gluten', 'eggs']
 					},
-					olio: { name: 'Olio', cost: 'medium', diet: 'vegetarian', origin: ['FR', 'ES', 'DE'] },
+					olio: {
+						name: 'Olio',
+						cost: 'medium',
+						diet: 'vegetarian',
+						origin: ['FR', 'ES', 'DE'],
+						allergens: ['none']
+					},
 					pepe: {
 						name: 'Sale & <pepe>',
 						description: '<b>forte</b>',
@@ -184,13 +190,16 @@ test.describe('ingredient page', () => {
 		expect(await page(site, '/ingredienti/sale')).not.toContain('Origine');
 	});
 
-	test('allergens in the EU order, hidden when empty', async () => {
+	test('allergens in the EU order, else "Nessuno" or "non indicato"', async () => {
 		expect(names(lineOf(await page(site, '/ingredienti/aglio'), 'Allergeni'))).toEqual([
 			'Glutine',
 			'Uova',
 			'Latte'
 		]);
-		expect(await page(site, '/ingredienti/sale')).not.toContain('Allergeni');
+		expect(names(lineOf(await page(site, '/ingredienti/olio'), 'Allergeni'))).toEqual(['Nessuno']);
+		expect(names(lineOf(await page(site, '/ingredienti/sale'), 'Allergeni'))).toEqual([
+			'non indicato'
+		]);
 	});
 
 	test('the recipes using the ingredient, once each and in order, closed by default', async () => {

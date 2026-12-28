@@ -9,7 +9,13 @@ const choices: Choices = {
 	tools: [],
 	ingredients: []
 };
-const valid = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+const valid = {
+	name: 'Zenzero',
+	category: 'verdura',
+	cost: 'low',
+	diet: 'vegan',
+	allergens: ['none']
+};
 const parse = (value: unknown) => parseIngredientDraft(JSON.stringify(value), choices);
 
 describe('parseIngredientDraft', () => {
@@ -35,6 +41,17 @@ describe('parseIngredientDraft', () => {
 		expect(parse({ ...valid, category: 'carne' })).toEqual({
 			ok: false,
 			errors: [{ field: 'category', message: '"carne" non è tra le scelte possibili.' }]
+		});
+	});
+
+	it('requires the allergens, and "Nessuno" alone', () => {
+		expect(parse({ ...valid, allergens: undefined })).toEqual({
+			ok: false,
+			errors: [{ field: 'allergens', message: 'Questa risposta è obbligatoria.' }]
+		});
+		expect(parse({ ...valid, allergens: ['none', 'milk'] })).toEqual({
+			ok: false,
+			errors: [{ field: 'allergens', message: '"Nessuno" non si può scegliere insieme ad altri.' }]
 		});
 	});
 
@@ -82,7 +99,9 @@ describe('parseRecipeDraft', () => {
 		],
 		new_ingredients: { peperoncino: 'Peperoncino' },
 		steps: [{ text: 'Mescola.' }],
-		ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } }
+		ingredient_drafts: {
+			peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+		}
 	};
 	const parse = (value: unknown) => parseRecipeDraft(JSON.stringify(value), recipeChoices);
 	const errorsOf = (value: unknown) => {
@@ -97,9 +116,20 @@ describe('parseRecipeDraft', () => {
 			ok: true,
 			draft: {
 				recipe: { ...withoutAnswers },
-				ingredients: [{ name: 'Peperoncino', category: 'verdura', cost: 'low', diet: 'vegan' }]
+				ingredients: [{ ...valid, name: 'Peperoncino' }]
 			}
 		});
+	});
+
+	it('requires the allergens of a new ingredient', () => {
+		const noAllergens = { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } };
+		expect(errorsOf({ ...recipe, ingredient_drafts: noAllergens })).toEqual([
+			{
+				field: 'new_ingredients',
+				entry: { number: 1, field: 'allergens' },
+				message: 'Peperoncino: Questa risposta è obbligatoria.'
+			}
+		]);
 	});
 
 	it('refuses a line that is not complete or not allowed, with its entry', () => {
@@ -177,7 +207,7 @@ describe('parseRecipeDraft', () => {
 				message: 'Peperoncino: "zzz" non è tra le scelte possibili.'
 			}
 		]);
-		const noCost = { peperoncino: { category: 'verdura', diet: 'vegan' } };
+		const noCost = { peperoncino: { category: 'verdura', diet: 'vegan', allergens: ['none'] } };
 		expect(errorsOf({ ...recipe, ingredient_drafts: noCost })).toEqual([
 			{
 				field: 'new_ingredients',

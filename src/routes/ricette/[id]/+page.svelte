@@ -7,6 +7,7 @@
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
 	import {
 		allergenLabels,
+		incompleteAllergensLabel,
 		closeShoppingListLabel,
 		dietLabel,
 		shoppingListLabel
@@ -129,6 +130,9 @@
 				{/each}
 			</ul>
 		</div>
+	{/if}
+	{#if recipe.unstatedAllergens.length}
+		<p>{incompleteAllergensLabel(recipe.unstatedAllergens)}</p>
 	{/if}
 
 	<div class="heading">

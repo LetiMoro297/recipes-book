@@ -128,11 +128,18 @@ describe('field screen', () => {
 
 describe('summary screen', () => {
 	const choices = { ...noChoices, categories: [{ id: 'verdura', name: 'Verdura' }] };
-	const aglio = { name: 'Aglio', category: 'verdura', cost: 'low', diet: 'vegan' };
+	const aglio = {
+		name: 'Aglio',
+		category: 'verdura',
+		cost: 'low',
+		diet: 'vegan',
+		allergens: ['none']
+	};
 
 	it('lists the answers with links to edit them', () => {
 		const html = summary('ingredient', aglio, choices);
 		expect(html).toContain('Verdura');
+		expect(html).toMatch(/Allergeni\?[\s\S]*?Nessuno/);
 		expect(html).toContain('Costo basso');
 		const edits = [...html.matchAll(/<a href="([^"]*)">Modifica</g)].map((m) => m[1]);
 		expect(edits).toHaveLength(8);
@@ -182,7 +189,9 @@ describe('lists in the summary', () => {
 			{ ingredient: 'peperoncino' }
 		],
 		new_ingredients: { peperoncino: 'Peperoncino' },
-		ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+		ingredient_drafts: {
+			peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+		},
 		steps_grouped: true,
 		steps: [{ group: 'Impasto', text: 'Mescola.' }]
 	};
@@ -378,7 +387,7 @@ describe('created ingredients', () => {
 		ingredients: [{ ingredient: 'peperoncino' }, { ingredient: 'zenzero' }],
 		new_ingredients: { peperoncino: 'Peperoncino', zenzero: 'Zenzero' }
 	};
-	const described = { category: 'verdura', cost: 'low', diet: 'vegan' };
+	const described = { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] };
 	const hub = (draft: Draft, extra = {}) => {
 		const flow = flowOf('recipe', draft);
 		const screen = screenById(flow, 'new_ingredients')!;

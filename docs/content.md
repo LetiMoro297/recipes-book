@@ -58,6 +58,10 @@ format; they are never imported. The rest of this page describes that format.
 - **Index title**: recipes are filed A–Z by their index key: the optional `index_title` (a part of the
   title, written exactly as in it) or else the title. The key must start with a letter (accents folded:
   `À` → `A`), numbers in words; otherwise the import reports an error.
+- **Allergens** of an ingredient have three states: listed (`allergens: [milk]`), none (`allergens: [none]`,
+  alone) and not stated (no field). The site requires an answer ("Nessuno" for none); files may leave the field
+  out, and the backup keeps the difference. The database stores "none" as `ingredient.no_allergens`. The pages of an
+  ingredient say "Nessuno" or "non indicato"; a recipe and its card warn when an ingredient's are not stated.
 - **Groups**: an ingredient line may have an optional `group` (free text, e.g. `Impasto`), and a step may
   be written as `group` + `text` instead of a plain text. All or none per list: when one line (or step)
   has a group, every one needs it. Line and step groups are independent (a recipe may group only its

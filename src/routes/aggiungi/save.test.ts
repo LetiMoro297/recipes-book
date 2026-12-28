@@ -40,7 +40,13 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 });
 
-const zenzero = { name: 'Zenzero', category: 'verdura', cost: 'low', diet: 'vegan' };
+const zenzero = {
+	name: 'Zenzero',
+	category: 'verdura',
+	cost: 'low',
+	diet: 'vegan',
+	allergens: ['none']
+};
 const torta = {
 	title: 'Torta al limone',
 	description: 'Buona.',
@@ -52,7 +58,9 @@ const torta = {
 	steps_grouped: false,
 	ingredients: [{ ingredient: 'aglio', quantity: 2, unit: 'g' }, { ingredient: 'peperoncino' }],
 	new_ingredients: { peperoncino: 'Peperoncino' },
-	ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } },
+	ingredient_drafts: {
+		peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+	},
 	steps: [{ text: 'Mescola.' }, { text: 'Cuoci.' }]
 };
 
@@ -124,6 +132,37 @@ describe('save action', () => {
 		]);
 		expect(await query('select id from recipe')).toEqual([{ id: 'pasta' }]);
 		expect(await log()).toEqual([]);
+	});
+
+	it('saves "Nessuno" as a declaration and the allergens as rows', async () => {
+		const described = { category: 'verdura', cost: 'low', diet: 'vegan' };
+		const draft = {
+			...torta,
+			ingredients: [{ ingredient: 'peperoncino' }, { ingredient: 'burro' }],
+			new_ingredients: { peperoncino: 'Peperoncino', burro: 'Burro' },
+			ingredient_drafts: {
+				peperoncino: { ...described, allergens: ['none'] },
+				burro: { ...described, allergens: ['milk'] }
+			}
+		};
+		expect(await save('ricetta', draft)).toMatchObject({ status: 303 });
+		expect(
+			await query(
+				"select id, no_allergens, allergen from ingredient left join ingredient_allergen on ingredient_id = id where id in ('burro', 'peperoncino') order by id"
+			)
+		).toEqual([
+			{ id: 'burro', no_allergens: 0, allergen: 'milk' },
+			{ id: 'peperoncino', no_allergens: 1, allergen: null }
+		]);
+	});
+
+	it('refuses an ingredient without allergens, writing nothing', async () => {
+		const before = await everything();
+		const { allergens: _, ...draft } = zenzero; // eslint-disable-line @typescript-eslint/no-unused-vars
+		expect(await save('ingrediente', draft)).toMatchObject(
+			refused(400, { field: 'allergens', message: 'Questa risposta è obbligatoria.' })
+		);
+		expect(await everything()).toEqual(before);
 	});
 
 	it('writes the rows of the first load of the same content', async () => {

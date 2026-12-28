@@ -1,8 +1,9 @@
 import { isMap } from 'yaml';
 import { basename, extname, join } from 'node:path';
-import { allergens, costs, countryCodes, diets } from '../../content-codes.ts';
+import { allergens, costs, countryCodes, diets, noAllergensValue } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
+import { splitAllergens } from '../../ingredient-view.ts';
 import { isWebAddress } from '../../web-address.ts';
 import { recipeMax } from '../../recipe-limits.ts';
 import type { ContentError } from './errors.ts';
@@ -91,6 +92,11 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 	});
 	if (!m) return {};
 	const name = text(ctx, m.name);
+	const answer = unique(ctx, items(ctx, m.allergens), (c, f) =>
+		oneOf(c, f, [noAllergensValue, ...allergens])
+	);
+	if (m.allergens && answer.includes(noAllergensValue) && answer.length > 1)
+		bad(ctx, m.allergens, `'${noAllergensValue}' goes alone: remove it or the allergens`);
 	const value = {
 		id: src.id,
 		name,
@@ -100,7 +106,7 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		description: text(ctx, m.description),
 		months: unique(ctx, items(ctx, m.months), (c, f) => int(c, f, 1, 12)),
 		origin: unique(ctx, items(ctx, m.origin), country),
-		allergens: unique(ctx, items(ctx, m.allergens), (c, f) => oneOf(c, f, allergens))
+		...splitAllergens(answer)
 	};
 	return {
 		// A valid name is compared even when the file has other errors; an invalid one is not.

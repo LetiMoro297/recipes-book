@@ -2,13 +2,16 @@ import { draftId } from '../../add-content/draft.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
 import type { PageError } from '../../add-content/page-error.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
+import { splitAllergens } from '../../ingredient-view.ts';
 import {
+	exclusiveChoiceError,
 	idExistsError,
 	idRepeatedError,
 	indexLetterError,
 	indexTitleError,
 	justAddedError,
 	nameExistsError,
+	noAllergensLabel,
 	noIdError,
 	repeatedChoiceError
 } from '../../labels.ts';
@@ -32,7 +35,7 @@ const ingredientRow = (d: IngredientDraft): Ingredient => ({
 	description: d.description,
 	months: d.months ?? [],
 	origin: d.origin ?? [],
-	allergens: d.allergens ?? []
+	...splitAllergens(d.allergens)
 });
 const recipeRow = (d: RecipeDraft): Recipe => ({
 	id: draftId(d),
@@ -110,17 +113,21 @@ export function checkAddition(
 		newIds.add(id);
 		names.add(name.toLowerCase());
 
+		const choiceError = (field: string, message: string) =>
+			errors.push(
+				recipe
+					? {
+							field: 'new_ingredients',
+							entry: { number: i + 1, field },
+							message: `${name}: ${message}`
+						}
+					: { field, message }
+			);
 		for (const field of ['months', 'origin', 'allergens'] as const)
-			if (repeats(d[field]))
-				errors.push(
-					recipe
-						? {
-								field: 'new_ingredients',
-								entry: { number: i + 1, field },
-								message: `${name}: ${repeatedChoiceError}`
-							}
-						: { field, message: repeatedChoiceError }
-				);
+			if (repeats(d[field])) choiceError(field, repeatedChoiceError);
+		const { allergens, noAllergens } = splitAllergens(d.allergens);
+		if (noAllergens && allergens.length)
+			choiceError('allergens', exclusiveChoiceError(noAllergensLabel));
 	}
 	if (errors.length) return { ok: false, errors };
 	return {
