@@ -66,3 +66,71 @@ The code is small, follows `design.md` and the conventions, and adds no dependen
 - **Dev server coverage:** "The policy breaks nothing" includes `npm run dev`, but no scenario or automated test checks the policy or violations there.
 - **Framing scenario:** it names a signed-in `/schedario`. The e2e test requests `/` and an unknown path instead, and only the unit test covers `/schedario`.
 
+
+## Iteration 2 — 2026-12-28 — FAIL
+
+### Alignment
+- Proposal, delta specs and tasks agree with each other, with the main specs and with the ADRs. The `site-photos` delta modifies "Photo response" consistently.
+- `design.md:3` is wrong about the 304. It says SvelteKit builds it "inside `resolve`", but it is built after the hook returns, and only some headers are copied. This causes the blocking finding.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate photo-cache-headers --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 888/888 passed |
+| `npm run test:e2e -- tests/e2e/site.spec.ts` | 8/8 passed |
+| `npm run test:e2e -- tests/e2e/access.spec.ts` | 13/13 passed |
+| `npm run test:e2e -- tests/e2e/dev.spec.ts` | 4/4 passed |
+| Browser tests | not run (agents do not run them); the fixture was only read, linted and type-checked |
+| `curl` on `vite preview` of the production build | the 304 lacks two headers (finding 1) |
+
+`git status` is clean.
+
+### Completeness
+Tasks: 9/9. Requirements: 4/6 fully implemented ("No framing" and "Referrer policy" miss the 304 answers).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Content security policy | Page policy | yes | `vite.config.ts:16`; `tests/e2e/access.spec.ts:52` |
+| | Dev server | yes | `tests/e2e/dev.spec.ts:38` |
+| | Nonce per answer | yes | `tests/e2e/access.spec.ts:52` |
+| The policy breaks nothing | Browsing | not verified locally | `tests/e2e/browser/fixtures.ts:39` (runs in CI) |
+| | Sign-in still leaves for Google | yes | `tests/e2e/access.spec.ts:52`, `:123` |
+| No framing | Pages and other answers | yes | `src/hooks.server.ts:23-25`; `tests/e2e/access.spec.ts:52` |
+| | Redirected data request | yes | `src/hooks.server.ts:15-18`; `tests/e2e/access.spec.ts:82` |
+| Referrer policy | Headers | yes | `src/hooks.server.ts:22`; `tests/e2e/access.spec.ts:52` |
+| | Redirected data request | yes | `tests/e2e/access.spec.ts:82` |
+| | Forms still accepted | not verified locally | `same-origin` keeps `Origin`; browser tests in CI |
+| Photo response | Content types | yes | `tests/e2e/site.spec.ts:70`; `src/routes/foto/photo.test.ts` |
+| Photo revalidation | Unchanged photo | yes | `+server.ts:15`; `tests/e2e/site.spec.ts:85` |
+| | Replaced photo | yes | `tests/e2e/site.spec.ts:85`; `src/routes/foto/photo.test.ts:28` |
+| | Visitor with a valid ETag | yes | `tests/e2e/site.spec.ts:85` |
+
+### Quality
+The code is small, follows the design and the conventions, and adds no dependency. `docs/conventions.md` is updated. I found no dead code and nothing out of scope.
+
+### Blocking findings
+1. **[behaviour]** `src/hooks.server.ts:22-25` (with `src/routes/foto/[section=section]/[id]/+server.ts:15`): **the 304 for an unchanged photo has neither `Referrer-Policy` nor `Content-Security-Policy`.**
+   - **Cause:** the hook sets both on the 200. SvelteKit then replaces it with a 304 (`node_modules/@sveltejs/kit/src/runtime/server/respond.js:576-603`), copying only `etag`, `cache-control`, `content-location`, `date`, `expires`, `vary` and `set-cookie`.
+   - **Expected:** "No framing" and "Referrer policy" say every answer that goes through the site's hook carries these headers. The only exceptions they list are answers made before the hook.
+   - **Reproduce:** on `vite preview`, request `/foto/ricette/risotto-alla-zucca` signed in, then again with `If-None-Match` set to the `ETag` received. The second answer is:
+     ```
+     HTTP/1.1 304 Not Modified
+     Vary: Origin
+     cache-control: private, no-cache
+     etag: "lAWMlP+pxEEQefj+MKNY4/wl4z6DlyjBawh8ibzK3Dw="
+     ```
+     The 200 has both headers. `HEAD` with the tag behaves like the `GET`.
+   - **Tests:** `tests/e2e/site.spec.ts:92-98` checks only the status, `ETag`, `Cache-Control` and body of the 304, so it misses this.
+   - **Impact:** limited in practice, because a browser cache keeps the stored 200's headers when it revalidates. The requirement as written is still not met.
+   - **Fix:** either the code returns the 304 with these headers itself, with a test for them, or the specs exclude the 304. In both cases correct `design.md:3`.
+
+### Non-blocking notes
+- `proposal.md:15` excludes `error.html` (shown when the site's code fails) from the headers, but "No framing" and "Referrer policy" list only the pre-hook exceptions. Naming it in the delta spec would avoid the contradiction.
+- "The policy breaks nothing" also covers `npm run dev`, but no automated test looks for violations there: the browser tests use the production build.
+
+Temporary files: none left
