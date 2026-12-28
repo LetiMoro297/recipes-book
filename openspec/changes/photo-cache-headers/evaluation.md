@@ -134,3 +134,65 @@ The code is small, follows the design and the conventions, and adds no dependenc
 - "The policy breaks nothing" also covers `npm run dev`, but no automated test looks for violations there: the browser tests use the production build.
 
 Temporary files: none left
+
+## Iteration 3 — 2026-12-28 — FAIL
+
+There is one blocking finding, on `npm run dev` only. All checks pass and the worktree is clean.
+
+### Alignment
+- The proposal, delta specs, design and tasks agree with each other. `openspec validate --strict` passes.
+- I found no contradiction with the main specs or ADRs. The shared-cache rule in `site-access` still holds, including on 304 answers.
+- The design and specs do not mention that Vite's dev client needs a `blob:` worker (finding 1).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate photo-cache-headers --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 888/888 pass |
+| `npm run test:e2e` on `access`, `site` and `dev` specs | 25/25 pass |
+| Browser tests | not run (agents do not run them) |
+
+### Completeness
+Tasks: 9/9. Requirements: 5/6 ("The policy breaks nothing" is not met on the dev server).
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Content security policy | Page policy | yes | `vite.config.ts:16-30`; `tests/e2e/access.spec.ts:52` |
+| | Dev server | yes | SvelteKit `csp.js` changes style directives only; `tests/e2e/dev.spec.ts:38` |
+| | Nonce per answer | yes | `csp.mode: 'auto'`; `access.spec.ts:52` |
+| The policy breaks nothing | Browsing | not run | `tests/e2e/browser/fixtures.ts:39-56`; runs in CI, on the production build only |
+| | Sign-in still leaves for Google | yes | no `form-action`; `access.spec.ts:52`, `:123` |
+| No framing | Pages and other answers | yes | `src/hooks.server.ts:23-25`; `access.spec.ts:52`, `src/hooks.server.test.ts` |
+| | Redirected data request | yes | `hooks.server.ts:15-19`; `access.spec.ts:82` |
+| Referrer policy | Headers | yes | `hooks.server.ts:22`; `access.spec.ts:52` |
+| | Redirected data request | yes | `hooks.server.ts:15-19`; `access.spec.ts:82` |
+| | Forms still accepted | by reading; browser run not done | `same-origin` keeps `Origin`; browser specs submit "Esci" and "Salva la ricetta" |
+| Photo response | Content types | yes | `+server.ts:10-18`; `tests/e2e/site.spec.ts:70` |
+| Photo revalidation | Unchanged photo | yes | `+server.ts:9,15`; `site.spec.ts:85` |
+| | Replaced photo | yes | `src/routes/foto/photo.test.ts:28`; `site.spec.ts:85` |
+| | Visitor with a valid ETag | yes | `hooks.server.ts:20`; `site.spec.ts:85` |
+
+### Quality
+The code follows `design.md` and the conventions. It adds no dependencies, has no dead code and makes no changes outside the scope.
+
+### Blocking findings
+1. **[behaviour]** `vite.config.ts:18-20`: the policy blocks a script that Vite runs on dev pages.
+   - **What happens:** when the dev server disconnects, Vite's client builds a `SharedWorker` from a `blob:` URL (`node_modules/vite/dist/client/client.mjs:1144-1159`). It waits for that worker before calling `location.reload()` (`:1082-1083`).
+   - **Why it is blocked:** there is no `worker-src`, so workers fall back to `script-src 'self' 'nonce-…'`, which does not match `blob:`. SvelteKit adds nothing for this in dev; it only changes the style directives.
+   - **Effect:** after a dev server restart, the browser should report a violation and open pages should no longer reload by themselves.
+   - **What is expected:** "The policy breaks nothing" says every page keeps working as before, with no script blocked, also on `npm run dev`.
+   - **How to reproduce:** run `npm run dev`, open a page with the console open, then restart the server.
+   - **Evidence limit:** this comes from reading the code and the CSP fallback rules. I did not reproduce it, because no browser starts in the agent sandbox.
+   - **Possible fix:** allow `worker-src 'self' blob:` on the dev server only. State that exception in the spec and design next to the style one, since the spec now allows `blob:` for images only. Cover it in `tests/e2e/dev.spec.ts`.
+
+### Non-blocking notes
+- No automated test would catch a violation on the dev server: the violation fixture runs only against the production build.
+- "Pages and other answers" names a signed-in `/schedario`, but the e2e test requests `/schedario` only as a visitor. Signed-in `/` and the unit test cover the same code path.
+- "Replaced photo" is not tested over HTTP by actually replacing the stored bytes. The e2e test uses another photo's tag, and the unit test checks that different bytes give different tags.
+- SvelteKit compares `If-None-Match` as a single string, so a list containing the current tag gets 200. A browser revalidating its stored photo sends one tag.
+
+Temporary files: none left
