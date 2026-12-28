@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `photo-cache-headers` | feat | Photos answer with an `ETag`, and 304 when unchanged. Security headers on every page: Content-Security-Policy, `frame-ancestors`, `Referrer-Policy`. | none | medium |
 | `allergens-declared` | feat | The question "Allergeni?" becomes required, with an explicit "Nessuno"; ingredients saved before without allergens show "non indicato" instead of nothing. A recipe using one warns that its allergens are incomplete and names the ingredient. | `wizard-limits` | medium |
 | `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
 | `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |

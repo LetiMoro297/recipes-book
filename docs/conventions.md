@@ -18,6 +18,8 @@
   every load and action under `/aggiungi` calls `requireCanAdd()`.
 - D1 limits: at most 5 calls per page (one `batch()` is one call; reading the session is one) and 100 parameters per statement. In a
   `batch()`, two selected columns with the same name need an alias.
+- Pages load only the site's own resources: the browser blocks anything else. The content security policy is the
+  `csp` option in `vite.config.ts`.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `tests/e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
 - Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).

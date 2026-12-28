@@ -11,6 +11,7 @@ export const test = base.extend<{
 	/** Signs the browser in with a session of its own: "Esci" ends it without touching other tests. */
 	signedIn: (options?: Parameters<typeof signIn>[1]) => Promise<void>;
 	noGoogle: void;
+	noCspViolation: void;
 }>({
 	signedIn: async ({ context, baseURL }, use) => {
 		await use(async (options) => {
@@ -32,6 +33,25 @@ export const test = base.extend<{
 			);
 			await use();
 			expect(requests, 'requests to Google').toEqual([]);
+		},
+		{ auto: true }
+	],
+	// Fails any test in which the browser blocks something because of the content security policy.
+	noCspViolation: [
+		async ({ context }, use) => {
+			const violations: string[] = [];
+			await context.exposeFunction('cspViolation', (violation: string) =>
+				violations.push(violation)
+			);
+			await context.addInitScript(() => {
+				const report = (window as unknown as { cspViolation: (violation: string) => void })
+					.cspViolation;
+				document.addEventListener('securitypolicyviolation', (event) =>
+					report(`${event.violatedDirective} ${event.blockedURI} on ${location.pathname}`)
+				);
+			});
+			await use();
+			expect(violations, 'content security policy violations').toEqual([]);
 		},
 		{ auto: true }
 	]

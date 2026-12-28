@@ -184,3 +184,10 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | wizard-limits | Planner | claude-sonnet-5-6 | medium | 9 | 154636 |
 | 20261228-0903 | wizard-limits | Generator | claude-sonnet-5-6 | medium | 9 | 137985 |
 | 20261228-0903 | wizard-limits | Evaluator | claude-sonnet-5-6 | medium | 9 | 102424 |
+| 20261228-0903 | photo-cache-headers | Planner | claude-sonnet-5-6 | medium | 7.5 | 124800 |
+| 20261228-0903 | photo-cache-headers | Generator | claude-sonnet-5-6 | medium | 9 | 102145 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 91624 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 79179 |
+| 20261228-0903 | photo-cache-headers | Advisor | claude-opus-5-6 | low | 9 | 52849 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 93137 |
+| 20261228-0903 | photo-cache-headers | Evaluator | claude-sonnet-5-6 | medium | 9 | 95112 |
