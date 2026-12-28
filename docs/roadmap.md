@@ -9,6 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `allergens-declared` | feat | The question "Allergeni?" becomes required, with an explicit "Nessuno"; ingredients saved before without allergens show "non indicato" instead of nothing. To agree: what a recipe shows when one of its ingredients is "non indicato". | none | medium (to confirm) |
 | `recipe-edit` | feat | Second session. Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
 | `ingredient-edit` | feat | Second session. The same for ingredients. | `recipe-edit` | medium |
 | `recipe-delete` | feat | Second session. Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
