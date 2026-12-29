@@ -144,3 +144,71 @@ The code follows `design.md`: one pure module for the rules, `withNewEntries` ap
 - "Precedente" on the text screens, and picking a new entry back into the question, are tested only by the browser test, which CI runs. `wiz.test:160` rebuilds the steps of `chooseNewEntry` instead of exercising it.
 
 Temporary files: none left
+
+## Iteration 3 — 2026-12-29 — FAIL
+
+The only blocking finding is in the specs. I found no defect in the code.
+
+### Alignment
+`openspec validate list-add --strict` passes, and proposal, design, tasks and delta specs agree with each other. Two requirements in the main specs, which the change does not modify, contradict the new behaviour (finding 1). I read ADR 0005 and 0009 and the related parts of the main specs, not every ADR or spec in full.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate list-add --strict` | pass |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 1020/1022; the 2 failures were 5 s timeouts in `src/githooks.test.ts` and `src/lib/server/db/migrate.test.ts`, run alongside the other checks |
+| `npm run test:unit -- <those two files>` | 16/16 pass |
+| `npm run test:e2e -- tests/e2e/add-wizard.spec.ts` | 14/14 pass |
+| `npm run test:e2e -- tests/e2e/edit-recipe.spec.ts` | 5/5 pass |
+| `npm run test:browser` | not run (does not run in the agents' sandbox); I only read the new test |
+
+`git status` is clean.
+
+### Completeness
+Tasks: 10/10. Requirements: 10/10 (9 added, 1 modified).
+
+### Scenarios
+Test files without a path are in `src/lib/add-content/`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Altro | Which questions | yes | `FieldScreen.svelte:208`, `ChoicesInput.svelte`; `screens.test.ts`, `new-entries-wizard.test.ts:152` |
+| Altro | Text screen | yes | `NewEntryScreen.svelte`; `new-entries-wizard.test.ts:36` |
+| Confirming | Course | yes | `FieldScreen.svelte:128`; `new-entries-wizard.test.ts:65`, `tests/e2e/browser/add-recipe.spec.ts` |
+| Confirming | Tool | yes | `new-entries.ts` `withPicked`; `new-entries-wizard.test.ts:160` |
+| Confirming | Back and wrong names | yes | `NewEntryScreen.svelte` `leave`; `new-entries-wizard.test.ts:47`, browser test |
+| Cleaned | Cleaning | yes | `new-entries.ts:23`; `new-entries.test.ts:20` |
+| Reused | Existing entry | yes | `new-entries.ts:36`; `new-entries.test.ts:28` |
+| Reused | Plural of a unit | yes | same; `new-entries.test.ts:33`, `new-entries-wizard.test.ts:197` |
+| Reused | Typed twice | yes | `new-entries-wizard.test.ts:201` |
+| Plural | Plural given | yes | `new-entries.ts:70`; `new-entries-wizard.test.ts:90` |
+| Plural | Skipped or reused | yes | `new-entries-wizard.test.ts:186` |
+| Draft | Category of two new ingredients | yes | `new-entries.ts:96`; `new-entries-wizard.test.ts:101` |
+| Draft | Unused entry | yes | `new-entries.ts:171`; `new-entries-wizard.test.ts:57` |
+| Draft | Damaged draft | yes | `new-entries.ts:122`; `new-entries-wizard.test.ts:75` |
+| Saved | Recipe with new entries | yes | `server/content/write.ts` `entryStatements`; `routes/aggiungi/save.test.ts`, browser test |
+| Saved | Ingredient and edit | yes | `server/add-content/save.ts:120`; `routes/aggiungi/save.test.ts`, `routes/modifica/save.test.ts` |
+| Saved | Refused save | yes | same two files |
+| Server | Added by someone else | yes | `server/add-content/submit.ts` `resolveNewEntries`; `routes/aggiungi/save.test.ts` |
+| Server | Hand-built request | yes | same; `server/add-content/submit.test.ts` |
+| Same id | Taken id | yes | `new-entries.ts:36`; `new-entries.test.ts:42`, `routes/aggiungi/save.test.ts` |
+| Inputs by kind | Choice, several, numbers, no options | yes | `screens.test.ts` |
+
+### Quality
+The code follows `design.md` and the conventions. It adds no dependency and no schema change, and `isRecord` now has one definition. I found no dead code and no changes outside the scope. `docs/content.md` is updated.
+
+### Blocking findings
+1. **[spec]** `openspec/specs/site-add-wizard/spec.md:170-171` and `:469-470`: two existing requirements contradict the change, and its delta does not modify them.
+   - **"A stored draft is not trusted":** the draft "SHALL keep only" the catalogue keys and, for a recipe, the groups answers, list entries, `new_ingredients` and `ingredient_drafts`. `new_entries` is not listed. `src/lib/add-content/draft-store.ts` `sanitizeDraft` now keeps it for both kinds, as the new "New entries are part of the draft" requirement demands.
+   - **"The recipe draft is validated again on the server":** the parser "keeps only the catalogue's keys" and checks them "with the database's options". `src/lib/server/add-content/submit.ts` now also reads `new_entries` and accepts ids that are only in it.
+   - **Expected:** `specs/site-add-wizard/spec.md` in the change also has `MODIFIED` entries for both requirements, covering `new_entries` and the extended options. Otherwise the main specs will contradict `list-entries` after archive.
+   - **Reproduce:** compare those lines with `openspec/changes/list-add/specs/list-entries/spec.md`, requirements "New entries are part of the draft" and "The server does not trust new entries".
+
+### Non-blocking notes
+- A new unit's plural may have no letters or digits (`!!!` is accepted). The spec only restricts the name.
+- The wiring of "Altro…" in the components (opening the text screen, returning with the entry chosen, "Precedente") is tested only by the browser test. It should be confirmed green in CI.
+
+Temporary files: none left
