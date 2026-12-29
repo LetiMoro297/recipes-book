@@ -281,3 +281,68 @@ The code follows `design.md`. The rules for new entries are in one module, `isRe
 - `draft-store.ts`: `sanitizeDraft` keeps well-formed entries that no answer uses, for example after it drops a unit without a quantity. The next screen left prunes them.
 - The browser tests still need a run by the human or in CI.
 
+
+## Iteration 5 — 2026-12-29 — PASS
+
+### Alignment
+The proposal, the five delta specs, design and tasks agree with each other. I found no conflict with the ADRs or with the main specs. The only old sentence that conflicts ("Nessuna scelta disponibile.") is replaced by the modified "Inputs by kind" requirement.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate list-add --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 1075/1075 pass. A first run, in parallel with the other checks, had one timeout in `src/githooks.test.ts` |
+| `npm run test:e2e -- tests/e2e/add-wizard.spec.ts` | 14 passed |
+| `npm run test:e2e -- tests/e2e/edit-recipe.spec.ts tests/e2e/edit-ingredient.spec.ts` | passed |
+| Browser tests (`tests/e2e/browser/`) | **not run**: browsers do not start in the sandbox. CI runs them |
+| Probe of name resolution and malformed `new_entries` | behaves as specified |
+
+`git status` is clean.
+
+### Completeness
+Tasks: 11/11. Requirements: 19/19.
+
+### Scenarios
+Paths are under `src/lib/add-content/` unless they start with `src/`. Tests: **W** = `new-entries-wizard.test.ts`, **N** = `new-entries.test.ts`, **S** = `src/routes/aggiungi/save.test.ts`, **P** = `src/lib/server/add-content/submit.test.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Altro on the list questions | Which questions; Text screen | yes | `FieldScreen.svelte:208`, `ChoicesInput.svelte:68`; `screens.test.ts`, W |
+| Confirming a new entry | Course; Tool; Back and wrong names | yes | `NewEntryScreen.svelte`, `fields.ts` (`entryName`); W, `new-entry-screen.test.ts`, browser `add-recipe` |
+| Cleaned entries | Cleaning | yes | `new-entries.ts:22`; N |
+| Equal entries reused | Existing; Plural of a unit; Typed twice | yes | `new-entries.ts:35`; N, W |
+| Plural of a new unit | Given; Skipped or reused | yes | `new-entries.ts:61`; W |
+| Part of the draft | Two new ingredients; Unused; Damaged | yes | `new-entries.ts:95`, `:121`, `:170`, `draft-store.ts`; W, N |
+| Saved with the content | Recipe; Ingredient and edit; Edited ingredient; Refused | yes | `write.ts`, `save.ts:142`, `:251`; S, `src/routes/modifica/save*.test.ts` |
+| Server does not trust them | Added by someone else; Hand-built | yes | `submit.ts` (`resolveNewEntries`); S, P |
+| Same id, different name | Taken id | yes | `new-entries.ts:35`; S, N |
+| Draft model | Draft with a new entry | yes | `draft.ts`; `draft.test.ts` |
+| Answers and light checks | Name of a new entry | yes | `fields.ts`; W |
+| Inputs by kind | Choice; No options | yes | `FieldScreen.svelte:208`; `screens.test.ts`, `add-wizard.spec.ts` |
+| Routes of the flow | A new entry of the draft | yes | `FlowPage.svelte`, `EntryPage.svelte`; W |
+| One question per screen | A new entry's text screen | yes | `NewEntryScreen.svelte`; `new-entry-screen.test.ts`, browser `add-recipe` |
+| Back keeps the answers | Back from a new entry | yes | `NewEntryScreen.svelte`; `new-entry-screen.test.ts` |
+| Stored draft not trusted | New entries kept | yes | `draft-store.ts`; W |
+| Validated again on the server | New entries read | yes | `submit.ts`; P |
+| Same ingredient screens (edit) | Back from a new category | yes | `FieldScreen.svelte`; browser `edit-ingredient` (not run here) |
+| Return to the summary (edit) | Back from a new entry | yes | `FieldScreen.svelte`; browser `edit-recipe` (not run here) |
+
+The unchanged scenarios of the modified requirements still pass in the unit and e2e runs. I did not run the manual scenarios.
+
+### Quality
+The code follows `design.md`: one pure module for the rules, the same module on client and server, and entries written in the same batch before the content that uses them. It adds no dependency and no schema change. `isRecord` is now shared, `noOptionsLabel` is removed and `docs/content.md` is updated. I found nothing outside the scope.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. **Plural lost on "Precedente"** (`NewEntryScreen.svelte:52`, `:69`): a typed plural is gone after going back to the name and forward again. "Back keeps the answers" says a valid answer on the screen being left is kept. It is unclear whether this covers the new-entry screens, because the name is meant to be discarded on "Precedente". The spec could say so.
+2. **Shadowed name** (`FieldScreen.svelte:128`): the `entry` parameter of `chooseNewEntry` hides the screen's `entry` (line 53).
+3. **Hidden stored entry** (`new-entries.ts:95`): if someone else adds an entry with the same id as one in the draft (such as "Q.b." against "Q b"), that draft no longer offers the stored one. The code comment says this is intended, and the save gives the new entry another id. I read this in the code and did not run it.
+
+Temporary files: none left
+
+Note (Orchestrator): the browser tests of the three changed flows were run by the human at c233aa3: 32 passed.
