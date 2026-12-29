@@ -76,3 +76,88 @@ The code follows `design.md` and the conventions. The migration is a single `ADD
 - The red screen, light red and triangles still need the check by eye (`docs/manual-steps.md`, step 13). Include the header links on the red background.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-29 — FAIL
+
+I found no behaviour bug. The failure is for contradictions between the delta specs and the main specs (findings 1–4, artifact fixes only) and two untested scenarios (finding 5).
+
+### Alignment
+The proposal, design, tasks, delta specs and ADR 0012 agree with each other. The delta specs do not update several main requirements that the change contradicts (findings 1–4).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate ingredient-delete --strict` | pass |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 99 files, 1111 tests pass |
+| `npm run test:e2e -- tests/e2e/delete-ingredient.spec.ts` | 1 pass |
+| `tests/e2e/browser/delete-ingredient.spec.ts` | **not run** (no browser starts in the sandbox); read only |
+
+`git status` is clean after the checks.
+
+### Completeness
+Tasks: 15/15. Requirements: 26/26.
+
+### Scenarios
+Test file abbreviations: **D** = `src/routes/ingredienti/[id]/delete.test.ts`, **P** = `src/routes/ingredienti/[id]/page.test.ts`, **E** = `tests/e2e/delete-ingredient.spec.ts`, **B** = `tests/e2e/browser/delete-ingredient.spec.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Who can delete | Button; posted by a non-owner | yes | `+page.server.ts:11`, `+page.svelte` `isOwner`; P, D:160, E |
+| Confirmation | Unused; not confirmed | yes | `ConfirmDelete.svelte`; P, B:48-55 |
+| Warning | Two recipes, one with two lines | yes | `catalog.ts:59` (`selectDistinct`); `catalog.test.ts:124`, P |
+| Deleting | Unused; used; unknown or deleted; failed write | yes | `save.ts:252`; D:171, 179, 160, 192 |
+| Not offered | Not offered; old draft | yes | `choices.ts`; D:203 |
+| Missing screen | Red screen | yes | `+page.svelte` `.gone`; P, E, B |
+| Missing ingredient in a recipe | One on two lines; two missing | yes | `catalog.ts:163-200`; D:223, `ricette/[id]/page.test.ts` |
+| Diet and allergens | Meat and milk; nothing left | yes | `recipe-view.ts:8`; D:239 |
+| Triangle | Nothing to show; complete recipe | yes | `ricette/[id]/+page.svelte`, its `page.test.ts` |
+| Light red card | Schedario | yes | `app.css` `[data-missing]`; schedario `page.test.ts`, `IndexCard.test.ts`, B |
+| Editing | Saved; passed through; added line removed; replaced | yes | `lists.ts`, `wizard.ts`; D:258, 282, 330 |
+| Restoring | Alone; in a recipe; from the missing recipe | yes | `check.ts`, `write.ts` `restoreStatements`; D:351, 396, 336 |
+| Renamed | Last name; old name; rename to it | yes | `check.ts`; D:411, 434 |
+| Restoring twice | In the meantime | yes | `write.ts`; D:448 |
+| Old edits | Saved after; restored or added again; kept draft | yes | `save.ts` `saveIngredientEdit`; D:497, 509, 527 |
+| activity-log | Ingredient deleted | yes | D:171 |
+| browser-tests | Deleted and restored | by reading | B |
+| content-add-core | Existing recipe; ingredient and empty id; same id; deleted named again | yes | `check.ts`; `check.test.ts`, D:351 |
+| content-add-save | Recipe with new ingredient; alone; same rows; groups unused | yes | `save.ts`; `aggiungi/save.test.ts` |
+| content-files | Deleted loaded; wrong value | yes | `validate.ts:101`; `validate.test.ts`, `backup.test.ts` |
+| ingredient-card | Card index, recipe page, modified click, server HTML, missing | yes (modified click is manual) | `onclick` skipped for missing lines; existing tests, B |
+| ingredient-list | One deleted | yes | `catalog.ts:23`; D:203, E |
+| recipe-page | Same ingredient twice; only deleted | yes | `recipe-view.ts`; D:239 |
+| recipe-schema | Existing database (version, mark) | yes | `drizzle/0013`; `migrate.test.ts`, `schema.test.ts` |
+| recipe-schema | Growing | yes (code, `save.ts:308`) | **no test** |
+| recipe-schema | Added again | yes (code) | **no test** |
+| yaml-backup | Round trip | yes | `export.ts:111`; `backup.test.ts` |
+
+### Quality
+The code follows `design.md` and the conventions. The migration only adds a column, and there is no new dependency. Moving the confirmation into `ConfirmDelete.svelte` removes duplication. I found no dead code or out-of-scope changes.
+
+### Blocking findings
+1. **[spec]** `openspec/specs/ingredient-page/spec.md:102`
+   - **What happens:** it requires a page for every ingredient, with the name as the only `h1`. A deleted ingredient's page has the `h1` "Ingrediente mancante!" and the name in a `<p>`.
+   - **Expected:** a MODIFIED delta for `ingredient-page` that excepts deleted ingredients, with `ingredient-page` listed in the proposal's Modified Capabilities.
+2. **[spec]** `openspec/specs/recipe-page/spec.md:62` and `openspec/specs/card-index/spec.md:162`
+   - **What happens:** they say "Allergeni" is the union over the recipe's ingredients, and `recipe-page` adds that without allergens the label is not shown. The change excludes deleted ingredients and shows the label with the triangle even with no allergens.
+   - **Expected:** MODIFIED deltas for both requirements. `card-index` has no delta at all.
+3. **[spec]** `openspec/specs/card-index/spec.md:75` and `:176`
+   - **What happens:** they require the tab and card to use the diet colours. A recipe with a missing ingredient is light red instead.
+   - **Expected:** MODIFIED deltas with that exception.
+4. **[spec]** `openspec/specs/ingredient-list/spec.md:21`
+   - **What happens:** it requires listing "every ingredient of the database". The delta *adds* "Deleted ingredients are not listed", so after archiving the two requirements contradict each other.
+   - **Expected:** MODIFY the existing requirement instead.
+5. **[behaviour]** `openspec/changes/ingredient-delete/specs/recipe-schema/spec.md:10-16`
+   - **What happens:** the scenarios "Growing" and "Added again" have no automated test. D:366 checks only the first version of a restored ingredient.
+   - **Expected:** one test that adds an ingredient and edits it twice (same series, +1, +2, +3), and one that adds, deletes and adds again (different series).
+   - **Reproduce:** `grep -rnE "1_000_000|newVersion|sameSeries" src tests --include=*.test.ts` shows neither case.
+
+### Non-blocking notes
+- **Retyping on a kept line:** on an edit's ingredient screen, typing another ingredient, pressing "Avanti", going back and typing "Aglio" again makes a new ingredient that restores it, instead of keeping the deleted one. This matches `design.md` ("only when the line already holds it"). With a single such line, the editor cannot simply undo.
+- **Data in the page source:** the red screen shows only the name, but the load data still sends the deleted ingredient's other fields and recipes to the browser.
+- **Owner's draft:** no test covers removing it on confirmation (`discardEdit` in `onsubmit`).
+- **Browser flow:** it still needs a run in CI or by the human.
+
+Temporary files: none left
