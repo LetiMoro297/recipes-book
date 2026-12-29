@@ -1,4 +1,5 @@
 import { draftId } from '../../add-content/draft.ts';
+import { idFromName } from '../../add-content/id.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
 import type { PageError } from '../../add-content/page-error.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
@@ -20,7 +21,8 @@ import type { Existing } from './existing.ts';
 
 /**
  * A recipe with the ingredients it creates, or one ingredient alone, as the parsers of `submit.ts` give them.
- * `editing` is the id of the existing recipe that `recipe` replaces, which keeps it whatever the title.
+ * `editing` is the id of the existing item that `recipe`, or without it the one ingredient, replaces: it keeps it
+ * whatever the title or name.
  */
 export type Addition = { recipe?: RecipeDraft; ingredients: IngredientDraft[]; editing?: string };
 export type Rows = { recipes: Recipe[]; ingredients: Ingredient[] };
@@ -29,8 +31,8 @@ export type CheckResult = { ok: true; rows: Rows } | { ok: false; errors: PageEr
 const repeats = (values: unknown[] = []) => new Set(values).size < values.length;
 
 // The parsers made sure that the required answers are there.
-const ingredientRow = (d: IngredientDraft): Ingredient => ({
-	id: draftId(d),
+const ingredientRow = (d: IngredientDraft, id = draftId(d)): Ingredient => ({
+	id,
 	name: d.name!,
 	categoryId: d.category!,
 	cost: d.cost!,
@@ -87,8 +89,12 @@ export function checkAddition(
 	existing: Existing,
 	retry = false
 ): CheckResult {
-	const existingIds = new Set(existing.ingredients.map((i) => i.id));
-	const names = new Set(existing.ingredients.map((i) => i.name.toLowerCase()));
+	const edited = recipe ? undefined : editing;
+	const others = existing.ingredients.filter((i) => i.id !== edited);
+	const existingIds = new Set(others.map((i) => i.id));
+	const names = new Set(others.map((i) => i.name.toLowerCase()));
+	// A typed name is looked up by its id: it must not be the one of another ingredient's name.
+	const nameIds = new Set(others.map((i) => idFromName(i.name)));
 	const newIds = new Set<string>();
 	const errors = recipe ? recipeErrors(recipe, existing, editing) : [];
 
@@ -96,11 +102,14 @@ export function checkAddition(
 		const id = draftId(d);
 		const name = d.name!;
 		let nameError: string | undefined;
+		const taken = names.has(name.toLowerCase());
 		if (!id) nameError = noIdError;
+		// An edited ingredient keeps its id, so a taken name is what to say first.
+		else if (edited && taken) nameError = nameExistsError(name);
 		else if (existingIds.has(id))
 			nameError = recipe && retry ? justAddedError(name) : idExistsError(id);
 		else if (newIds.has(id)) nameError = idRepeatedError(id);
-		else if (names.has(name.toLowerCase())) nameError = nameExistsError(name);
+		else if (taken || nameIds.has(id)) nameError = nameExistsError(name);
 		if (nameError) {
 			// The name of a recipe's new ingredient is written in its lines; one just added needs no correction.
 			const line = recipe?.ingredients.findIndex((l) => l.ingredient === id) ?? -1;
@@ -137,7 +146,7 @@ export function checkAddition(
 		ok: true,
 		rows: {
 			recipes: recipe ? [recipeRow(recipe, editing)] : [],
-			ingredients: ingredients.map(ingredientRow)
+			ingredients: ingredients.map((d) => ingredientRow(d, edited))
 		}
 	};
 }

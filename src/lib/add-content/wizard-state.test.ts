@@ -220,6 +220,38 @@ describe('wizard state', () => {
 	});
 });
 
+describe('edit state of an ingredient', () => {
+	const slot = 'ricettario:modifica:ingrediente:pesto';
+	const draft = { name: 'Pesto', cost: 'low', months: [6, 7], allergens: ['milk', 'nuts'] };
+	const start = { id: 'pesto', version: 1, draft };
+
+	it('takes months and allergens in any order as the stored ones, not the origins', () => {
+		const items = new Map<string, string>();
+		const stored = { ...start, draft: { ...draft, origin: ['IT', 'FR'] } };
+		const wizard = new EditState('ingredient', stored, fakeStorage(items));
+		wizard.move({ ...stored.draft, months: [7, 6], allergens: ['nuts', 'milk'] });
+		expect(items.size).toBe(0);
+		wizard.move({ ...stored.draft, origin: ['FR', 'IT'] });
+		expect(items.has(slot)).toBe(true);
+	});
+
+	it('is restored, apart from adding and from the recipe with the same id', () => {
+		const items = new Map<string, string>();
+		const storage = fakeStorage(items);
+		new WizardState('ingredient', storage).move({ name: 'Nuovo' });
+		new EditState('recipe', { id: 'pesto', version: 1, draft: {} }, storage).move({ title: 'P' });
+		new EditState('ingredient', start, storage).move({ ...draft, cost: 'high' });
+		const again = new EditState('ingredient', start, storage);
+		again.restore();
+		expect(again).toMatchObject({ draft: { cost: 'high' }, restored: true });
+		again.discard();
+		expect([...items.keys()]).toEqual([
+			'ricettario:aggiungi:ingrediente',
+			'ricettario:modifica:ricetta:pesto'
+		]);
+	});
+});
+
 describe('edit state', () => {
 	const slot = 'ricettario:modifica:ricetta:torta';
 	const line = { ingredient: 'aglio', quantity: 2 };

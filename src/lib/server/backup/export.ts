@@ -3,10 +3,8 @@ import { join } from 'node:path';
 import { asc, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { Document, isMap, isSeq } from 'yaml';
-import { noAllergensValue } from '../../content-codes.ts';
-import { allergenState } from '../../ingredient-view.ts';
 import { ingredientToYaml, recipeToYaml } from '../add-content/serialize.ts';
-import { recipeDraftOf } from '../add-content/stored.ts';
+import { ingredientDraftOf, recipeDraftOf } from '../add-content/stored.ts';
 import { listFiles } from '../content/types.ts';
 import type { Db } from '../db/index.ts';
 import * as t from '../db/schema.ts';
@@ -104,22 +102,13 @@ export async function exportContent(db: Db, out: string, previous?: string) {
 	for (const i of ingredients) {
 		const own = <T extends { ingredientId: string }>(rows: T[]) =>
 			rows.filter((r) => r.ingredientId === i.id);
-		write(
-			`ingredients/${i.id}.yaml`,
-			ingredientToYaml({
-				name: i.name,
-				category: i.categoryId,
-				cost: i.cost,
-				diet: i.diet,
-				description: i.description ?? undefined,
-				months: own(months).map((r) => r.month),
-				origin: own(origins).map((r) => r.country as never),
-				allergens:
-					allergenState({ allergens: own(allergens), noAllergens: i.noAllergens }) === 'none'
-						? [noAllergensValue]
-						: own(allergens).map((r) => r.allergen)
-			})
-		);
+		const draft = ingredientDraftOf({
+			ingredient: i,
+			months: own(months),
+			origins: own(origins),
+			allergens: own(allergens)
+		});
+		write(`ingredients/${i.id}.yaml`, ingredientToYaml(draft));
 	}
 	for (const r of recipes) {
 		const own = <T extends { recipeId: string }>(rows: T[]) =>

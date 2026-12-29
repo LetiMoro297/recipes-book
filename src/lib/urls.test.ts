@@ -12,6 +12,7 @@ import {
 	editScreenPath,
 	ingredientPath,
 	ingredientsPath,
+	itemPath,
 	parentPath,
 	photoPath,
 	recipePath
@@ -33,12 +34,15 @@ describe('urls', () => {
 		).toEqual(['/schedario', '/ingredienti', '/aggiungi', '/aggiungi', '/aggiungi', '/', '/', '/']);
 	});
 
-	it('goes from an edit to the recipe', () => {
+	it('goes from an edit to the item edited', () => {
 		expect(
-			['/modifica/ricetta/torta/riepilogo', '/modifica/ricetta/torta/ingredients/1/quantity'].map(
-				parentPath
-			)
-		).toEqual(['/ricette/torta', '/ricette/torta']);
+			[
+				'/modifica/ricetta/torta/riepilogo',
+				'/modifica/ricetta/torta/ingredients/1/quantity',
+				'/modifica/ingrediente/aglio/name',
+				'/modifica/piatto/aglio/name'
+			].map(parentPath)
+		).toEqual(['/ricette/torta', '/ricette/torta', '/ingredienti/aglio', '/']);
 	});
 
 	it('builds the paths of editing content', () => {
@@ -47,6 +51,15 @@ describe('urls', () => {
 		expect(editEntryPath('recipe', 'torta', 'steps', 1, 'text')).toBe(
 			'/modifica/ricetta/torta/steps/1/text'
 		);
+	});
+
+	it('builds the paths of editing an ingredient, and the page of each kind', () => {
+		expect(editFlowPath('ingredient', 'aglio')).toBe('/modifica/ingrediente/aglio');
+		expect(editScreenPath('ingredient', 'aglio', 'name')).toBe('/modifica/ingrediente/aglio/name');
+		expect([itemPath('recipe', 'torta'), itemPath('ingredient', 'aglio')]).toEqual([
+			'/ricette/torta',
+			'/ingredienti/aglio'
+		]);
 	});
 
 	it('builds the page paths', () => {

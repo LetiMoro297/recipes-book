@@ -5,14 +5,19 @@
 	import { page } from '$app/state';
 	import { noScriptNote } from '../labels.ts';
 	import type { Choices } from './choices.ts';
+	import type { FlowKind } from './flow.ts';
 	import { EditState, browserStorage, setEdit } from './wizard-state.svelte.ts';
 	import type { StoredItem } from './wizard-state.svelte.ts';
 
 	/** Holds the edit of one item while its screens change. */
-	let { item, choices, children }: { item: StoredItem; choices: Choices; children: Snippet } =
-		$props();
+	let {
+		kind,
+		item,
+		choices,
+		children
+	}: { kind: FlowKind; item: StoredItem; choices: Choices; children: Snippet } = $props();
 
-	const edit = untrack(() => new EditState('recipe', item, browserStorage()));
+	const edit = untrack(() => new EditState(kind, item, browserStorage()));
 	setEdit(edit);
 	/** The unsaved changes are restored: the screens are created again to show them. */
 	let ready = $state(false);

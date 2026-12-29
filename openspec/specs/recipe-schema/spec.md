@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the domain tables of recipes, ingredients and their extensible lists, and the constraints the database enforces on them. The database is filled by the content import; checks SQLite cannot do simply are left to it.
+
 ## Requirements
+
 ### Requirement: Names are unique ignoring case
 The `name` of an ingredient and the `name` of an entry of each list table SHALL be unique within its table, ignoring case. The recipe `title` SHALL NOT be constrained.
 
@@ -336,3 +338,13 @@ The database SHALL have a `recipe_photo` table and an `ingredient_photo` table, 
 - **WHEN** a recipe is added and then edited twice
 - **THEN** its `version` is 1, then 2, then 3
 
+### Requirement: Ingredient version
+`ingredient` SHALL have the required integer column `version`, 1 by default, which grows by one at every saved edit of the ingredient. The migration that adds it SHALL NOT drop or recreate any table.
+
+#### Scenario: Existing database
+- **WHEN** the migrations are applied to a database that holds ingredients with months, origins, allergens and photos, used by recipes
+- **THEN** each ingredient has `version` 1 and no other row or value has changed
+
+#### Scenario: Growing
+- **WHEN** an ingredient is added and then edited twice
+- **THEN** its `version` is 1, then 2, then 3

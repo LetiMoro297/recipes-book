@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the URL scheme of the recipe and ingredient pages and the single place in the code that builds those paths.
+
 ## Requirements
+
 ### Requirement: Ingredient list path
 The site SHALL serve the ingredient list (capability `ingredient-list`) at `/ingredienti`. The code SHALL build this path only through the shared constant `ingredientsPath` of `src/lib/urls.ts`, usable by server and client code, which every link to the list uses.
 
@@ -80,3 +82,9 @@ The site SHALL serve the editing of a recipe at `/modifica/ricetta/<id>`, its sc
 - **WHEN** `editFlowPath('recipe', 'torta')`, `editScreenPath('recipe', 'torta', 'title')` and `editEntryPath('recipe', 'torta', 'steps', 1, 'text')` are called
 - **THEN** they are `/modifica/ricetta/torta`, `/modifica/ricetta/torta/title` and `/modifica/ricetta/torta/steps/1/text`
 
+### Requirement: Paths of editing an ingredient
+The site SHALL serve the editing of an ingredient at `/modifica/ingrediente/<id>` and its screens at `/modifica/ingrediente/<id>/<screen>`, built only through `editFlowPath(kind, id)` and `editScreenPath(kind, id, screen)` of `src/lib/urls.ts`.
+
+#### Scenario: Paths built
+- **WHEN** `editFlowPath('ingredient', 'aglio')` and `editScreenPath('ingredient', 'aglio', 'name')` are called
+- **THEN** they are `/modifica/ingrediente/aglio` and `/modifica/ingrediente/aglio/name`

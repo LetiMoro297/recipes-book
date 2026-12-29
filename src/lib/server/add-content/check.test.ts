@@ -224,3 +224,39 @@ describe('an edit', () => {
 		]);
 	});
 });
+
+describe('ingredient names are not confusable', () => {
+	const state = {
+		...existing,
+		ingredients: [...existing.ingredients, { id: 'pane', name: 'Caffè' }]
+	};
+	const exists = (name: string) =>
+		`Esiste già un ingrediente di nome "${name}": scegli un altro nome.`;
+
+	it('refuses a new ingredient with the id of the name of another, alone or in a recipe', () => {
+		expect(errorsOf({ ingredients: [ingredient({ name: 'Caffe' })] }, state)).toEqual([
+			{ field: 'name', message: exists('Caffe') }
+		]);
+		const r = using(['Caffe']);
+		const drafts = [ingredient({ name: 'Caffe' })];
+		expect(errorsOf({ recipe: r, ingredients: drafts }, state).map((e) => e.message)).toEqual([
+			exists('Caffe')
+		]);
+	});
+
+	it('leaves the edited ingredient out, and keeps its id', () => {
+		const edit = (name: string) => ({ ingredients: [ingredient({ name })], editing: 'aglio' });
+		for (const name of ['AGLIO', 'Aglio rosso'])
+			expect(checkAddition(edit(name), state)).toMatchObject({
+				ok: true,
+				rows: { ingredients: [{ id: 'aglio', name }] }
+			});
+		expect(errorsOf(edit('pesto'), state)).toEqual([{ field: 'name', message: exists('pesto') }]);
+		expect(errorsOf(edit('Caffe'), state)).toEqual([{ field: 'name', message: exists('Caffe') }]);
+		// The id of an ingredient whose name is another one.
+		expect(errorsOf(edit('Agrume'), state)).toEqual([
+			{ field: 'name', message: 'L\'id "agrume" esiste già: scegli un altro nome.' }
+		]);
+		expect(errorsOf(edit('!!!'), state).map((e) => 'field' in e && e.field)).toEqual(['name']);
+	});
+});

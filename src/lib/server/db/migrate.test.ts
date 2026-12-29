@@ -163,10 +163,16 @@ describe('runMigrations', () => {
 
 		expect(await dump(db)).toEqual({
 			...old,
-			recipe: old.recipe.map((r) => ({ ...r, version: 1 }))
+			recipe: old.recipe.map((r) => ({ ...r, version: 1 })),
+			ingredient: old.ingredient.map((i) => ({ ...i, version: 1 }))
 		});
-		const migration = readFileSync('drizzle/0011_add_recipe_version.sql', 'utf8');
-		expect(migration.trim()).toMatch(/^ALTER TABLE `recipe` ADD [^;]*;$/);
+		for (const [file, table] of [
+			['0011_add_recipe_version', 'recipe'],
+			['0012_wealthy_thanos', 'ingredient']
+		]) {
+			const migration = readFileSync(`drizzle/${file}.sql`, 'utf8');
+			expect(migration.trim()).toMatch(new RegExp(`^ALTER TABLE \`${table}\` ADD [^;]*;$`));
+		}
 	});
 
 	it('creates a table added to a schema through a generated migration', async () => {

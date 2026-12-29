@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the core of adding a recipe or an ingredient: the draft, the field catalogue, the id from the name, the choices from the database, the YAML text and the check of an addition against the database. It writes nothing.
+
 ## Requirements
+
 ### Requirement: Draft model
 The core SHALL represent a recipe or an ingredient being added as a draft: plain JSON data whose keys are the YAML keys of `docs/content.md` (`prep_minutes`, `index_title`, ...), with every optional field skippable (left undefined or empty). A recipe draft has `lines_grouped` and `steps_grouped` (default false). A draft has no `id` and no photo.
 
@@ -120,7 +122,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** the text is exactly `name: Limone`, `category: frutta`, `cost: low`, `diet: vegan`, `months: [11, 12]`, `origin: [IT]`, each on its own line, with a final newline
 
 ### Requirement: Existing ids are never overwritten
-The check of an addition SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed, and adding never edits an existing item. In an edit (capability `recipe-edit`) this holds for the new ingredients, not for the recipe itself.
+The check of an addition SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed, and adding never edits an existing item. In an edit this holds for the new ingredients, not for the recipe or ingredient edited.
 
 #### Scenario: Existing recipe
 - **WHEN** a recipe draft has the title `Pasta aglio olio` and `pasta-aglio-olio` exists
@@ -226,3 +228,9 @@ An ingredient added from the site, alone or inside a recipe, SHALL answer "Aller
 - **WHEN** the save action receives an ingredient, alone or new in a recipe, without `allergens`
 - **THEN** it refuses with an error on `allergens` of that ingredient and writes nothing
 
+### Requirement: Ingredient names are not confusable
+The check of an addition SHALL also refuse a new ingredient whose id is the id of the name of an existing ingredient, with the error of an existing name, so that a typed name never means two ingredients.
+
+#### Scenario: Name of a renamed ingredient
+- **WHEN** the ingredient with id `pane` is named "Caffè" and a new ingredient "Caffe" is checked, alone or in a recipe
+- **THEN** it is refused with `Esiste già un ingrediente di nome "Caffe": scegli un altro nome.`

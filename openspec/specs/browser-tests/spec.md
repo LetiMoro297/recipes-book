@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the tests that drive the site in real browsers: engines, widths, sign-in, data, where the browsers live and the flows covered.
+
 ## Requirements
+
 ### Requirement: Browser test run
 `npm run test:browser` SHALL run the tests of `tests/e2e/browser/` in Chromium and in WebKit, each at 360 px and at 1280 px viewport width. A failure in any of the four combinations SHALL make it exit non-zero.
 
@@ -203,3 +205,9 @@ The browser tests SHALL edit a recipe from its page, clicking the buttons at bot
 - **WHEN** the edit summary is shown with the current photo, at 360 and at 1280 px
 - **THEN** the page is not wider than the viewport
 
+### Requirement: Edit an ingredient flow
+The browser tests SHALL edit an ingredient from its page, clicking the buttons at both widths, on an ingredient of their own, so that neither a retry nor another project meets the changes of an earlier attempt.
+
+#### Scenario: Answer and photo
+- **WHEN** an editor clicks "Modifica" on the page of an ingredient without a photo, changes its name through its screen, chooses a photo and clicks "Salva le modifiche"
+- **THEN** the same address shows the new name and the photo, served as `image/jpeg`

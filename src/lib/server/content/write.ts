@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { Db } from '../db/index.ts';
 import * as t from '../db/schema.ts';
-import type { Content, Recipe } from './types.ts';
+import type { Content, Ingredient, Recipe } from './types.ts';
 
 /** The tables of the content, each after those it refers to. */
 export const contentTables = [
@@ -46,6 +46,19 @@ export const recipeChildren = (
 	...steps.map((step, position) => db.insert(t.recipeStep).values({ recipeId, position, ...step }))
 ];
 
+/** The statements that write the months, origins and allergens of an ingredient that has none. */
+export const ingredientChildren = (
+	db: Db,
+	ingredientId: string,
+	{ months, origin, allergens }: Pick<Ingredient, 'months' | 'origin' | 'allergens'>
+) => [
+	...months.map((month) => db.insert(t.ingredientMonth).values({ ingredientId, month })),
+	...origin.map((country, position) =>
+		db.insert(t.ingredientOrigin).values({ ingredientId, position, country })
+	),
+	...allergens.map((allergen) => db.insert(t.ingredientAllergen).values({ ingredientId, allergen }))
+];
+
 /** The statements that write ingredients, then recipes, with their photos. */
 export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'recipes'>) {
 	// One row per statement: a statement has at most 100 parameters.
@@ -54,13 +67,7 @@ export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'reci
 		const ingredientId = row.id;
 		inserts.push(
 			db.insert(t.ingredient).values(row),
-			...months.map((month) => db.insert(t.ingredientMonth).values({ ingredientId, month })),
-			...origin.map((country, position) =>
-				db.insert(t.ingredientOrigin).values({ ingredientId, position, country })
-			),
-			...allergens.map((allergen) =>
-				db.insert(t.ingredientAllergen).values({ ingredientId, allergen })
-			)
+			...ingredientChildren(db, ingredientId, { months, origin, allergens })
 		);
 		if (photoBytes) {
 			const data = photoBytes.toBase64();

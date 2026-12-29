@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { pageTitle } from '../site.ts';
-	import { recipePath } from '../urls.ts';
+	import { itemPath } from '../urls.ts';
 	import type { Choices } from './choices.ts';
 	import { screenAfter, screenById, screenPath } from './flow.ts';
 	import type { Draft } from './flow.ts';
@@ -36,7 +36,7 @@
 			oncancel: () => {
 				state.discard();
 				// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; the path comes from urls.ts
-				goto(recipePath(state.start.id));
+				goto(itemPath(state.kind, state.start.id));
 			}
 		};
 	}

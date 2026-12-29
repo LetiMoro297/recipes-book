@@ -83,6 +83,7 @@ export const addIngredientLabel = 'Un ingrediente';
 export const addAloneNote = 'Un ingrediente si può aggiungere anche da solo, senza una ricetta.';
 export const newRecipeLabel = 'Nuova ricetta';
 export const editRecipeLabel = 'Modifica ricetta';
+export const editIngredientLabel = 'Modifica ingrediente';
 export const newIngredientLabel = 'Nuovo ingrediente';
 export const previousLabel = 'Precedente';
 export const nextLabel = 'Avanti';
@@ -157,6 +158,8 @@ export const continueEditLabel = 'Continua a modificare';
 export const cancelEditQuestion = 'Vuoi annullare le modifiche?';
 export const editConflictError =
 	'Nel frattempo questa ricetta è stata modificata: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.';
+export const ingredientConflictError =
+	'Nel frattempo questo ingrediente è stato modificato: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.';
 export const photosHeading = 'Foto';
 export const photosNote =
 	'Le foto sono facoltative. Se ricarichi la pagina, devi sceglierle di nuovo.';

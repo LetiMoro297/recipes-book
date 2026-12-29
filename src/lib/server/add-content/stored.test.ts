@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest';
-import { countedDb, recipeWith, rows, testDb, validContent } from '../content/test-support.ts';
+import {
+	countedDb,
+	ingredientWith,
+	recipeWith,
+	rows,
+	testDb,
+	validContent
+} from '../content/test-support.ts';
 import { writeContent } from '../content/write.ts';
-import { readRecipeToEdit } from './stored.ts';
+import { readIngredientToEdit, readRecipeToEdit } from './stored.ts';
 
 const { db, binding } = await testDb();
 
@@ -74,4 +81,48 @@ it('leaves out the skipped answers, and keeps a value no longer allowed', async 
 		new_ingredients: {}
 	});
 	expect(await readRecipeToEdit(db, 'nope')).toBeUndefined();
+});
+
+it('gives every answer of an ingredient, in one call', async () => {
+	await writeContent(
+		db,
+		validContent({
+			ingredients: {
+				pomodoro: ingredientWith(
+					'description: Rosso.',
+					'months: [8, 6]',
+					'origin: [IT, FR]',
+					'allergens: [soy, milk]'
+				)
+			}
+		})
+	);
+	await rows(db, "update ingredient set version = 4, photo = 'pomodoro.jpg'");
+	const { db: counted, calls } = countedDb(binding);
+	expect(await readIngredientToEdit(counted, 'pomodoro')).toStrictEqual({
+		id: 'pomodoro',
+		version: 4,
+		photo: '/foto/ingredienti/pomodoro',
+		draft: {
+			name: 'Pomodoro',
+			category: 'verdura',
+			cost: 'low',
+			diet: 'vegan',
+			description: 'Rosso.',
+			months: [6, 8],
+			origin: ['IT', 'FR'],
+			allergens: ['milk', 'soy']
+		}
+	});
+	expect(calls).toHaveBeenCalledOnce();
+});
+
+it('tells the allergens declared none from those never stated', async () => {
+	await writeContent(db, validContent());
+	const draft = async () => (await readIngredientToEdit(db, 'pomodoro'))?.draft;
+	const bare = { name: 'Pomodoro', category: 'verdura', cost: 'low', diet: 'vegan' };
+	expect(await draft()).toStrictEqual(bare);
+	await rows(db, 'update ingredient set no_allergens = 1');
+	expect(await draft()).toStrictEqual({ ...bare, allergens: ['none'] });
+	expect(await readIngredientToEdit(db, 'nope')).toBeUndefined();
 });

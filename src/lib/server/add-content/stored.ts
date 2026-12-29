@@ -1,9 +1,25 @@
 import { asc, eq } from 'drizzle-orm';
-import type { LineDraft, RecipeDraft, StepDraft } from '../../add-content/draft.ts';
+import type {
+	IngredientDraft,
+	LineDraft,
+	RecipeDraft,
+	StepDraft
+} from '../../add-content/draft.ts';
 import type { StoredItem } from '../../add-content/wizard-state.svelte.ts';
+import { noAllergensValue } from '../../content-codes.ts';
+import { allergenState } from '../../ingredient-view.ts';
 import { photoPath } from '../../urls.ts';
 import type { Db } from '../db/index.ts';
-import { recipe, recipeIngredient, recipeStep, recipeTool } from '../db/schema.ts';
+import {
+	ingredient,
+	ingredientAllergen,
+	ingredientMonth,
+	ingredientOrigin,
+	recipe,
+	recipeIngredient,
+	recipeStep,
+	recipeTool
+} from '../db/schema.ts';
 
 type RecipeRows = {
 	recipe: typeof recipe.$inferSelect;
@@ -11,6 +27,14 @@ type RecipeRows = {
 	tools: (typeof recipeTool.$inferSelect)[];
 	lines: (typeof recipeIngredient.$inferSelect)[];
 	steps: (typeof recipeStep.$inferSelect)[];
+};
+
+type IngredientRows = {
+	ingredient: typeof ingredient.$inferSelect;
+	months: (typeof ingredientMonth.$inferSelect)[];
+	/** In order of position. */
+	origins: (typeof ingredientOrigin.$inferSelect)[];
+	allergens: (typeof ingredientAllergen.$inferSelect)[];
 };
 
 /** The answers without the null ones, which a draft leaves out. */
@@ -75,6 +99,54 @@ export async function readRecipeToEdit(db: Db, id: string): Promise<StoredItem |
 			version: found.version,
 			draft: recipeDraftOf({ recipe: found, tools, lines, steps }),
 			photo: photoPath('recipes', found)
+		}
+	);
+}
+
+/** As `recipeDraftOf`, for an ingredient. */
+export const ingredientDraftOf = ({ ingredient: i, months, origins, allergens }: IngredientRows) =>
+	present({
+		name: i.name,
+		category: i.categoryId,
+		cost: i.cost,
+		diet: i.diet,
+		description: i.description,
+		months: months.length ? months.map((m) => m.month) : null,
+		origin: origins.length ? origins.map((o) => o.country) : null,
+		allergens:
+			allergenState({ allergens, noAllergens: i.noAllergens }) === 'none'
+				? [noAllergensValue]
+				: allergens.length
+					? allergens.map((a) => a.allergen)
+					: null
+	}) as IngredientDraft;
+
+/** As `readRecipeToEdit`, for an ingredient. */
+export async function readIngredientToEdit(db: Db, id: string): Promise<StoredItem | undefined> {
+	const [[found], months, origins, allergens] = await db.batch([
+		db.select().from(ingredient).where(eq(ingredient.id, id)),
+		db
+			.select()
+			.from(ingredientMonth)
+			.where(eq(ingredientMonth.ingredientId, id))
+			.orderBy(asc(ingredientMonth.month)),
+		db
+			.select()
+			.from(ingredientOrigin)
+			.where(eq(ingredientOrigin.ingredientId, id))
+			.orderBy(asc(ingredientOrigin.position)),
+		db
+			.select()
+			.from(ingredientAllergen)
+			.where(eq(ingredientAllergen.ingredientId, id))
+			.orderBy(asc(ingredientAllergen.allergen))
+	]);
+	return (
+		found && {
+			id,
+			version: found.version,
+			draft: ingredientDraftOf({ ingredient: found, months, origins, allergens }),
+			photo: photoPath('ingredients', found)
 		}
 	);
 }

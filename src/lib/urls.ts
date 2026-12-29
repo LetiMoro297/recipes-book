@@ -26,6 +26,10 @@ export const addPath = '/aggiungi';
 /** The path word of the last screen of a flow. */
 export const summaryId = 'riepilogo';
 
+/** The page of a recipe or ingredient. */
+export const itemPath = (kind: AddKind, id: string) =>
+	kind === 'recipe' ? recipePath(id) : ingredientPath(id);
+
 /** The page one level up, where the back button goes. */
 export const parentPath = (pathname: string) =>
 	pathname.startsWith(`/${sections.recipes}/`)
@@ -34,9 +38,13 @@ export const parentPath = (pathname: string) =>
 			? ingredientsPath
 			: pathname.startsWith(`${addPath}/`)
 				? addPath
-				: pathname.startsWith(editFlowPath('recipe', ''))
-					? recipePath(pathname.split('/')[3])
-					: '/';
+				: editedPath(pathname);
+/** The page of the item an edit address is about, else the home. */
+const editedPath = (pathname: string) => {
+	const [, , word, id] = pathname.split('/');
+	const kind = addKindOf(word);
+	return kind && pathname.startsWith(editFlowPath(kind, '')) ? itemPath(kind, id) : '/';
+};
 export const addFlowPath = (kind: AddKind) => `${addPath}/${addKinds[kind]}`;
 export const addScreenPath = (kind: AddKind, screen: string) => `${addFlowPath(kind)}/${screen}`;
 /** The screen of field `field` of entry `number` (from 1) of the list `list`. */

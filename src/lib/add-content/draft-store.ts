@@ -142,6 +142,9 @@ export function loadEdit(storage: Storage, kind: FlowKind, id: string) {
 	}
 }
 
+/** Answers that are sets: the order they were chosen in does not matter. */
+const sets = ['months', 'allergens'];
+
 /** A value with its keys in order and without the blank ones: a missing answer and an empty one are the same. */
 const canonical = (value: unknown): unknown =>
 	Array.isArray(value)
@@ -149,7 +152,10 @@ const canonical = (value: unknown): unknown =>
 		: isRecord(value)
 			? Object.keys(value)
 					.sort()
-					.map((k) => [k, canonical(value[k])] as const)
+					.map((k) => {
+						const v = value[k];
+						return [k, canonical(sets.includes(k) && Array.isArray(v) ? v.toSorted() : v)] as const;
+					})
 					.filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length))
 			: value;
 

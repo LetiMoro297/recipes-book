@@ -209,3 +209,6 @@ Reasoning `—`: not recorded.
 | 20261228-1449 | recipe-edit | Generator | claude-opus-5-6 | low | 9 | 298013 |
 | 20261228-1449 | recipe-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 166676 |
 | 20261228-1449 | recipe-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 181347 |
+| 20261228-1449 | ingredient-edit | Planner | claude-sonnet-5-6 | medium | 9 | 185205 |
+| 20261228-1449 | ingredient-edit | Generator | claude-sonnet-5-6 | medium | 9 | 224752 |
+| 20261228-1449 | ingredient-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 145542 |

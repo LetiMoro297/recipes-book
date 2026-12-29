@@ -5,7 +5,7 @@ import { editScreenPath } from '../../../../lib/urls.ts';
 
 export const load = async ({ locals, parent }) => {
 	requireCanEdit(locals);
-	// The layout answers 404 for an unknown recipe, before the redirect.
-	const { item } = await parent();
-	redirect(307, editScreenPath('recipe', item.id, summaryId));
+	// The layout answers 404 for an unknown item, before the redirect.
+	const { kind, item } = await parent();
+	redirect(307, editScreenPath(kind, item.id, summaryId));
 };

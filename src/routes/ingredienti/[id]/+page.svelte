@@ -2,9 +2,9 @@
 	import CostSigns from '../../../lib/CostSigns.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import { allergenTexts, seasonCells, visibleOrigin } from '../../../lib/ingredient-view.ts';
-	import { countryFlag, countryName, dietLabel } from '../../../lib/labels.ts';
+	import { countryFlag, countryName, dietLabel, editLabel } from '../../../lib/labels.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { photoPath, recipePath } from '../../../lib/urls.ts';
+	import { editScreenPath, photoPath, recipePath, summaryId } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const ingredient = $derived(data.ingredient);
@@ -23,6 +23,10 @@
 	<p class="meta">
 		<span>{ingredient.categoryName}</span>
 		{#if badge}<span class="badge">{badge[0].toUpperCase() + badge.slice(1)}</span>{/if}
+		{#if data.canEdit}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+			<a class="edit" href={editScreenPath('ingredient', ingredient.id, summaryId)}>{editLabel}</a>
+		{/if}
 	</p>
 	<h1>{ingredient.name}</h1>
 	{#if ingredient.description}<p>{ingredient.description}</p>{/if}
@@ -86,6 +90,15 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin: 1rem 0 0;
+	}
+	/* At the end of the line, and tall enough to tap. */
+	.edit {
+		margin-left: auto;
+		padding: 0.6rem 1.25rem;
+		border: 1px solid var(--color-accent);
+		border-radius: 4px;
+		color: var(--color-accent);
+		text-decoration: none;
 	}
 	h1 {
 		margin: 0.25rem 0;

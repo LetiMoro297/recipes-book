@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the log of who did what on the site, kept in the database for the owner to look up and never shown by the site.
+
 ## Requirements
+
 ### Requirement: Sign-ins are recorded
 Every successful sign-in, the first one included, SHALL add one entry with the time and the user. A refused sign-in SHALL add none.
 
@@ -58,3 +60,13 @@ Every saved edit of a recipe SHALL add one entry with the time, the user who edi
 - **WHEN** an edit is refused because of a wrong answer or of a concurrent save
 - **THEN** the log has no new entry
 
+### Requirement: Edited ingredients are recorded
+Every saved edit of an ingredient SHALL add one entry with the time, the user who edited it and the id of the ingredient, written together with the edit. A refused or failed edit SHALL add none.
+
+#### Scenario: Ingredient edited
+- **WHEN** "zoe" saves an edit of the ingredient `aglio`
+- **THEN** the log has one new entry, an ingredient edit, with "zoe" as author and `aglio`
+
+#### Scenario: Nothing recorded
+- **WHEN** an ingredient edit is refused because of a wrong answer or of a concurrent save
+- **THEN** the log has no new entry

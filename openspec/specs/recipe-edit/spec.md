@@ -2,7 +2,9 @@
 
 ## Purpose
 Editing a saved recipe from the site, photo included: who can, the screens, the unsaved changes and the save.
+
 ## Requirements
+
 ### Requirement: Who can edit
 Only a user with the level `edit` and the owner SHALL be able to edit recipes, whoever added them. For any other signed-in user every address and action under `/modifica` SHALL answer HTTP 404 and change nothing.
 
@@ -15,10 +17,10 @@ Only a user with the level `edit` and the owner SHALL be able to edit recipes, w
 - **THEN** the answer is HTTP 404 and the database is unchanged
 
 ### Requirement: Edit addresses
-`/modifica/ricetta/<id>` SHALL redirect with status 307 to `/modifica/ricetta/<id>/riepilogo`. Below it the screens and entry screens SHALL have the same names as in adding a recipe. An unknown recipe, screen, entry address or kind SHALL answer HTTP 404.
+`/modifica/ricetta/<id>` SHALL redirect with status 307 to `/modifica/ricetta/<id>/riepilogo`. Below it the screens and entry screens SHALL have the same names as in adding a recipe. An unknown recipe, screen, entry address or kind SHALL answer HTTP 404. Ingredients are in the capability `ingredient-edit`.
 
 #### Scenario: Statuses
-- **WHEN** an editor requests, for the existing recipe `torta`, `/modifica/ricetta/torta`, `/modifica/ricetta/torta/title`, `/modifica/ricetta/torta/ingredients/1/quantity`, `/modifica/ricetta/torta/new_ingredients/1/cost`, `/modifica/ricetta/torta/nope`, `/modifica/ricetta/torta/title/1/text`, `/modifica/ricetta/nope/riepilogo` and `/modifica/ingrediente/aglio/riepilogo`
+- **WHEN** an editor requests, for the existing recipe `torta`, `/modifica/ricetta/torta`, `/modifica/ricetta/torta/title`, `/modifica/ricetta/torta/ingredients/1/quantity`, `/modifica/ricetta/torta/new_ingredients/1/cost`, `/modifica/ricetta/torta/nope`, `/modifica/ricetta/torta/title/1/text`, `/modifica/ricetta/nope/riepilogo` and `/modifica/piatto/torta/riepilogo`
 - **THEN** the answers are 307 to the summary, 200, 200, 200, 404, 404, 404 and 404
 
 ### Requirement: Summary filled with the recipe
@@ -185,4 +187,3 @@ When no valid answer to the save of an edit arrives, or the photos or the body a
 #### Scenario: After the save
 - **WHEN** an edit is saved and opened again
 - **THEN** the summary shows the saved recipe without the note
-

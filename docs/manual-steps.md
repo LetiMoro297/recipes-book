@@ -12,7 +12,7 @@ The [browser tests](conventions.md#project-checks) check part of the browser beh
 6. **Ingredient card**: it opens beside a recipe card and beside a recipe page.
 7. **Recipe**: the servings rescale the quantities; the shopping list opens and closes.
 8. **Adding, on a phone** (on the [staging site](publishing.md#staging-site)): add a recipe with a new ingredient and a photo.
-9. **Editing, on a phone** (on the staging site): "Modifica" on a recipe with a diet badge is easy to tap and nothing overflows, also at 1280 px; change an answer and the photo, then save.
+9. **Editing, on a phone** (on the staging site): "Modifica" on a recipe with a diet badge is easy to tap and nothing overflows, also at 1280 px; change an answer and the photo, then save. The same on a vegan ingredient, at 360 and 1280 px.
 10. **Draft**: it survives closing the tab and resumes.
 11. **Back button**: it goes up one level, and is faded while a card is open.
 12. **Install**: the browser installs the app, with the chest icon, in its own window.

@@ -21,12 +21,13 @@ const aglio: Ingredient = {
 	origin: [],
 	allergens: [],
 	noAllergens: false,
+	version: 1,
 	recipes: []
 };
 
-const html = (changes: Partial<Ingredient> = {}) => {
+const html = (changes: Partial<Ingredient> = {}, canEdit = false) => {
 	const { body, head } = render(Page, {
-		props: { data: { ingredient: { ...aglio, ...changes } } }
+		props: { data: { ingredient: { ...aglio, ...changes }, canEdit } }
 	});
 	return { body, head };
 };
@@ -187,6 +188,13 @@ describe('ingredient page', () => {
 		const none = body();
 		expect(none).toContain('Nessuna ricetta usa ancora questo ingrediente.');
 		expect(none).not.toMatch(/<details|\/ricette\//);
+	});
+
+	it('links to its edit only for who can edit', () => {
+		const link = /<a class="edit" href="\/modifica\/ingrediente\/aglio\/riepilogo">Modifica<\/a>/;
+		const clean = html({}, true).body.replace(/ ?svelte-\w+/g, '');
+		expect(clean).toMatch(link);
+		expect(body()).not.toContain('Modifica');
 	});
 
 	it('shows names as text', () => {

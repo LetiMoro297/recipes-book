@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the guided add of content on the site, under `/aggiungi`: the choice page (recipe or ingredient), the wizard mechanism (one question per screen, hints, back and next, errors, progress), the groups question and the list screens (ingredient lines and steps), the draft kept in the browser until the end, the summary, and the save to the database.
+
 ## Requirements
+
 ### Requirement: Flow of screens
 A flow SHALL be an ordered list of screens, each with an id and a type, built by `flowOf(kind, draft)` from the field catalogue in its order: a `field` screen per field that is not a `list`, in the place of each `list` field a `groups` screen then a `list` screen, then, only when the draft has a pending new ingredient, the `create` screen `new_ingredients`, and last `riepilogo` (`summary`). Question and hint are the catalogue's, not copied.
 
@@ -217,7 +219,7 @@ The summary SHALL show the errors of a refused save in Italian, above the form a
 - **THEN** the answers are still there, and `/aggiungi` offers "Riprendi" for the recipe; manual step in `docs/manual-steps.md`
 
 ### Requirement: One write seam
-The pages of the flow, adding or editing, SHALL write nothing themselves: the action of the summary writes only through the save of `content-add-save` for an addition and of `recipe-edit` for an edit. No module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
+The pages of the flow, adding or editing, SHALL write nothing themselves: the action of the summary writes only through the save of `content-add-save` for an addition, and of `recipe-edit` or `ingredient-edit` for an edit. No module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
 
 #### Scenario: No file writes
 - **WHEN** the source files under `src/routes/` and `src/lib/add-content/` are read
@@ -683,4 +685,3 @@ On "Allergeni?" the list of picked values SHALL never hold "Nessuno" together wi
 #### Scenario: Draft stored before this change
 - **WHEN** a stored ingredient draft with every other answer and no `allergens` is resumed
 - **THEN** the summary cannot be reached and "Allergeni?" is the first open screen
-

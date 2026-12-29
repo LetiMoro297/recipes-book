@@ -55,14 +55,14 @@ it('answers the addresses of an edit', async () => {
 	});
 	expect(await item('torta')).toMatchObject({ item: { id: 'torta', version: 1 } });
 	expect(await item('nope')).toMatchObject({ status: 404 });
-	expect(await item('pomodoro', 'ingrediente')).toMatchObject({ status: 404 });
+	expect(await item('nope', 'ingrediente')).toMatchObject({ status: 404 });
 	const step = (name: string) =>
-		outcome(() => stepLoad({ locals, params: { step: name } } as never));
+		outcome(() => stepLoad({ locals, params: { kind: 'ricetta', step: name } } as never));
 	for (const name of ['title', 'riepilogo', 'new_ingredients'])
 		expect(await step(name), name).toBeUndefined();
 	expect(await step('nope')).toMatchObject({ status: 404 });
 	const entry = (list: string, field: string) =>
-		outcome(() => entryLoad({ locals, params: { step: list, field } } as never));
+		outcome(() => entryLoad({ locals, params: { kind: 'ricetta', step: list, field } } as never));
 	expect(await entry('ingredients', 'quantity')).toBeUndefined();
 	expect(await entry('new_ingredients', 'cost')).toBeUndefined();
 	expect(await entry('title', 'text')).toMatchObject({ status: 404 });
@@ -98,4 +98,39 @@ it('renders the screens filled with the recipe', async () => {
 	const quantity = show(EntryPage, { step: 'ingredients', entry: '1', field: 'quantity' });
 	expect(quantity).toContain('Modifica ricetta · Ingrediente 1');
 	expect(quantity).toMatch(/<input id="answer"[^>]*value="2"/);
+});
+
+it('answers the addresses of the edit of an ingredient', async () => {
+	const kind = 'ingrediente';
+	const parent = () => layoutLoad({ locals, params: { kind, id: 'pomodoro' } } as never);
+	expect(await outcome(() => redirectLoad({ locals, parent } as never))).toMatchObject({
+		status: 307,
+		location: '/modifica/ingrediente/pomodoro/riepilogo'
+	});
+	const status = async (load: typeof stepLoad | typeof entryLoad, params: object) =>
+		outcome(() => load({ locals, params: { kind, ...params } } as never));
+	expect(await status(stepLoad, { step: 'name' })).toBeUndefined();
+	for (const step of ['title', 'new_ingredients'])
+		expect(await status(stepLoad, { step }), step).toMatchObject({ status: 404 });
+	expect(await status(entryLoad, { step: 'name', field: 'text' })).toMatchObject({ status: 404 });
+});
+
+it('renders the screens filled with the ingredient', async () => {
+	const data = (await item('pomodoro', 'ingrediente')) as { item: StoredItem; choices: never };
+	const edit = new EditState('ingredient', data.item, {} as Storage);
+	const show = (step: string) => {
+		state.params = { step };
+		return render(StepPage, {
+			props: { data, form: null } as never,
+			context: new Map([[editContext, edit]])
+		}).body.replace(/<!--.*?-->/g, '');
+	};
+	const summary = show('riepilogo');
+	expect(summary).toMatch(/<p class="kind[^>]*>Modifica ingrediente<\/p>/);
+	expect(summary).toContain('href="/modifica/ingrediente/pomodoro/cost"');
+	expect(summary).not.toContain('/aggiungi/');
+	expect(summary).toContain('Salva le modifiche');
+	const name = show('name');
+	expect(name).toMatch(/<input[^>]*value="Pomodoro"/);
+	expect(name).not.toContain('Domanda');
 });

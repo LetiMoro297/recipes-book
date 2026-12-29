@@ -69,7 +69,9 @@ export const ingredient = sqliteTable(
 		description: text(),
 		photo: text(),
 		// Declared free of allergens; false with no `ingredient_allergen` row means "not stated".
-		noAllergens: integer('no_allergens', { mode: 'boolean' }).notNull().default(false)
+		noAllergens: integer('no_allergens', { mode: 'boolean' }).notNull().default(false),
+		/** As `recipe.version`. No `check`: drizzle-kit would rebuild `ingredient`. */
+		version: integer().notNull().default(1)
 	},
 	(t) => [
 		uniqueName('ingredient', t.name),
@@ -262,7 +264,7 @@ export const activity = sqliteTable('activity', {
 	id: integer().primaryKey(),
 	at: integer({ mode: 'timestamp' }).notNull(),
 	action: text({
-		enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe', 'edit_recipe']
+		enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe', 'edit_recipe', 'edit_ingredient']
 	}).notNull(),
 	userId: integer('user_id')
 		.notNull()

@@ -27,6 +27,7 @@ import { textLimitError } from './limits.ts';
 import { titleCase } from './title-case.ts';
 import {
 	chooseAnswerError,
+	editIngredientLabel,
 	editRecipeLabel,
 	groupsQuestions,
 	newIngredientLabel,
@@ -260,7 +261,13 @@ export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
 
 /** The line above the heading of every screen of a flow. */
 export const flowLabel = (flow: Flow) =>
-	flow.editing ? editRecipeLabel : flow.kind === 'recipe' ? newRecipeLabel : newIngredientLabel;
+	flow.kind === 'recipe'
+		? flow.editing
+			? editRecipeLabel
+			: newRecipeLabel
+		: flow.editing
+			? editIngredientLabel
+			: newIngredientLabel;
 
 /** The question of a screen, for the page title. */
 export const screenTitle = (screen: Screen) =>

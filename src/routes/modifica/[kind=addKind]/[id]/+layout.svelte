@@ -4,9 +4,9 @@
 	let { data, children } = $props();
 </script>
 
-<!-- Another recipe is another edit, with its own state. -->
-{#key data.item.id}
-	<EditFlow item={data.item} choices={data.choices}>
+<!-- Another item is another edit, with its own state; a recipe and an ingredient can share an id. -->
+{#key `${data.kind}/${data.item.id}`}
+	<EditFlow kind={data.kind} item={data.item} choices={data.choices}>
 		{@render children()}
 	</EditFlow>
 {/key}

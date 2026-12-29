@@ -95,7 +95,7 @@ test.describe('editing a recipe', () => {
 				'/modifica/ricetta/torta/title/1/text',
 				'/modifica/ricetta/nope',
 				'/modifica/ricetta/nope/riepilogo',
-				'/modifica/ingrediente/aglio/riepilogo'
+				'/modifica/ingrediente/nope/riepilogo'
 			].map(async (path) => (await site.get(path, editor)).status)
 		);
 		expect(statuses).toEqual([200, 200, 200, 404, 404, 404, 404, 404]);

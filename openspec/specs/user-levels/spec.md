@@ -2,9 +2,11 @@
 
 ## Purpose
 Defines what each signed-in user may do: the three levels, the one given by default, and the pages closed to who can only read.
+
 ## Requirements
+
 ### Requirement: Levels
-Every user SHALL have one level: `read` (read), `add` (read and add) or `edit` (read, add and edit). A user can add with the level `add` or `edit`, and edit recipes with the level `edit` (capability `recipe-edit`). The owner can always add and edit, whatever level is stored. The level SHALL be read at every request.
+Every user SHALL have one level: `read` (read), `add` (read and add) or `edit` (read, add and edit). A user can add with the level `add` or `edit`, and edit recipes and ingredients with the level `edit` (capabilities `recipe-edit`, `ingredient-edit`). The owner can always add and edit, whatever level is stored. The level SHALL be read at every request.
 
 #### Scenario: Who can add
 - **WHEN** `/aggiungi` is requested by users with the levels `read`, `add` and `edit`, and by the owner whose stored level is `read`
@@ -16,7 +18,7 @@ Every user SHALL have one level: `read` (read), `add` (read and add) or `edit` (
 
 #### Scenario: Editing taken away at once
 - **WHEN** the stored level of a signed-in user goes from `edit` to `add` and they save an edit already open
-- **THEN** the answer is HTTP 404 and the recipe is unchanged
+- **THEN** the answer is HTTP 404 and the recipe or ingredient is unchanged
 
 ### Requirement: Default level
 A user registered through an invite SHALL have the level `add`. The users registered before levels existed SHALL get `add` too.
@@ -39,4 +41,3 @@ For a signed-in user who cannot add, `/aggiungi` and every address and action be
 #### Scenario: Reading
 - **WHEN** a `read` user requests `/`, `/schedario`, `/ingredienti`, an existing recipe page and an existing photo
 - **THEN** each answers HTTP 200
-
