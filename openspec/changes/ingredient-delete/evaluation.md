@@ -161,3 +161,82 @@ The code follows `design.md` and the conventions. The migration only adds a colu
 - **Browser flow:** it still needs a run in CI or by the human.
 
 Temporary files: none left
+
+## Iteration 3 — 2026-12-29 — PASS
+
+### Alignment
+- Proposal, design, tasks, delta specs and ADR 0012 agree.
+- Every scenario of the main specs is still present in each MODIFIED block, and no delta contradicts or duplicates an existing requirement.
+- One contrived edge is in note 1.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate ingredient-delete --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 99 files, 1113 tests passed |
+| `npm run test:e2e -- tests/e2e/delete-ingredient.spec.ts` | 1/1 passed |
+| `tests/e2e/browser/delete-ingredient.spec.ts` | not run by me (needs a browser); the prompt reports 4/4 from the human's run before iteration 2, test unchanged |
+
+`git status` is clean.
+
+### Completeness
+Tasks: 15/15. Requirements: 46/46.
+
+### Scenarios
+Abbreviations:
+- `DT` = `src/routes/ingredienti/[id]/delete.test.ts`
+- `PT` = `src/routes/ingredienti/[id]/page.test.ts`
+- `E2E` = `tests/e2e/delete-ingredient.spec.ts`
+- `BT` = `tests/e2e/browser/delete-ingredient.spec.ts`
+- `save`, `check`, `write` = `src/lib/server/add-content/save.ts`, `add-content/check.ts`, `content/write.ts`
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Who can delete | Button; posted by non-owner | yes | `ingredienti/[id]/+page.server.ts:11`, `+page.svelte:100`; PT:201, E2E:26-28 |
+| Confirmation | Unused; not confirmed | yes | `ConfirmDelete.svelte`; PT:201, BT:48-55 |
+| Warning | Two recipes, one with two lines | yes | `selectDistinct` in `getIngredient`; PT:212 |
+| Deleting | Unused; used; unknown or deleted; failed write | yes | `save:252`; DT:160, 171, 179, 192 |
+| Not offered | Not offered; earlier draft | yes | `choices.ts:32`, `stored.ts:130`; DT:203, E2E:35 |
+| Red screen | Red screen | yes | `+page.svelte:31,115`; PT:222, BT:64-68 |
+| Recipe warning | One on two lines; two missing | yes | `catalog.ts:169-195`, `ricette/[id]/+page.svelte:99`; DT:223 |
+| Diet and allergens | Meat and milk; nothing left | yes | `catalog.ts:169`, `recipe-view.ts:9`; DT:239 |
+| Triangle | Nothing to show; complete recipe | yes | `ricette/[id]/+page.svelte:143`; `ricette/[id]/page.test.ts:91` |
+| Light red card | Schedario | yes | `app.css:107`, `IndexCard.svelte:21`; `schedario/page.test.ts:60`, `app.css.test.ts:27` |
+| Editing | Other changes; passed through; added line removed; replaced | yes | `lists.ts:116,191`; DT:258, 282, 330 |
+| Restoring | Alone; new in recipe; from the missing recipe | yes | `check:121`, `write:67`; DT:336, 351, 396 |
+| Renamed | Last name; old name; rename to it | yes | `check:117-123`; DT:411, 434 |
+| Restoring twice | Restored in the meantime | yes | `write:78`; DT:448 |
+| Old edits | After deletion; restored or added again; kept draft | yes | `save:338,353`, `wizard-state.svelte.ts:160`; DT:524, 536, 543, 554 |
+| activity-log | Ingredient deleted | yes | `save:252`; E2E:39-41 |
+| browser-tests | Deleted and restored | yes (human run) | BT:22 |
+| card-index | Diet colour, card parts, allergens, missing without allergens, warning, contrast | yes | `IndexCard.svelte:67`; `IndexCard.test.ts:40`, `app.css.test.ts:27` |
+| content-add-core | Choices; deleted name reused; renamed-name clash | yes | `choices.ts`, `check:117`; DT:203, 351, 434 |
+| content-add-save | New rows; conflict; photos on restore | yes | `save:243-286`; DT:396, 448, 478 |
+| content-files | Loaded; wrong value | yes | `validate.ts:102`; `validate.test.ts:731`, `backup.test.ts:179` |
+| ingredient-card | Missing ingredient | yes | `IndexCard.svelte`, `ricette/[id]/+page.svelte`; BT:64-76 |
+| ingredient-edit | Deleted or added again gives 404 | yes | `save:338`; DT:524-553 |
+| ingredient-list | One deleted | yes | `catalog.ts:29`; DT:203, E2E:33 |
+| ingredient-page, photo-frame | Deleted screen, no frame | yes | `+page.svelte:31`; PT:222 |
+| recipe-page | Order; allergens; incomplete warning; diet | yes | `ricette/[id]/page.test.ts:91`; DT:239 |
+| recipe-schema | Version series; `deleted` column | yes | migration `0013`; DT:494, 507, `migrate.test.ts:145`, `schema.test.ts:547` |
+| site-add-wizard | Old name of a kept ingredient | yes | `lists.ts:191`; DT:310 |
+| yaml-backup | Round trip | yes | `export.ts:111`; `backup.test.ts:179` |
+
+### Quality
+- The code follows `design.md` and the conventions.
+- Moving the confirmation into `ConfirmDelete.svelte` removes duplication.
+- There are no new dependencies, and the migration only adds a column.
+- `docs/content.md`, `docs/manual-steps.md` and the ingredient template are updated.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. **[spec] A double rename can block restoring from a recipe.** Ingredient A (id `pomodorino`) is renamed "Ciliegino". Ingredient B (id `pomodoro`) is then renamed "Pomodorino" and deleted. On a recipe line, typing "Pomodorino" resolves to A by its id (`lists.ts:203`), so B can only be restored by adding it alone. This follows "A name whose id is one of them SHALL give its id", but not "as a new ingredient of a recipe, SHALL restore it". I found this by reading the code, not by running it.
+2. **Retyping a kept line asks for a restore.** In an edit, if a kept line is changed to another ingredient and then back, the deleted name counts as a new ingredient. This matches `design.md`, but only «Annulla» returns the line to "missing".
+3. **Hard-coded colour.** `MissingMark.svelte` sets the triangle fill to `#f5c542` instead of using a token in `app.css`.
+
+Temporary files: none left
