@@ -51,13 +51,20 @@ format; they are never imported. The rest of this page describes that format.
   - **Unsaved changes**: one slot per recipe (`ricettario:modifica:ricetta:<id>`), with the version they started
     from; none while the answers equal the stored ones. A save or "Annulla" removes it.
   - **Save** (`saveRecipeEdit` in `save.ts`): replaces answers and lists and logs it (`edit_recipe`) in one batch.
-    `recipe.version` grows by one at every edit: a save that started from another version is refused (409). The
+    `recipe.version` grows by one at every edit: a save that started from another version is refused (409). It is
+    `series × 1,000,000 + edit number`, with a random series for a recipe added from the site (0 for the first load):
+    another series is a new recipe at a deleted one's address, so the old edit answers 404 and its unsaved changes
+    are dropped. The
     log entry is the first statement and fails on another version, which undoes the whole batch.
   - **Photo**: kept as it is, replaced by a chosen one or removed ("Togli"), only at the save.
 - **Editing an ingredient** (`/modifica/ingrediente/<id>`, [ADR 0010](adr/0010-editing-ingredients.md)): as for a
   recipe (slot `ricettario:modifica:ingrediente:<id>`, months and allergens compared as sets; `saveIngredientEdit`,
   log `edit_ingredient`, `ingredient.version`, same photo choices). The address never changes, even with another
   name, and the recipes using the ingredient show the new data at once.
+- **Deleting a recipe** ("Elimina" at the end of its page, after a confirmation; owner only,
+  [ADR 0011](adr/0011-deleting-recipes.md)): `deleteRecipe` in `save.ts` removes the recipe with its tools,
+  ingredient lines, steps and photo and logs it (`delete_recipe`) in one batch. Ingredients and tools stay. Saving an
+  edit of a deleted recipe answers 404.
 - **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
   signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
   have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	discardDraft,
+	discardEdit,
 	draftKey,
+	editKey,
 	hasDraft,
 	loadDraft,
 	resumePath,
@@ -142,6 +144,14 @@ describe('draft store', () => {
 		).not.toThrow();
 		expect(() => discardDraft(throwing, 'recipe')).not.toThrow();
 		expect(hasDraft(throwing, 'recipe')).toBe(false);
+	});
+
+	it('removes the unsaved changes of one item only', () => {
+		const storage = fakeStorage();
+		for (const slot of [editKey('recipe', 'torta'), editKey('recipe', 'pasta'), draftKey('recipe')])
+			saveSlot(storage, slot, { draft: { title: 'Torta' } });
+		discardEdit(storage, 'recipe', 'torta');
+		expect([...storage.items.keys()]).toEqual([editKey('recipe', 'pasta'), draftKey('recipe')]);
 	});
 
 	it('resumes a stored draft at its first open screen', () => {

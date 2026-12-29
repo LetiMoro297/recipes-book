@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `recipe-delete` | feat | Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
 | `ingredient-delete` | feat | Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
 | `list-add` | feat | Courses, units, tools and ingredient categories: in the wizard a choice "Altro" opens a text screen; the entry is cleaned (spaces, first letter upper case) and added to the list. Units stay lower case and the wizard also asks their plural (optional). An entry equal to an existing one apart from case, spaces and accents reuses it. New courses and categories go last. | `recipe-edit` | medium |
 | `list-manage` | feat | A "Gestione" page for the owner only (no new level): rename an entry (plural of units included), merge two entries, delete an entry (directly if unused, else choosing its replacement), reorder courses and categories. Units and tools stay in alphabetical order. | `list-add` | hard |

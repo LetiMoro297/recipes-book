@@ -9,6 +9,7 @@ import {
 	dump,
 	ingredientWith,
 	recipeWith,
+	rows,
 	testDb,
 	validContent
 } from '../../lib/server/content/test-support.ts';
@@ -208,6 +209,9 @@ describe('save action', () => {
 			...loaded,
 			recipes: loaded.recipes.map((r) => ({ ...r, author: r.id === 'pasta' ? undefined : 'Anna' }))
 		});
+		// The version of a recipe added from the site has a random series.
+		const [{ version }] = await query("select version from recipe where id = 'torta-al-limone'");
+		await rows(otherDb, `update recipe set version = ${version} where id = 'torta-al-limone'`);
 		expect(await dump(db)).toEqual(await dump(otherDb));
 	});
 

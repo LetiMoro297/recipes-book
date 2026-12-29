@@ -63,6 +63,8 @@ export type Recipe = {
 	link?: string;
 	/** Who added it, set on save; absent on the first load, which takes the column's default. */
 	author?: string;
+	/** As `author`: set when added from the site, the column's default on the first load. */
+	version?: number;
 	notes?: string;
 	photo?: string;
 	photoBytes?: Uint8Array;

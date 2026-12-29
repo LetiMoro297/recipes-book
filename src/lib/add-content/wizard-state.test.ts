@@ -295,6 +295,29 @@ describe('edit state', () => {
 		expect(edit(storage, { id: 'pasta' }).slot).toBe('ricettario:modifica:ricetta:pasta');
 	});
 
+	it('drops and removes the changes of an earlier recipe at the same address', () => {
+		for (const [before, now] of [
+			[3, 5_000_001],
+			[5_000_002, 8_000_001]
+		]) {
+			const items = new Map<string, string>();
+			edit(fakeStorage(items), { version: before }).move({ ...draft, servings: 6 });
+			const wizard = reopened(fakeStorage(items), { version: now });
+			expect(wizard.draft).toEqual(draft);
+			expect(wizard).toMatchObject({ version: now, changed: false, restored: false });
+			expect(items.size).toBe(0);
+		}
+	});
+
+	it('restores the changes of a recipe of a series saved in the meantime', () => {
+		const storage = fakeStorage();
+		edit(storage, { version: 5_000_001 }).move({ ...draft, servings: 6 });
+		expect(reopened(storage, { version: 5_000_002 })).toMatchObject({
+			version: 5_000_001,
+			restored: true
+		});
+	});
+
 	it('leaves no slot when the answers are put back, whatever the order of the keys', () => {
 		const items = new Map<string, string>();
 		const wizard = edit(fakeStorage(items));

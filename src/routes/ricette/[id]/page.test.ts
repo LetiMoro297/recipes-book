@@ -96,6 +96,24 @@ describe('recipe page', () => {
 		expect([...links(false), ...links()]).toEqual([]);
 	});
 
+	it('offers the deletion, with its confirmation, only to the owner, at the end', () => {
+		const page = (isOwner?: boolean) =>
+			render(Page, { props: { data: { recipe: base, ingredients, isOwner, canEdit: true } } }).body;
+		for (const other of [page(false), page()]) expect(other).not.toMatch(/Elimina|delete-recipe/);
+		const text = page(true).replace(/<!--.*?-->| ?class="svelte-\w+"/g, '');
+		inOrder(text, [
+			'Procedimento',
+			'popovertarget="delete-recipe">Elimina</button>',
+			'Eliminare «Pasta aglio e olio»?',
+			'Non si può annullare.',
+			'action="?/delete"',
+			'Sì, elimina la ricetta',
+			'Annulla'
+		]);
+		expect(text).toMatch(/<form method="POST" action="\?\/delete"/);
+		expect(text).toMatch(/popovertargetaction="hide" autofocus[^>]*>\s*Annulla/);
+	});
+
 	it('shows every part in order', () => {
 		inOrder(
 			body({

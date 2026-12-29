@@ -20,6 +20,7 @@ import {
 	summaryId
 } from './flow.ts';
 import type { Draft, EntryList, Flow, FlowKind } from './flow.ts';
+import { sameSeries } from '../recipe-version.ts';
 import { pendingOf } from './lists.ts';
 import { photoSlots } from './photos.ts';
 import type { PhotoStatus } from './photos.ts';
@@ -153,6 +154,8 @@ export class EditState extends WizardState {
 	override restore() {
 		const kept = loadEdit(this.storage, this.kind, this.start.id);
 		if (!kept) return;
+		// Changes of an earlier recipe at this address.
+		if (!sameSeries(this.start.version, kept.version)) return discardSlot(this.storage, this.slot);
 		this.version = kept.version;
 		this.move(kept.draft);
 		this.restored = this.changed;

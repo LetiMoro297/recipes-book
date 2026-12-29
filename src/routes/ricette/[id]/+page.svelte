@@ -3,14 +3,20 @@
 	import Difficulty from '../../../lib/Difficulty.svelte';
 	import IngredientCard from '../../../lib/IngredientCard.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
+	import { discardEdit } from '../../../lib/add-content/draft-store.ts';
 	import { fadeBackKey, ingredientCardState } from '../../../lib/ingredient-card-state.svelte.ts';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
 	import {
 		allergenLabels,
 		incompleteAllergensLabel,
+		cancelLabel,
 		closeShoppingListLabel,
+		confirmDeleteRecipeLabel,
+		deleteLabel,
+		deleteRecipeQuestion,
 		dietLabel,
 		editLabel,
+		irreversibleLabel,
 		shoppingListLabel
 	} from '../../../lib/labels.ts';
 	import {
@@ -38,6 +44,12 @@
 	// Groups are all or none per recipe (content validation). The lines of each run are sorted by name, with or without groups.
 	const grouped = $derived(recipe.ingredients.some((line) => line.group !== null));
 	let closeButton: HTMLButtonElement | undefined = $state();
+	// SvelteKit's focus reset after a navigation picks any [autofocus], hidden too: with JavaScript the button of
+	// the deletion has it only while the confirmation is open.
+	let keepButton: HTMLButtonElement | undefined = $state();
+	$effect(() => {
+		if (keepButton) keepButton.autofocus = false;
+	});
 
 	// The ingredient card beside the page column (42rem); it goes with the recipe.
 	const beside = ingredientCardState(42);
@@ -241,6 +253,40 @@
 		<h2>Note</h2>
 		<p class="notes">{recipe.notes}</p>
 	{/if}
+
+	{#if data.isOwner}
+		<div class="delete">
+			<button type="button" popovertarget="delete-recipe">{deleteLabel}</button>
+		</div>
+		<div
+			id="delete-recipe"
+			popover
+			role="dialog"
+			aria-labelledby="delete-recipe-title"
+			onbeforetoggle={(e) => (keepButton!.autofocus = e.newState === 'open')}
+		>
+			<h2 id="delete-recipe-title">{deleteRecipeQuestion(recipe.title)}</h2>
+			<p>{irreversibleLabel}</p>
+			<form
+				method="POST"
+				action="?/delete"
+				onsubmit={() => discardEdit(localStorage, 'recipe', recipe.id)}
+			>
+				<button type="submit">{confirmDeleteRecipeLabel}</button>
+				<!-- Focused when the popover opens, so that Enter does not delete. -->
+				<!-- svelte-ignore a11y_autofocus -->
+				<button
+					bind:this={keepButton}
+					type="button"
+					popovertarget="delete-recipe"
+					popovertargetaction="hide"
+					autofocus
+				>
+					{cancelLabel}
+				</button>
+			</form>
+		</div>
+	{/if}
 </article>
 
 {#if ingredient}
@@ -360,6 +406,45 @@
 	}
 	.notes {
 		white-space: pre-line;
+	}
+	.delete {
+		display: flex;
+		justify-content: flex-end;
+		margin-top: 3rem;
+	}
+	.delete button,
+	#delete-recipe button {
+		padding: 0.6rem 1.25rem;
+		border: 1px solid var(--color-accent);
+		border-radius: 4px;
+		background: none;
+		color: var(--color-accent);
+		font: inherit;
+		cursor: pointer;
+	}
+	#delete-recipe {
+		width: min(26rem, 90vw);
+		margin: auto;
+		padding: 1.25rem;
+		border: 1px solid var(--color-line);
+		border-radius: 4px;
+		background: var(--color-paper);
+		color: var(--color-ink);
+	}
+	#delete-recipe::backdrop {
+		background: var(--color-ink);
+		opacity: 0.25;
+	}
+	#delete-recipe h2 {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		font-size: 1.25rem;
+	}
+	#delete-recipe form {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
 	}
 	.shopping {
 		display: flex;

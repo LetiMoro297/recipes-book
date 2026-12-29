@@ -211,3 +211,10 @@ The browser tests SHALL edit an ingredient from its page, clicking the buttons a
 #### Scenario: Answer and photo
 - **WHEN** an editor clicks "Modifica" on the page of an ingredient without a photo, changes its name through its screen, chooses a photo and clicks "Salva le modifiche"
 - **THEN** the same address shows the new name and the photo, served as `image/jpeg`
+
+### Requirement: Delete a recipe flow
+The browser tests SHALL delete a recipe from its page as the owner, at both widths: open the confirmation, close it with "Annulla", open it again and confirm, ending on the schedario. The recipe SHALL be their own, so that neither a retry nor another project meets an earlier attempt.
+
+#### Scenario: Confirmed after a cancel
+- **WHEN** the flow runs on its recipe
+- **THEN** after "Annulla" the recipe page is still there, and after "Sì, elimina la ricetta" the schedario opens and the recipe's address answers HTTP 404

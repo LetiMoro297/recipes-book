@@ -9,6 +9,7 @@ import {
 	invalidDraftError,
 	saveFailedError
 } from '../../labels.ts';
+import { newVersion, sameSeries } from '../../recipe-version.ts';
 import { contentStatements, ingredientChildren, recipeChildren } from '../content/write.ts';
 import type { Ingredient, Recipe } from '../content/types.ts';
 import type { Db } from '../db/index.ts';
@@ -74,8 +75,8 @@ function writeFailure(e: unknown, addition: Addition, now?: Existing): Refused {
 
 /**
  * Checks a parsed addition with the photos of its form and writes it with its log entry, all or nothing: with
- * `saveRecipeEdit` and `saveIngredientEdit`, the only way the site writes content. Nothing existing is overwritten: the keys of the tables
- * make the write fail, and a second check tells a conflict with another save from any other failure.
+ * `saveRecipeEdit`, `saveIngredientEdit` and `deleteRecipe`, the only way the site writes content. Nothing existing is
+ * overwritten: the keys of the tables make the write fail, and a second check tells a conflict with another save from any other failure.
  */
 export async function saveAddition(
 	db: Db,
@@ -89,7 +90,7 @@ export async function saveAddition(
 	const checked = await rowsToSave(addition, await readExisting(db, recipeId), form);
 	if (!checked.ok) return checked;
 	// Set here, after the check: no request can choose it.
-	for (const row of checked.rows.recipes) row.author = author;
+	for (const row of checked.rows.recipes) Object.assign(row, { author, version: newVersion() });
 
 	const statements = contentStatements(db, checked.rows);
 	if (recipeId)
@@ -172,7 +173,8 @@ function editStatements(
 /**
  * Checks the form of the edit of a recipe and writes it with its new ingredients, photos and log entry, all or
  * nothing; `undefined` when the recipe does not exist. The form says the version the edit started from: when the
- * recipe has another one, someone else saved it in the meantime and the edit is refused.
+ * recipe has another one of its series, someone else saved it in the meantime and the edit is refused; another series
+ * is a new recipe at the same address, so the edited one does not exist.
  */
 export async function saveRecipeEdit(
 	db: Db,
@@ -184,6 +186,7 @@ export async function saveRecipeEdit(
 	if (!existing.recipeExists) return;
 	const version = sentVersion(form);
 	if (version === undefined) return invalid;
+	if (!sameSeries(existing.recipeVersion, version)) return;
 	if (existing.recipeVersion !== version) return conflict;
 
 	const parsed = parseRecipeDraft(form.get('draft'), await readChoices(db));
@@ -196,8 +199,33 @@ export async function saveRecipeEdit(
 		return { ok: true, id };
 	} catch (e) {
 		const now = await readExisting(db, id).catch(() => undefined);
+		if (now && !sameSeries(now.recipeVersion, version)) return;
 		if (now && now.recipeVersion !== version) return conflict;
 		return writeFailure(e, addition, now);
+	}
+}
+
+/**
+ * Deletes a recipe and logs it, all or nothing; the database removes its tools, lines, steps and photo with it.
+ * `false` when there is no such recipe.
+ */
+export async function deleteRecipe(db: Db, userId: number, id: string): Promise<boolean> {
+	const found = eq(recipe.id, id);
+	try {
+		await db.batch([
+			// The lock, so always the first: without the recipe the user is null, and the refused null undoes the batch.
+			db.insert(activity).values({
+				at: new Date(),
+				action: 'delete_recipe',
+				userId: sql`(select ${userId} from ${recipe} where ${found})`,
+				detail: id
+			}),
+			db.delete(recipe).where(found)
+		]);
+		return true;
+	} catch (e) {
+		if ((await db.select({ id: recipe.id }).from(recipe).where(found)).length) throw e;
+		return false;
 	}
 }
 

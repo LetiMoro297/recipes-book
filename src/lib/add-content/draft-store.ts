@@ -124,6 +124,8 @@ export const discardDraft = (storage: Storage, kind: FlowKind) =>
 /** The slot of the unsaved changes of an item, one per item. */
 export const editKey = (kind: FlowKind, id: string) =>
 	`ricettario:modifica:${addKinds[kind]}:${id}`;
+export const discardEdit = (storage: Storage, kind: FlowKind, id: string) =>
+	discardSlot(storage, editKey(kind, id));
 
 /**
  * The unsaved changes of an item, sanitized, with the version of the item they started from; `undefined` when

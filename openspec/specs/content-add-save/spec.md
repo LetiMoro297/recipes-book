@@ -2,9 +2,11 @@
 
 ## Purpose
 Defines how an added recipe or ingredient is saved to the database: all or nothing, with its photos and an entry in the activity log. No content file is written.
+
 ## Requirements
+
 ### Requirement: Addition saved in the database
-Saving an addition SHALL write to the database the recipe with its tools, lines and steps in the order of the draft, and each ingredient it creates with its months, origin and allergens. Texts are stored trimmed, skipped optional answers as null, groups only for a list that is grouped. The rows SHALL be the ones the first load would write for the same content.
+Saving an addition SHALL write to the database the recipe with its tools, lines and steps in the order of the draft, and each ingredient it creates with its months, origin and allergens. Texts are stored trimmed, skipped optional answers as null, groups only for a list that is grouped. The rows SHALL be the ones the first load would write for the same content, except a recipe's `version` (capability `recipe-schema`).
 
 #### Scenario: Recipe with a new ingredient
 - **WHEN** a recipe "Torta al limone" with the lines `aglio` 2 `g` and the new "Peperoncino" and two steps is saved
@@ -16,7 +18,7 @@ Saving an addition SHALL write to the database the recipe with its tools, lines 
 
 #### Scenario: Same rows as the first load
 - **WHEN** a draft with every optional answer, groups on both lists and texts with spaces around them is saved, and the YAML of the same draft is loaded into another empty database
-- **THEN** the rows of the added items are equal in the two databases
+- **THEN** the rows of the added items are equal in the two databases, the recipe's `version` aside
 
 #### Scenario: Groups not used
 - **WHEN** a recipe with `lines_grouped: false` is posted with a `group` on a line
@@ -102,4 +104,3 @@ Saving SHALL store an ingredient answered "Nessuno" with `no_allergens` true and
 #### Scenario: Two new ingredients of a recipe
 - **WHEN** a recipe is saved whose new ingredients answer "Nessuno" and "Latte"
 - **THEN** the first has `no_allergens` true and no allergen row, the second has `no_allergens` false and the row `milk`
-
