@@ -8,6 +8,7 @@ import type { Field, Option } from './fields.ts';
 import type { Draft } from './flow.ts';
 import { idFromName } from './id.ts';
 import { maxEntries } from './limits.ts';
+import { pruneNewEntries } from './new-entries.ts';
 
 /** The lists of a recipe, by the catalogue's keys. */
 export type ListKey = 'ingredients' | 'steps';
@@ -105,10 +106,11 @@ export function pruneNewIngredients(draft: Draft): Draft {
 	};
 }
 
-/** A new draft with the entries of a list (removed when empty), new ingredients pruned. */
+/** A new draft with the entries of a list (removed when empty), new ingredients and list entries pruned. */
 function withList(draft: Draft, list: ListKey, entries: Entry[]): Draft {
 	const { [list]: _, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
-	return pruneNewIngredients(entries.length ? { ...rest, [list]: entries } : rest);
+	const next = entries.length ? { ...rest, [list]: entries } : rest;
+	return pruneNewEntries(pruneNewIngredients(next));
 }
 
 /**

@@ -2,11 +2,9 @@
 
 ## Purpose
 Defines the core of adding a recipe or an ingredient: the draft, the field catalogue, the id from the name, the choices from the database, the YAML text and the check of an addition against the database. It writes nothing.
-
 ## Requirements
-
 ### Requirement: Draft model
-The core SHALL represent a recipe or an ingredient being added as a draft: plain JSON data whose keys are the YAML keys of `docs/content.md` (`prep_minutes`, `index_title`, ...), with every optional field skippable (left undefined or empty). A recipe draft has `lines_grouped` and `steps_grouped` (default false). A draft has no `id` and no photo.
+The core SHALL represent a recipe or an ingredient being added as a draft: plain JSON data whose keys are the YAML keys of `docs/content.md` (`prep_minutes`, `index_title`, ...), plus `new_entries` for list entries not yet stored, with every optional field skippable (left undefined or empty). A recipe draft has `lines_grouped` and `steps_grouped` (default false). A draft has no `id` and no photo.
 
 #### Scenario: Empty drafts
 - **WHEN** `emptyRecipeDraft()` and `emptyIngredientDraft()` are called
@@ -15,6 +13,10 @@ The core SHALL represent a recipe or an ingredient being added as a draft: plain
 #### Scenario: No id and no photo field
 - **WHEN** the keys of a recipe draft and of an ingredient draft are listed
 - **THEN** neither `id` nor `photo` is among them
+
+#### Scenario: Draft with a new entry
+- **WHEN** an ingredient draft has a new category
+- **THEN** it holds it in `new_entries` and `JSON.parse(JSON.stringify(draft))` equals it
 
 ### Requirement: Id from the name
 `idFromName(name)` SHALL return the id of a recipe or ingredient from its title or name: accents folded, lowercase, every run of characters other than `a`–`z` and `0`–`9` turned into one hyphen, leading and trailing hyphens removed. The id SHALL NOT be asked for. A name with no such character gives `''`.
@@ -43,7 +45,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** their values are exactly `costs`, `diets`, `none` followed by `allergens`, 1–12 and `countryCodes` of `content-codes.ts`, each with an Italian label (`labels.ts`)
 
 ### Requirement: Answers and light checks
-`parseAnswer(field, text)` SHALL turn typed text into a value or an Italian error: an `integer` accepts whole numbers only, a `number` accepts a decimal point or comma and refuses fractions such as `1/2`, a `text` is trimmed and a required one is not empty. `checkAnswer` SHALL give an immediate Italian error for a missing required value, a number out of its range, a choice not among the options or an exclusive choice with others, and nothing else: the full check is the authority.
+`parseAnswer(field, text)` SHALL turn typed text into a value or an Italian error: an `integer` takes whole numbers only, a `number` a decimal point or comma but no fraction such as `1/2`, a `text` is trimmed and a required one not empty. `checkAnswer` SHALL give an immediate Italian error for a missing required value, a number out of range, a choice not among the options, an exclusive choice with others or a new entry's name without letters or digits; the full check is the authority.
 
 #### Scenario: Numbers
 - **WHEN** `quantity` gets `0,5`, `0.5`, `1/2`, `abc`, `0`, and `servings` gets `4`, `2.5`, `0`
@@ -60,6 +62,10 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 #### Scenario: Same verdict as the import
 - **WHEN** `servings`, `prep_minutes`, `cook_minutes`, `difficulty` and `quantity` get values around their limits (`-1`, `0`, `1`, `5`, `6`, `30`, `31`, `2880`, `2881`)
 - **THEN** `checkAnswer` accepts a value exactly when the check of the YAML with that value reports no error on that field
+
+#### Scenario: Name of a new entry
+- **WHEN** `checkAnswer` gets `!!!` for the name of a new entry
+- **THEN** it gives an Italian error
 
 ### Requirement: Choices from the database
 `readChoices(db)` SHALL return the courses, categories, units, tools and ingredients of the database as `{id, name}` (a unit also with its `plural`), reading no file: courses and categories in their file order, the others in Italian alphabetical order of the name. `choicesOf(field, choices)` SHALL give the options of a choice field.
@@ -234,3 +240,4 @@ The check of an addition SHALL also refuse a new ingredient whose id is the id o
 #### Scenario: Name of a renamed ingredient
 - **WHEN** the ingredient with id `pane` is named "Caffè" and a new ingredient "Caffe" is checked, alone or in a recipe
 - **THEN** it is refused with `Esiste già un ingrediente di nome "Caffe": scegli un altro nome.`
+

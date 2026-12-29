@@ -24,6 +24,7 @@ import {
 import type { Entry, ListKey } from './lists.ts';
 import { formatQuantity, unitText } from '../recipe-view.ts';
 import { textLimitError } from './limits.ts';
+import { pruneNewEntries } from './new-entries.ts';
 import { titleCase } from './title-case.ts';
 import {
 	chooseAnswerError,
@@ -105,9 +106,21 @@ export function commit(draft: Draft, field: Field, value: unknown): Draft {
 /**
  * Leaves a field screen. `next`: a wrong input keeps the draft and gives the error. `back`: a valid input is
  * committed, a wrong one dropped; never refused. An entry's value goes to its entry; a new ingredient is registered.
- * A title is stored with its first letter capitalised.
+ * A title is stored with its first letter capitalised. The new list entries that the answers no longer use are dropped.
  */
 export function submit(
+	screen: FieldScreen,
+	draft: Draft,
+	input: Input,
+	choices: Choices,
+	direction: 'next' | 'back'
+): { draft: Draft; error?: string } {
+	const left = leave(screen, draft, input, choices, direction);
+	// A refused "next" keeps the screen, with the entries still to be used.
+	return left.error === undefined ? { draft: pruneNewEntries(left.draft) } : left;
+}
+
+function leave(
 	screen: FieldScreen,
 	draft: Draft,
 	input: Input,

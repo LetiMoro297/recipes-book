@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readSession } from '../../lib/server/access/session.ts';
 import { accessDb, browser, outcome, site } from '../../lib/server/access/test-support.ts';
@@ -16,6 +17,8 @@ import {
 import { writeContent } from '../../lib/server/content/write.ts';
 import type { Db } from '../../lib/server/db/index.ts';
 import { findPhoto } from '../../lib/server/photos.ts';
+import { load } from '../ricette/[id]/+page.server.ts';
+import Page from '../ricette/[id]/+page.svelte';
 import { actions } from './[kind=addKind]/[step]/+page.server.ts';
 
 vi.mock('cloudflare:workers', async () => ({
@@ -515,4 +518,83 @@ it('writes no file and no row in the pages and in the flow: only through the sav
 			/\bdb\b.*\.(insert|update|delete)\(|getDb\(\)\s*\.|writeContent|contentStatements/
 		);
 	}
+});
+
+describe('new list entries', () => {
+	const added = {
+		...torta,
+		course: 'contorno',
+		tools: ['frusta', 'q-b'],
+		ingredients: [{ ingredient: 'peperoncino', quantity: 2, unit: 'mazzetto' }],
+		ingredient_drafts: {
+			peperoncino: { category: 'spezie', cost: 'low', diet: 'vegan', allergens: ['none'] }
+		},
+		new_entries: {
+			courses: { contorno: { name: 'Contorno' } },
+			categories: { spezie: { name: 'Spezie' } },
+			units: { mazzetto: { name: 'mazzetto', plural: 'mazzetti' } },
+			tools: { frusta: { name: 'Frusta' }, 'q-b': { name: 'Q b' } }
+		}
+	};
+	const names = async (table: string, order = 'id') =>
+		(await query(`select name from ${table} order by ${order}`)).map((r) => r.name);
+
+	it('saves them with a recipe, courses and categories last, and a taken id changed', async () => {
+		await query("insert into tool (id, name) values ('q-b', 'Q.b.')");
+		expect(await save('ricetta', added)).toMatchObject(saved('/ricette/torta-al-limone'));
+		expect((await names('course', 'position')).at(-1)).toBe('Contorno');
+		expect((await names('ingredient_category', 'position')).at(-1)).toBe('Spezie');
+		expect(await query("select plural from unit where id = 'mazzetto'")).toEqual([
+			{ plural: 'mazzetti' }
+		]);
+		expect(await query("select name from tool where id in ('q-b', 'q-b-2') order by id")).toEqual([
+			{ name: 'Q.b.' },
+			{ name: 'Q b' }
+		]);
+		expect(await query('select tool_id from recipe_tool order by position')).toEqual([
+			{ tool_id: 'frusta' },
+			{ tool_id: 'q-b-2' }
+		]);
+		const data = await load({ params: { id: 'torta-al-limone' } } as never);
+		const { body } = render(Page, { props: { data } });
+		expect(body).toContain('mazzetti');
+		expect(body).toContain('Frusta');
+	});
+
+	it('saves the new category of an ingredient, last', async () => {
+		const draft = {
+			...zenzero,
+			category: 'spezie',
+			new_entries: { categories: { spezie: { name: 'Spezie' } } }
+		};
+		expect(await save('ingrediente', draft)).toMatchObject(saved('/ingredienti/zenzero'));
+		expect((await names('ingredient_category', 'position')).at(-1)).toBe('Spezie');
+	});
+
+	it('uses the entry someone else added in the meantime', async () => {
+		await query("insert into course (id, name, position) values ('contorni', 'Contorno', 9)");
+		const draft = {
+			...torta,
+			course: 'contorno',
+			new_entries: { courses: { contorno: { name: 'Contorno' } } }
+		};
+		expect(await save('ricetta', draft)).toMatchObject({ status: 303 });
+		expect(await query("select course_id from recipe where id = 'torta-al-limone'")).toEqual([
+			{ course_id: 'contorni' }
+		]);
+		expect((await names('course')).filter((n) => n === 'Contorno')).toHaveLength(1);
+	});
+
+	it('writes none when the save is refused or fails', async () => {
+		const before = await everything();
+		expect(await save('ricetta', { ...added, index_title: 'arancia' })).toMatchObject({
+			status: 400
+		});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		await query(
+			"create trigger refuse before insert on recipe_step begin select raise(abort, 'no'); end"
+		);
+		expect(await save('ricetta', added)).toMatchObject({ status: 500 });
+		expect(await everything()).toEqual(before);
+	});
 });

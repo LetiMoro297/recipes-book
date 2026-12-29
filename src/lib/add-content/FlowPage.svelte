@@ -5,6 +5,7 @@
 	import type { Choices } from './choices.ts';
 	import { screenAfter, screenById, screenPath } from './flow.ts';
 	import type { Draft } from './flow.ts';
+	import { withNewEntries } from './new-entries.ts';
 	import type { PageError } from './page-error.ts';
 	import { screenComponents } from './screens.ts';
 	import type { EditProps } from './screens.ts';
@@ -21,6 +22,7 @@
 	}: { wizard: WizardState; choices: Choices; step: string; errors?: PageError[] } = $props();
 
 	const flow = $derived(wizard.flow);
+	const all = $derived(withNewEntries(choices, wizard.draft));
 	// The step can be missing from the flow (the hub of the new ingredients with none pending): the guard replaces it.
 	const screen = $derived(screenById(flow, step));
 	const edit = $derived(wizard instanceof EditState ? editProps(wizard) : undefined);
@@ -44,7 +46,7 @@
 	function onleave(direction: 'next' | 'back', draft: Draft) {
 		if (!screen) return;
 		wizard.move(draft);
-		const to = screenAfter(flow, screen, draft, choices, direction);
+		const to = screenAfter(flow, screen, draft, all, direction);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; the path comes from urls.ts
 		if (to) goto(screenPath(flow, to.id));
 	}
@@ -62,13 +64,13 @@
 			{screen}
 			{flow}
 			draft={wizard.draft}
-			{choices}
+			choices={all}
 			progress={edit ? undefined : progress(flow, screen)}
 			{onleave}
 			onchange={(draft) => wizard.move(draft)}
 			{errors}
 			onsaved={() => wizard.discard()}
-			photos={wizard.photosToSend(choices)}
+			photos={wizard.photosToSend(all)}
 			photoStatus={wizard.photoStatus}
 			onphoto={(entry, file) => wizard.setPhoto(entry, file)}
 			{edit}

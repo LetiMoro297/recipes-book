@@ -36,6 +36,10 @@ format; they are never imported. The rest of this page describes that format.
   (a hub, then one screen per field; the answers are kept in the draft's `ingredient_drafts`, by id). The
   summary's "Foto" section takes one optional photo for each new item (`src/lib/add-content/photos.ts`), kept in
   the page's memory: a reload loses them.
+  - **New list entries** (`src/lib/add-content/new-entries.ts`): the questions on course, category, unit and tools
+    offer "Altro…" (a unit also asks its plural, optional). The entry is cleaned (spaces; first letter upper case,
+    units all lower case) and kept in the draft's `new_entries`; one no answer uses is dropped. A name equal to an
+    entry apart from case, spaces and accents reuses it; for a unit, its plural counts too.
 - **Save** (`src/lib/server/add-content/`): the action `?/save` parses the untrusted draft (texts trimmed, at most
   100 entries and 5000 characters), checks it with the rules of the first load, on the names in the database, and
   writes content, photos and the log entry of a recipe (`activity`) in one batch: all or nothing. An id comes from
@@ -45,6 +49,8 @@ format; they are never imported. The rest of this page describes that format.
   ingredient. The draft leaves the browser only after a
   successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`. A recipe is
   for 1 to 30 people, with 0 to 2880 minutes of preparation and 0 to 2880 of cooking (`src/lib/recipe-limits.ts`).
+  New list entries are cleaned and matched again, then written in the same batch, before the content that uses
+  them (also by the edit of a recipe or ingredient): courses and categories go last.
 - **Editing a recipe** (`/modifica/ricetta/<id>`, [ADR 0009](adr/0009-editing-recipes.md)): the same screens, parser
   and checks as adding, starting from the summary filled with the recipe; every screen is open at any time. The
   address and the author never change.

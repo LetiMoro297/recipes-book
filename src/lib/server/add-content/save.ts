@@ -126,7 +126,7 @@ function editStatements(
 	db: Db,
 	userId: number,
 	version: number,
-	{ recipes, ingredients }: Rows,
+	{ recipes, ingredients, newEntries }: Rows,
 	removePhoto: boolean
 ): [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] {
 	const { id, tools, lines, steps, photo, photoBytes, ...row }: Recipe = recipes[0];
@@ -139,7 +139,7 @@ function editStatements(
 			userId: sql`(select ${userId} from ${recipe} where ${recipe.id} = ${id} and ${recipe.version} = ${version})`,
 			detail: id
 		}),
-		...contentStatements(db, { ingredients, recipes: [] }),
+		...contentStatements(db, { ingredients, recipes: [], newEntries }),
 		db
 			.update(recipe)
 			.set({
@@ -234,7 +234,7 @@ function ingredientEditStatements(
 	db: Db,
 	userId: number,
 	version: number,
-	{ ingredients }: Rows,
+	{ ingredients, newEntries }: Rows,
 	removePhoto: boolean
 ): [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] {
 	const { id, months, origin, allergens, photo, photoBytes, ...row }: Ingredient = ingredients[0];
@@ -247,6 +247,8 @@ function ingredientEditStatements(
 			userId: sql`(select ${userId} from ${ingredient} where ${ingredient.id} = ${id} and ${ingredient.version} = ${version})`,
 			detail: id
 		}),
+		// Before the update: a new category must exist when the ingredient takes it.
+		...contentStatements(db, { ingredients: [], recipes: [], newEntries }),
 		db
 			.update(ingredient)
 			.set({
@@ -291,7 +293,8 @@ export async function saveIngredientEdit(
 
 	const parsed = parseIngredientDraft(form.get('draft'), await readChoices(db));
 	if (!parsed.ok) return { ...parsed, status: 400 };
-	const addition = { ingredients: [parsed.draft], editing: id };
+	const { draft, newEntries } = parsed;
+	const addition = { ingredients: [draft], newEntries, editing: id };
 	const checked = await rowsToSave(addition, existing, form);
 	if (!checked.ok) return checked;
 	try {

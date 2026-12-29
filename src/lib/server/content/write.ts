@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
+import type { NewEntries } from '../../add-content/new-entries.ts';
 import type { Db } from '../db/index.ts';
 import * as t from '../db/schema.ts';
 import type { Content, Ingredient, Recipe } from './types.ts';
@@ -59,10 +60,33 @@ export const ingredientChildren = (
 	...allergens.map((allergen) => db.insert(t.ingredientAllergen).values({ ingredientId, allergen }))
 ];
 
-/** The statements that write ingredients, then recipes, with their photos. */
-export function contentStatements(db: Db, c: Pick<Content, 'ingredients' | 'recipes'>) {
+/** The statements that write new list entries; courses and categories go after the existing ones. */
+function entryStatements(
+	db: Db,
+	{ courses = {}, categories = {}, units = {}, tools = {} }: NewEntries
+): BatchItem<'sqlite'>[] {
+	// Read by the insert itself: right also for several entries of one batch.
+	const last = (table: typeof t.course | typeof t.ingredientCategory) =>
+		sql<number>`(select coalesce(max(${table.position}), -1) + 1 from ${table})`;
+	return [
+		...Object.entries(courses).map(([id, { name }]) =>
+			db.insert(t.course).values({ id, name, position: last(t.course) })
+		),
+		...Object.entries(categories).map(([id, { name }]) =>
+			db.insert(t.ingredientCategory).values({ id, name, position: last(t.ingredientCategory) })
+		),
+		...Object.entries(units).map(([id, e]) => db.insert(t.unit).values({ id, ...e })),
+		...Object.entries(tools).map(([id, { name }]) => db.insert(t.tool).values({ id, name }))
+	];
+}
+
+/** The statements that write new list entries, ingredients, then recipes, with their photos. */
+export function contentStatements(
+	db: Db,
+	c: Pick<Content, 'ingredients' | 'recipes'> & { newEntries?: NewEntries }
+) {
 	// One row per statement: a statement has at most 100 parameters.
-	const inserts: BatchItem<'sqlite'>[] = [];
+	const inserts = entryStatements(db, c.newEntries ?? {});
 	for (const { months, origin, allergens, photoBytes, ...row } of c.ingredients) {
 		const ingredientId = row.id;
 		inserts.push(

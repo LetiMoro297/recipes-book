@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { addChoiceLabel, chooseLabel, removeChoiceLabel } from '../labels.ts';
+	import { addChoiceLabel, chooseLabel, otherChoiceLabel, removeChoiceLabel } from '../labels.ts';
+	import { otherValue } from './new-entries.ts';
 	import { addPick, type Option } from './fields.ts';
 
 	let {
@@ -9,7 +10,8 @@
 		invalid,
 		describedby,
 		onchange,
-		exclusive
+		exclusive,
+		onother
 	}: {
 		/** The chosen values, in the order picked. */
 		value: string[];
@@ -20,14 +22,18 @@
 		onchange: () => void;
 		/** The value that is never picked together with another. */
 		exclusive?: string;
+		/** Offers "Altro…" after the options, which calls this. */
+		onother?: () => void;
 	} = $props();
 
 	const label = (v: string) => options.find((o) => String(o.value) === v)?.label ?? v;
 	const rest = $derived(options.filter((o) => !value.includes(String(o.value))));
 
 	function pick(e: Event & { currentTarget: HTMLSelectElement }) {
-		if (e.currentTarget.value) value = addPick(value, e.currentTarget.value, exclusive);
+		const picked = e.currentTarget.value;
 		e.currentTarget.value = '';
+		if (picked === otherValue) return onother?.();
+		if (picked) value = addPick(value, picked, exclusive);
 		onchange();
 	}
 	function remove(v: string) {
@@ -59,6 +65,7 @@
 	{#each rest as o (o.value)}
 		<option value={String(o.value)}>{o.label}</option>
 	{/each}
+	{#if onother}<option value={otherValue}>{otherChoiceLabel}</option>{/if}
 </select>
 
 <style>

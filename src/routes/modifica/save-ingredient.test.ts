@@ -314,3 +314,23 @@ describe('all or nothing', () => {
 		expect(logged).toHaveBeenCalledOnce();
 	});
 });
+
+describe('new category of an ingredient edit', () => {
+	const changes = {
+		category: 'spezie',
+		new_entries: { categories: { spezie: { name: 'Spezie' } } }
+	};
+	const categories = () => query('select id from ingredient_category order by position');
+
+	it('writes it, last, and gives it to the ingredient', async () => {
+		expect(await save(changes)).toMatchObject(saved);
+		expect((await categories()).at(-1)).toEqual({ id: 'spezie' });
+		expect(await row()).toMatchObject({ category_id: 'spezie', version: 2 });
+	});
+
+	it('writes none for an edit of an older version', async () => {
+		const before = await everything();
+		expect(await save(changes, { version: '2' })).toMatchObject(conflict);
+		expect(await everything()).toEqual(before);
+	});
+});

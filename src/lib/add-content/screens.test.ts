@@ -89,7 +89,8 @@ describe('field screen', () => {
 		expect(html.match(/<select/g)).toHaveLength(1);
 		expect(options(html)).toEqual([
 			['primo', 'Primo'],
-			['dolce', 'Dolce']
+			['dolce', 'Dolce'],
+			['+', 'Altro…']
 		]);
 	});
 
@@ -107,10 +108,15 @@ describe('field screen', () => {
 		expect(rest.length).toBe(1 + 249 - 2);
 	});
 
-	it('says there is no option to choose', () => {
-		const html = field('ingredient', 'category');
-		expect(html).toContain('Nessuna scelta disponibile.');
-		expect(html).not.toContain('<option');
+	it('offers only "Altro…" on an empty list', () => {
+		expect(options(field('ingredient', 'category'))).toEqual([['+', 'Altro…']]);
+	});
+
+	it('offers "Altro…" on the list questions only', () => {
+		for (const html of [field('recipe', 'course'), field('ingredient', 'category')])
+			expect(options(html).at(-1)).toEqual(['+', 'Altro…']);
+		expect(options(field('recipe', 'tools')).at(-1)).toEqual(['+', 'Altro…']);
+		for (const id of ['cost', 'allergens']) expect(field('ingredient', id)).not.toContain('Altro…');
 	});
 
 	it('shows the error of a touched wrong answer', () => {

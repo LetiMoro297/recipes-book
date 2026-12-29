@@ -5,6 +5,7 @@
 	import type { Choices } from './choices.ts';
 	import { entryPath, entryScreen, entryStep, screenPath } from './flow.ts';
 	import type { Draft, EntryList, EntryScreen } from './flow.ts';
+	import { withNewEntries } from './new-entries.ts';
 	import { screenComponents } from './screens.ts';
 	import type { WizardState } from './wizard-state.svelte.ts';
 	import { flowLabel } from './wizard.ts';
@@ -28,6 +29,7 @@
 	// The load lets only a list of the recipe and a field of its entries reach this page.
 	const screen = $derived(entryScreen(list, number, field, wizard.draft)!);
 	const Screen = screenComponents.field;
+	const all = $derived(withNewEntries(choices, wizard.draft));
 
 	function onleave(direction: 'next' | 'back', draft: Draft) {
 		wizard.move(draft);
@@ -47,7 +49,7 @@
 
 <p class="kind">{flowLabel(flow)} · {entryLabel(list, number)}</p>
 {#key screen.id}
-	<Screen {screen} {flow} draft={wizard.draft} {choices} {onleave} />
+	<Screen {screen} {flow} draft={wizard.draft} choices={all} {onleave} />
 {/key}
 
 <style>

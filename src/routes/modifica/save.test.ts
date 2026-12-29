@@ -227,6 +227,26 @@ describe('save of an edit', () => {
 	});
 });
 
+describe('new list entries of an edit', () => {
+	const changes = {
+		course: 'contorno',
+		new_entries: { courses: { contorno: { name: 'Contorno' } } }
+	};
+	const courses = () => query('select id from course order by position');
+
+	it('writes the new course, last', async () => {
+		expect(await save(changes)).toMatchObject(saved);
+		expect((await courses()).at(-1)).toEqual({ id: 'contorno' });
+		expect(await recipeRow()).toMatchObject({ course_id: 'contorno' });
+	});
+
+	it('writes none for an edit of an older version', async () => {
+		const before = await everything();
+		expect(await save(changes, { version: '2' })).toMatchObject(conflict);
+		expect(await everything()).toEqual(before);
+	});
+});
+
 describe('address and author', () => {
 	it('stay with a new title, whatever the request says', async () => {
 		expect(

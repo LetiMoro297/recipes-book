@@ -1,6 +1,7 @@
 import { draftId } from '../../add-content/draft.ts';
 import { idFromName } from '../../add-content/id.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
+import type { NewEntries } from '../../add-content/new-entries.ts';
 import type { PageError } from '../../add-content/page-error.ts';
 import { indexKey, indexLetter } from '../../index-key.ts';
 import { splitAllergens } from '../../ingredient-view.ts';
@@ -23,9 +24,15 @@ import type { Existing } from './existing.ts';
  * A recipe with the ingredients it creates, or one ingredient alone, as the parsers of `submit.ts` give them.
  * `editing` is the id of the existing item that `recipe`, or without it the one ingredient, replaces: it keeps it
  * whatever the title or name.
+ * `newEntries` are the list entries they use and do not exist yet.
  */
-export type Addition = { recipe?: RecipeDraft; ingredients: IngredientDraft[]; editing?: string };
-export type Rows = { recipes: Recipe[]; ingredients: Ingredient[] };
+export type Addition = {
+	recipe?: RecipeDraft;
+	ingredients: IngredientDraft[];
+	editing?: string;
+	newEntries?: NewEntries;
+};
+export type Rows = { recipes: Recipe[]; ingredients: Ingredient[]; newEntries?: NewEntries };
 export type CheckResult = { ok: true; rows: Rows } | { ok: false; errors: PageError[] };
 
 const repeats = (values: unknown[] = []) => new Set(values).size < values.length;
@@ -85,7 +92,7 @@ function recipeErrors(d: RecipeDraft, { recipeExists }: Existing, editing?: stri
  * a recipe that exists was then added by someone else in the meantime. Reads and writes nothing.
  */
 export function checkAddition(
-	{ recipe, ingredients, editing }: Addition,
+	{ recipe, ingredients, editing, newEntries }: Addition,
 	existing: Existing,
 	retry = false
 ): CheckResult {
@@ -146,7 +153,8 @@ export function checkAddition(
 		ok: true,
 		rows: {
 			recipes: recipe ? [recipeRow(recipe, editing)] : [],
-			ingredients: ingredients.map((d) => ingredientRow(d, edited))
+			ingredients: ingredients.map((d) => ingredientRow(d, edited)),
+			...(newEntries && { newEntries })
 		}
 	};
 }

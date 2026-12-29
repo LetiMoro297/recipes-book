@@ -147,3 +147,16 @@ test('refuses the second of two saves', async ({ page, browser, baseURL, signedI
 	await expect(heading(page, 'Ciambella prima')).toBeVisible();
 	await other.close();
 });
+
+test('goes back from a new entry to its question', async ({ page, signedIn }, testInfo) => {
+	const { summary } = await addRecipe('ciambella-portata', testInfo);
+	await signedIn({ level: 'edit' });
+	await open(page, summary);
+	await change(page, 'Portata?');
+	await expect(heading(page, 'Portata?')).toBeVisible();
+	await page.locator('#answer').selectOption({ label: 'Altro…' });
+	await expect(heading(page, 'Nome della nuova portata?')).toBeVisible();
+	await button(page, 'Precedente').click();
+	await expect(heading(page, 'Portata?')).toBeVisible();
+	await expect(page).toHaveURL(/\/course$/);
+});

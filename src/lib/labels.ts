@@ -104,7 +104,16 @@ export const summaryTitle = 'Riepilogo';
 export const chooseLabel = 'Scegli…';
 export const addChoiceLabel = 'Aggiungi una scelta';
 export const removeChoiceLabel = (label: string) => `Togli ${label}`;
-export const noOptionsLabel = 'Nessuna scelta disponibile.';
+export const otherChoiceLabel = 'Altro…';
+export const newEntryQuestions = {
+	courses: 'Nome della nuova portata?',
+	categories: 'Nome della nuova categoria?',
+	units: 'Nome della nuova unità di misura?',
+	tools: 'Nome del nuovo strumento?'
+};
+export const newEntryHint = 'Se esiste già, viene scelta quella in elenco.';
+export const pluralQuestion = (name: string) => `Plurale di "${name}"?`;
+export const pluralHint = 'Usato per quantità maggiori di 1. Lascia vuoto se non serve.';
 export const skippedAnswer = '—';
 export const progressLabel = (index: number, total: number) => `Domanda ${index} di ${total}`;
 export const groupsQuestions = {

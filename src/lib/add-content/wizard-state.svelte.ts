@@ -22,6 +22,7 @@ import {
 import type { Draft, EntryList, Flow, FlowKind } from './flow.ts';
 import { sameSeries } from '../recipe-version.ts';
 import { pendingOf } from './lists.ts';
+import { withNewEntries } from './new-entries.ts';
 import { photoSlots } from './photos.ts';
 import type { PhotoStatus } from './photos.ts';
 import { preparePhoto } from './shrink.ts';
@@ -113,6 +114,7 @@ export class WizardState {
 	 */
 	redirectTarget(screenId: string, choices: Choices, entry?: { number: string; field: string }) {
 		if (this.saved) return;
+		choices = withNewEntries(choices, this.draft);
 		const { flow } = this;
 		const screen = screenById(flow, screenId);
 		if (!screen || !reachable(flow, screen, this.draft, choices))

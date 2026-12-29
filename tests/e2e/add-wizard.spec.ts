@@ -67,7 +67,8 @@ test.describe('add wizard', () => {
 			[...course.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]])
 		).toEqual([
 			['primo', 'Primo'],
-			['dolce', 'Dolce']
+			['dolce', 'Dolce'],
+			['+', 'Altro…']
 		]);
 	});
 

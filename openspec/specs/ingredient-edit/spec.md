@@ -3,9 +3,7 @@
 ## Purpose
 
 Editing a saved ingredient from the site, photo included: who can, the screens, the unsaved changes and the save.
-
 ## Requirements
-
 ### Requirement: Who can edit ingredients
 Only a user with the level `edit` and the owner SHALL be able to edit ingredients. For any other signed-in user every address and action under `/modifica/ingrediente` SHALL answer HTTP 404 and change nothing.
 
@@ -40,7 +38,7 @@ The edit SHALL start from the wizard's summary, filled with every stored answer 
 - **THEN** the summary shows `—`, and the save answers HTTP 400 with the error of adding and "Correggi" to the allergens screen
 
 ### Requirement: Same ingredient screens as adding
-Editing SHALL use the screens of adding an ingredient, with the same questions, hints, inputs and checks, without the line "Domanda N di M". All links SHALL stay under `/modifica/ingrediente/<id>`. "Avanti" SHALL open the first screen not done, or the summary, and "Precedente" the summary; every screen can be opened at any time.
+Editing SHALL use the screens of adding an ingredient, with the same questions, hints, inputs and checks, without the line "Domanda N di M". All links SHALL stay under `/modifica/ingrediente/<id>`. "Avanti" SHALL open the first screen not done, or the summary, and "Precedente" the summary; on a new category's name screen (capability `list-entries`) both move as in adding. Every screen can be opened at any time.
 
 #### Scenario: One answer changed
 - **WHEN** "Modifica" of "Costo?" is followed, another cost is chosen and "Avanti" is pressed
@@ -49,6 +47,10 @@ Editing SHALL use the screens of adding an ingredient, with the same questions, 
 #### Scenario: A question
 - **WHEN** the screen `name` is rendered for the edit of "Aglio"
 - **THEN** it has the question, hint and input of adding, the input holds `Aglio`, and there is no "Domanda" line
+
+#### Scenario: Back from a new category
+- **WHEN** "Precedente" is pressed on the name screen of a new category in an ingredient edit
+- **THEN** the category screen is shown again, not the summary
 
 ### Requirement: Unsaved ingredient changes kept in the browser
 Changed answers SHALL be kept in `localStorage`, in one slot per ingredient (`ricettario:modifica:ingrediente:<id>`) with the version they started from, and restored as for recipes (capability `recipe-edit`). A draft equal to the stored ingredient, the order of months and allergens aside, SHALL leave no slot.
@@ -165,3 +167,4 @@ When no valid answer to the save arrives, or the photo or the body are over the 
 #### Scenario: After the save
 - **WHEN** an edit is saved and opened again
 - **THEN** the summary shows the saved ingredient without the note
+

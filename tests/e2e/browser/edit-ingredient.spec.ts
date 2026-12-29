@@ -7,8 +7,8 @@ const heading = (page: Page, name: string) =>
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 /** Puts an ingredient in the database, with an id and a name no other test, project or attempt uses. */
-async function addIngredient({ project, retry }: TestInfo) {
-	const id = `uvetta-${project.name}-${retry}`;
+async function addIngredient({ project, retry }: TestInfo, start = 'uvetta') {
+	const id = `${start}-${project.name}-${retry}`;
 	await query(
 		'data/e2e-d1',
 		`insert into ingredient (id, name, category_id, cost, diet, no_allergens)
@@ -48,4 +48,22 @@ test('edits the name and adds a photo', async ({ page, signedIn }, testInfo) => 
 	await expect(photo).toBeVisible();
 	const served = await page.request.get((await photo.getAttribute('src'))!);
 	expect(served.headers()['content-type']).toBe('image/jpeg');
+});
+
+test('goes back from a new category to its question', async ({ page, signedIn }, testInfo) => {
+	const { path } = await addIngredient(testInfo, 'uvetta-categoria');
+	await signedIn({ level: 'edit' });
+	await open(page, path);
+	await page.getByRole('link', { name: 'Modifica', exact: true }).click();
+	await page
+		.locator('dl > div')
+		.filter({ has: page.getByText('Categoria?', { exact: true }) })
+		.getByRole('link', { name: 'Modifica' })
+		.click();
+	await expect(heading(page, 'Categoria?')).toBeVisible();
+	await page.locator('#answer').selectOption({ label: 'Altro…' });
+	await expect(heading(page, 'Nome della nuova categoria?')).toBeVisible();
+	await button(page, 'Precedente').click();
+	await expect(heading(page, 'Categoria?')).toBeVisible();
+	await expect(page).toHaveURL(/\/category$/);
 });

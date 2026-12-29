@@ -2,9 +2,7 @@
 
 ## Purpose
 Editing a saved recipe from the site, photo included: who can, the screens, the unsaved changes and the save.
-
 ## Requirements
-
 ### Requirement: Who can edit
 Only a user with the level `edit` and the owner SHALL be able to edit recipes, whoever added them. For any other signed-in user every address and action under `/modifica` SHALL answer HTTP 404 and change nothing.
 
@@ -46,7 +44,7 @@ Editing SHALL use the wizard's screens with the same questions, hints, inputs, c
 - **THEN** every "Modifica", "Aggiungi un ingrediente" and "Correggi" link starts with `/modifica/ricetta/torta/`
 
 ### Requirement: Return to the summary
-In an edit, "Avanti" on a question, list or new-ingredients screen SHALL open the first screen not done, or the summary when all are done. "Precedente" SHALL keep a valid answer, drop a wrong one and open the summary. Inside an entry the buttons move as in adding.
+In an edit, "Avanti" on a question, list or new-ingredients screen SHALL open the first screen not done, or the summary when all are done. "Precedente" SHALL keep a valid answer, drop a wrong one and open the summary. Inside an entry, and on a new entry's text screens (capability `list-entries`), the buttons move as in adding.
 
 #### Scenario: One answer changed
 - **WHEN** "Modifica" of "Per quante persone?" is followed, `6` is typed and "Avanti" is pressed
@@ -59,6 +57,10 @@ In an edit, "Avanti" on a question, list or new-ingredients screen SHALL open th
 #### Scenario: New ingredient
 - **WHEN** a line with the new ingredient "Peperoncino" is added and "Avanti" is pressed on the list
 - **THEN** the screen of the new ingredients opens, and once it is described "Avanti" opens the summary
+
+#### Scenario: Back from a new entry
+- **WHEN** "Precedente" is pressed on the name screen of a new course in an edit
+- **THEN** the course screen is shown again, not the summary
 
 ### Requirement: Screens open in any order
 In an edit every screen SHALL be reachable at any time, the summary included, whatever answers are missing. An entry address the draft does not have SHALL be replaced with its list or hub screen, and the hub with no new ingredient with the summary. A save with missing answers is refused with their errors.
@@ -187,3 +189,4 @@ When no valid answer to the save of an edit arrives, or the photos or the body a
 #### Scenario: After the save
 - **WHEN** an edit is saved and opened again
 - **THEN** the summary shows the saved recipe without the note
+

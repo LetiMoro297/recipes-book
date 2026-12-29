@@ -34,7 +34,13 @@ export const actions = {
 		const parsed =
 			kind === 'recipe' ? parseRecipeDraft(draft, choices) : parseIngredientDraft(draft, choices);
 		if (!parsed.ok) return fail(400, { errors: parsed.errors });
-		const addition = 'recipe' in parsed.draft ? parsed.draft : { ingredients: [parsed.draft] };
+		const addition =
+			'recipe' in parsed.draft
+				? parsed.draft
+				: {
+						ingredients: [parsed.draft],
+						newEntries: 'newEntries' in parsed ? parsed.newEntries : undefined
+					};
 		const { id, ...names } = locals.user!;
 		const saved = await saveAddition(db, id, authorName(names), addition, form);
 		if (!saved.ok) return fail(saved.status, { errors: saved.errors });

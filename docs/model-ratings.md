@@ -219,3 +219,10 @@ Reasoning `—`: not recorded.
 | 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 100489 |
 | 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 112705 |
 | 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 112718 |
+| 20261228-1449 | list-add | Planner | claude-sonnet-5-6 | medium | 8.5 | 258817 |
+| 20261228-1449 | list-add | Generator | claude-sonnet-5-6 | medium | 7.5 | 253115 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 110586 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 120769 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 130864 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 148227 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 136982 |

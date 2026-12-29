@@ -7,7 +7,7 @@
 		newIngredientEntryLabel,
 		newIngredientNote,
 		nextLabel,
-		noOptionsLabel,
+		otherChoiceLabel,
 		previousLabel,
 		progressLabel,
 		skipLabel,
@@ -19,6 +19,15 @@
 	import { newIngredientsId } from './flow.ts';
 	import type { FieldScreen } from './flow.ts';
 	import { entriesOf, pendingOf, resolveIngredient } from './lists.ts';
+	import NewEntryScreen from './NewEntryScreen.svelte';
+	import {
+		addEntries,
+		isEntrySource,
+		otherValue,
+		withNewEntries,
+		withPicked
+	} from './new-entries.ts';
+	import type { NewEntry } from './new-entries.ts';
 	import type { ScreenProps } from './screens.ts';
 	import { titleCase } from './title-case.ts';
 	import { commit, inputOf, readInput, submit } from './wizard.ts';
@@ -30,6 +39,7 @@
 		choices,
 		progress,
 		onleave,
+		flow,
 		...initial
 	}: ScreenProps & {
 		/** The text shown instead of the draft's answer (tests). */
@@ -47,7 +57,15 @@
 			? (pendingOf(draft, choices)[entry.number - 1]?.name ?? '')
 			: ''
 	);
-	const options = untrack(() => choicesOf(field, choices));
+	/** The list of the field, when entries can be added to it. */
+	const source = isEntrySource(field.source) ? field.source : undefined;
+	/** The entries added here, in the draft only once the screen is left. */
+	let added = $state<Record<string, NewEntry>>({});
+	/** Whether the screens of a new entry are shown instead of the question. */
+	let adding = $state(false);
+	const current = $derived(source ? addEntries(draft, source, added) : draft);
+	const all = $derived(withNewEntries(choices, current));
+	const options = $derived(choicesOf(field, all));
 	/** The suggestions of a typed entry field: the database's ingredients, or the groups of the list. */
 	const suggestions = untrack(() =>
 		!entry
@@ -71,14 +89,10 @@
 	let casing = $state<{ kept: string; suggested: string }>();
 	let useButton = $state<HTMLButtonElement>();
 
-	const error = $derived(touched ? readInput(screen, input, choices).error : undefined);
+	const error = $derived(touched ? readInput(screen, input, all).error : undefined);
 	const blank = $derived(typeof input === 'string' ? !input.trim() : !input.length);
 	const describedby = $derived(error ? 'hint answer-error' : 'hint');
 	const first = $derived(progress?.index === 1);
-	const choosable =
-		suggestions || (field.kind !== 'choice' && field.kind !== 'choices')
-			? true
-			: options.length > 0;
 	/** The name of a new ingredient being typed, for the live note. */
 	const newName = $derived(
 		entry && field.key === 'ingredient' && typeof input === 'string'
@@ -89,7 +103,7 @@
 	async function next(e: SubmitEvent) {
 		e.preventDefault();
 		touched = true;
-		const result = submit(screen, draft, input, choices, 'next');
+		const result = submit(screen, current, input, all, 'next');
 		if (result.error) return control?.focus();
 		if (field.key === 'title') {
 			const { kept, suggested } = titleCase(result.draft.title as string);
@@ -103,127 +117,156 @@
 		onleave('next', result.draft);
 	}
 	const choose = (title: string) => onleave('next', commit(draft, field, title));
-	const back = () => onleave('back', submit(screen, draft, input, choices, 'back').draft);
+	const back = () => onleave('back', submit(screen, current, input, all, 'back').draft);
 	const touch = () => (touched = true);
+
+	async function closeNewEntry() {
+		adding = false;
+		await tick();
+		document.getElementById('answer')?.focus();
+	}
+	function chooseNewEntry(id: string, entry?: NewEntry) {
+		if (entry) added = { ...added, [id]: entry };
+		input = Array.isArray(input) ? withPicked(input, id) : id;
+		touch();
+		closeNewEntry();
+	}
 </script>
 
-<form onsubmit={next} novalidate>
-	{#if entry}
-		<p class="entry">
-			{entry.list === newIngredientsId
-				? newIngredientEntryLabel(createdName)
-				: entryLabel(entry.list, entry.number)}
-		</p>
-	{/if}
-	<h1 id="question">{field.question}</h1>
-	<p id="hint" class="hint">{field.hint}</p>
-
-	{#if suggestions}
-		<input
-			id="answer"
-			type="text"
-			list="suggestions"
-			autocomplete="off"
-			bind:this={control}
-			bind:value={input}
-			aria-labelledby="question"
-			aria-invalid={error ? 'true' : undefined}
-			aria-describedby={describedby}
-			oninput={touch}
-		/>
-		<datalist id="suggestions">
-			{#each suggestions as s (s)}<option value={s}></option>{/each}
-		</datalist>
-		{#if field.key === 'ingredient'}
-			<!-- Always present, so screen readers announce the note when it appears. -->
-			<p class="note" role="status">{newName ? newIngredientNote(newName) : ''}</p>
+{#if adding}
+	<NewEntryScreen
+		source={source!}
+		{flow}
+		choices={all}
+		ondone={chooseNewEntry}
+		oncancel={closeNewEntry}
+	/>
+{:else}
+	<form onsubmit={next} novalidate>
+		{#if entry}
+			<p class="entry">
+				{entry.list === newIngredientsId
+					? newIngredientEntryLabel(createdName)
+					: entryLabel(entry.list, entry.number)}
+			</p>
 		{/if}
-	{:else if !choosable}
-		<p>{noOptionsLabel}</p>
-	{:else if field.kind === 'choices'}
-		<ChoicesInput
-			bind:value={() => input as string[], (v) => (input = v)}
-			{options}
-			id="answer"
-			invalid={!!error}
-			{describedby}
-			onchange={touch}
-			exclusive={field.exclusive}
-		/>
-	{:else if field.kind === 'choice'}
-		<select
-			id="answer"
-			bind:this={control}
-			bind:value={input}
-			aria-labelledby="question"
-			aria-invalid={error ? 'true' : undefined}
-			aria-describedby={describedby}
-			onchange={touch}
-		>
-			{#if !field.required}<option value="">{chooseLabel}</option>{/if}
-			{#each options as o (o.value)}
-				<option value={String(o.value)}>{o.label}</option>
-			{/each}
-		</select>
-	{:else if field.kind === 'longtext'}
-		<textarea
-			id="answer"
-			rows="5"
-			bind:this={control}
-			bind:value={input}
-			aria-labelledby="question"
-			aria-invalid={error ? 'true' : undefined}
-			aria-describedby={describedby}
-			oninput={touch}></textarea>
-	{:else}
-		<input
-			id="answer"
-			type="text"
-			inputmode={field.kind === 'integer'
-				? 'numeric'
-				: field.kind === 'number'
-					? 'decimal'
-					: field.address
-						? 'url'
-						: undefined}
-			bind:this={control}
-			bind:value={input}
-			aria-labelledby="question"
-			aria-invalid={error ? 'true' : undefined}
-			aria-describedby={describedby}
-			oninput={() => {
-				casing = undefined;
-				touch();
-			}}
-		/>
-	{/if}
-	{#if error}<p id="answer-error" class="error" role="alert">{error}</p>{/if}
-	{#if casing}
-		{@const { kept, suggested } = casing}
-		<div class="casing">
-			<button type="button" bind:this={useButton} onclick={() => choose(suggested)}>
-				{useTitleLabel(suggested)}
-			</button>
-			<button type="button" onclick={() => choose(kept)}>{keepTitleLabel(kept)}</button>
-		</div>
-	{/if}
+		<h1 id="question">{field.question}</h1>
+		<p id="hint" class="hint">{field.hint}</p>
 
-	{#if progress}
-		<p class="progress">
-			{progressLabel(progress.index, progress.total)}
-			<progress value={progress.index} max={progress.total}></progress>
-		</p>
-	{/if}
-	<div class="buttons">
-		{#if first}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
-			<a class="button" href={addPath} onclick={back}>{previousLabel}</a>
+		{#if suggestions}
+			<input
+				id="answer"
+				type="text"
+				list="suggestions"
+				autocomplete="off"
+				bind:this={control}
+				bind:value={input}
+				aria-labelledby="question"
+				aria-invalid={error ? 'true' : undefined}
+				aria-describedby={describedby}
+				oninput={touch}
+			/>
+			<datalist id="suggestions">
+				{#each suggestions as s (s)}<option value={s}></option>{/each}
+			</datalist>
+			{#if field.key === 'ingredient'}
+				<!-- Always present, so screen readers announce the note when it appears. -->
+				<p class="note" role="status">{newName ? newIngredientNote(newName) : ''}</p>
+			{/if}
+		{:else if field.kind === 'choices'}
+			<ChoicesInput
+				bind:value={() => input as string[], (v) => (input = v)}
+				{options}
+				id="answer"
+				invalid={!!error}
+				{describedby}
+				onchange={touch}
+				exclusive={field.exclusive}
+				onother={source && (() => (adding = true))}
+			/>
+		{:else if field.kind === 'choice'}
+			<select
+				id="answer"
+				bind:this={control}
+				bind:value={
+					() => input,
+					(v) => {
+						// "Altro…" is not an answer: only a real one touches the question.
+						if (v === otherValue) return void (adding = true);
+						input = v;
+						touch();
+					}
+				}
+				aria-labelledby="question"
+				aria-invalid={error ? 'true' : undefined}
+				aria-describedby={describedby}
+			>
+				{#if !field.required}<option value="">{chooseLabel}</option>{/if}
+				{#each options as o (o.value)}
+					<option value={String(o.value)}>{o.label}</option>
+				{/each}
+				{#if source}<option value={otherValue}>{otherChoiceLabel}</option>{/if}
+			</select>
+		{:else if field.kind === 'longtext'}
+			<textarea
+				id="answer"
+				rows="5"
+				bind:this={control}
+				bind:value={input}
+				aria-labelledby="question"
+				aria-invalid={error ? 'true' : undefined}
+				aria-describedby={describedby}
+				oninput={touch}></textarea>
 		{:else}
-			<button type="button" onclick={back}>{previousLabel}</button>
+			<input
+				id="answer"
+				type="text"
+				inputmode={field.kind === 'integer'
+					? 'numeric'
+					: field.kind === 'number'
+						? 'decimal'
+						: field.address
+							? 'url'
+							: undefined}
+				bind:this={control}
+				bind:value={input}
+				aria-labelledby="question"
+				aria-invalid={error ? 'true' : undefined}
+				aria-describedby={describedby}
+				oninput={() => {
+					casing = undefined;
+					touch();
+				}}
+			/>
 		{/if}
-		<button type="submit">{!field.required && blank ? skipLabel : nextLabel}</button>
-	</div>
-</form>
+		{#if error}<p id="answer-error" class="error" role="alert">{error}</p>{/if}
+		{#if casing}
+			{@const { kept, suggested } = casing}
+			<div class="casing">
+				<button type="button" bind:this={useButton} onclick={() => choose(suggested)}>
+					{useTitleLabel(suggested)}
+				</button>
+				<button type="button" onclick={() => choose(kept)}>{keepTitleLabel(kept)}</button>
+			</div>
+		{/if}
+
+		{#if progress}
+			<p class="progress">
+				{progressLabel(progress.index, progress.total)}
+				<progress value={progress.index} max={progress.total}></progress>
+			</p>
+		{/if}
+		<div class="buttons">
+			{#if first}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+				<a class="button" href={addPath} onclick={back}>{previousLabel}</a>
+			{:else}
+				<button type="button" onclick={back}>{previousLabel}</button>
+			{/if}
+			<button type="submit">{!field.required && blank ? skipLabel : nextLabel}</button>
+		</div>
+	</form>
+{/if}
 
 <style>
 	.entry {

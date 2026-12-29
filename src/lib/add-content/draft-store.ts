@@ -4,10 +4,12 @@ import { createdFields } from './created.ts';
 import { addKinds, addScreenPath } from '../urls.ts';
 import { fieldsOf, firstOpen, flowOf } from './flow.ts';
 import type { Draft, FlowKind } from './flow.ts';
+import { isRecord } from '../is-record.ts';
 import { idFromName } from './id.ts';
 import { groupedKey, listFieldOf } from './lists.ts';
 import type { ListKey } from './lists.ts';
 import { maxEntries, textLimitError } from './limits.ts';
+import { readNewEntries } from './new-entries.ts';
 
 /** The slot of a kind in the browser's storage, one per kind. */
 export const draftKey = (kind: FlowKind) => `ricettario:aggiungi:${addKinds[kind]}`;
@@ -26,13 +28,17 @@ export const rightType = (f: Field, v: unknown) =>
 
 /**
  * The valid answers of an untrusted value: catalogue keys of the kind, of the right type, passing `checkAnswer`
- * (options of a source unknown here: the screens check them again). Blank values are dropped. A recipe also keeps
+ * (options of a source unknown here: the screens check them again). Blank values are dropped. The well formed new
+ * list entries are kept. A recipe also keeps
  * its groups answers, its list entries field by field (an empty entry and a unit without quantity dropped) and the
  * new ingredients whose id is the id of their name.
  */
 export function sanitizeDraft(kind: FlowKind, value: unknown): Draft {
 	const draft = validAnswers(fieldsOf(kind), value);
-	if (kind !== 'recipe' || !isRecord(value)) return draft;
+	if (!isRecord(value)) return draft;
+	const { entries: added } = readNewEntries(value.new_entries);
+	if (Object.keys(added).length) draft.new_entries = added;
+	if (kind !== 'recipe') return draft;
 	for (const key of Object.values(groupedKey))
 		if (typeof value[key] === 'boolean') draft[key] = value[key];
 	for (const list of Object.keys(groupedKey) as ListKey[]) {
@@ -70,9 +76,6 @@ function keptAnswers(draft: Draft, value: unknown) {
 		.map(([id, answers]) => [id, validAnswers(createdFields, answers)] as const)
 		.filter(([, answers]) => Object.keys(answers).length);
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-	typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** The valid non-list answers of `fields` in an untrusted value. */
 function validAnswers(fields: Field[], value: unknown): Draft {

@@ -8,9 +8,11 @@ import {
 	exclusiveChoiceError,
 	monthName,
 	noAllergensLabel,
+	noIdError,
 	webAddressError
 } from '../labels.ts';
 import type { ChoiceSource } from './choices.ts';
+import { idFromName } from './id.ts';
 
 /**
  * `text`: one line; `longtext`: free text; `integer`: whole number from `min` (to `max`); `number`: above 0;
@@ -33,6 +35,8 @@ export type Field = {
 	fields?: Field[];
 	/** A `text` that must be a web address. */
 	address?: boolean;
+	/** A `text` that must give an id: the name of a list entry. */
+	entryName?: boolean;
 	/** The option of a `choices` that excludes every other. */
 	exclusive?: string;
 };
@@ -264,6 +268,7 @@ export function checkAnswer(f: Field, value: unknown, options = f.options): stri
 				: Number.isInteger(n) && n >= (f.min ?? -Infinity) && n <= (f.max ?? Infinity));
 		return ok ? undefined : numberError(f);
 	}
+	if (f.entryName && !idFromName(value as string)) return noIdError;
 	if (f.address && !(typeof value === 'string' && isWebAddress(value))) return webAddressError;
 	if (options && (f.kind === 'choice' || f.kind === 'choices')) {
 		const values = options.map((o) => o.value);
