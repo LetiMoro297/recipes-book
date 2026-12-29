@@ -212,3 +212,72 @@ The code follows `design.md` and the conventions. It adds no dependency and no s
 - The wiring of "Altro…" in the components (opening the text screen, returning with the entry chosen, "Precedente") is tested only by the browser test. It should be confirmed green in CI.
 
 Temporary files: none left
+
+## Iteration 4 — 2026-12-29 — FAIL
+
+I found no functional defect. The change fails because some spec scenarios have no automated test.
+
+### Alignment
+No findings. The proposal, design, delta specs and tasks agree. The delta specs replace the main requirement that showed "Nessuna scelta disponibile.", and the modified requirements keep their earlier scenarios.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate list-add --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 97 files, 1070 tests passed |
+| `npm run test:e2e -- tests/e2e/add-wizard.spec.ts` | 14 passed |
+| `npm run test:e2e -- tests/e2e/edit-recipe.spec.ts` | 5 passed |
+| `npm run test:e2e -- tests/e2e/edit-ingredient.spec.ts` | 4 passed |
+| `npm run test:browser -- tests/e2e/browser/add-recipe.spec.ts` | **not verified**: 8 failed, at least partly because browser executables are missing in this worktree. `docs/conventions.md` says no browser starts in the agents' sandbox. I checked the new test by reading it only. |
+
+`git status` is clean.
+
+### Completeness
+Tasks: 11/11. Requirements: 19/19.
+
+### Scenarios
+Paths are under `src/`. "NE" is `lib/add-content/new-entries.ts`, "NEt" its test, "NWt" `lib/add-content/new-entries-wizard.test.ts`, and "BR" `tests/e2e/browser/add-recipe.spec.ts` (not run here).
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Altro on the list questions | Which questions | yes | `FieldScreen.svelte`, `ChoicesInput.svelte`; `screens.test.ts`, NWt:152 |
+| | Text screen | yes | `NewEntryScreen.svelte`; NWt:36, BR |
+| Confirming a new entry | Course | yes | `FieldScreen.svelte` (`chooseNewEntry`); BR |
+| | Tool | yes | NE `withPicked`; NWt:160 |
+| | Back and wrong names | yes | `NewEntryScreen.svelte` (`leave`); NWt:47, BR |
+| Cleaned entries | Cleaning | yes | NE:22; NEt:20 |
+| Equal entries reused | Existing entry, Plural of a unit | yes | NE:35; NEt:28, 33; NWt:197 |
+| | New entry typed twice | yes | NWt:201 |
+| Plural of a new unit | Plural given, Skipped or reused | yes | NE:61-72; NWt:90, 186 |
+| Part of the draft | Category of two new ingredients, Unused entry, Damaged draft | yes | NE:95-175, `draft-store.ts`; NWt:56, 75, 101 |
+| Saved with the content | Recipe, Ingredient and edit, Edited ingredient, Refused save | yes | `server/content/write.ts`, `server/add-content/save.ts`; `routes/aggiungi/save.test.ts`, `routes/modifica/save.test.ts`, `save-ingredient.test.ts` |
+| Server does not trust | Added by someone else, Hand-built request | yes | `server/add-content/submit.ts`; `submit.test.ts`, `save.test.ts` |
+| Same id, different name | Taken id | yes | NE:49-54; NEt:47, `routes/aggiungi/save.test.ts` |
+| Inputs by kind | Choice, No options | yes | `screens.test.ts`, `add-wizard.spec.ts` |
+| Routes of the flow | A new entry of the draft | yes | `FlowPage.svelte`; NEt:57 |
+| One question per screen | A new entry's text screen | yes, by reading | **no test** of the progress line, address or title (finding 1) |
+| Back keeps the answers | Back from a new entry | yes | `NewEntryScreen.svelte`; BR (add flow) |
+| Stored draft not trusted | New entries kept | yes, by reading | **no test** (finding 3) |
+| Server parser | New entries read | yes | `submit.test.ts`, `save.test.ts:234` |
+| Draft model | Draft with a new entry | yes, by reading | **no test** (finding 3) |
+| Answers and light checks | Name of a new entry | yes | `fields.ts`; NWt:47 |
+| Return to the summary (recipe edit) | Back from a new entry | yes, by reading | **no test** (finding 2) |
+| Same ingredient screens (ingredient edit) | Back from a new category | yes, by reading | **no test** (finding 2) |
+
+### Quality
+The code follows `design.md`. The rules for new entries are in one module, `isRecord` is now shared instead of duplicated, there are no new dependencies, and `docs/content.md` is updated.
+
+### Blocking findings
+1. [behaviour] `openspec/changes/list-add/specs/site-add-wizard/spec.md:52` — "A new entry's text screen" requires no progress line, and the address and page title of the question. No test asserts any of these: NWt:36-45 checks only the heading, input and buttons, and BR checks only headings. Each scenario needs an automated test. To reproduce: read those two tests; neither mentions "Domanda", the URL or the title.
+2. [behaviour] `openspec/changes/list-add/specs/recipe-edit/spec.md:18` and `specs/ingredient-edit/spec.md:14` — "Back from a new entry" and "Back from a new category" say that in an edit "Precedente" returns to the question, not the summary. No test goes through a new entry's screen in an edit. `tests/e2e/browser/edit-recipe.spec.ts` and `edit-ingredient.spec.ts` are unchanged and do not mention "Altro". BR covers only the add flow. To reproduce: `grep -rn "Altro" tests/e2e/browser` matches only `add-recipe.spec.ts`.
+3. [behaviour] `src/lib/add-content/draft-store.ts:39-41` — "New entries kept" (`site-add-wizard/spec.md:94`) and "Draft with a new entry" (`content-add-core/spec.md:14`) concern an **ingredient** draft with a new category. No test loads one and finds the entry kept. The only ingredient case, NWt:75, expects every entry to be dropped. Moving the `kind !== 'recipe'` return back above these lines would lose the category on reload, and by reading the tests none would fail.
+
+### Non-blocking notes
+- `FieldScreen.svelte`, the `<select>` setter: on browsers where arrow keys on a closed `<select>` fire `change`, moving down to "Altro…" with the keyboard opens the text screen at once. I did not try this in a browser.
+- `NewEntryScreen.svelte` (`leave`): "Precedente" on the plural screen discards the typed plural. The spec only says it returns to the name.
+- `draft-store.ts`: `sanitizeDraft` keeps well-formed entries that no answer uses, for example after it drops a unit without a quantity. The next screen left prunes them.
+- The browser tests still need a run by the human or in CI.
+
