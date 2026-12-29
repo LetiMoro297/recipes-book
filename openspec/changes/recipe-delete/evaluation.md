@@ -270,3 +270,93 @@ Tasks: 12/12. Requirements: 9/9 implemented.
 - `src/lib/server/add-content/save.ts:79` and `docs/content.md:54-58` have uneven line wrapping after the edits and merge.
 
 Temporary files: none left
+
+## Iteration 5 — 2026-12-29 — PASS
+
+No blocking findings. I judged the whole current state, not only the changed spec deltas.
+
+### Alignment
+- Proposal, delta specs, design, tasks and ADR 0011 agree.
+- Each MODIFIED requirement keeps all the main spec's scenarios.
+- The last commit's deltas (`recipe-edit`, `content-add-save`) resolve the clashes with the main specs that this change introduces. I found no new contradiction or duplicate.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate recipe-delete --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 95 files, 1037 tests passed |
+| `npm run test:e2e -- tests/e2e/delete-recipe.spec.ts` | 1 passed |
+| `tests/e2e/browser/delete-recipe.spec.ts` | **not run** (no browser starts in the sandbox); checked by reading, lint and types |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 12/12. Requirements: 13/13.
+
+### Scenarios
+Short names:
+- `save.ts` = `src/lib/server/add-content/save.ts`
+- `+page` = `src/routes/ricette/[id]/+page.svelte`
+- `delete.test` and `page.test` are in `src/routes/ricette/[id]/`
+- `edit.test` = `src/routes/modifica/save.test.ts`
+- `add.test` = `src/routes/aggiungi/save.test.ts`
+- `state.test` = `src/lib/add-content/wizard-state.test.ts`
+- `e2e` and `browser` are the two `delete-recipe.spec.ts` files
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Who can delete | Button | yes | `+page:257`; `page.test:99`, `e2e:28` |
+| | Posted without being owner | yes | `+page.server.ts:11`; `delete.test:101`, `e2e:30` |
+| Confirmation | Asked first | yes | `+page:259-283`; `page.test:99`, `browser:24-26` |
+| | Not confirmed | yes | `+page:279-283`; `browser:27-30` |
+| Deleting | Deleted | yes | `save.ts:212`; `delete.test:78`, `e2e:33` |
+| | Gone everywhere | yes | `e2e:36-44` |
+| | Unknown or already deleted | yes | `+page.server.ts:12`; `delete.test:108`, `e2e:45` |
+| | Failed write | yes | `save.ts:212`; `delete.test:118` |
+| | Same title again | yes | `delete.test:160` |
+| Edits of a deleted recipe | Saved after deletion | yes | `save.ts:179`; `delete.test:200` |
+| | Deleted during save | yes | `save.ts:202`; `delete.test:208` |
+| | Same title added again | yes | `save.ts:189`; `delete.test:179` |
+| | Added again during save | yes | `save.ts:202`; `delete.test:188` |
+| | Recipe older than this rule | yes | `recipe-version.ts:11`; `delete.test:179` |
+| Unsaved changes of a deleted recipe | Own draft dropped | yes | `+page:273`; `draft-store.test:149`, `browser:35` |
+| Drafts of an earlier recipe | Another browser | yes | `wizard-state.svelte.ts:158`; `state.test:298` |
+| | Same recipe saved meanwhile | yes | `state.test:312`, `delete.test:170` |
+| Deleted recipes recorded | Recipe deleted | yes | `save.ts:212`; `delete.test:78` |
+| | Nothing recorded | yes | `delete.test:101,108` |
+| Delete a recipe flow | Confirmed after a cancel | yes, by reading | `browser:4-37` (not run) |
+| Addition saved | Recipe with new ingredient | yes | `add.test:91` |
+| | Ingredient alone | yes | `add.test:123` |
+| | Same rows as first load | yes | `add.test:169` |
+| | Groups not used | yes | `add.test:218` |
+| Unsaved changes kept | Restored | yes | `state.test:283` |
+| | Changed and put back | yes | `state.test:321` |
+| | Apart from adding | yes | `state.test:283` |
+| | Damaged slot | yes | `state.test:338-357`, `draft-store.test:46` |
+| Concurrent save refused | Second save | yes | `edit.test:312` |
+| | Same moment | yes | `edit.test:347` |
+| | Old unsaved changes | yes | `state.test:312`, `edit.test:312` |
+| | Starting again | yes | `tests/e2e/browser/edit-recipe.spec.ts` (not run) |
+| | Version missing or wrong | yes | `edit.test:205` |
+| Edit without an answer | Body over limit | yes | `edit.test:220` |
+| | After the save | yes | `tests/e2e/browser/edit-recipe.spec.ts` (not run) |
+| Recipe version | Existing database | yes | `migrate.test.ts:145` |
+| | Growing | yes | `save.ts:93`; `delete.test:170`, `recipe-version.test.ts:7,15` |
+| | Added again | yes (random series) | `delete.test:160` |
+
+### Quality
+The code follows `design.md` and the conventions. It adds no runtime dependency and no migration, and I found no dead code or changes outside the scope.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `openspec/changes/recipe-delete/design.md`, "Context": it is out of date since the session merge. `ingredient-edit` is no longer "built in parallel", and `saveIngredientEdit` also writes content.
+2. `openspec/specs/recipe-page/spec.md:327` says the notes are "at the bottom, after the steps". The owner now has "Elimina" below them. It is a control rather than a page part, so I don't count it as a contradiction.
+3. The `content-add-save` delta says the rows match the first load except `version`. `author` can differ too, which was already true before this change.
+4. `src/lib/add-content/draft-store.ts:127`: `discardEdit` has no blank line or doc comment of its own.
+5. `src/lib/server/add-content/save.ts:78` and the new paragraph in `docs/content.md` (around "are dropped. The") are wrapped unevenly.
+
+Temporary files: none left that I created by hand. The tool caches in `$TMPDIR` (`node-compile-cache`, `playwright-transform-cache-501`, `tsx-501`) are shared, so I did not delete them.
