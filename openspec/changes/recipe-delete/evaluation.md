@@ -126,3 +126,67 @@ The code follows `design.md` and the conventions. I found no dead code, no dupli
 - **Comment wording:** at `save.ts:67`, "the only way the site writes content" now refers to three functions and should read "the only ways". The line also needs rewrapping.
 
 Temporary files: none left
+
+## Iteration 3 — 2026-12-29 — PASS
+
+### Alignment
+The proposal, delta specs, design, tasks and ADR 0010 agree with each other. The `Recipe version` delta replaces the main requirement in full. The new draft requirement narrows the "restore" rule of `recipe-edit` without contradicting it. No blocking `[spec]` findings.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate recipe-delete --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 94 files, 1007 tests pass |
+| `npm run test:e2e -- tests/e2e/delete-recipe.spec.ts` | 1 passed |
+| Browser test `tests/e2e/browser/delete-recipe.spec.ts` | not run (no browser in the agents' sandbox); read only |
+| `git status --short` | clean |
+
+### Completeness
+Tasks: 12/12. Requirements: 9/9.
+
+### Scenarios
+Short names: `delete.test` is `src/routes/ricette/[id]/delete.test.ts`, `page` is `src/routes/ricette/[id]/+page`, `e2e` is `tests/e2e/delete-recipe.spec.ts`, `browser` is `tests/e2e/browser/delete-recipe.spec.ts`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Who can delete | Button | yes | `page.svelte:257`; `page.test.ts:99`, `e2e:28-29` |
+| Who can delete | Posted without being owner | yes | `page.server.ts:11`; `delete.test:101`, `e2e:30` |
+| Confirmation | Asked first | yes | `page.svelte:259-286`; `page.test.ts:99`, `browser:24-26` |
+| Confirmation | Not confirmed | yes | `page.svelte:278-285`; `browser:27-30` |
+| Deleting | Deleted | yes | `save.ts:192-210`; `delete.test:78` |
+| Deleting | Gone everywhere | yes | cascades; `e2e:36-44` |
+| Deleting | Unknown or already deleted | yes | `save.ts:207-209`; `delete.test:108` |
+| Deleting | Failed write | yes | `save.ts:208`; `delete.test:118` |
+| Deleting | Same title again | yes | `delete.test:160` |
+| Edits of a deleted recipe | Saved after deletion | yes | `save.ts:165`; `delete.test:200` |
+| Edits of a deleted recipe | Deleted during save | yes | `save.ts:182`; `delete.test:208` |
+| Edits of a deleted recipe | Same title added again | yes | `save.ts:169`; `delete.test:179` |
+| Edits of a deleted recipe | Added again during save | yes | `save.ts:182`; `delete.test:188` |
+| Edits of a deleted recipe | Recipe older than this rule | yes | `recipe-version.ts`; `delete.test:179` (series 0) |
+| Unsaved changes | Own draft dropped | yes | `page.svelte:271`; `draft-store.test.ts:149`, `browser:34-35` |
+| Earlier drafts | Another browser | yes | `wizard-state.svelte.ts:158`; `wizard-state.test.ts:266` |
+| Earlier drafts | Same recipe saved meanwhile | yes | `wizard-state.test.ts:280`; `delete.test:170` (409) |
+| Deletions recorded | Recipe deleted | yes | `save.ts:197-203`; `delete.test:78` |
+| Deletions recorded | Nothing recorded | yes | `delete.test:101`, `:108` |
+| Browser flow | Confirmed after a cancel | yes, by reading | `browser:4-37` |
+| Recipe version | Existing database | yes | `migrate.test.ts:166` |
+| Recipe version | Growing | yes | `save.ts:83`, `:138`; `delete.test:160`, `:170` |
+| Recipe version | Added again | yes | `recipe-version.ts`; `delete.test:160` |
+
+### Quality
+The code follows `design.md` and the conventions. It adds no dependency or migration and changes nothing outside the scope. I found no dead code or duplicated functionality.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. `src/lib/add-content/SummaryScreen.svelte:159`: with JavaScript, saving an edit of a deleted recipe returns a 404 `error` result. The summary then shows the generic "upload failed" message, as if the connection had dropped. The answers stay, which matches the design, but the editor is not told the recipe is gone. This handling predates the change.
+2. `src/lib/add-content/wizard-state.svelte.ts:169`: an old edit tab that stays in use after the recipe is added again writes its old-version slot again. That can overwrite unsaved changes of the new recipe made in another tab of the same browser. This is very unlikely.
+3. `page.test.ts:99` checks the "Button" scenario only through `isOwner`, not with each of the levels `read`, `add` and `edit`.
+4. Cosmetic: `docs/content.md` has an oddly short wrapped line ("are dropped. The"). The comments at `save.ts:68` and `schema.ts:271` are longer than the surrounding lines.
+5. The browser test has not been run here. CI, or the human in a normal terminal, needs to run it. That includes the focus behaviour ("Annulla" focused, no `[autofocus]` while the confirmation is closed).
+
+Temporary files: none left (I created none; the tool caches in `$TMPDIR` were not touched).
