@@ -190,3 +190,83 @@ None.
 5. The browser test has not been run here. CI, or the human in a normal terminal, needs to run it. That includes the focus behaviour ("Annulla" focused, no `[autofocus]` while the confirmation is closed).
 
 Temporary files: none left (I created none; the tool caches in `$TMPDIR` were not touched).
+
+## Iteration 4 — 2026-12-29 — FAIL
+
+The code works and every local check passes. The failure comes from two main specs that the change now contradicts and that no delta updates.
+
+### Alignment
+- Proposal, delta specs, design, tasks and ADR 0011 agree with each other.
+- Two main-spec requirements are contradicted (blocking findings 1 and 2).
+- **Merge**:
+  - The conflicts in `save.ts`, `schema.ts` and `docs/content.md` keep both sides: `deleteRecipe` with `saveIngredientEdit`, both new log actions, and both doc bullets.
+  - The ADR is renumbered from 0010 to 0011, and its references in the proposal, design, tasks and docs follow.
+  - The session branch is now one commit ahead of the merged one (`c508566`), which only adds `openspec/changes/list-add/evaluation.md`.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate recipe-delete --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 95 files, 1037 tests pass |
+| `npm run test:e2e -- tests/e2e/delete-recipe.spec.ts` | 1/1 pass |
+| `npm run test:e2e -- tests/e2e/edit-recipe.spec.ts` | 5/5 pass |
+| `tests/e2e/browser/delete-recipe.spec.ts` | **not run** (no browsers in the agent sandbox); read, and covered by lint, formatting and types |
+
+I did not run `npm run db:generate`, because it can write files. The diff has no change under `drizzle/`, `package.json` or `package-lock.json`, and `activity.action` has only a TypeScript enum change.
+
+### Completeness
+Tasks: 12/12. Requirements: 9/9 implemented.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Who can delete | Button | yes | `+page.svelte:257`; `page.test.ts:99`, `e2e/delete-recipe.spec.ts:24` |
+| Who can delete | Posted without being the owner | yes | `+page.server.ts` `delete` (`requireOwner`); `delete.test.ts:101` |
+| Confirmation | Asked first | yes | `+page.svelte:261-288`; `page.test.ts:99`, browser spec (not run) |
+| Confirmation | Not confirmed | yes | `+page.svelte` "Annulla"; browser spec (not run) |
+| Deleting | Deleted | yes | `save.ts:212`; `delete.test.ts:78` |
+| Deleting | Gone everywhere | yes | `e2e/delete-recipe.spec.ts:24` |
+| Deleting | Unknown or already deleted | yes | `save.ts:226-228`; `delete.test.ts:108` |
+| Deleting | Failed write | yes | `save.ts:227`; `delete.test.ts:118` |
+| Deleting | Same title again | yes | `delete.test.ts:160` |
+| Edits of a deleted recipe | Saved after the deletion | yes | `save.ts:186`; `delete.test.ts:200` |
+| Edits of a deleted recipe | Deleted during the save | yes | `save.ts:202`; `delete.test.ts:208` |
+| Edits of a deleted recipe | Same title added again | yes | `save.ts:189`; `delete.test.ts:179` |
+| Edits of a deleted recipe | Added again during the save | yes | `save.ts:202`; `delete.test.ts:188` |
+| Edits of a deleted recipe | Recipe older than this rule | yes | `recipe-version.ts`; `delete.test.ts:179` (series 0) |
+| Unsaved changes | Own draft dropped | yes | `+page.svelte` `onsubmit`; `draft-store.test.ts`, browser spec (not run) |
+| Drafts of an earlier recipe | Another browser | yes | `wizard-state.svelte.ts:158`; `wizard-state.test.ts:298` |
+| Drafts of an earlier recipe | Same recipe saved | yes | `wizard-state.test.ts:311`; `delete.test.ts:170` (409) |
+| Deleted recipes are recorded | Recipe deleted | yes | `save.ts:217`; `delete.test.ts:78` |
+| Deleted recipes are recorded | Nothing recorded | yes | `delete.test.ts:101`, `:108` |
+| Delete a recipe flow | Confirmed after a cancel | by reading | `tests/e2e/browser/delete-recipe.spec.ts` (not run) |
+| Recipe version | Existing database | yes | `migrate.test.ts:145` |
+| Recipe version | Growing | yes | `save.ts:93`, `:159`; `delete.test.ts:170`, `recipe-version.test.ts` |
+| Recipe version | Added again | yes | `delete.test.ts:160` |
+
+### Quality
+- The code follows `design.md` and the conventions.
+- I found no dead code, no duplicated functionality, no new dependency and nothing outside the scope.
+
+### Blocking findings
+1. **[spec]** `openspec/specs/content-add-save/spec.md:7` and `:17-19`
+   - **What happens**: the spec says "The rows SHALL be the ones the first load would write for the same content", and the scenario "Same rows as the first load" requires equal rows. A recipe added from the site now gets `version = series × 1,000,000 + 1` (`src/lib/server/add-content/save.ts:93`), while the first load writes 1.
+   - **Expected**: a `content-add-save` delta that modifies this requirement and excepts `version`. The `recipe-schema` delta contradicts it and the change has no such delta.
+   - **How to reproduce**: remove the two added lines that copy `version` into the other database (`src/routes/aggiungi/save.test.ts:212-214`). The final `toEqual(await dump(otherDb))` then compares a series version with 1 and fails. I did not run this, since I modify nothing.
+
+2. **[spec]** `openspec/specs/recipe-edit/spec.md:181`
+   - **What happens**: the spec says "The unsaved changes SHALL leave the browser only after a successful save or a confirmed cancellation." The change removes them in two other cases:
+     - when the deletion is confirmed (`src/routes/ricette/[id]/+page.svelte`, `onsubmit`), even if the deletion then fails with 500, as `design.md` accepts;
+     - when the edit of a new recipe at the same address is opened (`src/lib/add-content/wizard-state.svelte.ts:158`).
+   - **Expected**: a `recipe-edit` delta that states these exceptions. The sentence sits in "Edit without an answer", but it is worded as absolute.
+   - **How to reproduce**: compare that line with the delta requirements "Unsaved changes of a deleted recipe" and "Drafts of an earlier recipe at the same address".
+
+### Non-blocking notes
+- The YAML backup does not carry `version`, so recipes restored from it would be series 0. Drafts and open edits started on a site-added recipe would then be treated as belonging to a deleted one (404, draft dropped). This only matters after a restore.
+- `openspec/specs/recipe-page/spec.md:327` puts the notes "at the bottom", and the owner now has "Elimina" below them.
+- `src/lib/server/add-content/save.ts:79` and `docs/content.md:54-58` have uneven line wrapping after the edits and merge.
+
+Temporary files: none left
