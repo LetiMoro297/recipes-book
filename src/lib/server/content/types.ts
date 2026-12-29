@@ -39,6 +39,12 @@ export type Ingredient = {
 	origin: CountryCode[];
 	allergens: Allergen[];
 	noAllergens: boolean;
+	/** As `Recipe.version`. */
+	version?: number;
+	/** Deleted on the site, kept for the recipes that use it. */
+	deleted?: boolean;
+	/** Written over the deleted ingredient of the same id. */
+	restores?: boolean;
 };
 
 export type RecipeLine = {

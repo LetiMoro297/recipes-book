@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type {
 	IngredientDraft,
 	LineDraft,
@@ -124,7 +124,10 @@ export const ingredientDraftOf = ({ ingredient: i, months, origins, allergens }:
 /** As `readRecipeToEdit`, for an ingredient. */
 export async function readIngredientToEdit(db: Db, id: string): Promise<StoredItem | undefined> {
 	const [[found], months, origins, allergens] = await db.batch([
-		db.select().from(ingredient).where(eq(ingredient.id, id)),
+		db
+			.select()
+			.from(ingredient)
+			.where(and(eq(ingredient.id, id), eq(ingredient.deleted, false))),
 		db
 			.select()
 			.from(ingredientMonth)

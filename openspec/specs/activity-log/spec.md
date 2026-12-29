@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the log of who did what on the site, kept in the database for the owner to look up and never shown by the site.
-
 ## Requirements
-
 ### Requirement: Sign-ins are recorded
 Every successful sign-in, the first one included, SHALL add one entry with the time and the user. A refused sign-in SHALL add none.
 
@@ -81,3 +79,11 @@ Every deleted recipe SHALL add one entry with the time, who deleted it and the i
 #### Scenario: Nothing recorded
 - **WHEN** a user who is not the owner tries to delete `torta`, or the owner posts the deletion of an unknown recipe
 - **THEN** the log has no new entry
+
+### Requirement: Deleted ingredients are recorded
+Every deleted ingredient SHALL add one entry with the time, who deleted it and its id, written together with the deletion. A refused or failed deletion SHALL add none, and neither SHALL restoring it.
+
+#### Scenario: Ingredient deleted
+- **WHEN** the owner deletes `aglio`
+- **THEN** the log has one new entry, an ingredient deletion, with the owner as author and `aglio`
+

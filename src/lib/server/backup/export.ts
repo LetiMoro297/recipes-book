@@ -108,7 +108,7 @@ export async function exportContent(db: Db, out: string, previous?: string) {
 			origins: own(origins),
 			allergens: own(allergens)
 		});
-		write(`ingredients/${i.id}.yaml`, ingredientToYaml(draft));
+		write(`ingredients/${i.id}.yaml`, ingredientToYaml(draft, i.deleted));
 	}
 	for (const r of recipes) {
 		const own = <T extends { recipeId: string }>(rows: T[]) =>

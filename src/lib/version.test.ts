@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newVersion, sameSeries } from './recipe-version.ts';
+import { newVersion, sameSeries } from './version.ts';
 
-describe('recipe version', () => {
+describe('version', () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it('starts a new recipe at the first edit of a series from 1 to 1,000,000,000', () => {

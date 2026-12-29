@@ -4,11 +4,11 @@ import { byName } from './sort.ts';
 export const minServings = 1;
 export const maxServings = 99;
 
-/** The diet of a recipe from the diets of its ingredients. */
+/** The diet of a recipe from the diets of its ingredients; `none` without any. */
 export const recipeDiet = (diets: Diet[]): Diet =>
-	diets.every((d) => d === 'vegan')
+	diets.length && diets.every((d) => d === 'vegan')
 		? 'vegan'
-		: diets.every((d) => d === 'vegan' || d === 'vegetarian')
+		: diets.length && diets.every((d) => d === 'vegan' || d === 'vegetarian')
 			? 'vegetarian'
 			: 'none';
 

@@ -47,6 +47,8 @@ export function sanitizeDraft(kind: FlowKind, value: unknown): Draft {
 					.map((e) => {
 						const entry = validAnswers(listFieldOf(list).fields!, e);
 						if (entry.quantity === undefined) delete entry.unit;
+						// Not a field: it says why the line's new ingredient is registered (`lists.ts`).
+						if (isRecord(e) && e.anew === true && entry.ingredient !== undefined) entry.anew = true;
 						return entry;
 					})
 					.filter((e) => Object.keys(e).length)

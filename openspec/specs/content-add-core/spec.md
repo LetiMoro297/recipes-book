@@ -68,7 +68,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** it gives an Italian error
 
 ### Requirement: Choices from the database
-`readChoices(db)` SHALL return the courses, categories, units, tools and ingredients of the database as `{id, name}` (a unit also with its `plural`), reading no file: courses and categories in their file order, the others in Italian alphabetical order of the name. `choicesOf(field, choices)` SHALL give the options of a choice field.
+`readChoices(db)` SHALL return the courses, categories, units, tools and ingredients of the database, deleted ingredients aside, as `{id, name}` (a unit also with its `plural`), reading no file: courses and categories in their file order, the others in Italian alphabetical order of the name. `choicesOf(field, choices)` SHALL give the options of a choice field.
 
 #### Scenario: Read from the database
 - **WHEN** the database holds the courses `primo`, `dolce`, units `g`, `cucchiaio` (plural `cucchiai`) and two ingredients, and the content folder is missing
@@ -128,7 +128,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** the text is exactly `name: Limone`, `category: frutta`, `cost: low`, `diet: vegan`, `months: [11, 12]`, `origin: [IT]`, each on its own line, with a final newline
 
 ### Requirement: Existing ids are never overwritten
-The check of an addition SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed, and adding never edits an existing item. In an edit this holds for the new ingredients, not for the recipe or ingredient edited.
+The check of an addition SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, deleted ones included, or by another draft of the same addition. Nothing is renamed, and adding never edits an existing item, except that an ingredient named as a deleted one restores it (capability `ingredient-delete`). In an edit this holds for the new ingredients, not for the recipe or ingredient edited.
 
 #### Scenario: Existing recipe
 - **WHEN** a recipe draft has the title `Pasta aglio olio` and `pasta-aglio-olio` exists
@@ -141,6 +141,10 @@ The check of an addition SHALL report as an error, in Italian, a draft whose id 
 #### Scenario: Recipe and ingredient with the same id
 - **WHEN** a recipe `Pesto` is checked and only an ingredient `pesto` exists
 - **THEN** there is no error about the id
+
+#### Scenario: Deleted ingredient named again
+- **WHEN** an ingredient draft has the name `Aglio` and `aglio` is deleted
+- **THEN** there is no error and its row has the id `aglio`
 
 ### Requirement: The core writes nothing
 The draft, the catalogue, the parsers and the check of an addition SHALL write no file and no row of the database: only the save does (capability `content-add-save`).
@@ -165,7 +169,7 @@ The core SHALL give, for a trimmed recipe title, the kept title (its first lette
 - **THEN** the kept titles are "Torta Sacher", "Torta al Cioccolato", "TORTA AL LIMONE" and "Pasta all'Amatriciana", and the suggestions "Torta sacher", "Torta al cioccolato", "Torta al limone" and "Pasta all'amatriciana"
 
 ### Requirement: Rules of the full check
-An addition whose answers are valid one by one SHALL also be refused, in Italian and with the field to correct, when: an ingredient's name is used by another ingredient, ignoring case; the index title is not a part of the title; the index key does not start with a letter; tools, months, origins or allergens repeat a value. The verdict SHALL be the import's for the same content.
+An addition whose answers are valid one by one SHALL also be refused, in Italian and with the field to correct, when: an ingredient's name is used by another ingredient, ignoring case; the index title is not a part of the title; the index key does not start with a letter; tools, months, origins or allergens repeat a value. The verdict SHALL be the import's for the same content, except that an ingredient restoring a deleted one is accepted.
 
 #### Scenario: Name already used
 - **WHEN** the ingredient `LIMONE` is checked and an ingredient `Limone` exists under the id `agrume`
@@ -235,7 +239,7 @@ An ingredient added from the site, alone or inside a recipe, SHALL answer "Aller
 - **THEN** it refuses with an error on `allergens` of that ingredient and writes nothing
 
 ### Requirement: Ingredient names are not confusable
-The check of an addition SHALL also refuse a new ingredient whose id is the id of the name of an existing ingredient, with the error of an existing name, so that a typed name never means two ingredients.
+The check of an addition SHALL also refuse a new ingredient whose id is the id of the name of an existing ingredient, with the error of an existing name, so that a typed name never means two ingredients. A deleted ingredient named so is restored instead (capability `ingredient-delete`).
 
 #### Scenario: Name of a renamed ingredient
 - **WHEN** the ingredient with id `pane` is named "Caffè" and a new ingredient "Caffe" is checked, alone or in a recipe

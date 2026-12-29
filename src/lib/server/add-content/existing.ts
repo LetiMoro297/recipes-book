@@ -7,7 +7,7 @@ import { ingredient, recipe } from '../db/schema.ts';
  * edit, the version of the recipe that has it or of each ingredient.
  */
 export type Existing = {
-	ingredients: { id: string; name: string; version?: number }[];
+	ingredients: { id: string; name: string; version?: number; deleted?: boolean }[];
 	recipeExists: boolean;
 	recipeVersion?: number;
 };
@@ -16,7 +16,12 @@ export type Existing = {
 export async function readExisting(db: Db, recipeId = ''): Promise<Existing> {
 	const [ingredients, recipes] = await db.batch([
 		db
-			.select({ id: ingredient.id, name: ingredient.name, version: ingredient.version })
+			.select({
+				id: ingredient.id,
+				name: ingredient.name,
+				version: ingredient.version,
+				deleted: ingredient.deleted
+			})
 			.from(ingredient),
 		db.select({ version: recipe.version }).from(recipe).where(eq(recipe.id, recipeId))
 	]);

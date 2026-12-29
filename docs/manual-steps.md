@@ -16,6 +16,8 @@ The [browser tests](conventions.md#project-checks) check part of the browser beh
 10. **Draft**: it survives closing the tab and resumes.
 11. **Back button**: it goes up one level, and is faded while a card is open.
 12. **Install**: the browser installs the app, with the chest icon, in its own window.
+13. **Missing ingredient**: delete an ingredient that a recipe uses. Its page is red and readable; the recipe's tab
+    and card are clearly light red, apart from the diet colours; the triangles are recognisable. Add it again.
 
 ## Repository
 

@@ -13,6 +13,7 @@ import {
 	groupedKey,
 	ingredientName,
 	isGrouped,
+	isMissingIngredient,
 	isNewIngredient,
 	listFieldOf,
 	pendingOf,
@@ -72,15 +73,27 @@ export function readAnswer(field: Field, input: Input, options: Option[]): Answe
 const isIngredient = (screen: FieldScreen): screen is EntryScreen =>
 	!!screen.entry && screen.field.key === 'ingredient';
 
+/** The ingredient the line of an ingredient screen has, unless it asks it anew: a deleted one it may keep. */
+export function heldIngredient(screen: FieldScreen, draft: Draft) {
+	if (!screen.entry || screen.entry.list === newIngredientsId) return;
+	const line = entriesOf(draft, screen.entry.list)[screen.entry.number - 1];
+	return line?.anew ? undefined : line?.ingredient;
+}
+
 /** The draft value of a screen's input: `readAnswer`, or for a line's ingredient the id of the typed name. */
-export function readInput(screen: FieldScreen, input: Input, choices: Choices): Answer {
+export function readInput(
+	screen: FieldScreen,
+	input: Input,
+	choices: Choices,
+	draft: Draft = {}
+): Answer {
 	const tooLong = typeof input === 'string' && textLimitError(input);
 	if (tooLong) return { error: tooLong };
 	if (!isIngredient(screen) || typeof input !== 'string')
 		return readAnswer(screen.field, input, choicesOf(screen.field, choices));
 	const parsed = parseAnswer(screen.field, input);
 	if (parsed.error) return parsed;
-	const resolved = resolveIngredient(input, choices);
+	const resolved = resolveIngredient(input, choices, heldIngredient(screen, draft));
 	return resolved.error === undefined ? { value: resolved.value } : { error: resolved.error };
 }
 
@@ -127,7 +140,7 @@ function leave(
 	choices: Choices,
 	direction: 'next' | 'back'
 ): { draft: Draft; error?: string } {
-	const answer = readInput(screen, input, choices);
+	const answer = readInput(screen, input, choices, draft);
 	if (answer.error !== undefined)
 		return direction === 'next' ? { draft, error: answer.error } : { draft };
 	if (!screen.entry) {
@@ -140,10 +153,13 @@ function leave(
 		const id = pendingOf(draft, choices)[number - 1]?.id;
 		return { draft: id ? setCreatedValue(draft, id, screen.field.key, answer.value) : draft };
 	}
-	const name = isIngredient(screen) ? resolveIngredient(input as string, choices).name : undefined;
+	const name = isIngredient(screen)
+		? resolveIngredient(input as string, choices, heldIngredient(screen, draft)).name
+		: undefined;
 	const registered = name ? registerIngredient(draft, name) : draft;
+	const anew = !!name && !!choices.kept?.some((c) => c.id === answer.value);
 	return {
-		draft: setEntryValue(registered, list, number, screen.field.key, answer.value) ?? draft
+		draft: setEntryValue(registered, list, number, screen.field.key, answer.value, anew) ?? draft
 	};
 }
 
@@ -190,6 +206,8 @@ export type EntryRow = {
 	group?: string;
 	text: string;
 	isNew: boolean;
+	/** A line whose ingredient is deleted. */
+	missing?: boolean;
 	/** The entry's first screen. */
 	screen: EntryScreen;
 	/** The first field missing or wrong, with its screen. */
@@ -210,6 +228,8 @@ export function entryRows(list: ListKey, draft: Draft, choices: Choices): EntryR
 			...(grouped && typeof e.group === 'string' && { group: e.group }),
 			text: entryText(list, e, draft, choices),
 			isNew: list === 'ingredients' && isNewIngredient(e.ingredient, draft, choices),
+			...(list === 'ingredients' &&
+				isMissingIngredient(e.ingredient, draft, choices) && { missing: true }),
 			screen: entryScreen(list, number, fields[0].key, draft)!,
 			...(problem && {
 				problem: {

@@ -544,7 +544,7 @@ describe('migration', () => {
 		old.close();
 	});
 
-	it('gives version 1 to the ingredients of a database in use, changing nothing else', () => {
+	it('gives version 1 and no deleted mark to the ingredients of a database in use, changing nothing else', () => {
 		const old = new DatabaseSync(':memory:');
 		old.exec('PRAGMA foreign_keys = ON');
 		const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' });
@@ -575,7 +575,7 @@ describe('migration', () => {
 		const content = () => tables.map((t) => old.prepare(`SELECT * FROM ${t}`).all());
 		const [[aglio], ...others] = content();
 		apply(12);
-		expect(content()).toEqual([[{ ...(aglio as object), version: 1 }], ...others]);
+		expect(content()).toEqual([[{ ...(aglio as object), version: 1, deleted: 0 }], ...others]);
 		old.close();
 	});
 

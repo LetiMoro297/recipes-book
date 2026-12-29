@@ -9,9 +9,11 @@ export type Choices = {
 	units: (Choice & { plural?: string })[];
 	tools: Choice[];
 	ingredients: Choice[];
+	/** Only in the edit of a recipe: the deleted ingredients it uses, which its lines may keep. */
+	kept?: Choice[];
 };
 
-export type ChoiceSource = keyof Choices;
+export type ChoiceSource = Exclude<keyof Choices, 'kept'>;
 
 /** The options of a choice field: its fixed ones, or those of its source. */
 export const choicesOf = (field: Field, choices: Choices): Option[] =>

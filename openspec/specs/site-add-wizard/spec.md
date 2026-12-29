@@ -369,7 +369,7 @@ Setting an answer of entry N, removing entry N and moving entry N one place up o
 - **THEN** the list shows each change at once and a reload shows them again; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient of a line
-The ingredient of a line SHALL be typed as a name, the database's ingredients offered as suggestions. A name whose id is an existing ingredient SHALL give that ingredient's id. Any other name that gives an id SHALL be registered in the draft as a new ingredient through the core's `addNewIngredient` and the line SHALL say it is new; a name with no id SHALL be an error. A registration no line uses SHALL be dropped. The line SHALL NOT create the ingredient.
+The ingredient of a line SHALL be typed as a name, the ingredients not deleted offered as suggestions. A name whose id is one of them SHALL give its id. Any other name that gives an id, a deleted ingredient's included, SHALL be registered as a new ingredient (`addNewIngredient`), the line saying it is new; a name with no id SHALL be an error. A registration no line uses SHALL be dropped. The line SHALL NOT create the ingredient. An edit keeping a deleted ingredient follows `ingredient-delete`.
 
 #### Scenario: An existing ingredient
 - **WHEN** `submit` is called next for `ingredient` of entry 1 with `aglio`, and with `  Aglio `, the database having the ingredient Aglio (`aglio`)
@@ -398,6 +398,10 @@ The ingredient of a line SHALL be typed as a name, the database's ingredients of
 #### Scenario: Suggestions from the database (HTTP)
 - **WHEN** `GET /aggiungi/ricetta/ingredients/1/ingredient` is requested for a database with the ingredient Aglio
 - **THEN** the HTML has the `<datalist>` with "Aglio"
+
+#### Scenario: Old name of a kept ingredient
+- **WHEN** in an edit keeping the deleted `pomodoro`, last named "Pomodorino", "Pomodoro" is typed on a line
+- **THEN** the error is `L'id "pomodoro" esiste già: scegli un altro nome.`
 
 ### Requirement: Entry addresses
 The server SHALL answer 404 for an entry address of a kind with no such list, of a step that is neither a list nor `new_ingredients`, of a field that is not an entry field of that step, or with a number that is not a positive whole number; any other SHALL be served like a screen. The browser SHALL replace an address the draft does not reach with the list or hub screen, or with the first screen not done when that screen is not reached.

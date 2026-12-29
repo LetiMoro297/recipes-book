@@ -7,7 +7,7 @@ const { db, binding } = await testDb();
 
 it('reads the ingredients and whether the recipe exists, with its version, in one call', async () => {
 	await writeContent(db, validContent());
-	const ingredients = [{ id: 'pomodoro', name: 'Pomodoro', version: 1 }];
+	const ingredients = [{ id: 'pomodoro', name: 'Pomodoro', version: 1, deleted: false }];
 	const { db: counted, calls } = countedDb(binding);
 	expect(await readExisting(counted, 'pasta')).toEqual({
 		ingredients,

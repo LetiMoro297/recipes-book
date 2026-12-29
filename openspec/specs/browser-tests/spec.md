@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the tests that drive the site in real browsers: engines, widths, sign-in, data, where the browsers live and the flows covered.
-
 ## Requirements
-
 ### Requirement: Browser test run
 `npm run test:browser` SHALL run the tests of `tests/e2e/browser/` in Chromium and in WebKit, each at 360 px and at 1280 px viewport width. A failure in any of the four combinations SHALL make it exit non-zero.
 
@@ -218,3 +216,11 @@ The browser tests SHALL delete a recipe from its page as the owner, at both widt
 #### Scenario: Confirmed after a cancel
 - **WHEN** the flow runs on its recipe
 - **THEN** after "Annulla" the recipe page is still there, and after "Sì, elimina la ricetta" the schedario opens and the recipe's address answers HTTP 404
+
+### Requirement: Delete and restore an ingredient flow
+The browser tests SHALL, as the owner and at both widths, delete an ingredient used by a recipe, see the recipe incomplete and restore the ingredient by adding it again. Ingredient and recipe SHALL be their own, so that neither a retry nor another project meets an earlier attempt.
+
+#### Scenario: Deleted and restored
+- **WHEN** the owner presses "Elimina" on the ingredient page, confirms after reading the warning, opens the recipe, follows the missing name, and then adds the ingredient again with the wizard
+- **THEN** the list opens without it; the recipe shows the warning and the triangles and its schedario card is light red; the name leads to "Ingrediente mancante!"; after the addition warning, triangles and red are gone
+

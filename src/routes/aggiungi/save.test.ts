@@ -212,9 +212,14 @@ describe('save action', () => {
 			...loaded,
 			recipes: loaded.recipes.map((r) => ({ ...r, author: r.id === 'pasta' ? undefined : 'Anna' }))
 		});
-		// The version of a recipe added from the site has a random series.
-		const [{ version }] = await query("select version from recipe where id = 'torta-al-limone'");
-		await rows(otherDb, `update recipe set version = ${version} where id = 'torta-al-limone'`);
+		// What is added from the site starts at a random series.
+		for (const [table, id] of [
+			['recipe', 'torta-al-limone'],
+			['ingredient', 'peperoncino']
+		]) {
+			const [{ version }] = await query(`select version from ${table} where id = '${id}'`);
+			await rows(otherDb, `update ${table} set version = ${version} where id = '${id}'`);
+		}
 		expect(await dump(db)).toEqual(await dump(otherDb));
 	});
 

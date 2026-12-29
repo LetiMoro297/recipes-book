@@ -142,7 +142,7 @@ describe('runMigrations', () => {
 		expect(await rows(db, 'PRAGMA foreign_key_check')).toEqual([]);
 	});
 
-	it('adds the version 1 to every recipe of a database with content, changing nothing else', async () => {
+	it('adds the version 1 and the deleted mark to a database with content, changing nothing else', async () => {
 		const db = await open();
 		await runMigrations(db, before('0011'));
 		const inserts = [
@@ -164,11 +164,12 @@ describe('runMigrations', () => {
 		expect(await dump(db)).toEqual({
 			...old,
 			recipe: old.recipe.map((r) => ({ ...r, version: 1 })),
-			ingredient: old.ingredient.map((i) => ({ ...i, version: 1 }))
+			ingredient: old.ingredient.map((i) => ({ ...i, version: 1, deleted: 0 }))
 		});
 		for (const [file, table] of [
 			['0011_add_recipe_version', 'recipe'],
-			['0012_wealthy_thanos', 'ingredient']
+			['0012_wealthy_thanos', 'ingredient'],
+			['0013_luxuriant_amazoness', 'ingredient']
 		]) {
 			const migration = readFileSync(`drizzle/${file}.sql`, 'utf8');
 			expect(migration.trim()).toMatch(new RegExp(`^ALTER TABLE \`${table}\` ADD [^;]*;$`));

@@ -23,7 +23,8 @@ import type { Existing } from './existing.ts';
 /**
  * A recipe with the ingredients it creates, or one ingredient alone, as the parsers of `submit.ts` give them.
  * `editing` is the id of the existing item that `recipe`, or without it the one ingredient, replaces: it keeps it
- * whatever the title or name.
+ * whatever the title or name. A new ingredient with the name of a deleted one restores it: its row takes that id
+ * and `restores`, and so do the recipe's lines.
  * `newEntries` are the list entries they use and do not exist yet.
  */
 export type Addition = {
@@ -49,7 +50,7 @@ const ingredientRow = (d: IngredientDraft, id = draftId(d)): Ingredient => ({
 	origin: d.origin ?? [],
 	...splitAllergens(d.allergens)
 });
-const recipeRow = (d: RecipeDraft, id = draftId(d)): Recipe => ({
+const recipeRow = (d: RecipeDraft, ids: Map<string, string>, id = draftId(d)): Recipe => ({
 	id,
 	title: d.title!,
 	indexTitle: d.index_title,
@@ -64,7 +65,7 @@ const recipeRow = (d: RecipeDraft, id = draftId(d)): Recipe => ({
 	notes: d.notes,
 	tools: d.tools ?? [],
 	lines: d.ingredients.map((l) => ({
-		ingredientId: l.ingredient!,
+		ingredientId: ids.get(l.ingredient!) ?? l.ingredient!,
 		quantity: l.quantity,
 		unitId: l.unit,
 		note: l.note,
@@ -88,13 +89,14 @@ function recipeErrors(d: RecipeDraft, { recipeExists }: Existing, editing?: stri
 
 /**
  * The rows of an addition already parsed, or all its Italian errors: the rules that need the existing content or more
- * than one answer, with the same verdict as the import. `retry` says that a write has just failed: a new ingredient of
- * a recipe that exists was then added by someone else in the meantime. Reads and writes nothing.
+ * than one answer, with the same verdict as the import. `retry` says that a write has just failed, with the ids it
+ * was restoring: a new ingredient of a recipe that exists, or one of those no longer deleted, was then added by
+ * someone else in the meantime. Reads and writes nothing.
  */
 export function checkAddition(
 	{ recipe, ingredients, editing, newEntries }: Addition,
 	existing: Existing,
-	retry = false
+	retry?: Set<string>
 ): CheckResult {
 	const edited = recipe ? undefined : editing;
 	const others = existing.ingredients.filter((i) => i.id !== edited);
@@ -103,6 +105,8 @@ export function checkAddition(
 	// A typed name is looked up by its id: it must not be the one of another ingredient's name.
 	const nameIds = new Set(others.map((i) => idFromName(i.name)));
 	const newIds = new Set<string>();
+	/** Draft id → stored id, of the ingredients restored. */
+	const restored = new Map<string, string>();
 	const errors = recipe ? recipeErrors(recipe, existing, editing) : [];
 
 	for (const [i, d] of ingredients.entries()) {
@@ -110,7 +114,14 @@ export function checkAddition(
 		const name = d.name!;
 		let nameError: string | undefined;
 		const taken = names.has(name.toLowerCase());
+		const sameName = edited ? undefined : others.find((o) => idFromName(o.name) === id);
+		const justRestored = !!sameName && !sameName.deleted && !!retry?.has(sameName.id);
 		if (!id) nameError = noIdError;
+		else if (justRestored) nameError = justAddedError(name);
+		else if (sameName?.deleted) {
+			if (newIds.has(id)) nameError = idRepeatedError(id);
+			else restored.set(id, sameName.id);
+		}
 		// An edited ingredient keeps its id, so a taken name is what to say first.
 		else if (edited && taken) nameError = nameExistsError(name);
 		else if (existingIds.has(id))
@@ -121,7 +132,8 @@ export function checkAddition(
 			// The name of a recipe's new ingredient is written in its lines; one just added needs no correction.
 			const line = recipe?.ingredients.findIndex((l) => l.ingredient === id) ?? -1;
 			if (!recipe) errors.push({ field: 'name', message: nameError });
-			else if (line < 0 || (retry && existingIds.has(id))) errors.push({ message: nameError });
+			else if (line < 0 || justRestored || (retry && existingIds.has(id)))
+				errors.push({ message: nameError });
 			else
 				errors.push({
 					field: 'ingredients',
@@ -152,8 +164,11 @@ export function checkAddition(
 	return {
 		ok: true,
 		rows: {
-			recipes: recipe ? [recipeRow(recipe, editing)] : [],
-			ingredients: ingredients.map((d) => ingredientRow(d, edited)),
+			recipes: recipe ? [recipeRow(recipe, restored, editing)] : [],
+			ingredients: ingredients.map((d) => {
+				const stored = restored.get(draftId(d));
+				return stored ? { ...ingredientRow(d, stored), restores: true } : ingredientRow(d, edited);
+			}),
 			...(newEntries && { newEntries })
 		}
 	};

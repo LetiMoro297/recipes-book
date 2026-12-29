@@ -176,6 +176,27 @@ describe('export', () => {
 		expect(await comparable(second.db)).toEqual(await comparable(db));
 	});
 
+	it('exports a deleted ingredient as such, and loads it back with its recipe lines', async () => {
+		await seed();
+		await db.update(t.ingredient).set({ deleted: true }).where(eq(t.ingredient.id, 'burro'));
+		const out = await exported();
+		expect(yamlOf(out, 'ingredients/burro.yaml')).toMatchObject({ deleted: true });
+		expect(yamlOf(out, 'ingredients/pomodoro.yaml')).not.toHaveProperty('deleted');
+		for (const id of ['pasta', 'torta']) {
+			const file = join(out, 'recipes', `${id}.yaml`);
+			writeFileSync(file, readFileSync(file, 'utf8').replace(/^author: .*\n/m, ''));
+		}
+		await second.empty();
+		expect(await importContent(second.db, { contentPath: out, photosPath: tempDir() })).toEqual(
+			expect.objectContaining({ ok: true })
+		);
+		// The order of the rows is that of the files.
+		const sorted = async (database: typeof db, table: string) =>
+			(await dump(database))[table].map((row) => JSON.stringify(row)).sort();
+		for (const table of ['ingredient', 'recipe_ingredient'])
+			expect(await sorted(second.db, table)).toEqual(await sorted(db, table));
+	});
+
 	it('keeps listed, none and not stated allergens apart, through an import', async () => {
 		const ingredient = (name: string, ...more: string[]) =>
 			[`name: ${name}`, 'category: verdura', 'cost: low', 'diet: vegan', ...more].join('\n');

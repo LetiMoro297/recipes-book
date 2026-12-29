@@ -20,7 +20,7 @@ import {
 	summaryId
 } from './flow.ts';
 import type { Draft, EntryList, Flow, FlowKind } from './flow.ts';
-import { sameSeries } from '../recipe-version.ts';
+import { sameSeries } from '../version.ts';
 import { pendingOf } from './lists.ts';
 import { withNewEntries } from './new-entries.ts';
 import { photoSlots } from './photos.ts';

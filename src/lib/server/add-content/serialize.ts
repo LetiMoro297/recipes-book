@@ -52,7 +52,7 @@ export const recipeToYaml = (d: RecipeDraft, author?: string) =>
 	);
 
 /** The ingredient file text: fields in template order, skipped optionals not written. */
-export const ingredientToYaml = (d: IngredientDraft) =>
+export const ingredientToYaml = (d: IngredientDraft, deleted?: boolean) =>
 	toYaml(
 		{
 			name: clean(d.name),
@@ -62,7 +62,9 @@ export const ingredientToYaml = (d: IngredientDraft) =>
 			description: clean(d.description),
 			months: list(d.months),
 			origin: list(d.origin),
-			allergens: list(d.allergens)
+			allergens: list(d.allergens),
+			// For the backup only, as `author`: the wizard never sets it.
+			deleted: deleted || undefined
 		},
 		['months', 'origin', 'allergens']
 	);

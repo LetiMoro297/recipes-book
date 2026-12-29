@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import ConfirmDelete from '../../../lib/ConfirmDelete.svelte';
 	import Difficulty from '../../../lib/Difficulty.svelte';
 	import IngredientCard from '../../../lib/IngredientCard.svelte';
+	import MissingMark from '../../../lib/MissingMark.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
 	import { discardEdit } from '../../../lib/add-content/draft-store.ts';
 	import { fadeBackKey, ingredientCardState } from '../../../lib/ingredient-card-state.svelte.ts';
@@ -9,14 +11,12 @@
 	import {
 		allergenLabels,
 		incompleteAllergensLabel,
-		cancelLabel,
 		closeShoppingListLabel,
 		confirmDeleteRecipeLabel,
-		deleteLabel,
-		deleteRecipeQuestion,
 		dietLabel,
 		editLabel,
 		irreversibleLabel,
+		missingIngredientsLabel,
 		shoppingListLabel
 	} from '../../../lib/labels.ts';
 	import {
@@ -37,6 +37,7 @@
 	let { data } = $props();
 	const recipe = $derived(data.recipe);
 	const badge = $derived(dietLabel(recipe.diet, 'f'));
+	const missing = $derived(recipe.missingIngredients.length > 0);
 	// Writable deriveds: they start again at the servings of the recipe when another one is shown.
 	let servings = $derived(recipe.servings);
 	let text = $derived(String(recipe.servings));
@@ -44,12 +45,6 @@
 	// Groups are all or none per recipe (content validation). The lines of each run are sorted by name, with or without groups.
 	const grouped = $derived(recipe.ingredients.some((line) => line.group !== null));
 	let closeButton: HTMLButtonElement | undefined = $state();
-	// SvelteKit's focus reset after a navigation picks any [autofocus], hidden too: with JavaScript the button of
-	// the deletion has it only while the confirmation is open.
-	let keepButton: HTMLButtonElement | undefined = $state();
-	$effect(() => {
-		if (keepButton) keepButton.autofocus = false;
-	});
 
 	// The ingredient card beside the page column (42rem); it goes with the recipe.
 	const beside = ingredientCardState(42);
@@ -100,11 +95,18 @@
 </svelte:head>
 
 <article data-diet={recipe.diet}>
+	{#if missing}
+		<p class="missing">
+			<MissingMark />
+			{missingIngredientsLabel(recipe.missingIngredients)}
+		</p>
+	{/if}
 	<PhotoFrame src={photoPath('recipes', recipe)} alt={recipe.title} ratio="4 / 3" />
 
 	<p class="meta">
 		<span>{recipe.courseName}</span>
 		{#if badge}<span class="badge">{badge[0].toUpperCase() + badge.slice(1)}</span>{/if}
+		{#if missing}<MissingMark />{/if}
 		{#if data.canEdit}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
 			<a class="edit" href={editScreenPath('recipe', recipe.id, summaryId)}>{editLabel}</a>
@@ -138,9 +140,10 @@
 	{/if}
 	<div class="line"><span class="label">Autore</span> <span>{recipe.author}</span></div>
 
-	{#if recipe.allergens.length}
+	{#if recipe.allergens.length || missing}
 		<div class="line">
 			<span class="label">Allergeni</span>
+			{#if missing}<MissingMark />{/if}
 			<ul>
 				{#each orderAllergens(recipe.allergens) as allergen (allergen)}
 					<li>{allergenLabels[allergen]}</li>
@@ -222,7 +225,7 @@
 					<a
 						href={ingredientPath(line.id)}
 						data-ingredient-name
-						onclick={(e) => beside.open(e, line.id)}
+						onclick={line.missing ? undefined : (e) => beside.open(e, line.id)}
 					>
 						{line.name}
 					</a>
@@ -255,37 +258,13 @@
 	{/if}
 
 	{#if data.isOwner}
-		<div class="delete">
-			<button type="button" popovertarget="delete-recipe">{deleteLabel}</button>
-		</div>
-		<div
+		<ConfirmDelete
 			id="delete-recipe"
-			popover
-			role="dialog"
-			aria-labelledby="delete-recipe-title"
-			onbeforetoggle={(e) => (keepButton!.autofocus = e.newState === 'open')}
-		>
-			<h2 id="delete-recipe-title">{deleteRecipeQuestion(recipe.title)}</h2>
-			<p>{irreversibleLabel}</p>
-			<form
-				method="POST"
-				action="?/delete"
-				onsubmit={() => discardEdit(localStorage, 'recipe', recipe.id)}
-			>
-				<button type="submit">{confirmDeleteRecipeLabel}</button>
-				<!-- Focused when the popover opens, so that Enter does not delete. -->
-				<!-- svelte-ignore a11y_autofocus -->
-				<button
-					bind:this={keepButton}
-					type="button"
-					popovertarget="delete-recipe"
-					popovertargetaction="hide"
-					autofocus
-				>
-					{cancelLabel}
-				</button>
-			</form>
-		</div>
+			name={recipe.title}
+			message={irreversibleLabel}
+			confirmLabel={confirmDeleteRecipeLabel}
+			onsubmit={() => discardEdit(localStorage, 'recipe', recipe.id)}
+		/>
 	{/if}
 </article>
 
@@ -317,6 +296,13 @@
 	}
 	h1 {
 		margin: 0.25rem 0;
+	}
+	.missing {
+		padding: 0.5rem 0.75rem;
+		border: 2px solid var(--missing);
+		border-radius: 4px;
+		background: var(--missing-soft);
+		font-weight: 600;
 	}
 	.line {
 		display: flex;
@@ -406,45 +392,6 @@
 	}
 	.notes {
 		white-space: pre-line;
-	}
-	.delete {
-		display: flex;
-		justify-content: flex-end;
-		margin-top: 3rem;
-	}
-	.delete button,
-	#delete-recipe button {
-		padding: 0.6rem 1.25rem;
-		border: 1px solid var(--color-accent);
-		border-radius: 4px;
-		background: none;
-		color: var(--color-accent);
-		font: inherit;
-		cursor: pointer;
-	}
-	#delete-recipe {
-		width: min(26rem, 90vw);
-		margin: auto;
-		padding: 1.25rem;
-		border: 1px solid var(--color-line);
-		border-radius: 4px;
-		background: var(--color-paper);
-		color: var(--color-ink);
-	}
-	#delete-recipe::backdrop {
-		background: var(--color-ink);
-		opacity: 0.25;
-	}
-	#delete-recipe h2 {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		font-size: 1.25rem;
-	}
-	#delete-recipe form {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
 	}
 	.shopping {
 		display: flex;

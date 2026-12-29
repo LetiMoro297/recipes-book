@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { NewEntries } from '../../add-content/new-entries.ts';
 import type { Db } from '../db/index.ts';
@@ -60,6 +60,31 @@ export const ingredientChildren = (
 	...allergens.map((allergen) => db.insert(t.ingredientAllergen).values({ ingredientId, allergen }))
 ];
 
+/**
+ * The statements that write a restored ingredient over its deleted row, but for what comes after the row. The name is
+ * null, so refused, when the row is not deleted any more: someone else restored it.
+ */
+function restoreStatements(db: Db, row: typeof t.ingredient.$inferInsert) {
+	const { id, ...values } = row;
+	return [
+		db
+			.update(t.ingredient)
+			.set({
+				...values,
+				// Null, not undefined: Drizzle would leave the old value.
+				description: values.description ?? null,
+				photo: values.photo ?? null,
+				deleted: false,
+				name: sql`(select ${values.name} from ${t.ingredient} where ${t.ingredient.id} = ${id} and ${t.ingredient.deleted})`
+			})
+			.where(eq(t.ingredient.id, id)),
+		db.delete(t.ingredientMonth).where(eq(t.ingredientMonth.ingredientId, id)),
+		db.delete(t.ingredientOrigin).where(eq(t.ingredientOrigin.ingredientId, id)),
+		db.delete(t.ingredientAllergen).where(eq(t.ingredientAllergen.ingredientId, id)),
+		db.delete(t.ingredientPhoto).where(eq(t.ingredientPhoto.ingredientId, id))
+	];
+}
+
 /** The statements that write new list entries; courses and categories go after the existing ones. */
 function entryStatements(
 	db: Db,
@@ -87,10 +112,10 @@ export function contentStatements(
 ) {
 	// One row per statement: a statement has at most 100 parameters.
 	const inserts = entryStatements(db, c.newEntries ?? {});
-	for (const { months, origin, allergens, photoBytes, ...row } of c.ingredients) {
+	for (const { months, origin, allergens, photoBytes, restores, ...row } of c.ingredients) {
 		const ingredientId = row.id;
 		inserts.push(
-			db.insert(t.ingredient).values(row),
+			...(restores ? restoreStatements(db, row) : [db.insert(t.ingredient).values(row)]),
 			...ingredientChildren(db, ingredientId, { months, origin, allergens })
 		);
 		if (photoBytes) {

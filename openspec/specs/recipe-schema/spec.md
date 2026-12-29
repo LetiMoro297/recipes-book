@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the domain tables of recipes, ingredients and their extensible lists, and the constraints the database enforces on them. The database is filled by the content import; checks SQLite cannot do simply are left to it.
-
 ## Requirements
-
 ### Requirement: Names are unique ignoring case
 The `name` of an ingredient and the `name` of an entry of each list table SHALL be unique within its table, ignoring case. The recipe `title` SHALL NOT be constrained.
 
@@ -343,12 +341,24 @@ The database SHALL have a `recipe_photo` table and an `ingredient_photo` table, 
 - **THEN** the two have different series
 
 ### Requirement: Ingredient version
-`ingredient` SHALL have the required integer column `version`, 1 by default, which grows by one at every saved edit of the ingredient. The migration that adds it SHALL NOT drop or recreate any table.
+`ingredient` SHALL have the required integer column `version`, 1 by default, which grows by one at every saved edit. An ingredient added or restored from the site SHALL start at a random series number times 1,000,000, plus 1, as a recipe; those already stored or imported are of series 0. The migration that added the column SHALL NOT drop or recreate any table.
 
 #### Scenario: Existing database
 - **WHEN** the migrations are applied to a database that holds ingredients with months, origins, allergens and photos, used by recipes
 - **THEN** each ingredient has `version` 1 and no other row or value has changed
 
 #### Scenario: Growing
-- **WHEN** an ingredient is added and then edited twice
-- **THEN** its `version` is 1, then 2, then 3
+- **WHEN** an ingredient is added from the site and then edited twice
+- **THEN** its `version` is s × 1,000,000 + 1, then + 2, then + 3, with the same series s of at least 1
+
+#### Scenario: Added again
+- **WHEN** an unused ingredient is added, deleted and added again
+- **THEN** the two have different series
+
+### Requirement: Deleted ingredient mark
+`ingredient` SHALL have the required boolean column `deleted`, false by default. The migration that adds it SHALL NOT drop or recreate any table.
+
+#### Scenario: Existing database with the mark
+- **WHEN** the migrations are applied to a database that holds ingredients used by recipes
+- **THEN** no ingredient is deleted and no other row or value has changed
+

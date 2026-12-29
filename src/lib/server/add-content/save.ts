@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { draftId } from '../../add-content/draft.ts';
 import type { PageError } from '../../add-content/page-error.ts';
@@ -9,7 +9,7 @@ import {
 	invalidDraftError,
 	saveFailedError
 } from '../../labels.ts';
-import { newVersion, sameSeries } from '../../recipe-version.ts';
+import { newVersion, sameSeries } from '../../version.ts';
 import { contentStatements, ingredientChildren, recipeChildren } from '../content/write.ts';
 import type { Ingredient, Recipe } from '../content/types.ts';
 import type { Db } from '../db/index.ts';
@@ -39,16 +39,29 @@ export type SaveResult =
 type Refused = Extract<SaveResult, { ok: false }>;
 
 /** Gives each row the photo sent for it. The column only says that there is one: the format is told by the bytes. */
-function attachPhotos({ recipes, ingredients }: Rows, photos: Map<string, Uint8Array>) {
+function attachPhotos(
+	{ recipes, ingredients }: Rows,
+	addition: Addition,
+	photos: Map<string, Uint8Array>
+) {
 	const attach = (row: Rows['recipes' | 'ingredients'][number], entry: string) => {
 		const bytes = photos.get(entry);
 		if (bytes) Object.assign(row, { photo: `${row.id}.jpg`, photoBytes: bytes });
 	};
 	for (const r of recipes) attach(r, 'photo');
-	for (const i of ingredients) attach(i, recipes.length ? `photo:${i.id}` : 'photo');
+	// By the draft's id, which a restored row may not have; the rows are in the order of the drafts.
+	for (const [i, row] of ingredients.entries())
+		attach(row, recipes.length ? `photo:${draftId(addition.ingredients[i])}` : 'photo');
 }
 
-/** The rows of a parsed addition with the photos of its form, or all its errors. */
+/** The ids of the deleted ingredients the rows write over. */
+const restoredBy = ({ ingredients }: Rows) =>
+	new Set(ingredients.filter((i) => i.restores).map((i) => i.id));
+
+/**
+ * The rows of a parsed addition with the photos of its form, or all its errors. New and restored ingredients start a
+ * series of versions: set here, after the check, so no request can choose it.
+ */
 async function rowsToSave(addition: Addition, existing: Existing, form: FormData) {
 	const slots = addition.recipe
 		? photoSlots(
@@ -60,13 +73,14 @@ async function rowsToSave(addition: Addition, existing: Existing, form: FormData
 	const checked = checkAddition(addition, existing);
 	const errors = [...(checked.ok ? [] : checked.errors), ...photoErrors];
 	if (!checked.ok || errors.length) return { ok: false, status: 400, errors } satisfies Refused;
-	attachPhotos(checked.rows, photos);
+	attachPhotos(checked.rows, addition, photos);
+	for (const row of checked.rows.ingredients) row.version = newVersion();
 	return checked;
 }
 
 /** The answer to a write that failed, from what the database holds now: a conflict on an ingredient or a failure. */
-function writeFailure(e: unknown, addition: Addition, now?: Existing): Refused {
-	const again = now && checkAddition(addition, now, true);
+function writeFailure(e: unknown, addition: Addition, rows: Rows, now?: Existing): Refused {
+	const again = now && checkAddition(addition, now, restoredBy(rows));
 	if (again && !again.ok) return { ok: false, status: 400, errors: again.errors };
 	// Drizzle's own message is the whole statement, photos included; D1's is in the cause.
 	console.error('Save failed:', e instanceof Error && e.cause ? e.cause : e);
@@ -85,10 +99,10 @@ export async function saveAddition(
 	addition: Addition,
 	form: FormData
 ): Promise<SaveResult> {
-	const id = draftId(addition.recipe ?? addition.ingredients[0]);
-	const recipeId = addition.recipe && id;
+	const recipeId = addition.recipe && draftId(addition.recipe);
 	const checked = await rowsToSave(addition, await readExisting(db, recipeId), form);
 	if (!checked.ok) return checked;
+	const id = recipeId ?? checked.rows.ingredients[0].id;
 	// Set here, after the check: no request can choose it.
 	for (const row of checked.rows.recipes) Object.assign(row, { author, version: newVersion() });
 
@@ -103,7 +117,8 @@ export async function saveAddition(
 		return { ok: true, id };
 	} catch (e) {
 		// A database that does not answer now either is not a conflict.
-		return writeFailure(e, addition, await readExisting(db, recipeId).catch(() => undefined));
+		const now = await readExisting(db, recipeId).catch(() => undefined);
+		return writeFailure(e, addition, checked.rows, now);
 	}
 }
 
@@ -189,7 +204,7 @@ export async function saveRecipeEdit(
 	if (!sameSeries(existing.recipeVersion, version)) return;
 	if (existing.recipeVersion !== version) return conflict;
 
-	const parsed = parseRecipeDraft(form.get('draft'), await readChoices(db));
+	const parsed = parseRecipeDraft(form.get('draft'), await readChoices(db, id));
 	if (!parsed.ok) return { ...parsed, status: 400 };
 	const addition = { ...parsed.draft, editing: id };
 	const checked = await rowsToSave(addition, existing, form);
@@ -201,7 +216,7 @@ export async function saveRecipeEdit(
 		const now = await readExisting(db, id).catch(() => undefined);
 		if (now && !sameSeries(now.recipeVersion, version)) return;
 		if (now && now.recipeVersion !== version) return conflict;
-		return writeFailure(e, addition, now);
+		return writeFailure(e, addition, checked.rows, now);
 	}
 }
 
@@ -229,6 +244,36 @@ export async function deleteRecipe(db: Db, userId: number, id: string): Promise<
 	}
 }
 
+/**
+ * Deletes an ingredient and logs it, all or nothing: one that recipes use stays as deleted, without its photo, so
+ * that they keep their lines; an unused one is removed, and the database removes its months, origins and allergens.
+ * `false` when there is no such ingredient, or it is already deleted.
+ */
+export async function deleteIngredient(db: Db, userId: number, id: string): Promise<boolean> {
+	const found = and(eq(ingredient.id, id), eq(ingredient.deleted, false));
+	// Decided inside the batch: a recipe saved since any earlier read counts.
+	const used = sql`exists (select 1 from ${recipeIngredient} where ${recipeIngredient.ingredientId} = ${id})`;
+	try {
+		await db.batch([
+			// The lock, as for a recipe.
+			db.insert(activity).values({
+				at: new Date(),
+				action: 'delete_ingredient',
+				userId: sql`(select ${userId} from ${ingredient} where ${found})`,
+				detail: id
+			}),
+			db.update(ingredient).set({ deleted: true, photo: null }).where(and(found, used)),
+			db.delete(ingredientPhoto).where(eq(ingredientPhoto.ingredientId, id)),
+			// Only an unused one is still not deleted.
+			db.delete(ingredient).where(found)
+		]);
+		return true;
+	} catch (e) {
+		if ((await db.select({ id: ingredient.id }).from(ingredient).where(found)).length) throw e;
+		return false;
+	}
+}
+
 /** The statements that replace an ingredient, but for its id, if it still has this version. */
 function ingredientEditStatements(
 	db: Db,
@@ -244,7 +289,7 @@ function ingredientEditStatements(
 		db.insert(activity).values({
 			at: new Date(),
 			action: 'edit_ingredient',
-			userId: sql`(select ${userId} from ${ingredient} where ${ingredient.id} = ${id} and ${ingredient.version} = ${version})`,
+			userId: sql`(select ${userId} from ${ingredient} where ${ingredient.id} = ${id} and ${ingredient.version} = ${version} and not ${ingredient.deleted})`,
 			detail: id
 		}),
 		// Before the update: a new category must exist when the ingredient takes it.
@@ -276,19 +321,21 @@ function ingredientEditStatements(
 	];
 }
 
-/** As `saveRecipeEdit`, for an ingredient. */
+/** As `saveRecipeEdit`, for an ingredient; a deleted one does not exist. */
 export async function saveIngredientEdit(
 	db: Db,
 	userId: number,
 	id: string,
 	form: FormData
 ): Promise<SaveResult | undefined> {
-	const versionIn = ({ ingredients }: Existing) => ingredients.find((i) => i.id === id)?.version;
+	const versionIn = ({ ingredients }: Existing) =>
+		ingredients.find((i) => i.id === id && !i.deleted)?.version;
 	const existing = await readExisting(db);
 	const stored = versionIn(existing);
 	if (stored === undefined) return;
 	const version = sentVersion(form);
 	if (version === undefined) return invalid;
+	if (!sameSeries(stored, version)) return;
 	if (stored !== version) return ingredientConflict;
 
 	const parsed = parseIngredientDraft(form.get('draft'), await readChoices(db));
@@ -303,7 +350,8 @@ export async function saveIngredientEdit(
 		return { ok: true, id };
 	} catch (e) {
 		const now = await readExisting(db).catch(() => undefined);
+		if (now && !sameSeries(versionIn(now), version)) return;
 		if (now && versionIn(now) !== version) return ingredientConflict;
-		return writeFailure(e, addition, now);
+		return writeFailure(e, addition, checked.rows, now);
 	}
 }

@@ -71,6 +71,17 @@ format; they are never imported. The rest of this page describes that format.
   [ADR 0011](adr/0011-deleting-recipes.md)): `deleteRecipe` in `save.ts` removes the recipe with its tools,
   ingredient lines, steps and photo and logs it (`delete_recipe`) in one batch. Ingredients and tools stay. Saving an
   edit of a deleted recipe answers 404.
+- **Deleting an ingredient** ("Elimina" at the end of its page, after a confirmation that warns when recipes use it;
+  owner only, [ADR 0012](adr/0012-deleting-ingredients.md)): `deleteIngredient` in `save.ts`, logged
+  `delete_ingredient`, in one batch. An unused ingredient is removed. A used one stays as `ingredient.deleted`,
+  without its photo, its id and name still taken: it is not listed, offered or editable, and its page is the red
+  "Ingrediente mancante!". The recipes keep their lines, say what is missing, count diet and allergens without it
+  (with a warning triangle) and are light red in the schedario; their edit may keep the line (`Choices.kept`).
+  - **Restoring**: creating an ingredient with the same name (ignoring case, accents and punctuation), alone or in
+    a recipe, writes over the deleted row and keeps its id (the last name, after a rename).
+  - **Versions**: as for a recipe, an ingredient added or restored from the site starts a random series, so an old
+    edit of a deleted ingredient answers 404.
+- **Ingredient files** accept `deleted: true`, which loads a deleted ingredient; the backup writes it.
 - **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
   signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
   have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another

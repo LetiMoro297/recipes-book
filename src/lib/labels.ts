@@ -92,9 +92,18 @@ export const useTitleLabel = (title: string) => `Usa «${title}»`;
 export const keepTitleLabel = (title: string) => `Tieni «${title}»`;
 export const editLabel = 'Modifica';
 export const deleteLabel = 'Elimina';
-export const deleteRecipeQuestion = (title: string) => `Eliminare «${title}»?`;
+export const deleteQuestion = (title: string) => `Eliminare «${title}»?`;
 export const irreversibleLabel = 'Non si può annullare.';
 export const confirmDeleteRecipeLabel = 'Sì, elimina la ricetta';
+export const confirmDeleteIngredientLabel = "Sì, elimina l'ingrediente";
+export const usedIngredientWarning = (recipes: number) =>
+	recipes === 1
+		? 'Attenzione: 1 ricetta usa questo ingrediente e risulterà incompleta.'
+		: `Attenzione: ${recipes} ricette usano questo ingrediente e risulteranno incomplete.`;
+export const missingScreenTitle = 'Ingrediente mancante!';
+export const missingIngredientsLabel = (names: string[]) =>
+	`${names.length === 1 ? 'Manca un ingrediente' : 'Mancano degli ingredienti'}: ${names.join(', ')}.`;
+export const missingMarkLabel = 'Può essere incompleto: manca un ingrediente';
 export const fixLabel = 'Correggi';
 export const resumeRecipeLabel = 'Riprendi la ricetta iniziata';
 export const resumeIngredientLabel = "Riprendi l'ingrediente iniziato";

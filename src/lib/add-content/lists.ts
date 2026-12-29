@@ -1,4 +1,4 @@
-import { completeEntriesError, noIdError } from '../labels.ts';
+import { completeEntriesError, idExistsError, noIdError } from '../labels.ts';
 import { choicesOf } from './choices.ts';
 import type { Choices } from './choices.ts';
 import { addNewIngredient, emptyRecipeDraft, pendingIngredients } from './draft.ts';
@@ -42,7 +42,10 @@ export const entryOptions = (
 ): Option[] => [
 	...choicesOf(f, choices),
 	...(f.source === 'ingredients'
-		? Object.entries(newIngredients).map(([value, label]) => ({ value, label }))
+		? [
+				...(choices.kept ?? []).map(({ id, name }) => ({ value: id, label: name })),
+				...Object.entries(newIngredients).map(([value, label]) => ({ value, label }))
+			]
 		: [])
 ];
 
@@ -106,29 +109,48 @@ export function pruneNewIngredients(draft: Draft): Draft {
 	};
 }
 
+/**
+ * The ingredients that some line asks anew although the recipe has them deleted (`anew`): they are registered because
+ * of those lines, not of the ones that keep the deleted ingredient under the same id.
+ */
+const askedAnew = (entries: Entry[]) =>
+	new Set(entries.filter((e) => e.anew).map((e) => e.ingredient as string));
+
 /** A new draft with the entries of a list (removed when empty), new ingredients and list entries pruned. */
 function withList(draft: Draft, list: ListKey, entries: Entry[]): Draft {
 	const { [list]: _, ...rest } = draft; // eslint-disable-line @typescript-eslint/no-unused-vars
-	const next = entries.length ? { ...rest, [list]: entries } : rest;
+	const next: Draft = entries.length ? { ...rest, [list]: entries } : rest;
+	const still = askedAnew(entries);
+	const dropped = [...askedAnew(entriesOf(draft, list))].filter((id) => !still.has(id));
+	if (dropped.length)
+		next.new_ingredients = Object.fromEntries(
+			Object.entries(newIngredientsOf(next)).filter(([id]) => !dropped.includes(id))
+		);
 	return pruneNewEntries(pruneNewIngredients(next));
 }
 
 /**
  * Sets (or with `undefined` removes) a value of entry `number`, an existing one or `length + 1` to start one;
- * `undefined` for any other number. Removing the quantity removes the unit; an empty entry is removed.
+ * `undefined` for any other number. Removing the quantity removes the unit; an empty entry is removed. `anew` says
+ * that the ingredient set restores a deleted one the recipe has (`askedAnew`).
  */
 export function setEntryValue(
 	draft: Draft,
 	list: ListKey,
 	number: number,
 	key: string,
-	value: unknown
+	value: unknown,
+	anew?: boolean
 ): Draft | undefined {
 	const entries = entriesOf(draft, list);
 	const cap = Math.min(entries.length + 1, maxEntries);
 	if (!Number.isInteger(number) || number < 1 || number > cap) return;
 	const { [key]: _, ...entry } = entries[number - 1] ?? {}; // eslint-disable-line @typescript-eslint/no-unused-vars
 	if (value !== undefined) entry[key] = value;
+	if (key === 'ingredient') {
+		delete entry.anew;
+		if (anew) entry.anew = true;
+	}
 	if (key === 'quantity' && value === undefined) delete entry.unit;
 	const empty = !Object.keys(entry).length;
 	if (empty && number > entries.length) return draft;
@@ -161,18 +183,28 @@ export function setGrouped(draft: Draft, list: ListKey, grouped: boolean): Draft
 	return withList(next, list, entries);
 }
 
-/** The id of a typed ingredient name: an existing ingredient's, or a new one's with its `name`; an error without an id. */
+/**
+ * The id of a typed ingredient name: an existing ingredient's, or a new one's with its `name`; an error without an id.
+ * `held` is the ingredient the line has: a deleted one stays when its name is typed, and only there. The old name of
+ * a renamed one is an error: a new ingredient would take the id its lines have.
+ */
 export function resolveIngredient(
 	text: string,
-	choices: Choices
+	choices: Choices,
+	held?: unknown
 ):
 	| { value: string; name?: string; error?: undefined }
 	| { value?: undefined; name?: undefined; error: string } {
 	const name = text.trim();
 	const id = idFromName(name);
 	if (!id) return { error: noIdError };
-	const existing = choices.ingredients.find((c) => c.id === id || idFromName(c.name) === id);
-	return existing ? { value: existing.id } : { value: id, name };
+	const kept = choices.kept?.find((c) => c.id === held && idFromName(c.name) === id);
+	const existing =
+		kept ?? choices.ingredients.find((c) => c.id === id || idFromName(c.name) === id);
+	if (existing) return { value: existing.id };
+	if (choices.kept?.some((c) => c.id === id && idFromName(c.name) !== id))
+		return { error: idExistsError(id) };
+	return { value: id, name };
 }
 
 /** Registers a new ingredient through the core, without mutating the draft. */
@@ -182,9 +214,16 @@ export function registerIngredient(draft: Draft, name: string): Draft {
 	return { ...draft, new_ingredients: recipe.new_ingredients };
 }
 
-/** The name of an ingredient id: the database's, a registered new one's, or the id. */
+/** The name of an ingredient id: the database's, a registered new one's, a deleted one's, or the id. */
 export const ingredientName = (id: string, draft: Draft, choices: Choices) =>
-	choices.ingredients.find((c) => c.id === id)?.name ?? newIngredientsOf(draft)[id] ?? id;
+	choices.ingredients.find((c) => c.id === id)?.name ??
+	newIngredientsOf(draft)[id] ??
+	choices.kept?.find((c) => c.id === id)?.name ??
+	id;
+
+/** Whether a line's ingredient is a deleted one that no new ingredient is going to restore. */
+export const isMissingIngredient = (id: unknown, draft: Draft, choices: Choices) =>
+	!isNewIngredient(id, draft, choices) && !!choices.kept?.some((c) => c.id === id);
 
 /** Whether a line's ingredient is a registered new one. */
 export const isNewIngredient = (id: unknown, draft: Draft, choices: Choices) =>

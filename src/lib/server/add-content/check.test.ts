@@ -43,7 +43,7 @@ const existing = {
 	],
 	recipeExists: false
 };
-const errorsOf = (addition: Addition, state = existing, retry = false) => {
+const errorsOf = (addition: Addition, state = existing, retry?: Set<string>) => {
 	const result = checkAddition(addition, state, retry);
 	return result.ok ? [] : result.errors;
 };
@@ -185,7 +185,7 @@ describe('recipe with its new ingredients', () => {
 
 	it('says on a retry that a new ingredient was just added by someone else', () => {
 		const addition = { recipe: using(['Aglio']), ingredients: [ingredient({ name: 'Aglio' })] };
-		expect(errorsOf(addition, existing, true)).toEqual([
+		expect(errorsOf(addition, existing, new Set())).toEqual([
 			{
 				message: '"Aglio" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.'
 			}

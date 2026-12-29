@@ -4,7 +4,7 @@
 A small card about an ingredient, opened beside the recipe card or the recipe page where there is room: when it opens, what it shows and how it closes.
 ## Requirements
 ### Requirement: Ingredient card opening
-Where there is room (see "Room for the ingredient card"), a plain click or Enter on an ingredient name of the recipe card on `/schedario`, or of the ingredient lines of a recipe page, SHALL open that ingredient's card instead of following the link. The address and the history do not change. A modified or middle click does what the browser does with a link.
+Where there is room (see "Room for the ingredient card"), a plain click or Enter on an ingredient name of the recipe card on `/schedario`, or of the ingredient lines of a recipe page, SHALL open that ingredient's card instead of following the link. The address and the history do not change. A modified or middle click does what the browser does with a link. A deleted ingredient's name SHALL open no card: the link is followed.
 
 #### Scenario: Open from the card index (manual)
 - **WHEN** at 1280 pixels wide a recipe card is open on `/schedario` and the ingredient "Aglio" is clicked
@@ -21,6 +21,10 @@ Where there is room (see "Room for the ingredient card"), a plain click or Enter
 #### Scenario: Plain links in the server HTML
 - **WHEN** a recipe page is requested over HTTP
 - **THEN** each ingredient name is a link to `/ingredienti/<id>` and the HTML has no ingredient card; without JavaScript the links work
+
+#### Scenario: Missing ingredient
+- **WHEN** at 1280 pixels wide the name of a deleted ingredient is clicked on a recipe page
+- **THEN** its page with "Ingrediente mancante!" opens and no card shows
 
 ### Requirement: Room for the ingredient card
 There is room when the empty space to the right of the content is at least 18rem (288 px): the content is the recipe card (32rem) on `/schedario` and the page column (42rem) on a recipe page, both centred. Without room, as on phones, the ingredient name SHALL be a plain link to the full ingredient page.
@@ -64,7 +68,7 @@ The ingredient card SHALL look like the recipe card: the same paper, border and 
 - **THEN** each reads as a paper card in its diet colour, matching the recipe card, and hides nothing of the recipe card, the column or the arrow; manual step in `docs/manual-steps.md`
 
 ### Requirement: Another ingredient replaces the card
-While an ingredient card is open, clicking an ingredient name SHALL show that ingredient in it: there is never more than one ingredient card. Clicking the name of the ingredient already shown leaves it open.
+While an ingredient card is open, clicking an ingredient name SHALL show that ingredient in it: there is never more than one ingredient card. Clicking the name of the ingredient already shown leaves it open. A deleted ingredient's name is followed as a link instead (see "Ingredient card opening").
 
 #### Scenario: Replace (manual)
 - **WHEN** "Aglio" is clicked, then "Pasta", then "Pasta" again

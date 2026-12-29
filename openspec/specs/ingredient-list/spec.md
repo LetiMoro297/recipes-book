@@ -18,7 +18,7 @@ The page SHALL follow the paper cookbook look of ADR 0003 (the custom properties
 - **THEN** the names are listed in the cookbook palette, as links in the content column; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient list content
-The site SHALL serve at `/ingredienti` (`ingredientsPath`, capability `site-urls`) a page listing every ingredient of the database (its name) as a link to its ingredient page, `/ingredienti/<id>` (`ingredientPath(id)`). The data comes from the database filled by the content import, read on every request. When the database holds no ingredient, the page SHALL show "Nessun ingrediente." instead of the list.
+The site SHALL serve at `/ingredienti` (`ingredientsPath`, capability `site-urls`) a page listing every ingredient of the database that is not deleted (its name) as a link to its ingredient page, `/ingredienti/<id>` (`ingredientPath(id)`). The data is read from the database on every request. With no ingredient to list, the page SHALL show "Nessun ingrediente." instead of the list.
 
 #### Scenario: Page served
 - **WHEN** the database holds the ingredients `aglio` ("Aglio") and `olio` ("Olio") and `GET /ingredienti` is requested over HTTP
@@ -35,6 +35,10 @@ The site SHALL serve at `/ingredienti` (`ingredientsPath`, capability `site-urls
 #### Scenario: Reflects the database
 - **WHEN** the content import adds an ingredient while the server runs and `/ingredienti` is requested again
 - **THEN** the list shows it without restarting the server
+
+#### Scenario: One deleted
+- **WHEN** the database holds `olio` and the deleted `aglio`
+- **THEN** the list has only "Olio"
 
 ### Requirement: Ingredient list page layout
 The `<title>` of the ingredient list page SHALL be "Ingredienti – Ricettario collaborativo" and the page SHALL have one visible `h1`, "Ingredienti". The page has the site header and the menu (capability `site-menu`) and no back link. Ingredient names are shown as text: markup in them is escaped.

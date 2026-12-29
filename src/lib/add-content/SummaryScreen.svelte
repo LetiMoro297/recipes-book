@@ -19,6 +19,7 @@
 		summaryTitle,
 		uploadFailedError
 	} from '../labels.ts';
+	import MissingMark from '../MissingMark.svelte';
 	import { entryPath, entryScreen, isEntryList, screenById, screenPath } from './flow.ts';
 	import { pendingOf } from './lists.ts';
 	import type { PageError } from './page-error.ts';
@@ -101,6 +102,7 @@
 									<span>
 										{#if e.group}<span class="group">{e.group}</span>{/if}
 										{e.text}
+										{#if e.missing}<MissingMark />{/if}
 										{#if e.isNew}<span class="mark">{newMark}</span>{/if}
 									</span>
 								</li>

@@ -16,6 +16,7 @@
 		toCompleteLabel,
 		upLabel
 	} from '../labels.ts';
+	import MissingMark from '../MissingMark.svelte';
 	import { entryPath } from './flow.ts';
 	import type { EntryScreen, Screen } from './flow.ts';
 	import { maxEntries } from './limits.ts';
@@ -89,6 +90,7 @@
 					<p class="entry">
 						{#if row.group}<span class="group">{row.group}</span>{/if}
 						<span class="text">{row.text}</span>
+						{#if row.missing}<MissingMark />{/if}
 						{#if row.isNew}<span class="mark">{newMark}</span>{/if}
 					</p>
 					{#if row.problem}

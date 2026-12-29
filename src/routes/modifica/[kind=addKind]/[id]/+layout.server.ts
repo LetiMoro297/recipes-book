@@ -15,7 +15,8 @@ export const load = async ({ locals, params }) => {
 	if (!kind) error(404);
 	const db = getDb();
 	const read = kind === 'recipe' ? readRecipeToEdit : readIngredientToEdit;
-	const [choices, item] = await Promise.all([readChoices(db), read(db, params.id)]);
+	const recipeId = kind === 'recipe' ? params.id : undefined;
+	const [choices, item] = await Promise.all([readChoices(db, recipeId), read(db, params.id)]);
 	if (!item) error(404);
 	return { kind, choices, item };
 };

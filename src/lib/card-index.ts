@@ -38,8 +38,10 @@ export const titleParts = (title: string, indexTitle?: string | null) => {
 };
 
 /** The ingredients of the lines, each once, in order of first appearance. */
-export const cardIngredients = (lines: { id: string; name: string }[]) => [
-	...new Map(lines.map(({ id, name }) => [id, { id, name }])).values()
+export const cardIngredients = (lines: { id: string; name: string; missing?: boolean }[]) => [
+	...new Map(
+		lines.map(({ id, name, missing }) => [id, { id, name, ...(missing && { missing }) }])
+	).values()
 ];
 
 /** The id named by a URL hash (`#torta`) when it is one of `ids`. */

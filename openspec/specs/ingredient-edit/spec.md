@@ -143,7 +143,7 @@ The section "Foto" of the edit SHALL show the current photo with "Togli". Choosi
 - **THEN** the answer is HTTP 400 with the error of adding, and the ingredient and its photo are unchanged
 
 ### Requirement: Concurrent ingredient save refused
-A save SHALL be refused with HTTP 409, writing nothing, when the ingredient was saved after the edit started, also between the check and the write. The error SHALL be "Nel frattempo questo ingrediente è stato modificato: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.". The answers stay on the summary.
+A save SHALL be refused with HTTP 409, writing nothing, when the ingredient was saved after the edit started, also between the check and the write. The error SHALL be "Nel frattempo questo ingrediente è stato modificato: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.". The answers stay on the summary. An ingredient deleted in the meantime, restored or added again included, answers HTTP 404 instead (capability `ingredient-delete`).
 
 #### Scenario: Second save
 - **WHEN** two editors open `aglio`, the first saves and then the second saves another name

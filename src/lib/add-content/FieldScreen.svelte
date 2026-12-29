@@ -30,7 +30,7 @@
 	import type { NewEntry } from './new-entries.ts';
 	import type { ScreenProps } from './screens.ts';
 	import { titleCase } from './title-case.ts';
-	import { commit, inputOf, readInput, submit } from './wizard.ts';
+	import { commit, heldIngredient, inputOf, readInput, submit } from './wizard.ts';
 	import type { Input } from './wizard.ts';
 
 	let {
@@ -89,14 +89,14 @@
 	let casing = $state<{ kept: string; suggested: string }>();
 	let useButton = $state<HTMLButtonElement>();
 
-	const error = $derived(touched ? readInput(screen, input, all).error : undefined);
+	const error = $derived(touched ? readInput(screen, input, all, draft).error : undefined);
 	const blank = $derived(typeof input === 'string' ? !input.trim() : !input.length);
 	const describedby = $derived(error ? 'hint answer-error' : 'hint');
 	const first = $derived(progress?.index === 1);
 	/** The name of a new ingredient being typed, for the live note. */
 	const newName = $derived(
 		entry && field.key === 'ingredient' && typeof input === 'string'
-			? resolveIngredient(input, choices).name
+			? resolveIngredient(input, choices, heldIngredient(screen, draft)).name
 			: undefined
 	);
 
