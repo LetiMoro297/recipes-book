@@ -75,3 +75,72 @@ The code follows `design.md`: one pure module shared by client and server, and n
 - `src/lib/add-content/draft-store.ts`: the edited doc comment on `sanitizeDraft` is unevenly wrapped.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-29 — FAIL
+
+The only blocking finding is a small quality one: a duplicated helper. I found no behaviour or spec defect.
+
+### Alignment
+- Proposal, delta specs, design and tasks agree with each other.
+- The `MODIFIED` "Inputs by kind" keeps the main spec's scenarios. It replaces the "Nessuna scelta disponibile." rule, as the proposal says.
+- I found no conflict with the other main requirements I searched (draft parser, `readChoices`, refusal of an unknown course).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate list-add --strict` | pass |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 94 files, 1022 tests passed |
+| `npm run test:e2e -- tests/e2e/add-wizard.spec.ts` | 14 passed |
+| `tests/e2e/browser/add-recipe.spec.ts` | **not run** (no browser starts in the sandbox); read only |
+
+`git status` was clean after the checks.
+
+### Completeness
+Tasks: 10/10. Requirements: 10/10 (9 in `list-entries`, 1 modified in `site-add-wizard`).
+
+### Scenarios
+Short names: `NE` = `src/lib/add-content/new-entries.ts`, `FS` = `FieldScreen.svelte`, `NES` = `NewEntryScreen.svelte`, `ne.test` = `new-entries.test.ts`, `wiz.test` = `new-entries-wizard.test.ts`, `browser` = `tests/e2e/browser/add-recipe.spec.ts:121`.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Altro on the list questions | Which questions | yes | `FS:185,208`; `screens.test.ts:115`, `wiz.test:152` |
+| | Text screen | yes | `NES`; `wiz.test:36` |
+| Confirming a new entry | Course | yes | `FS:128`; `browser` |
+| | Tool | yes | `FS:128-133`; `wiz.test:160`, `browser` |
+| | Back and wrong names | yes | `NES:50`, `FS:123`; `wiz.test:47`, `browser` |
+| Cleaned entries | Cleaning | yes | `NE:21`; `ne.test:20` |
+| Equal entries are reused | Existing entry | yes | `NE:34`; `ne.test:28` |
+| | Plural of a unit | yes | `NE:34`; `ne.test:33`, `wiz.test:197` |
+| | New entry typed twice | yes | `NE:60`; `wiz.test:201` |
+| Plural of a new unit | Plural given | yes | `NE:68`; `wiz.test:90`, `browser` |
+| | Skipped or reused | yes | `NES:50`; `wiz.test:186` |
+| Part of the draft | Category of two new ingredients | yes | `NE:94`; `wiz.test:101` |
+| | Unused entry | yes | `NE:172`; `wiz.test:57` |
+| | Damaged draft | yes | `NE:123`; `wiz.test:75`, `ne.test:69` |
+| Saved with the content | Recipe with new entries | yes | `write.ts:51`; `aggiungi/save.test.ts:535`, `browser` |
+| | Ingredient and edit | yes | `write.ts:51`; `aggiungi/save.test.ts:553`, `modifica/save.test.ts:237` |
+| | Refused save | yes | `aggiungi/save.test.ts:577`, `modifica/save.test.ts:243` |
+| Server does not trust them | Added by someone else | yes | `submit.ts:62`; `aggiungi/save.test.ts:563` |
+| | Hand-built request | yes | `submit.ts:62`; `submit.test.ts:284,302` |
+| Same id, different name | Taken id | yes | `NE:34`; `aggiungi/save.test.ts:535` |
+| Inputs by kind | Choice / No options | yes | `FS:208`; `screens.test.ts:87,111` |
+| | Several choices / Numbers | yes | `screens.test.ts:97,72` |
+
+### Quality
+The code follows `design.md`: one pure module for the rules, `withNewEntries` applied by the hosts, and the server resolving entries before it parses. It adds no dependency and changes nothing out of scope. The one exception is below.
+
+### Blocking findings
+1. [quality] `src/lib/add-content/new-entries.ts:108`: the change adds a third identical copy of the `isRecord` type guard.
+   - **Other copies:** `src/lib/add-content/draft-store.ts:79` and `src/lib/server/add-content/submit.ts:35`.
+   - **Expected:** one exported definition, imported where needed (no duplicated functionality).
+   - **Reproduce:** `grep -rn "const isRecord" src`.
+
+### Non-blocking notes
+- `draft-store.ts` `sanitizeDraft` keeps a well-formed new entry even if no answer uses it, for example when the answer that used it was dropped as damaged. It goes at the next screen left, and the server ignores it at save.
+- If someone else saves an entry with the same name but a different id, the wizard lists that name twice until the save. The save then reuses the stored one.
+- "Precedente" on the text screens, and picking a new entry back into the question, are tested only by the browser test, which CI runs. `wiz.test:160` rebuilds the steps of `chooseNewEntry` instead of exercising it.
+
+Temporary files: none left
