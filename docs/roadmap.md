@@ -9,11 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `recipe-edit` | feat | Edit recipes, photo included (add, replace, remove), for the level `edit`: from the recipe page to the wizard summary filled with the data, same screens as adding. The address does not change with the title; the author stays; a concurrent second save is refused with a warning. Browser e2e tests. | `synthetic-content` | hard |
-| `ingredient-edit` | feat | The same for ingredients. | `recipe-edit` | medium |
-| `recipe-delete` | feat | Only the owner deletes a recipe, after a confirmation; final (no undo from the site). | `recipe-edit` | easy |
-| `ingredient-delete` | feat | Only the owner deletes an ingredient, after a confirmation; if recipes use it, a warning pop-up. Those recipes keep showing its name, have a warning at the top and a triangle with "!" next to everything computed from ingredients (today diet and allergens); their card in the schedario is light red; the missing ingredient opens a red screen "Ingrediente mancante!". Creating an ingredient with the same name again restores them. Browser e2e tests. | `ingredient-edit`, `recipe-delete` | medium |
-| `manage-lists` | feat | Still to explore. Courses, units, tools and ingredient categories: in the wizard a choice "Altro" opens a text screen; the entry is cleaned (spaces, first letter upper case) and added to the list. Only the super user corrects entries, on a "Gestione" page. Open: whether the super user is the owner or a new level; units stay lower case and may have a plural; near duplicates; splitting it in two changes. | `recipe-edit` | to agree |
 
 
 ## Ideas
@@ -64,6 +59,8 @@ urgency, then impact.
 | Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. It is slow mostly because `.npmrc` gives each worktree its own cache: try copying `node_modules` from the session worktree (`cp -c -R`, only with an identical `package-lock.json`; not tried yet), else a shared cache (`--cache`, `--prefer-offline`). Process session. | mid | low |
 | `.claude/settings.json`: remove `rm -rf .cache/test/*` and the `git -C *` rules; limit `git worktree add` and `remove` to `.worktrees/`. `docs/agents/orchestrator.md`, §2: the spawn example says reasoning `high`, the table `medium` or `low`. Process session. | mid | low |
+| Explore the cost of sessions from reports and ratings (`docs/model-ratings.md`), including the context size of sessions and child threads. | mid | low |
+| Unify browser management: share the Playwright browsers across worktrees instead of installing them in each one. | low | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |
 | Inserts by column position (`sign-in.ts`, `users.ts`): name the columns, when those tables change. | low | low |
 | Database index on `recipe_ingredient.ingredient_id`: "recipes using this ingredient" reads the whole table. Only once there are thousands of recipe lines. | low | low |

@@ -46,7 +46,14 @@ export async function readSession(db: Db, cookies: Cookies): Promise<App.Locals[
 	const owner = isOwner(found.email);
 	if (found.blockedAt && !owner) return undefined;
 	const { id, name, givenName } = found;
-	return { id, name, givenName, isOwner: owner, canAdd: owner || found.level !== 'read' };
+	return {
+		id,
+		name,
+		givenName,
+		isOwner: owner,
+		canAdd: owner || found.level !== 'read',
+		canEdit: owner || found.level === 'edit'
+	};
 }
 
 /** Signs the browser out. */

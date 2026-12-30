@@ -43,7 +43,7 @@ const existing = {
 	],
 	recipeExists: false
 };
-const errorsOf = (addition: Addition, state = existing, retry = false) => {
+const errorsOf = (addition: Addition, state = existing, retry?: Set<string>) => {
 	const result = checkAddition(addition, state, retry);
 	return result.ok ? [] : result.errors;
 };
@@ -185,10 +185,78 @@ describe('recipe with its new ingredients', () => {
 
 	it('says on a retry that a new ingredient was just added by someone else', () => {
 		const addition = { recipe: using(['Aglio']), ingredients: [ingredient({ name: 'Aglio' })] };
-		expect(errorsOf(addition, existing, true)).toEqual([
+		expect(errorsOf(addition, existing, new Set())).toEqual([
 			{
 				message: '"Aglio" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.'
 			}
 		]);
+	});
+});
+
+describe('an edit', () => {
+	const taken = { ...existing, recipeExists: true, recipeVersion: 1 };
+	const edited = (o: Partial<RecipeDraft>) => ({
+		recipe: recipe(o),
+		ingredients: [],
+		editing: 'torta'
+	});
+
+	it('keeps the id of the recipe, whatever recipe has the id of the title', () => {
+		for (const title of ['Torta', 'Pasta']) {
+			const result = checkAddition(edited({ title }), taken);
+			expect(result.ok && result.rows.recipes, title).toMatchObject([{ id: 'torta', title }]);
+		}
+	});
+
+	it('follows the other rules of an addition', () => {
+		expect(errorsOf(edited({ title: '!!!' }), taken)).toMatchObject([{ field: 'title' }]);
+		expect(errorsOf(edited({ title: 'Torta', index_title: 'limone' }), taken)).toMatchObject([
+			{ field: 'index_title' }
+		]);
+		const r = using(['Aglio', 'Peperoncino'], { title: 'Torta' });
+		const ingredients = [ingredient({ name: 'Aglio' }), ingredient()];
+		expect(errorsOf({ recipe: r, ingredients, editing: 'torta' }, taken)).toEqual([
+			{
+				field: 'ingredients',
+				entry: { number: 2, field: 'ingredient' },
+				message: 'L\'id "aglio" esiste già: scegli un altro nome.'
+			}
+		]);
+	});
+});
+
+describe('ingredient names are not confusable', () => {
+	const state = {
+		...existing,
+		ingredients: [...existing.ingredients, { id: 'pane', name: 'Caffè' }]
+	};
+	const exists = (name: string) =>
+		`Esiste già un ingrediente di nome "${name}": scegli un altro nome.`;
+
+	it('refuses a new ingredient with the id of the name of another, alone or in a recipe', () => {
+		expect(errorsOf({ ingredients: [ingredient({ name: 'Caffe' })] }, state)).toEqual([
+			{ field: 'name', message: exists('Caffe') }
+		]);
+		const r = using(['Caffe']);
+		const drafts = [ingredient({ name: 'Caffe' })];
+		expect(errorsOf({ recipe: r, ingredients: drafts }, state).map((e) => e.message)).toEqual([
+			exists('Caffe')
+		]);
+	});
+
+	it('leaves the edited ingredient out, and keeps its id', () => {
+		const edit = (name: string) => ({ ingredients: [ingredient({ name })], editing: 'aglio' });
+		for (const name of ['AGLIO', 'Aglio rosso'])
+			expect(checkAddition(edit(name), state)).toMatchObject({
+				ok: true,
+				rows: { ingredients: [{ id: 'aglio', name }] }
+			});
+		expect(errorsOf(edit('pesto'), state)).toEqual([{ field: 'name', message: exists('pesto') }]);
+		expect(errorsOf(edit('Caffe'), state)).toEqual([{ field: 'name', message: exists('Caffe') }]);
+		// The id of an ingredient whose name is another one.
+		expect(errorsOf(edit('Agrume'), state)).toEqual([
+			{ field: 'name', message: 'L\'id "agrume" esiste già: scegli un altro nome.' }
+		]);
+		expect(errorsOf(edit('!!!'), state).map((e) => 'field' in e && e.field)).toEqual(['name']);
 	});
 });

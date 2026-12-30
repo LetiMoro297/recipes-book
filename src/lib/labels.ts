@@ -1,3 +1,4 @@
+import type { EntrySource } from './add-content/new-entries.ts';
 import type { Allergen, Cost, CountryCode, Diet } from './content-codes.ts';
 import type { Level } from './content-codes.ts';
 
@@ -82,6 +83,8 @@ export const addRecipeLabel = 'Una ricetta';
 export const addIngredientLabel = 'Un ingrediente';
 export const addAloneNote = 'Un ingrediente si può aggiungere anche da solo, senza una ricetta.';
 export const newRecipeLabel = 'Nuova ricetta';
+export const editRecipeLabel = 'Modifica ricetta';
+export const editIngredientLabel = 'Modifica ingrediente';
 export const newIngredientLabel = 'Nuovo ingrediente';
 export const previousLabel = 'Precedente';
 export const nextLabel = 'Avanti';
@@ -89,6 +92,19 @@ export const skipLabel = 'Salta';
 export const useTitleLabel = (title: string) => `Usa «${title}»`;
 export const keepTitleLabel = (title: string) => `Tieni «${title}»`;
 export const editLabel = 'Modifica';
+export const deleteLabel = 'Elimina';
+export const deleteQuestion = (title: string) => `Eliminare «${title}»?`;
+export const irreversibleLabel = 'Non si può annullare.';
+export const confirmDeleteRecipeLabel = 'Sì, elimina la ricetta';
+export const confirmDeleteIngredientLabel = "Sì, elimina l'ingrediente";
+export const usedIngredientWarning = (recipes: number) =>
+	recipes === 1
+		? 'Attenzione: 1 ricetta usa questo ingrediente e risulterà incompleta.'
+		: `Attenzione: ${recipes} ricette usano questo ingrediente e risulteranno incomplete.`;
+export const missingScreenTitle = 'Ingrediente mancante!';
+export const missingIngredientsLabel = (names: string[]) =>
+	`${names.length === 1 ? 'Manca un ingrediente' : 'Mancano degli ingredienti'}: ${names.join(', ')}.`;
+export const missingMarkLabel = 'Può essere incompleto: manca un ingrediente';
 export const fixLabel = 'Correggi';
 export const resumeRecipeLabel = 'Riprendi la ricetta iniziata';
 export const resumeIngredientLabel = "Riprendi l'ingrediente iniziato";
@@ -98,7 +114,16 @@ export const summaryTitle = 'Riepilogo';
 export const chooseLabel = 'Scegli…';
 export const addChoiceLabel = 'Aggiungi una scelta';
 export const removeChoiceLabel = (label: string) => `Togli ${label}`;
-export const noOptionsLabel = 'Nessuna scelta disponibile.';
+export const otherChoiceLabel = 'Altro…';
+export const newEntryQuestions = {
+	courses: 'Nome della nuova portata?',
+	categories: 'Nome della nuova categoria?',
+	units: 'Nome della nuova unità di misura?',
+	tools: 'Nome del nuovo strumento?'
+};
+export const newEntryHint = 'Se esiste già, viene scelta quella in elenco.';
+export const pluralQuestion = (name: string) => `Plurale di "${name}"?`;
+export const pluralHint = 'Usato per quantità maggiori di 1. Lascia vuoto se non serve.';
 export const skippedAnswer = '—';
 export const progressLabel = (index: number, total: number) => `Domanda ${index} di ${total}`;
 export const groupsQuestions = {
@@ -149,11 +174,23 @@ export const createLabel = 'Crea';
 export const completeNewIngredientsError = 'Completa gli ingredienti segnati.';
 export const newIngredientEntryLabel = (name: string) => `Ingrediente nuovo: ${name}`;
 export const saveRecipeLabel = 'Salva la ricetta';
+export const saveEditLabel = 'Salva le modifiche';
+export const restoredEditNote = 'Hai ripreso le modifiche non salvate.';
+export const confirmCancelEditLabel = 'Sì, annulla le modifiche';
+export const continueEditLabel = 'Continua a modificare';
+export const cancelEditQuestion = 'Vuoi annullare le modifiche?';
+export const editConflictError =
+	'Nel frattempo questa ricetta è stata modificata: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.';
+export const ingredientConflictError =
+	'Nel frattempo questo ingrediente è stato modificato: le tue modifiche non sono state salvate. Premi «Annulla» per ripartire dalla versione aggiornata.';
 export const photosHeading = 'Foto';
 export const photosNote =
 	'Le foto sono facoltative. Se ricarichi la pagina, devi sceglierle di nuovo.';
 export const itemPhotoLabel = (kind: 'recipe' | 'ingredient') =>
 	kind === 'recipe' ? 'Foto della ricetta' : "Foto dell'ingrediente";
+export const currentPhotoLabel = 'Foto attuale';
+export const photoToRemoveNote = 'La foto sarà tolta quando salvi.';
+export const restorePhotoLabel = 'Rimetti';
 export const newIngredientPhotoLabel = (name: string) => `Foto di "${name}"`;
 export const preparingPhotoNote = 'Preparo la foto…';
 export const unreadablePhotoError = "Il file non è leggibile. Scegli un'immagine JPEG, PNG o WebP.";
@@ -220,6 +257,44 @@ export const blockLabel = 'Blocca';
 export const blockUserLabel = (name: string) => `Blocca ${name}`;
 export const unblockLabel = 'Sblocca';
 export const unblockUserLabel = (name: string) => `Sblocca ${name}`;
+
+export const listsLabel = 'Gestione elenchi';
+export const listsTitle = 'Gestione';
+export const listTitles: Record<EntrySource, string> = {
+	courses: 'Portate',
+	categories: 'Categorie degli ingredienti',
+	units: 'Unità di misura',
+	tools: 'Strumenti'
+};
+export const emptyEntriesLabel = 'Nessuna voce.';
+/** How much an entry is used: categories by ingredients, also deleted ones, the others by recipes. */
+export const usesLabel = (source: EntrySource, uses: number, deleted: number) => {
+	if (!uses) return 'Non in uso';
+	const [one, many] =
+		source === 'categories' ? ['ingrediente', 'ingredienti'] : ['ricetta', 'ricette'];
+	const some = deleted ? `, di cui ${deleted} ${deleted === 1 ? 'eliminato' : 'eliminati'}` : '';
+	return `In ${uses} ${uses === 1 ? one : many}${some}`;
+};
+export const editEntryLabel = (name: string) => `Modifica ${name}`;
+export const moveUpLabel = (name: string) => `Sposta su ${name}`;
+export const moveDownLabel = (name: string) => `Sposta giù ${name}`;
+export const nameLabel = 'Nome';
+export const pluralLabel = 'Plurale';
+export const saveEntryLabel = 'Salva';
+export const equalEntryError = (name: string) =>
+	`«${name}» è già in elenco: scegli un altro nome, oppure unisci le due voci.`;
+export const mergeOrDeleteLabel = 'Unisci o elimina';
+export const chooseReplacementLabel = (uses: string) =>
+	`${uses}: scegli la voce che prende il suo posto.`;
+export const replacementLabel = 'Al suo posto';
+export const sameQuantitiesNote = 'Le quantità non cambiano.';
+export const confirmDeleteEntryLabel = 'Sì, elimina';
+export const confirmReplaceEntryLabel = 'Sì, sostituisci ed elimina';
+export const onlyEntryNote =
+	"È in uso ed è l'unica voce dell'elenco: per eliminarla serve un'altra voce che prenda il suo posto.";
+export const noReplacementError = 'Scegli la voce che prende il suo posto.';
+export const wrongReplacementError =
+	"La voce scelta non è tra le altre di questo elenco: scegline un'altra.";
 
 const longDate = new Intl.DateTimeFormat('it', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 

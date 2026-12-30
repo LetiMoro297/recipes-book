@@ -325,3 +325,40 @@ The database SHALL have a `recipe_photo` table and an `ingredient_photo` table, 
 - **WHEN** the migration runs on a database with ingredients, with and without allergens, and recipes using them
 - **THEN** every ingredient, allergen row and recipe line is still there, `no_allergens` is false for all, and `PRAGMA foreign_key_check` is empty
 
+### Requirement: Recipe version
+`recipe` SHALL have the required integer column `version`, 1 by default. A recipe added from the site SHALL start at a random series number times 1,000,000, plus 1, the series being from 1 to 1,000,000,000; recipes already stored or imported are of series 0. Every saved edit SHALL add one. The migration that added the column SHALL NOT drop or recreate any table.
+
+#### Scenario: Existing database
+- **WHEN** the migrations are applied to a database that holds recipes with lines, steps, tools and photos
+- **THEN** each recipe has `version` 1 and no other row or value has changed
+
+#### Scenario: Growing
+- **WHEN** a recipe is added from the site and then edited twice
+- **THEN** its `version` is s × 1,000,000 + 1, then + 2, then + 3, with the same series s of at least 1
+
+#### Scenario: Added again
+- **WHEN** a recipe is added, deleted and added again with the same title
+- **THEN** the two have different series
+
+### Requirement: Ingredient version
+`ingredient` SHALL have the required integer column `version`, 1 by default, which grows by one at every saved edit. An ingredient added or restored from the site SHALL start at a random series number times 1,000,000, plus 1, as a recipe; those already stored or imported are of series 0. The migration that added the column SHALL NOT drop or recreate any table.
+
+#### Scenario: Existing database
+- **WHEN** the migrations are applied to a database that holds ingredients with months, origins, allergens and photos, used by recipes
+- **THEN** each ingredient has `version` 1 and no other row or value has changed
+
+#### Scenario: Growing
+- **WHEN** an ingredient is added from the site and then edited twice
+- **THEN** its `version` is s × 1,000,000 + 1, then + 2, then + 3, with the same series s of at least 1
+
+#### Scenario: Added again
+- **WHEN** an unused ingredient is added, deleted and added again
+- **THEN** the two have different series
+
+### Requirement: Deleted ingredient mark
+`ingredient` SHALL have the required boolean column `deleted`, false by default. The migration that adds it SHALL NOT drop or recreate any table.
+
+#### Scenario: Existing database with the mark
+- **WHEN** the migrations are applied to a database that holds ingredients used by recipes
+- **THEN** no ingredient is deleted and no other row or value has changed
+

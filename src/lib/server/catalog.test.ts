@@ -307,6 +307,7 @@ describe('getRecipe', () => {
 			const [card] = await listCards(db);
 			expect({ ...card, allergens: [...card.allergens].sort() }).toEqual({
 				unstatedAllergens: ['Sale'],
+				missingIngredients: [],
 				id: 'pasta',
 				title: 'Pasta',
 				indexTitle: null,

@@ -1,5 +1,6 @@
 import type { AllergenAnswer, Cost, CountryCode, Diet } from '../content-codes.ts';
 import { idFromName } from './id.ts';
+import type { NewEntries } from './new-entries.ts';
 
 // Keys are the YAML keys of the content files; a skipped optional value is left undefined.
 
@@ -32,6 +33,8 @@ export type RecipeDraft = {
 	steps_grouped: boolean;
 	/** New ingredients registered by `addNewIngredient`: id → name. */
 	new_ingredients: Record<string, string>;
+	/** Courses, units and tools this recipe adds, and the categories of its new ingredients. */
+	new_entries?: NewEntries;
 };
 
 export type IngredientDraft = {
@@ -43,6 +46,8 @@ export type IngredientDraft = {
 	months?: number[];
 	origin?: CountryCode[];
 	allergens?: AllergenAnswer[];
+	/** The category this ingredient adds. */
+	new_entries?: NewEntries;
 };
 
 export const emptyRecipeDraft = (): RecipeDraft => ({

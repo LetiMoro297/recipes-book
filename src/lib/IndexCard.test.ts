@@ -17,6 +17,7 @@ const base: Card = {
 	tools: [],
 	allergens: [],
 	unstatedAllergens: [],
+	missingIngredients: [],
 	ingredients: [{ id: 'pasta', name: 'Pasta' }]
 };
 
@@ -36,6 +37,13 @@ const inOrder = (text: string, parts: string[]) => {
 };
 
 describe('index card', () => {
+	it('is marked, with a triangle beside the allergens, when an ingredient is missing', () => {
+		const text = body({ missingIngredients: ['Pasta'] });
+		expect(text).toContain('data-missing=""');
+		inOrder(text, ['Allergeni</span>', 'aria-label="Può essere incompleto']);
+		expect(body()).not.toMatch(/data-missing|Allergeni|Può essere/);
+	});
+
 	it('shows every part in order', () => {
 		inOrder(
 			body({

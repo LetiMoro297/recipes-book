@@ -72,7 +72,7 @@ Every recipe in the box SHALL have a tab showing its full title, with its index 
 - **THEN** only the second word, "pane", is bold (the first occurrence of the exact text `pane`)
 
 ### Requirement: Tab diet colour
-The tab SHALL carry the recipe's diet code (derived as on the recipe page, capability `recipe-page`) in a `data-diet` attribute and be coloured with the colours of that diet (`--diet-<code>`, `--diet-<code>-soft`), like the recipe's card.
+The tab SHALL carry the recipe's diet code (derived as on the recipe page, capability `recipe-page`) in a `data-diet` attribute and be coloured with the colours of that diet (`--diet-<code>`, `--diet-<code>-soft`), like the recipe's card. With a missing ingredient it is light red instead (capability `ingredient-delete`).
 
 #### Scenario: Diet colour
 - **WHEN** three recipes are vegan, vegetarian and with an ingredient of diet `none`
@@ -123,7 +123,7 @@ Opening `/schedario#<id>` directly SHALL show the box with that recipe's card op
 - **THEN** the box is shown with no card open; checked by the browser tests (`tests/e2e/browser/`)
 
 ### Requirement: Card parts
-The index card SHALL show, in this order from top to bottom: the recipe title as its heading; the photo; the ingredients; the times; the tools; the difficulty; the course name; the allergens; the link to the recipe page. Each part is defined in the requirements that follow. It SHALL NOT show the servings, the source, the description, the steps or the notes. A part with no data leaves no label or empty space behind.
+The index card SHALL show, in this order from top to bottom: the recipe title as its heading; the photo; the ingredients; the times; the tools; the difficulty; the course name; the allergens; the link to the recipe page. Each part is defined in the requirements that follow. It SHALL NOT show the servings, the source, the description, the steps or the notes. A part with no data leaves no label or empty space behind, except "Allergeni" with a missing ingredient (see "Card course and allergens").
 
 #### Scenario: Full card
 - **WHEN** the card of a recipe with a photo, two ingredients, a cooking time, two tools and an ingredient with allergens is rendered
@@ -159,11 +159,15 @@ The card SHALL show the preparation time under the label "Preparazione" and, onl
 - **THEN** the card shows "Preparazione" with "15 min", "Cottura" with "1 h 30 min", 3 filled icons out of 5 and the text "Difficoltà 3 su 5"
 
 ### Requirement: Card course and allergens
-The card SHALL show the course name. When at least one ingredient has allergens, it SHALL show the label "Allergeni" and the Italian names of the union of the allergens, each once, in the EU order (as on the recipe page).
+The card SHALL show the course name. When at least one ingredient, deleted ones aside, has allergens, it SHALL show the label "Allergeni" and the Italian names of the union of those allergens, each once, in the EU order (as on the recipe page). With a missing ingredient the label is there, with the triangle of capability `ingredient-delete`, also without allergens.
 
 #### Scenario: Allergens in EU order
 - **WHEN** one ingredient has the allergens `[milk]`, another `[gluten, milk]` and a third `[eggs]`
 - **THEN** the card lists "Glutine", "Uova", "Latte" in this order, each once
+
+#### Scenario: Missing ingredient and no allergens
+- **WHEN** the only ingredient with allergens of a recipe is deleted
+- **THEN** its card shows "Allergeni" with the triangle and no allergen name
 
 ### Requirement: Card link to the recipe
 At the bottom of the card SHALL be the link "Vai alla ricetta →" (the arrow hidden from assistive technology) to `recipePath(id)`.
@@ -173,7 +177,7 @@ At the bottom of the card SHALL be the link "Vai alla ricetta →" (the arrow hi
 - **THEN** its last element is a link with `href="/ricette/pasta-aglio-olio"` and the text "Vai alla ricetta", followed by the arrow "→" hidden from assistive technology
 
 ### Requirement: Card paper look
-The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute.
+The card SHALL look like a real paper index card: a visible border and a paper texture, with its background in the soft colour of the recipe's diet (`--diet-<code>-soft`) and its accents in the strong one (`--diet-<code>`), carrying the diet code in a `data-diet` attribute. With a missing ingredient, background and accents are light red instead (capability `ingredient-delete`).
 
 #### Scenario: Diet of the card
 - **WHEN** the cards of a vegan, a vegetarian and an other recipe are rendered
@@ -278,7 +282,7 @@ The tab of each divider SHALL be shifted horizontally by a fraction of the trave
 - **THEN** `A` stays at the left end and `Z` at the right end, with equal steps between, with no reload
 
 ### Requirement: Card link colour
-The text of the link "Vai alla ricetta →" SHALL be the dark shade of the recipe's diet colour (`--accent-ink`), with a contrast of at least 4.5:1 on the card's soft colour (`--accent-soft`) for each of the three diets.
+The text of the link "Vai alla ricetta →" SHALL be the dark shade of the card's colour (`--accent-ink`): that of the recipe's diet, or the red one with a missing ingredient. Its contrast on the card's soft colour (`--accent-soft`) SHALL be at least 4.5:1 for each of the three diets and for the red.
 
 #### Scenario: Link colour
 - **WHEN** the styles of the recipe card are read
@@ -289,7 +293,7 @@ The text of the link "Vai alla ricetta →" SHALL be the dark shade of the recip
 - **THEN** each ratio is at least 4.5
 
 ### Requirement: Card incomplete allergens warning
-When ingredients of the recipe have allergens not stated, the index card SHALL show, in the place of the allergens (after their line, if any), the same warning as the recipe page, with the same names in the same order.
+When ingredients of the recipe, deleted ones aside, have allergens not stated, the index card SHALL show, in the place of the allergens (after their line, if any), the same warning as the recipe page, with the same names in the same order.
 
 #### Scenario: Card of an incomplete recipe
 - **WHEN** a recipe uses one ingredient with `milk` and "Sale", not stated

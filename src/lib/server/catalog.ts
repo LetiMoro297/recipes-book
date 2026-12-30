@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { byIndexKey, cardIngredients } from '../card-index.ts';
 import type { CountryCode } from '../content-codes.ts';
 import { allergenState } from '../ingredient-view.ts';
@@ -20,9 +20,14 @@ import {
 	unit
 } from './db/schema.ts';
 
-/** Every ingredient, in Italian alphabetical order of its name. */
+/** Every ingredient but the deleted ones, in Italian alphabetical order of its name. */
 export const listIngredients = async (db: Db) =>
-	(await db.select({ id: ingredient.id, name: ingredient.name }).from(ingredient)).sort(byName);
+	(
+		await db
+			.select({ id: ingredient.id, name: ingredient.name })
+			.from(ingredient)
+			.where(eq(ingredient.deleted, false))
+	).sort(byName);
 
 /** One ingredient with its category name, months, origin, allergens and the recipes using it; `undefined` when unknown. */
 export const getIngredient = async (db: Db, id: string) => {
@@ -68,7 +73,7 @@ export const getIngredient = async (db: Db, id: string) => {
 	};
 };
 
-/** What the ingredient card shows of the given ingredients. */
+/** What the ingredient card shows of the given ingredients; a deleted one has none. */
 export const listIngredientCards = async (db: Db, ids: string[]) => {
 	// One JSON parameter: D1 takes at most 100 per statement.
 	const asked = sql`(select value from json_each(${JSON.stringify(ids)}))`;
@@ -86,7 +91,7 @@ export const listIngredientCards = async (db: Db, ids: string[]) => {
 			})
 			.from(ingredient)
 			.innerJoin(ingredientCategory, eq(ingredient.categoryId, ingredientCategory.id))
-			.where(inArray(ingredient.id, asked)),
+			.where(and(inArray(ingredient.id, asked), eq(ingredient.deleted, false))),
 		db.select().from(ingredientAllergen).where(inArray(ingredientAllergen.ingredientId, asked))
 	]);
 	return rows.map((i) => ({
@@ -112,6 +117,7 @@ const recipeQueries = (db: Db, id?: string) =>
 				name: ingredient.name,
 				diet: ingredient.diet,
 				noAllergens: ingredient.noAllergens,
+				deleted: ingredient.deleted,
 				quantity: recipeIngredient.quantity,
 				// An alias for the reason given in `getIngredient`.
 				unitName: sql<string | null>`${unit.name}`.as('unit_name'),
@@ -149,7 +155,10 @@ type Rows<Q extends readonly PromiseLike<unknown>[]> = {
 	readonly [K in keyof Q]: Awaited<Q[K]>;
 };
 
-/** The recipes of the rows of `recipeQueries`, with the allergens of their ingredients and their derived diet. */
+/**
+ * The recipes of the rows of `recipeQueries`, with the allergens of their ingredients and their derived diet. The
+ * lines of deleted ingredients are kept and marked; allergens and diet count only the others.
+ */
 function assembleRecipes(rows: Rows<ReturnType<typeof recipeQueries>>) {
 	const [recipes, lines, tools, allergens] = rows;
 	const linesOf = Map.groupBy(lines, (r) => r.recipeId);
@@ -157,15 +166,20 @@ function assembleRecipes(rows: Rows<ReturnType<typeof recipeQueries>>) {
 	const allergensOf = Map.groupBy(allergens, (r) => r.recipeId);
 	return recipes.map(({ recipe, courseName }) => {
 		const ingredients = linesOf.get(recipe.id) ?? [];
-		const listed = allergensOf.get(recipe.id) ?? [];
+		const present = ingredients.filter((i) => !i.deleted);
+		const presentIds = new Set(present.map((i) => i.id));
+		const listed = (allergensOf.get(recipe.id) ?? []).filter((r) => presentIds.has(r.ingredientId));
 		const withRows = new Set(listed.map((r) => r.ingredientId));
-		const unstated = ingredients.filter(
+		const unstated = present.filter(
 			(i) =>
 				allergenState({
 					allergens: withRows.has(i.id) ? [i.id] : [],
 					noAllergens: i.noAllergens
 				}) === 'unstated'
 		);
+		/** Each name once, in Italian order: an ingredient can be on several lines. */
+		const namesOf = (lines: typeof ingredients) =>
+			[...new Map(lines.map((i) => [i.id, i])).values()].sort(byName).map((i) => i.name);
 		return {
 			...recipe,
 			courseName,
@@ -176,14 +190,13 @@ function assembleRecipes(rows: Rows<ReturnType<typeof recipeQueries>>) {
 				quantity: i.quantity,
 				unit: i.unitName === null ? null : { name: i.unitName, plural: i.unitPlural },
 				note: i.note,
-				group: i.group
+				group: i.group,
+				...(i.deleted && { missing: true })
 			})),
+			missingIngredients: namesOf(ingredients.filter((i) => i.deleted)),
 			allergens: [...new Set(listed.map((r) => r.allergen))],
-			// Each name once: an ingredient can be on several lines.
-			unstatedAllergens: [...new Map(unstated.map((i) => [i.id, i])).values()]
-				.sort(byName)
-				.map((i) => i.name),
-			diet: recipeDiet(ingredients.map((i) => i.diet))
+			unstatedAllergens: namesOf(unstated),
+			diet: recipeDiet(present.map((i) => i.diet))
 		};
 	});
 }
@@ -218,6 +231,7 @@ export const listCards = async (db: Db) =>
 			tools: r.tools,
 			allergens: r.allergens,
 			unstatedAllergens: r.unstatedAllergens,
+			missingIngredients: r.missingIngredients,
 			ingredients: cardIngredients(r.ingredients)
 		}))
 		.sort(byIndexKey);

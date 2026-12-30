@@ -1,4 +1,4 @@
-import { isMap } from 'yaml';
+import { isMap, isScalar } from 'yaml';
 import { basename, extname, join } from 'node:path';
 import { allergens, costs, countryCodes, diets, noAllergensValue } from '../../content-codes.ts';
 import type { CountryCode } from '../../content-codes.ts';
@@ -88,7 +88,8 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		description: false,
 		months: false,
 		origin: false,
-		allergens: false
+		allergens: false,
+		deleted: false
 	});
 	if (!m) return {};
 	const name = text(ctx, m.name);
@@ -97,6 +98,8 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 	);
 	if (m.allergens && answer.includes(noAllergensValue) && answer.length > 1)
 		bad(ctx, m.allergens, `'${noAllergensValue}' goes alone: remove it or the allergens`);
+	if (m.deleted && !(isScalar(m.deleted.node) && m.deleted.node.value === true))
+		bad(ctx, m.deleted, 'must be true, or be left out');
 	const value = {
 		id: src.id,
 		name,
@@ -106,7 +109,8 @@ function ingredient(src: Source, refs: Refs, errors: ContentError[]) {
 		description: text(ctx, m.description),
 		months: unique(ctx, items(ctx, m.months), (c, f) => int(c, f, 1, 12)),
 		origin: unique(ctx, items(ctx, m.origin), country),
-		...splitAllergens(answer)
+		...splitAllergens(answer),
+		...(m.deleted && { deleted: true })
 	};
 	return {
 		// A valid name is compared even when the file has other errors; an invalid one is not.

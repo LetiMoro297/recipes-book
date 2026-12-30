@@ -1,6 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { createdFields } from '../../../../../../lib/add-content/created.ts';
-import { flowOf, newIngredientsId, screenById } from '../../../../../../lib/add-content/flow.ts';
+import { hasEntryScreen } from '../../../../../../lib/add-content/flow.ts';
 import { requireCanAdd } from '../../../../../../lib/server/access/sign-in.ts';
 import { addKindOf } from '../../../../../../lib/urls.ts';
 
@@ -11,12 +10,5 @@ import { addKindOf } from '../../../../../../lib/urls.ts';
 export const load = ({ locals, params }) => {
 	requireCanAdd(locals);
 	const kind = addKindOf(params.kind);
-	const screen = kind && screenById(flowOf(kind), params.step);
-	const fields =
-		screen?.type === 'list'
-			? screen.field.fields
-			: kind === 'recipe' && params.step === newIngredientsId
-				? createdFields
-				: undefined;
-	if (!fields?.some((f) => f.key === params.field)) error(404);
+	if (!kind || !hasEntryScreen(kind, params.step, params.field)) error(404);
 };

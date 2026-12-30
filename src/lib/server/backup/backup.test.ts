@@ -176,6 +176,52 @@ describe('export', () => {
 		expect(await comparable(second.db)).toEqual(await comparable(db));
 	});
 
+	it('keeps the order of the lists, not the gaps and ties of their positions', async () => {
+		await seed();
+		await rows(db, "update course set position = case id when 'primo' then 5 else 2 end");
+		await rows(db, 'update ingredient_category set position = 3');
+		const out = await exported();
+		for (const id of ['pasta', 'torta']) {
+			const file = join(out, 'recipes', `${id}.yaml`);
+			writeFileSync(file, readFileSync(file, 'utf8').replace(/^author: .*\n/m, ''));
+		}
+		await second.empty();
+		expect(await importContent(second.db, { contentPath: out, photosPath: tempDir() })).toEqual(
+			expect.objectContaining({ ok: true })
+		);
+		const positions = (table: string) =>
+			rows(second.db, `select id, position from ${table} order by position`);
+		expect(await positions('course')).toEqual([
+			{ id: 'dolce', position: 0 },
+			{ id: 'primo', position: 1 }
+		]);
+		expect(await positions('ingredient_category')).toEqual([
+			{ id: 'latticini', position: 0 },
+			{ id: 'verdura', position: 1 }
+		]);
+	});
+
+	it('exports a deleted ingredient as such, and loads it back with its recipe lines', async () => {
+		await seed();
+		await db.update(t.ingredient).set({ deleted: true }).where(eq(t.ingredient.id, 'burro'));
+		const out = await exported();
+		expect(yamlOf(out, 'ingredients/burro.yaml')).toMatchObject({ deleted: true });
+		expect(yamlOf(out, 'ingredients/pomodoro.yaml')).not.toHaveProperty('deleted');
+		for (const id of ['pasta', 'torta']) {
+			const file = join(out, 'recipes', `${id}.yaml`);
+			writeFileSync(file, readFileSync(file, 'utf8').replace(/^author: .*\n/m, ''));
+		}
+		await second.empty();
+		expect(await importContent(second.db, { contentPath: out, photosPath: tempDir() })).toEqual(
+			expect.objectContaining({ ok: true })
+		);
+		// The order of the rows is that of the files.
+		const sorted = async (database: typeof db, table: string) =>
+			(await dump(database))[table].map((row) => JSON.stringify(row)).sort();
+		for (const table of ['ingredient', 'recipe_ingredient'])
+			expect(await sorted(second.db, table)).toEqual(await sorted(db, table));
+	});
+
 	it('keeps listed, none and not stated allergens apart, through an import', async () => {
 		const ingredient = (name: string, ...more: string[]) =>
 			[`name: ${name}`, 'category: verdura', 'cost: low', 'diet: vegan', ...more].join('\n');
@@ -247,6 +293,45 @@ describe('export', () => {
 		const changed = await exported(previous);
 		const twin = readFileSync(join(changed, 'photos/recipes/pasta.jpg'));
 		expect((await sharp(twin).metadata()).format).toBe('jpeg');
+	});
+
+	it('leaves out a photo removed after it was listed', async () => {
+		await seed();
+		await db.insert(t.recipePhoto).values({ recipeId: 'torta', ...photo(jpeg) });
+		// The listing is the only batch of the export.
+		const removing = new Proxy(db, {
+			get(object, key) {
+				if (key !== 'batch') return Reflect.get(object, key);
+				return async (statements: never) => {
+					const listed = await object.batch(statements);
+					await object.delete(t.recipePhoto);
+					return listed;
+				};
+			}
+		});
+		const out = tempDir();
+		await exportContent(removing, out);
+		expect(existsSync(join(out, 'recipes/torta.yaml'))).toBe(true);
+		expect(readdirSync(join(out, 'photos/recipes'))).toEqual([]);
+	});
+
+	it('leaves out an ingredient photo removed after it was listed', async () => {
+		await seed();
+		await db.insert(t.ingredientPhoto).values({ ingredientId: 'burro', ...photo(jpeg) });
+		const removing = new Proxy(db, {
+			get(object, key) {
+				if (key !== 'batch') return Reflect.get(object, key);
+				return async (statements: never) => {
+					const listed = await object.batch(statements);
+					await object.delete(t.ingredientPhoto);
+					return listed;
+				};
+			}
+		});
+		const out = tempDir();
+		await exportContent(removing, out);
+		expect(existsSync(join(out, 'ingredients/burro.yaml'))).toBe(true);
+		expect(readdirSync(join(out, 'photos/ingredients'))).toEqual([]);
 	});
 
 	it('fails naming the item whose photo is not a readable image', async () => {

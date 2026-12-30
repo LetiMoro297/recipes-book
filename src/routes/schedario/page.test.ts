@@ -22,6 +22,7 @@ const card = (id: string, title: string, changes: Partial<Card> = {}): Card => (
 	tools: [],
 	allergens: [],
 	unstatedAllergens: [],
+	missingIngredients: [],
 	ingredients: [],
 	...changes
 });
@@ -56,6 +57,15 @@ const filed = (body: string) =>
 const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 describe('card index page', () => {
+	it('marks the tab of a recipe with a missing ingredient only', () => {
+		const { body } = view([
+			card('arancini', 'Arancini'),
+			{ ...card('pane', 'Pane'), missingIngredients: ['Sale'] }
+		]);
+		const tabs = [...body.matchAll(/<a href="\/schedario#[^>]*>/g)].map((m) => m[0]);
+		expect(tabs.map((a) => a.includes('data-missing'))).toEqual([false, true]);
+	});
+
 	it('has the title and one hidden h1', () => {
 		const { head, body } = view([]);
 		expect(head).toContain('<title>Schedario – Ricettario collaborativo</title>');

@@ -262,3 +262,73 @@ describe('parseRecipeDraft', () => {
 		expect(({} as Record<string, unknown>).polluted).toBeUndefined();
 	});
 });
+
+describe('new list entries', () => {
+	const stored = { ...choices, courses: [{ id: 'primo', name: 'Primo' }] };
+	const recipe = {
+		title: 'Torta',
+		description: 'Buona.',
+		servings: 2,
+		prep_minutes: 5,
+		difficulty: 1,
+		course: 'x',
+		lines_grouped: false,
+		steps_grouped: false,
+		ingredients: [{ ingredient: 'sale' }],
+		new_ingredients: { sale: 'Sale' },
+		ingredient_drafts: { sale: { ...valid, name: undefined, category: 'verdura' } },
+		steps: [{ text: 'Mescola.' }]
+	};
+	const send = (extra: object) => parseRecipeDraft(JSON.stringify({ ...recipe, ...extra }), stored);
+
+	it('reuses the stored equal one and ignores the unused', () => {
+		const result = send({
+			new_entries: { courses: { x: { name: ' primo ' } }, tools: { frusta: { name: 'Frusta' } } }
+		});
+		expect(result).toMatchObject({ ok: true, draft: { recipe: { course: 'primo' } } });
+		expect(result).not.toHaveProperty('draft.newEntries');
+	});
+
+	it('returns the used ones, cleaned', () => {
+		expect(send({ new_entries: { courses: { x: { name: ' frutta  secca ' } } } })).toMatchObject({
+			ok: true,
+			draft: {
+				recipe: { course: 'frutta-secca' },
+				newEntries: { courses: { 'frutta-secca': { name: 'Frutta secca' } } }
+			}
+		});
+	});
+
+	it('refuses a malformed one, used or not', () => {
+		for (const new_entries of [{ units: { a: { name: ' ' } } }, { tools: [] }, 'x'])
+			expect(send({ course: 'primo', new_entries })).toEqual({
+				ok: false,
+				errors: [{ message: 'La bozza inviata non è valida.' }]
+			});
+	});
+});
+
+describe('a course not in the database', () => {
+	const draft = {
+		title: 'Torta',
+		description: 'Buona.',
+		servings: 2,
+		prep_minutes: 5,
+		difficulty: 1,
+		course: 'contorno',
+		lines_grouped: false,
+		steps_grouped: false,
+		ingredients: [{ ingredient: 'aglio' }],
+		steps: [{ text: 'Mescola.' }]
+	};
+	const send = (extra: object) =>
+		parseRecipeDraft(JSON.stringify({ ...draft, ...extra }), {
+			...choices,
+			ingredients: [{ id: 'aglio', name: 'Aglio' }]
+		});
+
+	it('is accepted only with its new entry', () => {
+		expect(send({ new_entries: { courses: { contorno: { name: 'Contorno' } } } }).ok).toBe(true);
+		expect(send({})).toMatchObject({ ok: false, errors: [{ field: 'course' }] });
+	});
+});

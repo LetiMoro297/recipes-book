@@ -727,3 +727,15 @@ describe('photos', () => {
 		}
 	);
 });
+
+it('accepts `deleted: true` in an ingredient, used by a recipe, and no other value', () => {
+	const loaded = (line: string) =>
+		validate(snap({ ingredients: { pomodoro: ingredientWith(line) } }));
+	expect(loaded('deleted: true').content?.ingredients[0].deleted).toBe(true);
+	for (const value of ['false', '"true"', '1'])
+		expectErrors(loaded(`deleted: ${value}`).errors, [
+			'content/ingredients/pomodoro.yaml',
+			5,
+			'must be true'
+		]);
+});

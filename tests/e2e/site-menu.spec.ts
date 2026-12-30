@@ -68,7 +68,7 @@ test.describe('site menu', () => {
 		expect(text).not.toContain('Ricettario collaborativo');
 	});
 
-	test('has "Gestione utenti" for the owner, marked on its page', async () => {
+	test('has the management links for the owner, "Gestione utenti" marked on its page', async () => {
 		const owner = await signIn(site.statePath, { email: ownerEmail.toUpperCase() });
 		const response = await site.get('/utenti', owner);
 		expect(response.status).toBe(200);
@@ -76,9 +76,11 @@ test.describe('site menu', () => {
 		expect([...text.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1])).toEqual([
 			'/schedario',
 			'/ingredienti',
+			'/gestione',
 			'/utenti',
 			'/'
 		]);
+		expect(text).toContain('>Gestione elenchi</a>');
 		expect(current(text)).toEqual(['Gestione utenti']);
 	});
 

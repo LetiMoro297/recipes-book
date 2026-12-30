@@ -13,6 +13,7 @@ import {
 	groupedKey,
 	ingredientName,
 	isGrouped,
+	isMissingIngredient,
 	isNewIngredient,
 	listFieldOf,
 	pendingOf,
@@ -24,11 +25,16 @@ import {
 import type { Entry, ListKey } from './lists.ts';
 import { formatQuantity, unitText } from '../recipe-view.ts';
 import { textLimitError } from './limits.ts';
+import { pruneNewEntries } from './new-entries.ts';
 import { titleCase } from './title-case.ts';
 import {
 	chooseAnswerError,
+	editIngredientLabel,
+	editRecipeLabel,
 	groupsQuestions,
+	newIngredientLabel,
 	newIngredientsQuestion,
+	newRecipeLabel,
 	noLabel,
 	skippedAnswer,
 	summaryTitle,
@@ -67,15 +73,27 @@ export function readAnswer(field: Field, input: Input, options: Option[]): Answe
 const isIngredient = (screen: FieldScreen): screen is EntryScreen =>
 	!!screen.entry && screen.field.key === 'ingredient';
 
+/** The ingredient the line of an ingredient screen has, unless it asks it anew: a deleted one it may keep. */
+export function heldIngredient(screen: FieldScreen, draft: Draft) {
+	if (!screen.entry || screen.entry.list === newIngredientsId) return;
+	const line = entriesOf(draft, screen.entry.list)[screen.entry.number - 1];
+	return line?.anew ? undefined : line?.ingredient;
+}
+
 /** The draft value of a screen's input: `readAnswer`, or for a line's ingredient the id of the typed name. */
-export function readInput(screen: FieldScreen, input: Input, choices: Choices): Answer {
+export function readInput(
+	screen: FieldScreen,
+	input: Input,
+	choices: Choices,
+	draft: Draft = {}
+): Answer {
 	const tooLong = typeof input === 'string' && textLimitError(input);
 	if (tooLong) return { error: tooLong };
 	if (!isIngredient(screen) || typeof input !== 'string')
 		return readAnswer(screen.field, input, choicesOf(screen.field, choices));
 	const parsed = parseAnswer(screen.field, input);
 	if (parsed.error) return parsed;
-	const resolved = resolveIngredient(input, choices);
+	const resolved = resolveIngredient(input, choices, heldIngredient(screen, draft));
 	return resolved.error === undefined ? { value: resolved.value } : { error: resolved.error };
 }
 
@@ -101,7 +119,7 @@ export function commit(draft: Draft, field: Field, value: unknown): Draft {
 /**
  * Leaves a field screen. `next`: a wrong input keeps the draft and gives the error. `back`: a valid input is
  * committed, a wrong one dropped; never refused. An entry's value goes to its entry; a new ingredient is registered.
- * A title is stored with its first letter capitalised.
+ * A title is stored with its first letter capitalised. The new list entries that the answers no longer use are dropped.
  */
 export function submit(
 	screen: FieldScreen,
@@ -110,7 +128,19 @@ export function submit(
 	choices: Choices,
 	direction: 'next' | 'back'
 ): { draft: Draft; error?: string } {
-	const answer = readInput(screen, input, choices);
+	const left = leave(screen, draft, input, choices, direction);
+	// A refused "next" keeps the screen, with the entries still to be used.
+	return left.error === undefined ? { draft: pruneNewEntries(left.draft) } : left;
+}
+
+function leave(
+	screen: FieldScreen,
+	draft: Draft,
+	input: Input,
+	choices: Choices,
+	direction: 'next' | 'back'
+): { draft: Draft; error?: string } {
+	const answer = readInput(screen, input, choices, draft);
 	if (answer.error !== undefined)
 		return direction === 'next' ? { draft, error: answer.error } : { draft };
 	if (!screen.entry) {
@@ -123,10 +153,13 @@ export function submit(
 		const id = pendingOf(draft, choices)[number - 1]?.id;
 		return { draft: id ? setCreatedValue(draft, id, screen.field.key, answer.value) : draft };
 	}
-	const name = isIngredient(screen) ? resolveIngredient(input as string, choices).name : undefined;
+	const name = isIngredient(screen)
+		? resolveIngredient(input as string, choices, heldIngredient(screen, draft)).name
+		: undefined;
 	const registered = name ? registerIngredient(draft, name) : draft;
+	const anew = !!name && !!choices.kept?.some((c) => c.id === answer.value);
 	return {
-		draft: setEntryValue(registered, list, number, screen.field.key, answer.value) ?? draft
+		draft: setEntryValue(registered, list, number, screen.field.key, answer.value, anew) ?? draft
 	};
 }
 
@@ -173,6 +206,8 @@ export type EntryRow = {
 	group?: string;
 	text: string;
 	isNew: boolean;
+	/** A line whose ingredient is deleted. */
+	missing?: boolean;
 	/** The entry's first screen. */
 	screen: EntryScreen;
 	/** The first field missing or wrong, with its screen. */
@@ -193,6 +228,8 @@ export function entryRows(list: ListKey, draft: Draft, choices: Choices): EntryR
 			...(grouped && typeof e.group === 'string' && { group: e.group }),
 			text: entryText(list, e, draft, choices),
 			isNew: list === 'ingredients' && isNewIngredient(e.ingredient, draft, choices),
+			...(list === 'ingredients' &&
+				isMissingIngredient(e.ingredient, draft, choices) && { missing: true }),
 			screen: entryScreen(list, number, fields[0].key, draft)!,
 			...(problem && {
 				problem: {
@@ -254,6 +291,16 @@ export const summaryRows = (flow: Flow, draft: Draft, choices: Choices) =>
 				return [];
 		}
 	});
+
+/** The line above the heading of every screen of a flow. */
+export const flowLabel = (flow: Flow) =>
+	flow.kind === 'recipe'
+		? flow.editing
+			? editRecipeLabel
+			: newRecipeLabel
+		: flow.editing
+			? editIngredientLabel
+			: newIngredientLabel;
 
 /** The question of a screen, for the page title. */
 export const screenTitle = (screen: Screen) =>

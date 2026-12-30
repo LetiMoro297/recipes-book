@@ -1,15 +1,22 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import ConfirmDelete from '../../../lib/ConfirmDelete.svelte';
 	import Difficulty from '../../../lib/Difficulty.svelte';
 	import IngredientCard from '../../../lib/IngredientCard.svelte';
+	import MissingMark from '../../../lib/MissingMark.svelte';
 	import PhotoFrame from '../../../lib/PhotoFrame.svelte';
+	import { discardEdit } from '../../../lib/add-content/draft-store.ts';
 	import { fadeBackKey, ingredientCardState } from '../../../lib/ingredient-card-state.svelte.ts';
 	import { orderAllergens } from '../../../lib/ingredient-view.ts';
 	import {
 		allergenLabels,
 		incompleteAllergensLabel,
 		closeShoppingListLabel,
+		confirmDeleteRecipeLabel,
 		dietLabel,
+		editLabel,
+		irreversibleLabel,
+		missingIngredientsLabel,
 		shoppingListLabel
 	} from '../../../lib/labels.ts';
 	import {
@@ -25,11 +32,12 @@
 	} from '../../../lib/recipe-view.ts';
 	import { shoppingList } from '../../../lib/shopping-list.ts';
 	import { pageTitle } from '../../../lib/site.ts';
-	import { ingredientPath, photoPath } from '../../../lib/urls.ts';
+	import { editScreenPath, ingredientPath, photoPath, summaryId } from '../../../lib/urls.ts';
 
 	let { data } = $props();
 	const recipe = $derived(data.recipe);
 	const badge = $derived(dietLabel(recipe.diet, 'f'));
+	const missing = $derived(recipe.missingIngredients.length > 0);
 	// Writable deriveds: they start again at the servings of the recipe when another one is shown.
 	let servings = $derived(recipe.servings);
 	let text = $derived(String(recipe.servings));
@@ -87,11 +95,22 @@
 </svelte:head>
 
 <article data-diet={recipe.diet}>
+	{#if missing}
+		<p class="missing">
+			<MissingMark />
+			{missingIngredientsLabel(recipe.missingIngredients)}
+		</p>
+	{/if}
 	<PhotoFrame src={photoPath('recipes', recipe)} alt={recipe.title} ratio="4 / 3" />
 
 	<p class="meta">
 		<span>{recipe.courseName}</span>
 		{#if badge}<span class="badge">{badge[0].toUpperCase() + badge.slice(1)}</span>{/if}
+		{#if missing}<MissingMark />{/if}
+		{#if data.canEdit}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path; resolve() would make the link relative -->
+			<a class="edit" href={editScreenPath('recipe', recipe.id, summaryId)}>{editLabel}</a>
+		{/if}
 	</p>
 	<h1>{recipe.title}</h1>
 	<p>{recipe.description}</p>
@@ -121,9 +140,10 @@
 	{/if}
 	<div class="line"><span class="label">Autore</span> <span>{recipe.author}</span></div>
 
-	{#if recipe.allergens.length}
+	{#if recipe.allergens.length || missing}
 		<div class="line">
 			<span class="label">Allergeni</span>
+			{#if missing}<MissingMark />{/if}
 			<ul>
 				{#each orderAllergens(recipe.allergens) as allergen (allergen)}
 					<li>{allergenLabels[allergen]}</li>
@@ -205,7 +225,7 @@
 					<a
 						href={ingredientPath(line.id)}
 						data-ingredient-name
-						onclick={(e) => beside.open(e, line.id)}
+						onclick={line.missing ? undefined : (e) => beside.open(e, line.id)}
 					>
 						{line.name}
 					</a>
@@ -236,6 +256,16 @@
 		<h2>Note</h2>
 		<p class="notes">{recipe.notes}</p>
 	{/if}
+
+	{#if data.isOwner}
+		<ConfirmDelete
+			id="delete-recipe"
+			name={recipe.title}
+			message={irreversibleLabel}
+			confirmLabel={confirmDeleteRecipeLabel}
+			onsubmit={() => discardEdit(localStorage, 'recipe', recipe.id)}
+		/>
+	{/if}
 </article>
 
 {#if ingredient}
@@ -255,8 +285,24 @@
 		gap: 0.5rem;
 		margin: 1rem 0 0;
 	}
+	/* At the end of the line, and tall enough to tap. */
+	.edit {
+		margin-left: auto;
+		padding: 0.6rem 1.25rem;
+		border: 1px solid var(--color-accent);
+		border-radius: 4px;
+		color: var(--color-accent);
+		text-decoration: none;
+	}
 	h1 {
 		margin: 0.25rem 0;
+	}
+	.missing {
+		padding: 0.5rem 0.75rem;
+		border: 2px solid var(--missing);
+		border-radius: 4px;
+		background: var(--missing-soft);
+		font-weight: 600;
 	}
 	.line {
 		display: flex;

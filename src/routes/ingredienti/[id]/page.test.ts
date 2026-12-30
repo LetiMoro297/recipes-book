@@ -21,12 +21,14 @@ const aglio: Ingredient = {
 	origin: [],
 	allergens: [],
 	noAllergens: false,
+	version: 1,
+	deleted: false,
 	recipes: []
 };
 
-const html = (changes: Partial<Ingredient> = {}) => {
+const html = (changes: Partial<Ingredient> = {}, canEdit = false, isOwner = false) => {
 	const { body, head } = render(Page, {
-		props: { data: { ingredient: { ...aglio, ...changes } } }
+		props: { data: { ingredient: { ...aglio, ...changes }, canEdit, isOwner } }
 	});
 	return { body, head };
 };
@@ -187,6 +189,43 @@ describe('ingredient page', () => {
 		const none = body();
 		expect(none).toContain('Nessuna ricetta usa ancora questo ingrediente.');
 		expect(none).not.toMatch(/<details|\/ricette\//);
+	});
+
+	it('links to its edit only for who can edit', () => {
+		const link = /<a class="edit" href="\/modifica\/ingrediente\/aglio\/riepilogo">Modifica<\/a>/;
+		const clean = html({}, true).body.replace(/ ?svelte-\w+/g, '');
+		expect(clean).toMatch(link);
+		expect(body()).not.toContain('Modifica');
+	});
+
+	it('offers the deletion, with its confirmation, only to the owner, at the end', () => {
+		const owner = html({}, false, true).body;
+		expect(owner.indexOf('Elimina')).toBeGreaterThan(owner.indexOf('Nessuna ricetta'));
+		expect(owner).toContain('Eliminare «Aglio»?');
+		expect(owner).toContain('Non si può annullare.');
+		expect(owner).toContain("Sì, elimina l'ingrediente");
+		expect(owner).toContain('Annulla');
+		expect(owner).toContain('action="?/delete"');
+		expect(html({}, true).body).not.toContain('Elimina');
+	});
+
+	it('warns in the confirmation of the recipes that use it', () => {
+		const recipe = (id: string) => ({ id, title: id });
+		const one = html({ recipes: [recipe('a')] }, false, true).body;
+		expect(one).toContain('Attenzione: 1 ricetta usa questo ingrediente e risulterà incompleta.');
+		expect(one).not.toContain('Non si può annullare.');
+		expect(html({ recipes: [recipe('a'), recipe('b')] }, false, true).body).toContain(
+			'Attenzione: 2 ricette usano questo ingrediente e risulteranno incomplete.'
+		);
+	});
+
+	it('shows of a deleted one only the red screen with its name', () => {
+		const { body } = html({ deleted: true, photo: 'aglio.jpg' }, true, true);
+		expect(body).toContain('Ingrediente mancante!');
+		expect(body).toContain('Aglio');
+		expect(body).toContain('gone');
+		for (const part of ['<img', 'Costo', 'Allergeni', 'Modifica', 'Elimina', 'Ricette', '<ol'])
+			expect(body).not.toContain(part);
 	});
 
 	it('shows names as text', () => {

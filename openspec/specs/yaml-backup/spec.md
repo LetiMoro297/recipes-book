@@ -22,8 +22,8 @@ A backup SHALL hold every recipe and ingredient of the database as `recipes/<id>
 - **THEN** their files hold those values, in the stored order of lines, steps, tools and origin, and the lists hold every entry, categories and courses in display order, units with their plural
 
 #### Scenario: Same content
-- **WHEN** the exported YAML files, without the `author` lines, are imported into an empty database
-- **THEN** its content rows, photos aside, equal those of the exported database, `author` aside
+- **WHEN** the exported YAML files of a database with at least one entry in each list, without the `author` lines, are imported into an empty database
+- **THEN** its content rows, photos aside, equal those of the exported database, `author` and the numbers of the positions aside: the order is the same, without the gaps that deleting or merging list entries leaves
 
 ### Requirement: Photos in both formats
 Each stored photo SHALL be exported as both `photos/<recipes|ingredients>/<id>.webp` and `<id>.jpg`. The file of the stored format SHALL hold the stored bytes; the other SHALL be converted from them, transparency becoming white in the JPEG. An item without a photo SHALL have neither.
@@ -78,4 +78,18 @@ An ingredient declared free of allergens SHALL be exported with `allergens: [non
 #### Scenario: The three states
 - **WHEN** ingredients with `milk`, declared without allergens and not stated are backed up, and the files imported into an empty database
 - **THEN** the files have `allergens: [milk]`, `allergens: [none]` and no `allergens`, and the imported ingredients are in the same three states
+
+### Requirement: Photo removed during a backup
+A photo removed from the site after the backup has listed it and before it has read it SHALL be left out, without failing the run.
+
+#### Scenario: Removed in between
+- **WHEN** a recipe is listed with a photo and the photo's row is gone when it is read
+- **THEN** the backup succeeds, with the recipe's file and no photo file for it
+
+### Requirement: Deleted ingredients exported
+The backup SHALL export a deleted ingredient as its ingredient file with `deleted: true`, so that the exported folder loads with the same content.
+
+#### Scenario: Round trip
+- **WHEN** a database with a deleted ingredient used by a recipe is exported and the folder is loaded into an empty database
+- **THEN** the load succeeds, the ingredient is deleted there too and the recipe's lines are the same
 

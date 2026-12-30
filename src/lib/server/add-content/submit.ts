@@ -1,4 +1,5 @@
 import { choicesOf } from '../../add-content/choices.ts';
+import { isRecord } from '../../is-record.ts';
 import type { Choices } from '../../add-content/choices.ts';
 import { createdFields } from '../../add-content/created.ts';
 import type { IngredientDraft, RecipeDraft } from '../../add-content/draft.ts';
@@ -10,6 +11,14 @@ import { idFromName } from '../../add-content/id.ts';
 import { maxEntries, textLimitError } from '../../add-content/limits.ts';
 import { entryProblem, listFieldOf } from '../../add-content/lists.ts';
 import type { Entry, ListKey } from '../../add-content/lists.ts';
+import {
+	entrySources,
+	readNewEntries,
+	resolveEntry,
+	usedEntries,
+	withNewEntries
+} from '../../add-content/new-entries.ts';
+import type { EntrySource, NewEntries } from '../../add-content/new-entries.ts';
 import type { PageError } from '../../add-content/page-error.ts';
 import {
 	chooseAnswerError,
@@ -24,8 +33,6 @@ type Refused = { ok: false; errors: PageError[] };
 type FieldError = { field: string; message: string };
 
 const refuse = (message = invalidDraftError): Refused => ({ ok: false, errors: [{ message }] });
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-	typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A text without the spaces around it: one of only spaces is then blank. */
 const trimmed = (v: unknown) => (typeof v === 'string' ? v.trim() : v);
 const isBlank = (v: unknown) =>
@@ -39,6 +46,56 @@ function objectOf(text: unknown): Record<string, unknown> | undefined {
 	} catch {
 		return undefined;
 	}
+}
+
+/** A record with one of its values renamed; anything else as it is. */
+const renamed = (value: unknown, key: string, names: Map<unknown, string>) =>
+	isRecord(value) && Object.hasOwn(value, key)
+		? { ...value, [key]: names.get(value[key]) ?? value[key] }
+		: value;
+
+/**
+ * Cleans the new list entries of a sent draft and resolves them against the stored ones: an equal entry is reused,
+ * a taken id changed, and the answers that use them follow. `undefined` when an entry is malformed.
+ */
+function resolveNewEntries(sent: Record<string, unknown>, stored: Choices) {
+	const { entries, ok } = readNewEntries(sent.new_entries);
+	if (!ok) return;
+	const added: NewEntries = {};
+	const ids = Object.fromEntries(entrySources.map((s) => [s, new Map()])) as Record<
+		EntrySource,
+		Map<unknown, string>
+	>;
+	for (const source of entrySources) {
+		for (const [id, { name, plural }] of Object.entries(entries[source] ?? {})) {
+			const found = resolveEntry(source, name, withNewEntries(stored, { new_entries: added }));
+			if (found.error !== undefined) return;
+			ids[source].set(id, found.id);
+			if (found.name !== undefined)
+				(added[source] ??= {})[found.id] = { name: found.name, ...(plural && { plural }) };
+		}
+	}
+
+	const value = renamed(renamed(sent, 'course', ids.courses), 'category', ids.categories) as Record<
+		string,
+		unknown
+	>;
+	const { tools, ingredients, ingredient_drafts: drafts } = value;
+	if (Array.isArray(tools)) {
+		const mapped = tools.map((t) => ids.tools.get(t) ?? t);
+		// Two tools that become one are picked once; a repetition already sent stays, to be refused.
+		value.tools = mapped.filter((t, i) => {
+			const first = mapped.indexOf(t);
+			return first === i || tools[first] === tools[i];
+		});
+	}
+	if (Array.isArray(ingredients))
+		value.ingredients = ingredients.map((l) => renamed(l, 'unit', ids.units));
+	if (isRecord(drafts))
+		value.ingredient_drafts = Object.fromEntries(
+			Object.entries(drafts).map(([id, d]) => [id, renamed(d, 'category', ids.categories)])
+		);
+	return { value, added, choices: withNewEntries(stored, { new_entries: added }) };
 }
 
 /**
@@ -63,16 +120,21 @@ function parseFields(fields: Field[], value: Record<string, unknown>, choices: C
 
 /**
  * The ingredient draft of an untrusted form value (JSON text): only the catalogue's keys, each of the right type
- * and passing `checkAnswer` with the options of the database. Never throws.
+ * and passing `checkAnswer` with the options of the database and of its new entries, which are returned. Never
+ * throws.
  */
 export function parseIngredientDraft(
 	text: unknown,
-	choices: Choices
-): { ok: true; draft: IngredientDraft } | Refused {
-	const value = objectOf(text);
-	if (!value) return refuse();
+	stored: Choices
+): { ok: true; draft: IngredientDraft; newEntries?: NewEntries } | Refused {
+	const sent = objectOf(text);
+	const resolved = sent && resolveNewEntries(sent, stored);
+	if (!resolved) return refuse();
+	const { value, added, choices } = resolved;
 	const { draft, errors } = parseFields(ingredientFields, value, choices);
-	return errors.length ? { ok: false, errors } : { ok: true, draft: draft as IngredientDraft };
+	if (errors.length) return { ok: false, errors };
+	const newEntries = usedEntries({ ...draft, new_entries: added });
+	return { ok: true, draft: draft as IngredientDraft, ...(newEntries && { newEntries }) };
 }
 
 /**
@@ -160,14 +222,22 @@ function entryErrors(
 /**
  * The recipe of an untrusted form value (JSON text), with the ingredients to create, as the server saves them: the
  * recipe's fields and groups answers, its new ingredients, every entry of its lists, each pending ingredient with
- * the answers of its draft. Errors are collected, except a structural problem, which answers alone. Never throws.
+ * the answers of its draft, and the new list entries these use. Errors are collected, except a structural problem,
+ * which answers alone. Never throws.
  */
 export function parseRecipeDraft(
 	text: unknown,
-	choices: Choices
-): { ok: true; draft: { recipe: RecipeDraft; ingredients: IngredientDraft[] } } | Refused {
-	const value = objectOf(text);
-	if (!value) return refuse();
+	stored: Choices
+):
+	| {
+			ok: true;
+			draft: { recipe: RecipeDraft; ingredients: IngredientDraft[]; newEntries?: NewEntries };
+	  }
+	| Refused {
+	const sent = objectOf(text);
+	const resolved = sent && resolveNewEntries(sent, stored);
+	if (!resolved) return refuse();
+	const { value, added, choices } = resolved;
 	const newIngredients = newIngredientsIn(value.new_ingredients);
 	if (!newIngredients) return refuse();
 	const drafts = value.ingredient_drafts ?? {};
@@ -230,7 +300,14 @@ export function parseRecipeDraft(
 		...entryErrors('steps', steps, steps_grouped, choices, newIngredients),
 		...pendingErrors
 	];
-	return errors.length
-		? { ok: false, errors }
-		: { ok: true, draft: { recipe, ingredients: pendingDrafts } };
+	if (errors.length) return { ok: false, errors };
+	const newEntries = usedEntries({
+		...recipe,
+		ingredient_drafts: { ...pendingDrafts },
+		new_entries: added
+	});
+	return {
+		ok: true,
+		draft: { recipe, ingredients: pendingDrafts, ...(newEntries && { newEntries }) }
+	};
 }

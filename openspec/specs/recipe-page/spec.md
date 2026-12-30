@@ -4,7 +4,7 @@
 Defines the recipe page `/ricette/<id>`: the parts shown, in order, the servings control that rescales the quantities, the unit plurals and the look.
 ## Requirements
 ### Requirement: Page order
-The page SHALL present these parts, in this order from top to bottom: the photo; the course with the diet badge; the title and the description; the difficulty; the times; the inventor; the link; the author; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
+The page SHALL present these parts, in this order from top to bottom: the missing-ingredient warning (capability `ingredient-delete`); the photo; the course with the diet badge; the title and the description; the difficulty; the times; the inventor; the link; the author; the allergens; the ingredients with the servings control; the tools; the steps; the notes. A part that the requirements below say is not shown leaves no heading, label or empty space behind.
 
 #### Scenario: Full recipe
 - **WHEN** a recipe with a photo, a description, a cooking time, an inventor, a link, notes, an ingredient with allergens, two tools and two steps is requested over HTTP
@@ -59,7 +59,7 @@ The page SHALL show the preparation time under the label "Preparazione" and, onl
 - **THEN** the page shows "Preparazione" and the HTML does not contain the label "Cottura"
 
 ### Requirement: Allergens
-When at least one ingredient of the recipe has allergens, the page SHALL show, under the label "Allergeni", the Italian names from `src/lib/labels.ts` of the union of the allergens of its ingredients, each once, in the order of the EU list of `src/lib/content-codes.ts`. Without allergens the line, with its label, is not shown.
+When at least one ingredient of the recipe, deleted ones aside, has allergens, the page SHALL show, under the label "Allergeni", the Italian names from `src/lib/labels.ts` of the union of those allergens, each once, in the order of the EU list of `src/lib/content-codes.ts`. Without allergens the line, with its label, is not shown, unless an ingredient is missing: then the label stands with the triangle of capability `ingredient-delete`.
 
 #### Scenario: Union in EU order
 - **WHEN** one ingredient has the allergens `[milk]`, another `[gluten, milk]`, and a third `[eggs]`
@@ -68,6 +68,10 @@ When at least one ingredient of the recipe has allergens, the page SHALL show, u
 #### Scenario: No allergens
 - **WHEN** every ingredient of the recipe is declared without allergens
 - **THEN** the HTML contains neither the label "Allergeni" nor "Allergeni incompleti"
+
+#### Scenario: Missing ingredient and no allergens
+- **WHEN** the only ingredient with allergens of a recipe is deleted
+- **THEN** the page shows "Allergeni" with the triangle and no allergen name
 
 ### Requirement: Tools
 When the recipe has tools, the page SHALL show the heading "Strumenti" and the names of the tools (from the tools list, not the ids) in the order written. Without tools the heading is not shown.
@@ -175,11 +179,15 @@ Below the photo the page SHALL show the name of the recipe's course (from the co
 - **THEN** the HTML contains neither "Vegana" nor "Vegetariana", has `data-diet="none"`, and still shows the course
 
 ### Requirement: Recipe diet derivation
-The diet of a recipe SHALL be derived from its ingredient lines, as the recipe has no diet field: `vegan` when every ingredient of the recipe is `vegan`; otherwise `vegetarian` when every ingredient is `vegan` or `vegetarian`; otherwise `none`.
+The diet of a recipe SHALL be derived from its ingredient lines, as the recipe has no diet field, leaving out deleted ingredients (capability `ingredient-delete`): `vegan` when every other ingredient is `vegan`; otherwise `vegetarian` when every one is `vegan` or `vegetarian`; otherwise `none`. With no ingredient left it is `none`.
 
 #### Scenario: Same ingredient on two lines
 - **WHEN** a recipe uses one `vegan` ingredient on two lines
 - **THEN** its diet is `vegan`
+
+#### Scenario: Only deleted ingredients
+- **WHEN** every ingredient of a recipe is deleted
+- **THEN** its diet is `none`
 
 ### Requirement: Recipe diet accent
 The page SHALL carry the diet code in a `data-diet` attribute on its root element, and the page's diet accent (the badge, and a rule or border of the page) SHALL use the colours `--diet-<code>` and `--diet-<code>-soft` of the site stylesheet, exactly as the ingredient page does, so that all three diets, `none` included, are colour-coded.
@@ -335,7 +343,7 @@ The page SHALL show the recipe's author under the label "Autore"; its `source`, 
 - **THEN** the page shows "Autore" and the HTML contains none of "Ideatore", "Link", "Note" or "Fonte" as a label
 
 ### Requirement: Incomplete allergens warning
-When ingredients of the recipe have allergens not stated, the page SHALL show, where the allergens belong (after their line, if any), the warning of `site-labels` naming each such ingredient once, in Italian alphabetical order. It is in the server HTML.
+When ingredients of the recipe, deleted ones aside, have allergens not stated, the page SHALL show, where the allergens belong (after their line, if any), the warning of `site-labels` naming each such ingredient once, in Italian alphabetical order. It is in the server HTML.
 
 #### Scenario: Beside known allergens
 - **WHEN** a recipe uses "Latte intero" (`milk`), and "Uova" in two groups and "Pasta", both not stated
@@ -344,4 +352,15 @@ When ingredients of the recipe have allergens not stated, the page SHALL show, w
 #### Scenario: No known allergen
 - **WHEN** a recipe uses "Sale", not stated, and ingredients declared without allergens
 - **THEN** the page shows no "Allergeni" list and shows "Allergeni incompleti: non indicati per Sale."
+
+### Requirement: Edit link
+For who can edit, the recipe page SHALL show a link "Modifica" to `/modifica/ricetta/<id>/riepilogo`, on the line of the course and the diet badge. For anyone else the page SHALL have no such link and no empty space in its place.
+
+#### Scenario: By level
+- **WHEN** the page of `torta` is requested by users with the levels `read`, `add` and `edit`, and by the owner
+- **THEN** only the last two get the link, with `href="/modifica/ricetta/torta/riepilogo"`
+
+#### Scenario: Look and phone (manual)
+- **WHEN** the page of a recipe with a diet badge is opened by an editor at 360 and at 1280 pixels wide
+- **THEN** the link is easy to tap and nothing overflows; manual step in `docs/manual-steps.md`
 

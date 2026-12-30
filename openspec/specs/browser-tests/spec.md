@@ -184,3 +184,54 @@ In a GitHub Actions run, the browser tests SHALL keep a trace of every failed at
 - **WHEN** a browser test fails every time
 - **THEN** `test-results/` holds three `trace.zip` for that test
 
+### Requirement: Edit a recipe flow
+The browser tests SHALL edit a recipe from its page, clicking the buttons at both widths, on a recipe of their own, so that neither a retry nor another project meets the changes of an earlier attempt.
+
+#### Scenario: Answers and photo
+- **WHEN** an editor clicks "Modifica" on the page of a recipe without a photo, changes the title and a line's quantity through their screens, chooses a photo and clicks "Salva le modifiche"
+- **THEN** the same address shows the new title, the new quantity and the photo, served as `image/jpeg`
+
+#### Scenario: Photo removed
+- **WHEN** the editor opens the edit again, presses "Togli" on the current photo and saves
+- **THEN** the recipe page shows no photo
+
+#### Scenario: Concurrent save
+- **WHEN** the edit is open in two pages, the first saves a title and then the second saves another
+- **THEN** the second page shows the warning and stays on the summary; after "Annulla" and its confirmation the recipe page shows the first title
+
+#### Scenario: No horizontal overflow
+- **WHEN** the edit summary is shown with the current photo, at 360 and at 1280 px
+- **THEN** the page is not wider than the viewport
+
+### Requirement: Edit an ingredient flow
+The browser tests SHALL edit an ingredient from its page, clicking the buttons at both widths, on an ingredient of their own, so that neither a retry nor another project meets the changes of an earlier attempt.
+
+#### Scenario: Answer and photo
+- **WHEN** an editor clicks "Modifica" on the page of an ingredient without a photo, changes its name through its screen, chooses a photo and clicks "Salva le modifiche"
+- **THEN** the same address shows the new name and the photo, served as `image/jpeg`
+
+### Requirement: Delete a recipe flow
+The browser tests SHALL delete a recipe from its page as the owner, at both widths: open the confirmation, close it with "Annulla", open it again and confirm, ending on the schedario. The recipe SHALL be their own, so that neither a retry nor another project meets an earlier attempt.
+
+#### Scenario: Confirmed after a cancel
+- **WHEN** the flow runs on its recipe
+- **THEN** after "Annulla" the recipe page is still there, and after "Sì, elimina la ricetta" the schedario opens and the recipe's address answers HTTP 404
+
+### Requirement: Delete and restore an ingredient flow
+The browser tests SHALL, as the owner and at both widths, delete an ingredient used by a recipe, see the recipe incomplete and restore the ingredient by adding it again. Ingredient and recipe SHALL be their own, so that neither a retry nor another project meets an earlier attempt.
+
+#### Scenario: Deleted and restored
+- **WHEN** the owner presses "Elimina" on the ingredient page, confirms after reading the warning, opens the recipe, follows the missing name, and then adds the ingredient again with the wizard
+- **THEN** the list opens without it; the recipe shows the warning and the triangles and its schedario card is light red; the name leads to "Ingrediente mancante!"; after the addition warning, triangles and red are gone
+
+### Requirement: Manage the lists flow
+The browser tests SHALL, as the owner and at both widths, open "Gestione elenchi" from the menu, move a course, rename an entry and merge a used one into another. Entries and recipe SHALL be their own, so that neither a retry nor another project meets an earlier attempt.
+
+#### Scenario: Move, rename, merge
+- **WHEN** the owner presses "Su" on a course of the test, renames a tool of the test, then on the page of a used tool presses "Unisci o elimina", "Annulla", again "Unisci o elimina", chooses the renamed tool and confirms
+- **THEN** the course is one place higher; "Annulla" was focused and closed the confirmation with nothing changed; `/gestione` no longer lists the merged tool, and the recipe shows the renamed one
+
+#### Scenario: No horizontal overflow
+- **WHEN** `/gestione` and the open confirmation are shown at 360 and at 1280 px
+- **THEN** the page is not wider than the viewport
+

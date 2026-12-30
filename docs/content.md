@@ -3,8 +3,8 @@
 The database (Cloudflare D1) is the only source of truth for recipes and ingredients
 ([ADR 0008](adr/0008-no-real-content-in-the-repository.md)). Texts are Italian, keys are English.
 
-**Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add: it goes straight to the
-database and no file is written.
+**Content is added from the site**, on the page "Aggiungi" (`/aggiungi`), by who can add, and recipes and ingredients are
+edited from their page by who can edit: it goes straight to the database and no file is written.
 
 The YAML files of a content folder are loaded once, into an empty database. **Editing them has no effect once they
 are loaded.** They only give local runs and tests some data: the repository's, in `tests/fixtures/content/`, is
@@ -36,13 +36,62 @@ format; they are never imported. The rest of this page describes that format.
   (a hub, then one screen per field; the answers are kept in the draft's `ingredient_drafts`, by id). The
   summary's "Foto" section takes one optional photo for each new item (`src/lib/add-content/photos.ts`), kept in
   the page's memory: a reload loses them.
+  - **New list entries** (`src/lib/add-content/new-entries.ts`): the questions on course, category, unit and tools
+    offer "Altro…" (a unit also asks its plural, optional). The entry is cleaned (spaces; first letter upper case,
+    units all lower case) and kept in the draft's `new_entries`; one no answer uses is dropped. A name equal to an
+    entry apart from case, spaces and accents reuses it; for a unit, its plural counts too.
 - **Save** (`src/lib/server/add-content/`): the action `?/save` parses the untrusted draft (texts trimmed, at most
   100 entries and 5000 characters), checks it with the rules of the first load, on the names in the database, and
   writes content, photos and the log entry of a recipe (`activity`) in one batch: all or nothing. An id comes from
   the title or name (accents folded, `Pasta all'uovo` → `pasta-all-uovo`); an id already used is an error, also
-  when someone else takes it during the save: nothing is overwritten. The draft leaves the browser only after a
+  when someone else takes it during the save: nothing is overwritten. An ingredient's name must not be confused
+  with another's: neither equal to it, ignoring case, nor with the same id, so that a typed name means one
+  ingredient. The draft leaves the browser only after a
   successful save. A test keeps the rules equal to the import's, through the YAML of `serialize.ts`. A recipe is
   for 1 to 30 people, with 0 to 2880 minutes of preparation and 0 to 2880 of cooking (`src/lib/recipe-limits.ts`).
+  New list entries are cleaned and matched again, then written in the same batch, before the content that uses
+  them (also by the edit of a recipe or ingredient): courses and categories go last.
+- **Editing a recipe** (`/modifica/ricetta/<id>`, [ADR 0009](adr/0009-editing-recipes.md)): the same screens, parser
+  and checks as adding, starting from the summary filled with the recipe; every screen is open at any time. The
+  address and the author never change.
+  - **Unsaved changes**: one slot per recipe (`ricettario:modifica:ricetta:<id>`), with the version they started
+    from; none while the answers equal the stored ones. A save or "Annulla" removes it.
+  - **Save** (`saveRecipeEdit` in `save.ts`): replaces answers and lists and logs it (`edit_recipe`) in one batch.
+    `recipe.version` grows by one at every edit: a save that started from another version is refused (409). It is
+    `series × 1,000,000 + edit number`, with a random series for a recipe added from the site (0 for the first load):
+    another series is a new recipe at a deleted one's address, so the old edit answers 404 and its unsaved changes
+    are dropped. The
+    log entry is the first statement and fails on another version, which undoes the whole batch.
+  - **Photo**: kept as it is, replaced by a chosen one or removed ("Togli"), only at the save.
+- **Editing an ingredient** (`/modifica/ingrediente/<id>`, [ADR 0010](adr/0010-editing-ingredients.md)): as for a
+  recipe (slot `ricettario:modifica:ingrediente:<id>`, months and allergens compared as sets; `saveIngredientEdit`,
+  log `edit_ingredient`, `ingredient.version`, same photo choices). The address never changes, even with another
+  name, and the recipes using the ingredient show the new data at once.
+- **Deleting a recipe** ("Elimina" at the end of its page, after a confirmation; owner only,
+  [ADR 0011](adr/0011-deleting-recipes.md)): `deleteRecipe` in `save.ts` removes the recipe with its tools,
+  ingredient lines, steps and photo and logs it (`delete_recipe`) in one batch. Ingredients and tools stay. Saving an
+  edit of a deleted recipe answers 404.
+- **Deleting an ingredient** ("Elimina" at the end of its page, after a confirmation that warns when recipes use it;
+  owner only, [ADR 0012](adr/0012-deleting-ingredients.md)): `deleteIngredient` in `save.ts`, logged
+  `delete_ingredient`, in one batch. An unused ingredient is removed. A used one stays as `ingredient.deleted`,
+  without its photo, its id and name still taken: it is not listed, offered or editable, and its page is the red
+  "Ingrediente mancante!". The recipes keep their lines, say what is missing, count diet and allergens without it
+  (with a warning triangle) and are light red in the schedario; their edit may keep the line (`Choices.kept`).
+  - **Restoring**: creating an ingredient with the same name (ignoring case, accents and punctuation), alone or in
+    a recipe, writes over the deleted row and keeps its id (the last name, after a rename).
+  - **Versions**: as for a recipe, an ingredient added or restored from the site starts a random series, so an old
+    edit of a deleted ingredient answers 404.
+- **Ingredient files** accept `deleted: true`, which loads a deleted ingredient; the backup writes it.
+- **Managing the lists** ("Gestione elenchi", `/gestione`; owner only, [ADR 0013](adr/0013-managing-the-lists.md)):
+  `src/lib/server/lists.ts` renames, deletes and reorders courses, categories, units and tools.
+  - **Rename**: cleaned as a new entry; a name or plural equal to another entry's of the list is refused. The id never
+    changes.
+  - **Delete**: a used entry needs another one of its list to take its place in every recipe or ingredient, which is
+    also how two entries are merged. Deleted ingredients count as uses of their category. Quantities are not converted. An open draft that names the deleted entry is
+    refused at the save, on its question; `version` does not grow, so other open edits are saved.
+  - **Order**: courses and categories move by one place, and the wizard follows; units and tools are alphabetical.
+  - **Log**: `rename_entry` and `delete_entry`, with `<list>/<id>`, plus `><id>` for a replacement (lists: `courses`,
+    `categories`, `units`, `tools`). Moves are not logged.
 - **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
   signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
   have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another

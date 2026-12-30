@@ -1,10 +1,28 @@
 import { getContext, setContext } from 'svelte';
-import { addScreenPath } from '../urls.ts';
 import type { Choices } from './choices.ts';
-import { discardDraft, loadDraft, saveDraft } from './draft-store.ts';
-import { entryReachable, entryScreen, firstOpen, flowOf, reachable, screenById } from './flow.ts';
-import type { Draft, EntryList, FlowKind } from './flow.ts';
+import {
+	discardSlot,
+	draftKey,
+	editKey,
+	loadDraft,
+	loadEdit,
+	sameDraft,
+	saveSlot
+} from './draft-store.ts';
+import {
+	entryReachable,
+	entryScreen,
+	firstOpen,
+	flowOf,
+	reachable,
+	screenById,
+	screenPath,
+	summaryId
+} from './flow.ts';
+import type { Draft, EntryList, Flow, FlowKind } from './flow.ts';
+import { sameSeries } from '../version.ts';
 import { pendingOf } from './lists.ts';
+import { withNewEntries } from './new-entries.ts';
 import { photoSlots } from './photos.ts';
 import type { PhotoStatus } from './photos.ts';
 import { preparePhoto } from './shrink.ts';
@@ -21,15 +39,18 @@ export class WizardState {
 	#lastChoice = 0;
 	readonly kind: FlowKind;
 	readonly storage: Storage;
+	/** The key of the draft in the storage. */
+	readonly slot: string;
 	readonly #prepare: (file: File) => Promise<File>;
 
-	constructor(kind: FlowKind, storage: Storage, prepare = preparePhoto) {
+	constructor(kind: FlowKind, storage: Storage, prepare = preparePhoto, slot = draftKey(kind)) {
 		this.kind = kind;
 		this.storage = storage;
+		this.slot = slot;
 		this.#prepare = prepare;
 	}
 
-	get flow() {
+	get flow(): Flow {
 		return flowOf(this.kind, this.draft);
 	}
 
@@ -40,7 +61,7 @@ export class WizardState {
 	/** Takes the draft of a move between screens and stores it. */
 	move(draft: Draft) {
 		this.draft = draft;
-		saveDraft(this.storage, this.kind, draft);
+		saveSlot(this.storage, this.slot, { draft });
 	}
 
 	/**
@@ -84,7 +105,7 @@ export class WizardState {
 		this.photos = {};
 		this.photoStatus = {};
 		this.#choices = {};
-		discardDraft(this.storage, this.kind);
+		discardSlot(this.storage, this.slot);
 	}
 
 	/**
@@ -93,14 +114,72 @@ export class WizardState {
 	 */
 	redirectTarget(screenId: string, choices: Choices, entry?: { number: string; field: string }) {
 		if (this.saved) return;
-		const open = addScreenPath(this.kind, firstOpen(this.flow, this.draft, choices).id);
-		const screen = screenById(this.flow, screenId);
-		if (!screen || !reachable(this.flow, screen, this.draft, choices)) return open;
+		choices = withNewEntries(choices, this.draft);
+		const { flow } = this;
+		const screen = screenById(flow, screenId);
+		if (!screen || !reachable(flow, screen, this.draft, choices))
+			return screenPath(flow, flow.editing ? summaryId : firstOpen(flow, this.draft, choices).id);
 		if (!entry || (screen.type !== 'list' && screen.type !== 'create')) return;
 		const list = screen.id as EntryList;
 		const target = entryScreen(list, Number(entry.number), entry.field, this.draft);
-		if (target && entryReachable(this.flow, target, this.draft, choices)) return;
-		return addScreenPath(this.kind, list);
+		if (target && entryReachable(flow, target, this.draft, choices)) return;
+		return screenPath(flow, list);
+	}
+}
+
+/** An item as its edit starts: its answers, its version and the address of its photo, if any. */
+export type StoredItem = { id: string; version: number; draft: Draft; photo?: string };
+
+/** The edit of an existing item: its draft is in the storage only while it differs from the stored item. */
+export class EditState extends WizardState {
+	readonly start: StoredItem;
+	/** The version of the item the changes started from: when it is no longer the stored one, the save is refused. */
+	version = $state(0);
+	/** Whether some answers differ from those of the stored item. */
+	changed = $state(false);
+	/** Whether the changes come from the storage. */
+	restored = $state(false);
+	/** Whether the stored photo is to be removed: only in memory, as the chosen photos. */
+	photoRemoved = $state(false);
+
+	constructor(kind: FlowKind, start: StoredItem, storage: Storage, prepare = preparePhoto) {
+		super(kind, storage, prepare, editKey(kind, start.id));
+		this.start = start;
+		this.draft = start.draft;
+		this.version = start.version;
+	}
+
+	override get flow() {
+		return flowOf(this.kind, this.draft, { id: this.start.id });
+	}
+
+	override restore() {
+		const kept = loadEdit(this.storage, this.kind, this.start.id);
+		if (!kept) return;
+		// Changes of an earlier recipe at this address.
+		if (!sameSeries(this.start.version, kept.version)) return discardSlot(this.storage, this.slot);
+		this.version = kept.version;
+		this.move(kept.draft);
+		this.restored = this.changed;
+	}
+
+	/** Takes a draft and stores it; one equal to the stored item leaves nothing in the storage. */
+	override move(draft: Draft) {
+		this.draft = draft;
+		this.changed = !sameDraft(draft, this.start.draft);
+		if (this.changed) {
+			saveSlot(this.storage, this.slot, { draft, version: this.version });
+			return;
+		}
+		this.version = this.start.version;
+		this.restored = false;
+		discardSlot(this.storage, this.slot);
+	}
+
+	/** Forgets the changes, saved or cancelled. The page is leaving: what it shows stays until then. */
+	override discard() {
+		this.saved = true;
+		discardSlot(this.storage, this.slot);
 	}
 }
 
@@ -118,3 +197,7 @@ export type Wizards = Record<FlowKind, WizardState>;
 
 export const setWizards = (wizards: Wizards) => setContext(wizardKey, wizards);
 export const getWizard = (kind: FlowKind) => getContext<Wizards>(wizardKey)[kind];
+
+export const editContext = Symbol('edit');
+export const setEdit = (edit: EditState) => setContext(editContext, edit);
+export const getEdit = () => getContext<EditState>(editContext);

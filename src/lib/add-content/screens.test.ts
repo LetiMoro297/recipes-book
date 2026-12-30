@@ -89,7 +89,8 @@ describe('field screen', () => {
 		expect(html.match(/<select/g)).toHaveLength(1);
 		expect(options(html)).toEqual([
 			['primo', 'Primo'],
-			['dolce', 'Dolce']
+			['dolce', 'Dolce'],
+			['+', 'Altro…']
 		]);
 	});
 
@@ -107,10 +108,15 @@ describe('field screen', () => {
 		expect(rest.length).toBe(1 + 249 - 2);
 	});
 
-	it('says there is no option to choose', () => {
-		const html = field('ingredient', 'category');
-		expect(html).toContain('Nessuna scelta disponibile.');
-		expect(html).not.toContain('<option');
+	it('offers only "Altro…" on an empty list', () => {
+		expect(options(field('ingredient', 'category'))).toEqual([['+', 'Altro…']]);
+	});
+
+	it('offers "Altro…" on the list questions only', () => {
+		for (const html of [field('recipe', 'course'), field('ingredient', 'category')])
+			expect(options(html).at(-1)).toEqual(['+', 'Altro…']);
+		expect(options(field('recipe', 'tools')).at(-1)).toEqual(['+', 'Altro…']);
+		for (const id of ['cost', 'allergens']) expect(field('ingredient', id)).not.toContain('Altro…');
 	});
 
 	it('shows the error of a touched wrong answer', () => {
@@ -636,5 +642,127 @@ describe('entry screens', () => {
 		const html = entry('steps', 2, 'group', draft);
 		expect(html).toContain('<p class="entry">Passaggio 2</p>');
 		expect(options(html)).toEqual([['Impasto', '']]);
+	});
+});
+
+describe('editing', () => {
+	const choices = { ...courses, ingredients: [{ id: 'aglio', name: 'Aglio' }] };
+	const draft: Draft = {
+		title: 'Torta',
+		servings: 4,
+		lines_grouped: true,
+		ingredients: [{ ingredient: 'aglio' }]
+	};
+	const flow = flowOf('recipe', draft, { id: 'torta' });
+	const editing = (id: string) => ({
+		screen: screenById(flow, id)!,
+		flow,
+		draft,
+		choices,
+		onleave: () => {}
+	});
+	const summaryWith = (edit = {}, extra = {}) =>
+		clean(
+			render(SummaryScreen, {
+				props: {
+					...editing('riepilogo'),
+					edit: { version: 7, changed: false, ...edit },
+					...extra
+				}
+			}).body
+		);
+	const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+
+	it('asks a question as adding does, without its number', () => {
+		const html = clean(render(FieldScreen, { props: editing('servings') }).body);
+		expect(html).toContain('>Per quante persone?</h1>');
+		expect(html).toContain('Un numero intero, da 1 a 30.');
+		expect(html).toMatch(/<input id="answer"[^>]*value="4"/);
+		expect(html).not.toContain('Domanda');
+		expect(buttons(html)).toEqual(['Precedente', 'Avanti']);
+	});
+
+	it('keeps every link in the edit', () => {
+		const html = summaryWith(
+			{},
+			{
+				errors: [
+					{ field: 'title', message: 'Uno.' },
+					{ field: 'ingredients', entry: { number: 1, field: 'group' }, message: 'Due.' }
+				]
+			}
+		);
+		expect(hrefs(html)).toContain('/modifica/ricetta/torta/ingredients/1/group');
+		const list = clean(render(ListScreen, { props: editing('ingredients') }).body);
+		expect(hrefs(list)).toContain('/modifica/ricetta/torta/ingredients/2/ingredient');
+		const added = {
+			...draft,
+			ingredients: [{ ingredient: 'peperoncino' }],
+			new_ingredients: { peperoncino: 'Peperoncino' }
+		};
+		const hub = clean(
+			render(CreateScreen, {
+				props: {
+					...editing('riepilogo'),
+					draft: added,
+					flow: flowOf('recipe', added, { id: 'torta' })
+				}
+			}).body
+		);
+		expect(hrefs(hub)).toEqual(['/modifica/ricetta/torta/new_ingredients/1/category']);
+		for (const href of [...hrefs(html), ...hrefs(list)])
+			expect(href).toMatch(/^\/modifica\/ricetta\/torta\//);
+	});
+
+	it('has the buttons of the edit, and sends its version', () => {
+		const html = summaryWith();
+		expect(
+			buttons(html)
+				.slice(-2)
+				.map((b) => b.trim())
+		).toEqual(['Annulla', 'Salva le modifiche']);
+		expect(html).not.toContain('Precedente');
+		expect(html).toMatch(/<input type="hidden" name="version" value="7"/);
+		expect(html).not.toContain('photo_removed');
+		expect(html).not.toContain('Hai ripreso');
+		const adding = summary('recipe', draft, choices);
+		expect(
+			buttons(adding)
+				.slice(-2)
+				.map((b) => b.trim())
+		).toEqual(['Precedente', 'Salva la ricetta']);
+		expect(adding).not.toMatch(/name="version"|Annulla|Foto attuale/);
+	});
+
+	it('tells the restored changes', () => {
+		expect(summaryWith({ changed: true, restored: true })).toContain(
+			'>Hai ripreso le modifiche non salvate.<'
+		);
+	});
+
+	it('asks before it cancels', () => {
+		const html = summaryWith({ changed: true }, { confirming: true });
+		expect(
+			buttons(html)
+				.slice(-2)
+				.map((b) => b.trim())
+		).toEqual(['Sì, annulla le modifiche', 'Continua a modificare']);
+		expect(html).not.toContain('Salva le modifiche');
+	});
+
+	it('shows the current photo, to remove or put back', () => {
+		const photo = '/foto/ricette/torta';
+		const current = summaryWith({ photo });
+		expect(current).toMatch(/<img src="\/foto\/ricette\/torta" alt="Foto attuale"/);
+		expect(current).toMatch(/aria-label="Togli Foto della ricetta">Togli</);
+		const removed = summaryWith({ photo, photoRemoved: true });
+		expect(removed).not.toContain('<img');
+		expect(removed).toContain('>La foto sarà tolta quando salvi.<');
+		expect(removed).toMatch(/>Rimetti</);
+		expect(removed).toMatch(/name="photo_removed" value="1"/);
+		const replaced = summaryWith({ photo }, { photos: { photo: new File(['a'], 'nuova.jpg') } });
+		expect(replaced).toContain('nuova.jpg');
+		expect(replaced).not.toContain('<img');
+		expect(summaryWith()).not.toContain('<img');
 	});
 });

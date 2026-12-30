@@ -69,7 +69,11 @@ export const ingredient = sqliteTable(
 		description: text(),
 		photo: text(),
 		// Declared free of allergens; false with no `ingredient_allergen` row means "not stated".
-		noAllergens: integer('no_allergens', { mode: 'boolean' }).notNull().default(false)
+		noAllergens: integer('no_allergens', { mode: 'boolean' }).notNull().default(false),
+		/** As `recipe.version`. No `check`: drizzle-kit would rebuild `ingredient`. */
+		version: integer().notNull().default(1),
+		/** Deleted while recipes use it: kept for them, hidden everywhere else. No `check`, as `version`. */
+		deleted: integer({ mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [
 		uniqueName('ingredient', t.name),
@@ -143,9 +147,11 @@ export const recipe = sqliteTable(
 		source: text(),
 		notes: text(),
 		photo: text(),
-		// No `check` on these two: drizzle-kit would rebuild `recipe`, cascading over its lines, steps and photo.
+		// No `check` on these three: drizzle-kit would rebuild `recipe`, cascading over its lines, steps and photo.
 		link: text(),
-		author: text().notNull().default('Letizia')
+		author: text().notNull().default('Letizia'),
+		/** Grows by one at every edit: a save that started from an older one is refused. */
+		version: integer().notNull().default(1)
 	},
 	(t) => [
 		check('recipe_servings_check', intIn(t.servings, '> 0')),
@@ -259,12 +265,29 @@ export const user = sqliteTable('user', {
 export const activity = sqliteTable('activity', {
 	id: integer().primaryKey(),
 	at: integer({ mode: 'timestamp' }).notNull(),
-	action: text({ enum: ['sign_in', 'level', 'block', 'unblock', 'add_recipe'] }).notNull(),
+	action: text({
+		enum: [
+			'sign_in',
+			'level',
+			'block',
+			'unblock',
+			'add_recipe',
+			'edit_recipe',
+			'delete_recipe',
+			'edit_ingredient',
+			'delete_ingredient',
+			'rename_entry',
+			'delete_entry'
+		]
+	}).notNull(),
 	userId: integer('user_id')
 		.notNull()
 		.references(() => user.id),
 	targetUserId: integer('target_user_id').references(() => user.id),
-	/** The new level, or the id of the added recipe: no foreign key, so the entry outlives the recipe. */
+	/**
+	 * The new level, the id of the recipe or ingredient, or the list entry as `<source>/<id>`, plus `><id>` for the one
+	 * that took its place: no foreign key, so the log outlives them.
+	 */
 	detail: text()
 });
 

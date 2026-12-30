@@ -57,7 +57,7 @@ Every screen type SHALL have exactly one component, found through one map from t
 - **THEN** each shows its question or heading as `h1` and no screen is missing a component
 
 ### Requirement: Routes of the flow
-`/aggiungi/<kind>` (kind `ricetta` or `ingrediente`) SHALL redirect with status 307 to the first screen of its flow, `/aggiungi/<kind>/<screen>` SHALL serve that screen, and an unknown kind or an unknown screen SHALL be a 404 like any other page. Every screen of a kind SHALL get its choices from the database through `readChoices`, loaded once for the kind.
+`/aggiungi/<kind>` (kind `ricetta` or `ingrediente`) SHALL redirect with status 307 to the first screen of its flow, `/aggiungi/<kind>/<screen>` SHALL serve that screen, and an unknown kind or an unknown screen SHALL be a 404 like any other page. Every screen of a kind SHALL get its choices from the database through `readChoices`, loaded once for the kind, plus the draft's new entries (capability `list-entries`).
 
 #### Scenario: Redirect and screens
 - **WHEN** `GET /aggiungi/ricetta` (no redirect followed), `GET /aggiungi/ricetta/title`, `GET /aggiungi/ingrediente/riepilogo`, `GET /aggiungi/ricetta/nope` and `GET /aggiungi/piatto/title` are requested
@@ -67,8 +67,12 @@ Every screen type SHALL have exactly one component, found through one map from t
 - **WHEN** the content has the courses `primo` and `dolce` and `GET /aggiungi/ricetta/course` is requested
 - **THEN** the HTML has the two options with their names and values, and none of any other course
 
+#### Scenario: A new entry of the draft
+- **WHEN** the screen `course` is shown for a draft with the new course "Contorno"
+- **THEN** it offers "Contorno" after the database's courses
+
 ### Requirement: One question per screen
-A `field` screen SHALL show the question as its only `h1`, the hint under it, one input for the kind of the field, a line "Domanda N di M" with a `<progress>`, and the buttons "Precedente" and "Avanti" ("Salta" instead of "Avanti" while an optional field's answer is blank). The text of the page `<title>` is the question followed by " – Ricettario collaborativo". A field of an entry has no progress line.
+A `field` screen SHALL show the question as its only `h1`, the hint under it, one input for its kind, a line "Domanda N di M" with a `<progress>`, and "Precedente" and "Avanti" ("Salta" while an optional answer is blank). The page `<title>` is the question followed by " – Ricettario collaborativo". Fields of entries and of new entries (capability `list-entries`) have no progress line; a new entry's text screens keep the address, title and flow position of their question.
 
 #### Scenario: A text screen
 - **WHEN** the screen `title` of the recipe is rendered with an empty draft
@@ -82,12 +86,16 @@ A `field` screen SHALL show the question as its only `h1`, the hint under it, on
 - **WHEN** a screen is opened at 360 and at 1280 pixels wide
 - **THEN** it reads as part of the paper cookbook (palette of `src/app.css`, serif headings), the input and buttons are easy to tap, and nothing overflows; manual step in `docs/manual-steps.md`
 
+#### Scenario: A new entry's text screen
+- **WHEN** "Altro…" is chosen on `course`
+- **THEN** the `h1` is "Nome della nuova portata?", there is no progress line, and the address and page title are those of "Portata?"
+
 ### Requirement: Inputs by kind
-`text` SHALL be a one-line input, `longtext` a textarea, `integer` and `number` a text input with a numeric `inputmode` (never `type="number"`), `choice` a `<select>` of the options of `choicesOf`, and `choices` an ordered list of the values picked, each removable, with a `<select>` of the values not yet picked. A field with no options SHALL show "Nessuna scelta disponibile.".
+`text` SHALL be a one-line input, `longtext` a textarea, `integer` and `number` a text input with a numeric `inputmode` (never `type="number"`), `choice` a `<select>` of the options of `choicesOf`, and `choices` an ordered list of the values picked, each removable, with a `<select>` of the values not yet picked. An empty list SHALL still offer "Altro…".
 
 #### Scenario: Choice
 - **WHEN** the screen `course` is rendered with the courses `primo` and `dolce`
-- **THEN** it has one `<select>` whose options are "Primo" and "Dolce" with their ids as values
+- **THEN** it has one `<select>` whose options are "Primo" and "Dolce" with their ids as values, then "Altro…"
 
 #### Scenario: Several choices in order
 - **WHEN** the screen `origin` is rendered with the draft `['IT', 'FR']`
@@ -99,7 +107,7 @@ A `field` screen SHALL show the question as its only `h1`, the hint under it, on
 
 #### Scenario: No options
 - **WHEN** the screen `category` is rendered with no categories
-- **THEN** it shows "Nessuna scelta disponibile." and no `<select>` option to pick
+- **THEN** its `<select>` offers "Altro…" and no category
 
 ### Requirement: Answers read with the core's rules
 An input SHALL become a draft value through `readAnswer` (`src/lib/add-content/wizard.ts`): `parseAnswer` for typed text, then `checkAnswer` with the options of the field or its source (a typed `choice` is checked against the database's options too); an array input is checked as it is. The Italian errors SHALL be the core's; the wizard writes none.
@@ -135,7 +143,7 @@ A blank answer to an optional field SHALL be accepted, SHALL remove any earlier 
 - **THEN** the first result has no error and a draft without `cook_minutes`; the second has the error "Questa risposta è obbligatoria."
 
 ### Requirement: Back keeps the answers
-"Precedente" SHALL always move to the previous screen. The answer typed on the screen being left is kept when valid and dropped when wrong (the earlier value stays); the previous screen shows its answer.
+"Precedente" SHALL move to the previous screen, except on a new entry's text screens (capability `list-entries`), where it returns to the name or the question. The answer typed on the screen being left is kept when valid and dropped when wrong (the earlier value stays); the previous screen shows its answer.
 
 #### Scenario: Back with a valid and with a wrong answer
 - **WHEN** `submit` is called back for `servings` with `6` on a draft with `servings: 4`, and then called back with `abc` on the draft it returned
@@ -144,6 +152,10 @@ A blank answer to an optional field SHALL be accepted, SHALL remove any earlier 
 #### Scenario: Back and forward (manual)
 - **WHEN** three screens are answered, "Precedente" is pressed twice and "Avanti" twice
 - **THEN** each screen shows the answer given; the browser's Back moves between the same screens; manual step in `docs/manual-steps.md`
+
+#### Scenario: Back from a new entry
+- **WHEN** "Precedente" is pressed on the name screen of a new course
+- **THEN** the course screen is shown again, not the screen before it
 
 ### Requirement: Progress
 The progress of a screen SHALL count the question screens (every screen but `riepilogo`, the groups and list screens included): the position of the screen and the total, shown as "Domanda N di M".
@@ -168,7 +180,7 @@ The draft SHALL be held in the browser in `localStorage`, one slot per kind (`ri
 - **THEN** after the reload the screen shows the earlier answers; the choice page offers "Riprendi" and "Ricomincia"; manual step in `docs/manual-steps.md`
 
 ### Requirement: A stored draft is not trusted
-A draft read from the browser's storage SHALL keep only values of the right type that pass `checkAnswer`: the keys of the kind's catalogue and, for a recipe, `lines_grouped`, `steps_grouped`, the list entries field by field, `new_ingredients` and the answers of `ingredient_drafts` of registered ids, all within the limits. Invalid JSON, another version or a missing slot give an empty draft; a storage that throws SHALL NOT break the wizard, which then keeps the draft in memory only.
+A draft read from the browser's storage SHALL keep only well-typed values that pass `checkAnswer`: the kind's catalogue keys, the well-formed `new_entries` and, for a recipe, `lines_grouped`, `steps_grouped`, list entries field by field, `new_ingredients` and `ingredient_drafts` of registered ids, all within the limits. Invalid JSON, another version or a missing slot give an empty draft; a storage that throws SHALL NOT break the wizard, which then keeps the draft in memory.
 
 #### Scenario: Damaged slot
 - **WHEN** the stored value is `{`, `{"v":2,"draft":{}}`, `{"v":1,"draft":{"servings":"x","title":"Torta","extra":1,"prep_minutes":-1}}` and storage whose `getItem` throws
@@ -189,6 +201,10 @@ A draft read from the browser's storage SHALL keep only values of the right type
 #### Scenario: Lists stored and restored
 - **WHEN** a draft with two lines, two steps, both groups answers, a new ingredient and its answers is stored with `saveDraft` and loaded again with `loadDraft`
 - **THEN** the loaded draft equals it
+
+#### Scenario: New entries kept
+- **WHEN** a stored ingredient draft has `category: 'spezie'` and `new_entries: {categories: {spezie: {name: 'Spezie'}}}`
+- **THEN** `loadDraft` returns both
 
 ### Requirement: Resume or restart
 On the choice page a kind that has a stored draft SHALL show "Riprendi" (to the first screen not done of that draft) and "Ricomincia" (discards it, then opens the first screen) instead of its plain link; a kind with no draft keeps the plain link. Opening a screen directly with a draft that does not reach it SHALL replace the address with the first screen not done.
@@ -217,10 +233,10 @@ The summary SHALL show the errors of a refused save in Italian, above the form a
 - **THEN** the answers are still there, and `/aggiungi` offers "Riprendi" for the recipe; manual step in `docs/manual-steps.md`
 
 ### Requirement: One write seam
-The pages of the flow SHALL write nothing themselves: the action of the summary writes only through the save of `content-add-save`. No module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
+The pages of the flow, adding or editing, SHALL write nothing themselves: the action of the summary writes only through the save of `content-add-save` for an addition, and of `recipe-edit` or `ingredient-edit` for an edit. No module under `src/routes/` or `src/lib/add-content/` writes a file or a row of the database.
 
 #### Scenario: No file writes
-- **WHEN** the source files under `src/routes/aggiungi/` and `src/lib/add-content/` are read
+- **WHEN** the source files under `src/routes/` and `src/lib/add-content/` are read
 - **THEN** none imports `node:fs` or `fs`, and none inserts, updates or deletes in the database; checked in a unit test
 
 ### Requirement: Texts defined once
@@ -353,7 +369,7 @@ Setting an answer of entry N, removing entry N and moving entry N one place up o
 - **THEN** the list shows each change at once and a reload shows them again; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient of a line
-The ingredient of a line SHALL be typed as a name, the database's ingredients offered as suggestions. A name whose id is an existing ingredient SHALL give that ingredient's id. Any other name that gives an id SHALL be registered in the draft as a new ingredient through the core's `addNewIngredient` and the line SHALL say it is new; a name with no id SHALL be an error. A registration no line uses SHALL be dropped. The line SHALL NOT create the ingredient.
+The ingredient of a line SHALL be typed as a name, the ingredients not deleted offered as suggestions. A name whose id is one of them SHALL give its id. Any other name that gives an id, a deleted ingredient's included, SHALL be registered as a new ingredient (`addNewIngredient`), the line saying it is new; a name with no id SHALL be an error. A registration no line uses SHALL be dropped. The line SHALL NOT create the ingredient. An edit keeping a deleted ingredient follows `ingredient-delete`.
 
 #### Scenario: An existing ingredient
 - **WHEN** `submit` is called next for `ingredient` of entry 1 with `aglio`, and with `  Aglio `, the database having the ingredient Aglio (`aglio`)
@@ -382,6 +398,10 @@ The ingredient of a line SHALL be typed as a name, the database's ingredients of
 #### Scenario: Suggestions from the database (HTTP)
 - **WHEN** `GET /aggiungi/ricetta/ingredients/1/ingredient` is requested for a database with the ingredient Aglio
 - **THEN** the HTML has the `<datalist>` with "Aglio"
+
+#### Scenario: Old name of a kept ingredient
+- **WHEN** in an edit keeping the deleted `pomodoro`, last named "Pomodorino", "Pomodoro" is typed on a line
+- **THEN** the error is `L'id "pomodoro" esiste già: scegli un altro nome.`
 
 ### Requirement: Entry addresses
 The server SHALL answer 404 for an entry address of a kind with no such list, of a step that is neither a list nor `new_ingredients`, of a field that is not an entry field of that step, or with a number that is not a positive whole number; any other SHALL be served like a screen. The browser SHALL replace an address the draft does not reach with the list or hub screen, or with the first screen not done when that screen is not reached.
@@ -467,7 +487,7 @@ A created ingredient SHALL be described one field at a time, with the ingredient
 - **THEN** `new_ingredients` and `ingredient_drafts` hold nothing of `peperoncino`
 
 ### Requirement: The recipe draft is validated again on the server
-The server code SHALL have a parser of the untrusted recipe draft that keeps only the catalogue's keys, each of the right type and passing `checkAnswer` with the database's options; requires both groups answers; checks every list entry with `entryProblem`; accepts a new ingredient only if its id is the id of its name, and each pending one only with its required answers valid. It SHALL answer an invalid draft with Italian errors and never throw.
+The server parser of the untrusted recipe draft SHALL keep only the catalogue's keys and `new_entries`, each value well typed and passing `checkAnswer`; a course, category, unit or tool id is accepted only if in the database or in `new_entries`. It requires both groups answers, checks list entries with `entryProblem`, accepts a new ingredient only if its id is its name's and a pending one only with valid required answers. It SHALL answer an invalid draft with Italian errors and never throw.
 
 #### Scenario: Tampered lists
 - **WHEN** the parser gets drafts that, each from a valid one, change: line 2 to `{ingredient: 'aglio', unit: 'g'}` (unit without quantity), line 2 to a unit `zzz`, line 1 to an ingredient neither in the database nor registered, a group on the first line only of a grouped list, `lines_grouped` removed, a step with no text, an empty `steps`
@@ -480,6 +500,10 @@ The server code SHALL have a parser of the untrusted recipe draft that keeps onl
 #### Scenario: Not a draft
 - **WHEN** the parser gets a text that is not JSON, `[]`, `null` and an object with `__proto__` keys
 - **THEN** each is refused with "La bozza inviata non è valida." or the errors of the missing answers
+
+#### Scenario: New entries read
+- **WHEN** the parser gets a draft with `course: 'contorno'`, not in the database, with and without `new_entries: {courses: {contorno: {name: 'Contorno'}}}`
+- **THEN** the first is accepted and the second refused with an error on `course`
 
 ### Requirement: Limits on the draft
 A list SHALL have at most 100 entries and a text value at most 5000 characters. The wizard SHALL refuse an over-long text with an Italian error and add no entry beyond the limit, the stored draft SHALL drop what is over, and the server SHALL refuse a draft that is over.

@@ -205,3 +205,34 @@ Reasoning `—`: not recorded.
 | 20261228-0903 | session merge | Resolver | claude-sonnet-5-6 | low | 9 | 81216 |
 | 20261228-0903 | session merge | Evaluator | claude-sonnet-5-6 | medium | 9 | 71907 |
 | 20261228-0903 | — | Orchestrator | claude-sonnet-5-6 | medium | 9 | 834551 |
+| 20261228-1449 | recipe-edit | Planner | claude-opus-5-6 | low | 9 | 244685 |
+| 20261228-1449 | recipe-edit | Generator | claude-opus-5-6 | low | 9 | 298013 |
+| 20261228-1449 | recipe-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 166676 |
+| 20261228-1449 | recipe-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 181347 |
+| 20261228-1449 | ingredient-edit | Planner | claude-sonnet-5-6 | medium | 9 | 185205 |
+| 20261228-1449 | ingredient-edit | Generator | claude-sonnet-5-6 | medium | 9 | 224752 |
+| 20261228-1449 | ingredient-edit | Evaluator | claude-sonnet-5-6 | medium | 9 | 145542 |
+| 20261228-1449 | recipe-delete | Planner | claude-sonnet-5-6 | medium | 7.5 | 169319 |
+| 20261228-1449 | recipe-delete | Generator | claude-sonnet-5-6 | low | 8.5 | 188627 |
+| 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 82242 |
+| 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 84988 |
+| 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 100489 |
+| 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 112705 |
+| 20261228-1449 | recipe-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 112718 |
+| 20261228-1449 | list-add | Planner | claude-sonnet-5-6 | medium | 8.5 | 258817 |
+| 20261228-1449 | list-add | Generator | claude-sonnet-5-6 | medium | 7.5 | 253115 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 110586 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 120769 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 130864 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 148227 |
+| 20261228-1449 | list-add | Evaluator | claude-sonnet-5-6 | medium | 9 | 136982 |
+| 20261228-1449 | ingredient-delete | Planner | claude-sonnet-5-6 | medium | 7.5 | 266856 |
+| 20261228-1449 | ingredient-delete | Generator | claude-sonnet-5-6 | medium | 8 | 318442 |
+| 20261228-1449 | ingredient-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 138662 |
+| 20261228-1449 | ingredient-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 159760 |
+| 20261228-1449 | ingredient-delete | Evaluator | claude-sonnet-5-6 | medium | 9 | 157705 |
+| 20261228-1449 | list-manage | Planner | claude-opus-5-6 | low | 8 | 243560 |
+| 20261228-1449 | list-manage | Generator | claude-opus-5-6 | low | 9 | 258363 |
+| 20261228-1449 | list-manage | Evaluator | claude-sonnet-5-6 | medium | 9 | 125485 |
+| 20261228-1449 | list-manage | Evaluator | claude-sonnet-5-6 | medium | 9 | 133507 |
+| 20261228-1449 | — | Orchestrator | claude-sonnet-5-6 | low | 8 | 670089 |

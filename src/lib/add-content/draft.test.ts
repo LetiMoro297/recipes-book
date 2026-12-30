@@ -3,6 +3,7 @@ import {
 	addNewIngredient,
 	draftId,
 	emptyIngredientDraft,
+	type IngredientDraft,
 	emptyRecipeDraft,
 	pendingIngredients
 } from './draft.ts';
@@ -73,5 +74,17 @@ describe('new ingredients', () => {
 		addNewIngredient(r, 'Zenzero');
 		r.ingredients = [{ ingredient: 'peperoncino' }];
 		expect(pendingIngredients(r, [], [])).toEqual([]);
+	});
+});
+
+describe('a draft with a new entry', () => {
+	it('holds it in `new_entries`, as plain JSON', () => {
+		const draft: IngredientDraft = {
+			...emptyIngredientDraft(),
+			category: 'spezie',
+			new_entries: { categories: { spezie: { name: 'Spezie' } } }
+		};
+		expect(draft.new_entries?.categories).toEqual({ spezie: { name: 'Spezie' } });
+		expect(JSON.parse(JSON.stringify(draft))).toEqual(draft);
 	});
 });

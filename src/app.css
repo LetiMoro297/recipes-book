@@ -22,6 +22,11 @@
 	--diet-vegan-ink: #2d7438;
 	--diet-vegetarian-ink: #576e18;
 	--diet-none-ink: #994425;
+	/* A recipe with a missing ingredient: light red; the page of a deleted ingredient: red. */
+	--missing: #c0392b;
+	--missing-soft: #f9c4c4;
+	--missing-ink: #8f231a;
+	--missing-page: #f08a7e;
 
 	/* Embroidery threads of the home title: pastel fills, a darker thread for the stitches. */
 	--thread-rose: #eab3bb;
@@ -96,6 +101,13 @@ main.page {
 	--accent: var(--diet-vegetarian);
 	--accent-soft: var(--diet-vegetarian-soft);
 	--accent-ink: var(--diet-vegetarian-ink);
+}
+
+/* After the diet colours, which it replaces. */
+[data-missing] {
+	--accent: var(--missing);
+	--accent-soft: var(--missing-soft);
+	--accent-ink: var(--missing-ink);
 }
 
 .badge {

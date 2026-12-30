@@ -544,6 +544,41 @@ describe('migration', () => {
 		old.close();
 	});
 
+	it('gives version 1 and no deleted mark to the ingredients of a database in use, changing nothing else', () => {
+		const old = new DatabaseSync(':memory:');
+		old.exec('PRAGMA foreign_keys = ON');
+		const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' });
+		const apply = (from: number, to?: number) => {
+			for (const { sql } of migrations.slice(from, to)) for (const s of sql) old.exec(s);
+		};
+		apply(0, 12);
+		old.exec(`
+			INSERT INTO ingredient_category VALUES ('c1', 'Verdura', 0);
+			INSERT INTO course VALUES ('co1', 'Dolce', 0);
+			INSERT INTO ingredient (id, name, category_id, cost, diet) VALUES ('aglio', 'Aglio', 'c1', 'low', 'vegan');
+			INSERT INTO ingredient_month VALUES ('aglio', 6);
+			INSERT INTO ingredient_origin VALUES ('aglio', 0, 'IT');
+			INSERT INTO ingredient_allergen VALUES ('aglio', 'milk');
+			INSERT INTO ingredient_photo VALUES ('aglio', 'AAAA');
+			INSERT INTO recipe (id, title, description, servings, prep_minutes, difficulty, course_id)
+				VALUES ('r1', 'Pane', 'Pane', 2, 5, 1, 'co1');
+			INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id) VALUES ('r1', 0, 'aglio');
+		`);
+		const tables = [
+			'ingredient',
+			'ingredient_month',
+			'ingredient_origin',
+			'ingredient_allergen',
+			'ingredient_photo',
+			'recipe_ingredient'
+		];
+		const content = () => tables.map((t) => old.prepare(`SELECT * FROM ${t}`).all());
+		const [[aglio], ...others] = content();
+		apply(12);
+		expect(content()).toEqual([[{ ...(aglio as object), version: 1, deleted: 0 }], ...others]);
+		old.close();
+	});
+
 	it('agrees with the schema: generate creates no file', () => {
 		const dir = join(tempDir(), 'drizzle');
 		cpSync('drizzle', dir, { recursive: true });

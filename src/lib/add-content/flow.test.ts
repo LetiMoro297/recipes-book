@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Choices } from './choices.ts';
 import { ingredientFields, recipeFields } from './fields.ts';
 import {
+	entryPath,
 	entryReachable,
 	entryScreen,
 	entryStep,
@@ -11,7 +12,9 @@ import {
 	nextScreen,
 	previousScreen,
 	reachable,
-	screenById
+	screenAfter,
+	screenById,
+	screenPath
 } from './flow.ts';
 import type { Draft } from './flow.ts';
 
@@ -274,5 +277,63 @@ describe('new ingredients in the flow', () => {
 		const last = entryScreen('new_ingredients', 1, 'allergens', upToSteps)!;
 		expect(entryStep(flow, last, upToSteps, 'next').id).toBe('new_ingredients');
 		expect(entryStep(flow, first, upToSteps, 'back').id).toBe('new_ingredients');
+	});
+});
+
+describe('editing', () => {
+	const all: Choices = {
+		...choices,
+		courses: [{ id: 'primo', name: 'Primo' }],
+		ingredients: [{ id: 'aglio', name: 'Aglio' }]
+	};
+	const torta: Draft = {
+		title: 'Torta',
+		description: 'Buona.',
+		servings: 4,
+		prep_minutes: 10,
+		difficulty: 2,
+		course: 'primo',
+		lines_grouped: false,
+		steps_grouped: false,
+		ingredients: [{ ingredient: 'aglio' }],
+		steps: [{ text: 'Cuoci.' }]
+	};
+	const edit = (draft: Draft) => flowOf('recipe', draft, { id: 'torta' });
+	const after = (from: string, draft: Draft, direction: 'next' | 'back' = 'next') => {
+		const flow = edit(draft);
+		return screenAfter(flow, screenById(flow, from)!, draft, all, direction)?.id;
+	};
+
+	it('gives the addresses of the mode', () => {
+		expect(screenPath(flowOf('recipe'), 'title')).toBe('/aggiungi/ricetta/title');
+		expect(entryPath(flowOf('recipe'), 'steps', 1, 'text')).toBe('/aggiungi/ricetta/steps/1/text');
+		expect(screenPath(edit({}), 'title')).toBe('/modifica/ricetta/torta/title');
+		expect(entryPath(edit({}), 'steps', 1, 'text')).toBe('/modifica/ricetta/torta/steps/1/text');
+	});
+
+	it('returns to the summary from a complete recipe, and goes to the neighbours when adding', () => {
+		expect(after('servings', { ...torta, servings: 6 })).toBe('riepilogo');
+		expect(after('servings', torta, 'back')).toBe('riepilogo');
+		const flow = flowOf('recipe', torta);
+		const servings = screenById(flow, 'servings')!;
+		expect(screenAfter(flow, servings, torta, all, 'next')?.id).toBe('prep_minutes');
+		expect(screenAfter(flow, servings, torta, all, 'back')?.id).toBe('description');
+	});
+
+	it('goes to the first screen not done', () => {
+		expect(after('lines_grouped', { ...torta, lines_grouped: true })).toBe('ingredients');
+		const added = {
+			...torta,
+			ingredients: [{ ingredient: 'peperoncino' }],
+			new_ingredients: { peperoncino: 'Peperoncino' }
+		};
+		expect(after('ingredients', added)).toBe('new_ingredients');
+		const described = {
+			...added,
+			ingredient_drafts: {
+				peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan', allergens: ['none'] }
+			}
+		};
+		expect(after('new_ingredients', described)).toBe('riepilogo');
 	});
 });

@@ -7,8 +7,13 @@ import {
 	addScreenPath,
 	cardIndexPath,
 	cardPath,
+	editEntryPath,
+	editFlowPath,
+	editScreenPath,
 	ingredientPath,
 	ingredientsPath,
+	itemPath,
+	listEntryPath,
 	parentPath,
 	photoPath,
 	recipePath
@@ -28,6 +33,52 @@ describe('urls', () => {
 				'/aggiungi'
 			].map(parentPath)
 		).toEqual(['/schedario', '/ingredienti', '/aggiungi', '/aggiungi', '/aggiungi', '/', '/', '/']);
+	});
+
+	it('goes from an edit to the item edited', () => {
+		expect(
+			[
+				'/modifica/ricetta/torta/riepilogo',
+				'/modifica/ricetta/torta/ingredients/1/quantity',
+				'/modifica/ingrediente/aglio/name',
+				'/modifica/piatto/aglio/name'
+			].map(parentPath)
+		).toEqual(['/ricette/torta', '/ricette/torta', '/ingredienti/aglio', '/']);
+	});
+
+	it('goes from a list entry to the management page', () => {
+		expect(['/gestione/unita/cucchiaio', '/gestione'].map(parentPath)).toEqual(['/gestione', '/']);
+	});
+
+	it('builds the path of a list entry and matches the list words only', () => {
+		expect(listEntryPath('units', 'cucchiaio')).toBe('/gestione/unita/cucchiaio');
+		const ok = (word: string) => !('issues' in params.entryList['~standard'].validate(word));
+		expect(['portate', 'categorie', 'unita', 'strumenti', 'units', 'altro', ''].map(ok)).toEqual([
+			true,
+			true,
+			true,
+			true,
+			false,
+			false,
+			false
+		]);
+	});
+
+	it('builds the paths of editing content', () => {
+		expect(editFlowPath('recipe', 'torta')).toBe('/modifica/ricetta/torta');
+		expect(editScreenPath('recipe', 'torta', 'title')).toBe('/modifica/ricetta/torta/title');
+		expect(editEntryPath('recipe', 'torta', 'steps', 1, 'text')).toBe(
+			'/modifica/ricetta/torta/steps/1/text'
+		);
+	});
+
+	it('builds the paths of editing an ingredient, and the page of each kind', () => {
+		expect(editFlowPath('ingredient', 'aglio')).toBe('/modifica/ingrediente/aglio');
+		expect(editScreenPath('ingredient', 'aglio', 'name')).toBe('/modifica/ingrediente/aglio/name');
+		expect([itemPath('recipe', 'torta'), itemPath('ingredient', 'aglio')]).toEqual([
+			'/ricette/torta',
+			'/ingredienti/aglio'
+		]);
 	});
 
 	it('builds the page paths', () => {

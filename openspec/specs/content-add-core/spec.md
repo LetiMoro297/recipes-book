@@ -4,7 +4,7 @@
 Defines the core of adding a recipe or an ingredient: the draft, the field catalogue, the id from the name, the choices from the database, the YAML text and the check of an addition against the database. It writes nothing.
 ## Requirements
 ### Requirement: Draft model
-The core SHALL represent a recipe or an ingredient being added as a draft: plain JSON data whose keys are the YAML keys of `docs/content.md` (`prep_minutes`, `index_title`, ...), with every optional field skippable (left undefined or empty). A recipe draft has `lines_grouped` and `steps_grouped` (default false). A draft has no `id` and no photo.
+The core SHALL represent a recipe or an ingredient being added as a draft: plain JSON data whose keys are the YAML keys of `docs/content.md` (`prep_minutes`, `index_title`, ...), plus `new_entries` for list entries not yet stored, with every optional field skippable (left undefined or empty). A recipe draft has `lines_grouped` and `steps_grouped` (default false). A draft has no `id` and no photo.
 
 #### Scenario: Empty drafts
 - **WHEN** `emptyRecipeDraft()` and `emptyIngredientDraft()` are called
@@ -13,6 +13,10 @@ The core SHALL represent a recipe or an ingredient being added as a draft: plain
 #### Scenario: No id and no photo field
 - **WHEN** the keys of a recipe draft and of an ingredient draft are listed
 - **THEN** neither `id` nor `photo` is among them
+
+#### Scenario: Draft with a new entry
+- **WHEN** an ingredient draft has a new category
+- **THEN** it holds it in `new_entries` and `JSON.parse(JSON.stringify(draft))` equals it
 
 ### Requirement: Id from the name
 `idFromName(name)` SHALL return the id of a recipe or ingredient from its title or name: accents folded, lowercase, every run of characters other than `a`–`z` and `0`–`9` turned into one hyphen, leading and trailing hyphens removed. The id SHALL NOT be asked for. A name with no such character gives `''`.
@@ -41,7 +45,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** their values are exactly `costs`, `diets`, `none` followed by `allergens`, 1–12 and `countryCodes` of `content-codes.ts`, each with an Italian label (`labels.ts`)
 
 ### Requirement: Answers and light checks
-`parseAnswer(field, text)` SHALL turn typed text into a value or an Italian error: an `integer` accepts whole numbers only, a `number` accepts a decimal point or comma and refuses fractions such as `1/2`, a `text` is trimmed and a required one is not empty. `checkAnswer` SHALL give an immediate Italian error for a missing required value, a number out of its range, a choice not among the options or an exclusive choice with others, and nothing else: the full check is the authority.
+`parseAnswer(field, text)` SHALL turn typed text into a value or an Italian error: an `integer` takes whole numbers only, a `number` a decimal point or comma but no fraction such as `1/2`, a `text` is trimmed and a required one not empty. `checkAnswer` SHALL give an immediate Italian error for a missing required value, a number out of range, a choice not among the options, an exclusive choice with others or a new entry's name without letters or digits; the full check is the authority.
 
 #### Scenario: Numbers
 - **WHEN** `quantity` gets `0,5`, `0.5`, `1/2`, `abc`, `0`, and `servings` gets `4`, `2.5`, `0`
@@ -59,12 +63,20 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **WHEN** `servings`, `prep_minutes`, `cook_minutes`, `difficulty` and `quantity` get values around their limits (`-1`, `0`, `1`, `5`, `6`, `30`, `31`, `2880`, `2881`)
 - **THEN** `checkAnswer` accepts a value exactly when the check of the YAML with that value reports no error on that field
 
+#### Scenario: Name of a new entry
+- **WHEN** `checkAnswer` gets `!!!` for the name of a new entry
+- **THEN** it gives an Italian error
+
 ### Requirement: Choices from the database
-`readChoices(db)` SHALL return the courses, categories, units, tools and ingredients of the database as `{id, name}` (a unit also with its `plural`), reading no file: courses and categories in their file order, the others in Italian alphabetical order of the name. `choicesOf(field, choices)` SHALL give the options of a choice field.
+`readChoices(db)` SHALL return the courses, categories, units, tools and ingredients of the database, deleted ingredients aside, as `{id, name}` (a unit also with its `plural`), reading no file: courses and categories in their stored order (position, then id), the others in Italian alphabetical order of the name. `choicesOf(field, choices)` SHALL give the options of a choice field.
 
 #### Scenario: Read from the database
 - **WHEN** the database holds the courses `primo`, `dolce`, units `g`, `cucchiaio` (plural `cucchiai`) and two ingredients, and the content folder is missing
 - **THEN** `readChoices` returns them, courses in the order `primo`, `dolce`, the units with the plural of `cucchiaio`, the ingredients alphabetical by name
+
+#### Scenario: Stored order
+- **WHEN** the courses `primo` and `dolce` have positions 5 and 2, and `antipasto` and `contorno` both have position 3
+- **THEN** `readChoices` returns `dolce`, `antipasto`, `contorno`, `primo`
 
 #### Scenario: Options of a field
 - **WHEN** `choicesOf` is called for `course`, `unit` and `ingredient`
@@ -120,7 +132,7 @@ The core SHALL expose a declarative catalogue with one entry per field of a reci
 - **THEN** the text is exactly `name: Limone`, `category: frutta`, `cost: low`, `diet: vegan`, `months: [11, 12]`, `origin: [IT]`, each on its own line, with a final newline
 
 ### Requirement: Existing ids are never overwritten
-The check SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, or by another draft of the same addition. Nothing is renamed and no existing item is a candidate for editing.
+The check of an addition SHALL report as an error, in Italian, a draft whose id is empty or already used by a recipe or an ingredient of the database, deleted ones included, or by another draft of the same addition. Nothing is renamed, and adding never edits an existing item, except that an ingredient named as a deleted one restores it (capability `ingredient-delete`). In an edit this holds for the new ingredients, not for the recipe or ingredient edited.
 
 #### Scenario: Existing recipe
 - **WHEN** a recipe draft has the title `Pasta aglio olio` and `pasta-aglio-olio` exists
@@ -133,6 +145,10 @@ The check SHALL report as an error, in Italian, a draft whose id is empty or alr
 #### Scenario: Recipe and ingredient with the same id
 - **WHEN** a recipe `Pesto` is checked and only an ingredient `pesto` exists
 - **THEN** there is no error about the id
+
+#### Scenario: Deleted ingredient named again
+- **WHEN** an ingredient draft has the name `Aglio` and `aglio` is deleted
+- **THEN** there is no error and its row has the id `aglio`
 
 ### Requirement: The core writes nothing
 The draft, the catalogue, the parsers and the check of an addition SHALL write no file and no row of the database: only the save does (capability `content-add-save`).
@@ -157,7 +173,7 @@ The core SHALL give, for a trimmed recipe title, the kept title (its first lette
 - **THEN** the kept titles are "Torta Sacher", "Torta al Cioccolato", "TORTA AL LIMONE" and "Pasta all'Amatriciana", and the suggestions "Torta sacher", "Torta al cioccolato", "Torta al limone" and "Pasta all'amatriciana"
 
 ### Requirement: Rules of the full check
-An addition whose answers are valid one by one SHALL also be refused, in Italian and with the field to correct, when: an ingredient's name is used by another ingredient, ignoring case; the index title is not a part of the title; the index key does not start with a letter; tools, months, origins or allergens repeat a value. The verdict SHALL be the import's for the same content.
+An addition whose answers are valid one by one SHALL also be refused, in Italian and with the field to correct, when: an ingredient's name is used by another ingredient, ignoring case; the index title is not a part of the title; the index key does not start with a letter; tools, months, origins or allergens repeat a value. The verdict SHALL be the import's for the same content, except that an ingredient restoring a deleted one is accepted.
 
 #### Scenario: Name already used
 - **WHEN** the ingredient `LIMONE` is checked and an ingredient `Limone` exists under the id `agrume`
@@ -225,4 +241,11 @@ An ingredient added from the site, alone or inside a recipe, SHALL answer "Aller
 #### Scenario: Server refuses a missing answer
 - **WHEN** the save action receives an ingredient, alone or new in a recipe, without `allergens`
 - **THEN** it refuses with an error on `allergens` of that ingredient and writes nothing
+
+### Requirement: Ingredient names are not confusable
+The check of an addition SHALL also refuse a new ingredient whose id is the id of the name of an existing ingredient, with the error of an existing name, so that a typed name never means two ingredients. A deleted ingredient named so is restored instead (capability `ingredient-delete`).
+
+#### Scenario: Name of a renamed ingredient
+- **WHEN** the ingredient with id `pane` is named "Caffè" and a new ingredient "Caffe" is checked, alone or in a recipe
+- **THEN** it is refused with `Esiste già un ingrediente di nome "Caffe": scegli un altro nome.`
 

@@ -33,7 +33,8 @@ const all = [recipeFields, ingredientFields, lineFields, stepFields].flat();
 describe('field catalogue', () => {
 	it('has every field of the templates, in their order, and no id or photo', () => {
 		expect(keys(recipeFields)).toEqual(templateKeys('recipe'));
-		expect(keys(ingredientFields)).toEqual(templateKeys('ingredient'));
+		// `deleted` is not asked: the backup writes it.
+		expect([...keys(ingredientFields), 'deleted']).toEqual(templateKeys('ingredient'));
 		expect(keys(lineFields)).toEqual(['ingredient', 'quantity', 'unit', 'note', 'group']);
 		expect(keys(stepFields)).toEqual(['group', 'text']);
 		expect(at(recipeFields, 'ingredients').fields).toBe(lineFields);

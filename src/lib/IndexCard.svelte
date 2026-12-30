@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Difficulty from './Difficulty.svelte';
+	import MissingMark from './MissingMark.svelte';
 	import { orderAllergens } from './ingredient-view.ts';
 	import { allergenLabels, incompleteAllergensLabel, recipeLinkLabel } from './labels.ts';
 	import { formatMinutes } from './recipe-view.ts';
@@ -14,9 +15,10 @@
 		oningredient?: (event: MouseEvent & { currentTarget: HTMLElement }, id: string) => void;
 	} = $props();
 	const photo = $derived(photoPath('recipes', card));
+	const missing = $derived(card.missingIngredients.length > 0);
 </script>
 
-<article class="card" data-diet={card.diet}>
+<article class="card" data-diet={card.diet} data-missing={missing ? '' : undefined}>
 	<h2 id="card-title">{card.title}</h2>
 
 	{#if photo}
@@ -31,7 +33,7 @@
 				<a
 					href={ingredientPath(ingredient.id)}
 					data-ingredient-name
-					onclick={(e) => oningredient?.(e, ingredient.id)}
+					onclick={ingredient.missing ? undefined : (e) => oningredient?.(e, ingredient.id)}
 				>
 					{ingredient.name}
 				</a>
@@ -62,9 +64,10 @@
 
 	<p>{card.courseName}</p>
 
-	{#if card.allergens.length}
+	{#if card.allergens.length || missing}
 		<div class="line">
 			<span class="label">Allergeni</span>
+			{#if missing}<MissingMark />{/if}
 			<ul>
 				{#each orderAllergens(card.allergens) as allergen (allergen)}
 					<li>{allergenLabels[allergen]}</li>

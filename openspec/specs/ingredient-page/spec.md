@@ -97,7 +97,7 @@ The page SHALL follow the paper cookbook look of ADR 0003: it SHALL use the cust
 - **THEN** it has the cream background, warm brown text and serif heading of the site; manual step in `docs/manual-steps.md`
 
 ### Requirement: Ingredient page served
-The site SHALL serve, at `/ingredienti/<id>` (the path of `ingredientPath(id)`), a page for every ingredient of the database. The data comes from the database filled by the content import, read on every request. An id that is not in the database SHALL answer HTTP 404 with the site's not-found page. The `<title>` is "<name> – Ricettario collaborativo" (`pageTitle` of the ingredient name) and the name is the only `h1` of the page.
+The site SHALL serve, at `/ingredienti/<id>` (the path of `ingredientPath(id)`), a page for every ingredient of the database. The data is read on every request. An unknown id SHALL answer HTTP 404 with the not-found page. The `<title>` is "<name> – Ricettario collaborativo" (`pageTitle`) and the name is the only `h1`. A deleted ingredient gets instead the screen of capability `ingredient-delete`, with the same `<title>`, and no other requirement of this capability applies to it.
 
 #### Scenario: Existing ingredient
 - **WHEN** the ingredient `aglio` named "Aglio" exists and `GET /ingredienti/aglio` is requested over HTTP
@@ -110,6 +110,10 @@ The site SHALL serve, at `/ingredienti/<id>` (the path of `ingredientPath(id)`),
 #### Scenario: Reflects the database
 - **WHEN** the content import changes the name of the ingredient while the server runs and the page is requested again
 - **THEN** the page shows the new name without restarting the server
+
+#### Scenario: Deleted ingredient
+- **WHEN** the deleted ingredient `aglio` named "Aglio" is requested
+- **THEN** the answer is HTTP 200, the `<title>` is "Aglio – Ricettario collaborativo" and the only `h1` is "Ingrediente mancante!"
 
 ### Requirement: Ingredient page text escaping
 All text from the content (name, description, category, recipe titles) SHALL be shown on the ingredient page as text: markup in it is escaped.
@@ -217,4 +221,15 @@ The text of a highlighted cell of the season strip SHALL be a dark shade of the 
 #### Scenario: Contrast of the selected labels
 - **WHEN** `--accent-ink` and `--accent-soft` of each of the three diets are read from `src/app.css` and the WCAG contrast ratio of the first on the second is computed
 - **THEN** it is at least 4.5:1 for vegan, for vegetarian and for none
+
+### Requirement: Ingredient edit link
+For who can edit, the ingredient page SHALL show a link "Modifica" to `/modifica/ingrediente/<id>/riepilogo`, on the line of the category and the diet badge. For anyone else the page SHALL have no such link and no empty space in its place.
+
+#### Scenario: By level
+- **WHEN** the page of `aglio` is requested by users with the levels `read`, `add` and `edit`, and by the owner
+- **THEN** only the last two get the link, with `href="/modifica/ingrediente/aglio/riepilogo"`
+
+#### Scenario: Look and phone (manual)
+- **WHEN** the page of a vegan ingredient is opened by an editor at 360 and at 1280 pixels wide
+- **THEN** the link is easy to tap and nothing overflows; manual step in `docs/manual-steps.md`
 

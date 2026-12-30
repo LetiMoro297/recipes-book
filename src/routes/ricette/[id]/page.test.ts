@@ -49,11 +49,13 @@ const base: Recipe = {
 	author: 'Letizia',
 	notes: null,
 	photo: null,
+	version: 1,
 	tools: [],
 	ingredients: [line()],
 	steps: steps('Bollire l’acqua.'),
 	allergens: [],
 	unstatedAllergens: [],
+	missingIngredients: [],
 	diet: 'vegan'
 };
 
@@ -84,6 +86,50 @@ const lines = (text: string) =>
 const names = (text: string) => all(text, /<a href="\/ingredienti\/[^"]*">([^<]*)<\/a>/g);
 
 describe('recipe page', () => {
+	const marks = (text: string) => text.match(/aria-label="Può essere incompleto/g)?.length ?? 0;
+
+	it('says at the top what is missing, with a triangle where diet and allergens are', () => {
+		const missing = body({ missingIngredients: ['Aglio', 'Olio'], diet: 'none', allergens: [] });
+		inOrder(missing, ['Mancano degli ingredienti: Aglio, Olio.', '<h1>']);
+		expect(missing).not.toContain('class="badge"');
+		// The warning, the badge's place and the label of the allergens.
+		expect(marks(missing)).toBe(3);
+		expect(missing).toMatch(/Allergeni<\/span>\s*<svg[^>]*aria-label="Può essere incompleto/);
+		expect(body({ missingIngredients: ['Aglio'] })).toContain('Manca un ingrediente: Aglio.');
+		const complete = body();
+		expect(marks(complete)).toBe(0);
+		expect(complete).not.toMatch(/Manca/);
+	});
+
+	it('links to the edit only for who can edit', () => {
+		const links = (canEdit?: boolean) => {
+			const { body } = render(Page, { props: { data: { recipe: base, ingredients, canEdit } } });
+			return body.match(/<a [^>]*href="\/modifica[^>]*>[^<]*</g) ?? [];
+		};
+		expect(links(true)).toEqual([
+			expect.stringMatching(/href="\/modifica\/ricetta\/pasta-aglio-olio\/riepilogo".*>Modifica</)
+		]);
+		expect([...links(false), ...links()]).toEqual([]);
+	});
+
+	it('offers the deletion, with its confirmation, only to the owner, at the end', () => {
+		const page = (isOwner?: boolean) =>
+			render(Page, { props: { data: { recipe: base, ingredients, isOwner, canEdit: true } } }).body;
+		for (const other of [page(false), page()]) expect(other).not.toMatch(/Elimina|delete-recipe/);
+		const text = page(true).replace(/<!--.*?-->| ?class="svelte-\w+"/g, '');
+		inOrder(text, [
+			'Procedimento',
+			'popovertarget="delete-recipe">Elimina</button>',
+			'Eliminare «Pasta aglio e olio»?',
+			'Non si può annullare.',
+			'action="?/delete"',
+			'Sì, elimina la ricetta',
+			'Annulla'
+		]);
+		expect(text).toMatch(/<form method="POST" action="\?\/delete"/);
+		expect(text).toMatch(/popovertargetaction="hide" autofocus[^>]*>\s*Annulla/);
+	});
+
 	it('shows every part in order', () => {
 		inOrder(
 			body({

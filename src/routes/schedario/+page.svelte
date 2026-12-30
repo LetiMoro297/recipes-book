@@ -125,6 +125,7 @@
 							<a
 								href={cardPath(card.id)}
 								data-diet={card.diet}
+								data-missing={card.missingIngredients.length ? '' : undefined}
 								{@attach tab(card.id)}
 								onclick={() => (fromTab = true)}
 							>

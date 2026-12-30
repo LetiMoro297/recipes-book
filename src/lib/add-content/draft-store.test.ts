@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { discardDraft, hasDraft, loadDraft, resumePath, saveDraft } from './draft-store.ts';
+import {
+	discardDraft,
+	discardEdit,
+	draftKey,
+	editKey,
+	hasDraft,
+	loadDraft,
+	resumePath,
+	saveSlot
+} from './draft-store.ts';
 
 /** A `Storage` over a map. */
 const fakeStorage = (items = new Map<string, string>()) =>
@@ -25,7 +34,7 @@ const throwing = {
 describe('draft store', () => {
 	it('round-trips a draft in the slot of its kind', () => {
 		const storage = fakeStorage();
-		saveDraft(storage, 'recipe', { title: 'Torta', servings: 6 });
+		saveSlot(storage, draftKey('recipe'), { draft: { title: 'Torta', servings: 6 } });
 		expect(loadDraft(storage, 'recipe')).toEqual({ title: 'Torta', servings: 6 });
 		expect(hasDraft(storage, 'recipe')).toBe(true);
 		expect(hasDraft(storage, 'ingredient')).toBe(false);
@@ -49,18 +58,20 @@ describe('draft store', () => {
 
 	it('keeps only the valid parts of damaged lists', () => {
 		const storage = fakeStorage();
-		saveDraft(storage, 'recipe', {
-			lines_grouped: 'yes',
-			steps_grouped: true,
-			ingredients: [
-				{ ingredient: 'aglio', quantity: 2, unit: 'spicchio' },
-				{ quantity: -1 },
-				{ unit: 'g' },
-				7,
-				{ ingredient: 'sale', extra: 1 }
-			],
-			steps: [{ text: 'Mescola.' }, {}],
-			new_ingredients: { peperoncino: 'Peperoncino', altro: 'Sale', x: 3 }
+		saveSlot(storage, draftKey('recipe'), {
+			draft: {
+				lines_grouped: 'yes',
+				steps_grouped: true,
+				ingredients: [
+					{ ingredient: 'aglio', quantity: 2, unit: 'spicchio' },
+					{ quantity: -1 },
+					{ unit: 'g' },
+					7,
+					{ ingredient: 'sale', extra: 1 }
+				],
+				steps: [{ text: 'Mescola.' }, {}],
+				new_ingredients: { peperoncino: 'Peperoncino', altro: 'Sale', x: 3 }
+			}
 		});
 		expect(loadDraft(storage, 'recipe')).toEqual({
 			steps_grouped: true,
@@ -73,7 +84,7 @@ describe('draft store', () => {
 	it('refuses hostile list values', () => {
 		const load = (draft: unknown) => {
 			const storage = fakeStorage();
-			saveDraft(storage, 'recipe', draft as Record<string, unknown>);
+			saveSlot(storage, draftKey('recipe'), { draft: draft as Record<string, unknown> });
 			return loadDraft(storage, 'recipe');
 		};
 		expect(load({ ingredients: 'x', steps: { 0: { text: 'a' } }, new_ingredients: [] })).toEqual(
@@ -109,32 +120,46 @@ describe('draft store', () => {
 			steps: [{ text: 'Mescola.' }, { text: 'Inforna.' }],
 			new_ingredients: { peperoncino: 'Peperoncino' }
 		};
-		saveDraft(storage, 'recipe', draft);
+		saveSlot(storage, draftKey('recipe'), { draft });
 		expect(loadDraft(storage, 'recipe')).toEqual(draft);
 	});
 
 	it('checks the fixed options of an ingredient', () => {
 		const storage = fakeStorage();
-		saveDraft(storage, 'ingredient', {
-			cost: 'free',
-			diet: 'vegan',
-			months: [1, 13],
-			origin: ['IT']
+		saveSlot(storage, draftKey('ingredient'), {
+			draft: {
+				cost: 'free',
+				diet: 'vegan',
+				months: [1, 13],
+				origin: ['IT']
+			}
 		});
 		expect(loadDraft(storage, 'ingredient')).toEqual({ diet: 'vegan', origin: ['IT'] });
 	});
 
 	it('never throws with a storage that throws', () => {
 		expect(loadDraft(throwing, 'recipe')).toEqual({});
-		expect(() => saveDraft(throwing, 'recipe', { title: 'Torta' })).not.toThrow();
+		expect(() =>
+			saveSlot(throwing, draftKey('recipe'), { draft: { title: 'Torta' } })
+		).not.toThrow();
 		expect(() => discardDraft(throwing, 'recipe')).not.toThrow();
 		expect(hasDraft(throwing, 'recipe')).toBe(false);
+	});
+
+	it('removes the unsaved changes of one item only', () => {
+		const storage = fakeStorage();
+		for (const slot of [editKey('recipe', 'torta'), editKey('recipe', 'pasta'), draftKey('recipe')])
+			saveSlot(storage, slot, { draft: { title: 'Torta' } });
+		discardEdit(storage, 'recipe', 'torta');
+		expect([...storage.items.keys()]).toEqual([editKey('recipe', 'pasta'), draftKey('recipe')]);
 	});
 
 	it('resumes a stored draft at its first open screen', () => {
 		const storage = fakeStorage();
 		expect(resumePath(storage, 'recipe')).toBeUndefined();
-		saveDraft(storage, 'recipe', { title: 'Torta', description: 'Buona.', servings: 6 });
+		saveSlot(storage, draftKey('recipe'), {
+			draft: { title: 'Torta', description: 'Buona.', servings: 6 }
+		});
 		expect(resumePath(storage, 'recipe')).toBe('/aggiungi/ricetta/prep_minutes');
 	});
 
@@ -188,7 +213,7 @@ describe('draft store', () => {
 			new_ingredients: { peperoncino: 'Peperoncino' },
 			ingredient_drafts: { peperoncino: { category: 'verdura', cost: 'low', diet: 'vegan' } }
 		};
-		saveDraft(storage, 'recipe', draft);
+		saveSlot(storage, draftKey('recipe'), { draft });
 		expect(loadDraft(storage, 'recipe')).toEqual(draft);
 	});
 });

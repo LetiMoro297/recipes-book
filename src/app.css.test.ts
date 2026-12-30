@@ -24,6 +24,16 @@ it('defines the palette once, with readable text on paper', () => {
 	expect(contrast(paper!, ink!)).toBeGreaterThanOrEqual(4.5);
 });
 
+it('gives a recipe with a missing ingredient, and the red screen, readable text', () => {
+	const ink = color('--color-ink')!;
+	const soft = color('--missing-soft')!;
+	expect(contrast(ink, soft)).toBeGreaterThanOrEqual(4.5);
+	expect(contrast(color('--missing-ink')!, soft)).toBeGreaterThanOrEqual(4.5);
+	expect(contrast(ink, color('--missing-page')!)).toBeGreaterThanOrEqual(4.5);
+	// Same specificity as the diet colours: it must come after them.
+	expect(css.indexOf('[data-missing]')).toBeGreaterThan(css.lastIndexOf("[data-diet='"));
+});
+
 it('uses a serif stack for the headings', () => {
 	expect(css).toMatch(/--font-serif:[^;]*\bserif;/);
 	expect(css).toMatch(/h1,\s*h2,\s*h3\s*\{[^}]*font-family:\s*var\(--font-serif\)/);

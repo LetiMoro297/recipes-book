@@ -4,7 +4,7 @@
 Defines how an added recipe or ingredient is saved to the database: all or nothing, with its photos and an entry in the activity log. No content file is written.
 ## Requirements
 ### Requirement: Addition saved in the database
-Saving an addition SHALL write to the database the recipe with its tools, lines and steps in the order of the draft, and each ingredient it creates with its months, origin and allergens. Texts are stored trimmed, skipped optional answers as null, groups only for a list that is grouped. The rows SHALL be the ones the first load would write for the same content.
+Saving an addition SHALL write to the database the recipe with its tools, lines and steps in the order of the draft, and each ingredient it creates or restores with its months, origin and allergens. Texts are stored trimmed, skipped optional answers as null, groups only for a list that is grouped. The rows SHALL be the ones the first load would write for the same content, except the `version` of recipes and ingredients (capability `recipe-schema`).
 
 #### Scenario: Recipe with a new ingredient
 - **WHEN** a recipe "Torta al limone" with the lines `aglio` 2 `g` and the new "Peperoncino" and two steps is saved
@@ -16,7 +16,7 @@ Saving an addition SHALL write to the database the recipe with its tools, lines 
 
 #### Scenario: Same rows as the first load
 - **WHEN** a draft with every optional answer, groups on both lists and texts with spaces around them is saved, and the YAML of the same draft is loaded into another empty database
-- **THEN** the rows of the added items are equal in the two databases
+- **THEN** the rows of the added items are equal in the two databases, their `version` aside
 
 #### Scenario: Groups not used
 - **WHEN** a recipe with `lines_grouped: false` is posted with a `group` on a line
@@ -30,7 +30,7 @@ A save SHALL write everything (content, photos and log entry) or nothing. When t
 - **THEN** the answer is HTTP 500 with that error, and no row of any table has changed
 
 ### Requirement: Conflict with another save
-When someone else adds the same recipe or ingredient between the check and the write, the save SHALL write nothing and answer HTTP 400 with the errors of a new check, not a generic failure. Nothing existing SHALL ever be overwritten.
+When someone else adds the same recipe or ingredient between the check and the write, the save of an addition SHALL write nothing and answer HTTP 400 with the errors of a new check, not a generic failure. An addition SHALL never overwrite anything existing, except to restore a deleted ingredient (capability `ingredient-delete`); saving an edit is in capability `recipe-edit`.
 
 #### Scenario: Same recipe at the same time
 - **WHEN** two users who can add save a recipe with the same title at the same moment
@@ -41,7 +41,7 @@ When someone else adds the same recipe or ingredient between the check and the w
 - **THEN** the answer is HTTP 400 with `"Peperoncino" è appena stato aggiunto da qualcun altro: salva di nuovo per usarlo.`, and saving the same draft again answers 303 with the recipe using the existing `peperoncino`, unchanged
 
 ### Requirement: Photos saved with the content
-A save SHALL accept an optional photo for the item and for each ingredient it creates, and store it so that the photo route serves exactly the bytes received. A missing or empty photo entry saves the item without a photo. A photo for anything else, an existing ingredient included, SHALL be ignored.
+A save SHALL accept an optional photo for the item and for each ingredient it creates or restores, and store it so that the photo route serves exactly the bytes received. A missing or empty photo entry saves the item without a photo. A photo for anything else, an existing ingredient included, SHALL be ignored.
 
 #### Scenario: Recipe and new ingredient with photos
 - **WHEN** a valid "Torta al limone" with the new "Peperoncino" is posted with a JPEG for each

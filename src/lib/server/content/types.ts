@@ -39,6 +39,12 @@ export type Ingredient = {
 	origin: CountryCode[];
 	allergens: Allergen[];
 	noAllergens: boolean;
+	/** As `Recipe.version`. */
+	version?: number;
+	/** Deleted on the site, kept for the recipes that use it. */
+	deleted?: boolean;
+	/** Written over the deleted ingredient of the same id. */
+	restores?: boolean;
 };
 
 export type RecipeLine = {
@@ -63,6 +69,8 @@ export type Recipe = {
 	link?: string;
 	/** Who added it, set on save; absent on the first load, which takes the column's default. */
 	author?: string;
+	/** As `author`: set when added from the site, the column's default on the first load. */
+	version?: number;
 	notes?: string;
 	photo?: string;
 	photoBytes?: Uint8Array;
