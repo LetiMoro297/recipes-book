@@ -235,3 +235,4 @@ Reasoning `—`: not recorded.
 | 20261228-1449 | list-manage | Generator | claude-opus-5-6 | low | 9 | 258363 |
 | 20261228-1449 | list-manage | Evaluator | claude-sonnet-5-6 | medium | 9 | 125485 |
 | 20261228-1449 | list-manage | Evaluator | claude-sonnet-5-6 | medium | 9 | 133507 |
+| 20261228-1449 | — | Orchestrator | claude-sonnet-5-6 | low | 8 | 670089 |
