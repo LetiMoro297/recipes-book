@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Choices } from './choices.ts';
 import {
 	cleanName,
+	equalEntry,
 	pruneNewEntries,
 	readNewEntries,
 	resolveEntry,
@@ -50,6 +51,27 @@ describe('resolving a name', () => {
 	it('refuses a name without an id', () => {
 		expect(resolveEntry('courses', '!!!', choices)).toHaveProperty('error');
 		expect(resolveEntry('courses', '  ', choices)).toHaveProperty('error');
+	});
+});
+
+describe('equal entry', () => {
+	const units = [
+		{ id: 'cucchiaio', name: 'cucchiaio', plural: 'cucchiai' },
+		{ id: 'caffe', name: 'caffè', plural: null }
+	];
+	const equal = (...names: string[]) => equalEntry(units, 'fetta', names)?.id;
+
+	it('compares names and plurals both ways, ignoring case, spaces and accents', () => {
+		expect(equal('Cuc chiàio')).toBe('cucchiaio');
+		expect(equal('CUCCHIAI')).toBe('cucchiaio');
+		expect(equal('fetta', 'cucchiaio')).toBe('cucchiaio');
+		expect(equal('fetta', 'cucchiai')).toBe('cucchiaio');
+		expect(equal('fetta', 'caffe')).toBe('caffe');
+		expect(equal('fetta', 'fette')).toBeUndefined();
+	});
+
+	it('leaves the entry itself out', () => {
+		expect(equalEntry(units, 'caffe', ['Caffe'])).toBeUndefined();
 	});
 });
 

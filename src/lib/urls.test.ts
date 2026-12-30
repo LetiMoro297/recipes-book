@@ -13,6 +13,7 @@ import {
 	ingredientPath,
 	ingredientsPath,
 	itemPath,
+	listEntryPath,
 	parentPath,
 	photoPath,
 	recipePath
@@ -43,6 +44,24 @@ describe('urls', () => {
 				'/modifica/piatto/aglio/name'
 			].map(parentPath)
 		).toEqual(['/ricette/torta', '/ricette/torta', '/ingredienti/aglio', '/']);
+	});
+
+	it('goes from a list entry to the management page', () => {
+		expect(['/gestione/unita/cucchiaio', '/gestione'].map(parentPath)).toEqual(['/gestione', '/']);
+	});
+
+	it('builds the path of a list entry and matches the list words only', () => {
+		expect(listEntryPath('units', 'cucchiaio')).toBe('/gestione/unita/cucchiaio');
+		const ok = (word: string) => !('issues' in params.entryList['~standard'].validate(word));
+		expect(['portate', 'categorie', 'unita', 'strumenti', 'units', 'altro', ''].map(ok)).toEqual([
+			true,
+			true,
+			true,
+			true,
+			false,
+			false,
+			false
+		]);
 	});
 
 	it('builds the paths of editing content', () => {

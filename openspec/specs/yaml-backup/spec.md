@@ -22,8 +22,8 @@ A backup SHALL hold every recipe and ingredient of the database as `recipes/<id>
 - **THEN** their files hold those values, in the stored order of lines, steps, tools and origin, and the lists hold every entry, categories and courses in display order, units with their plural
 
 #### Scenario: Same content
-- **WHEN** the exported YAML files, without the `author` lines, are imported into an empty database
-- **THEN** its content rows, photos aside, equal those of the exported database, `author` aside
+- **WHEN** the exported YAML files of a database with at least one entry in each list, without the `author` lines, are imported into an empty database
+- **THEN** its content rows, photos aside, equal those of the exported database, `author` and the numbers of the positions aside: the order is the same, without the gaps that deleting or merging list entries leaves
 
 ### Requirement: Photos in both formats
 Each stored photo SHALL be exported as both `photos/<recipes|ingredients>/<id>.webp` and `<id>.jpg`. The file of the stored format SHALL hold the stored bytes; the other SHALL be converted from them, transparency becoming white in the JPEG. An item without a photo SHALL have neither.

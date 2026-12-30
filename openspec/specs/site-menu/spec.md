@@ -4,7 +4,7 @@
 Defines the site menu: the ☰ button in the header of every page shown to a signed-in user and the side drawer it opens, with its entries, how it opens and closes, its keyboard and focus behaviour, its motion and how it works without JavaScript.
 ## Requirements
 ### Requirement: Current page in the menu
-The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entries (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page, `/aggiungi` and the screens below it included, no entry is current.
+The entry whose link goes to the page being shown SHALL carry `aria-current="page"` and SHALL look different from the other entries (for example bold with an accent mark), in the palette of `src/app.css`. An entry is the current one when the path of the page (without query and hash) is exactly its path. On any other page, `/aggiungi`, the screens below it and the pages below `/gestione` included, no entry is current.
 
 #### Scenario: Current entry
 - **WHEN** `GET /schedario`, `GET /ingredienti`, `GET /aggiungi`, `GET /`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /aggiungi/ricetta/title` are requested over HTTP
@@ -12,7 +12,7 @@ The entry whose link goes to the page being shown SHALL carry `aria-current="pag
 
 #### Scenario: Current entry from the path (checked on the pure function)
 - **WHEN** the current entry is computed for the paths `/schedario`, `/ingredienti`, `/aggiungi`, `/`, `/ingredienti/aglio`, `/ricette/pasta-aglio-olio`, `/schedario/x` and `/aggiungi/ricetta`
-- **THEN** the results are "Ricette", "Ingredienti", none, none, none, none, none and none
+- **THEN** the results are "Ricette", "Ingredienti", none, none, none, none, none and none; for `/gestione` it is "Gestione elenchi", for `/gestione/portate/primo` none
 
 #### Scenario: Current entry looks different (manual)
 - **WHEN** the menu is opened on `/schedario`, then on `/ingredienti`
@@ -63,10 +63,10 @@ The drawer SHALL be a navigation landmark with the accessible name "Menu" and SH
 - a close button showing "✕" (hidden from assistive technology) whose accessible name is "Chiudi il menu";
 - the entry "Ricette", a link to `/schedario`;
 - the entry "Ingredienti", a link to `/ingredienti`;
-- for the owner only, the entry "Gestione utenti", a link to `/utenti`;
+- for the owner, the links "Gestione elenchi" (`/gestione`) and "Gestione utenti" (`/utenti`);
 - a button "Esci" that signs out (capability `site-access`).
 
-It SHALL hold no other entry.
+It SHALL hold nothing else.
 
 #### Scenario: On every page
 - **WHEN** a signed-in user who is not the owner requests every page but the home: `GET /schedario`, `GET /ingredienti`, `GET /aggiungi`, `GET /ingredienti/aglio`, `GET /ricette/pasta-aglio-olio` and `GET /no-such-page` for an existing ingredient and recipe
@@ -74,7 +74,7 @@ It SHALL hold no other entry.
 
 #### Scenario: Owner
 - **WHEN** the owner requests `/utenti`
-- **THEN** the `nav` has a third link, `/utenti` "Gestione utenti", after "Ingredienti" and with `aria-current="page"`
+- **THEN** the `nav` has, after "Ingredienti", a third link, `/gestione` "Gestione elenchi", and a fourth, `/utenti` "Gestione utenti", the only one with `aria-current="page"`
 
 #### Scenario: Look (manual)
 - **WHEN** the owner opens the menu

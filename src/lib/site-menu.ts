@@ -1,11 +1,15 @@
-import { ingredientsLabel, recipesLabel, usersLabel } from './labels.ts';
-import { cardIndexPath, ingredientsPath, usersPath } from './urls.ts';
+import { ingredientsLabel, listsLabel, recipesLabel, usersLabel } from './labels.ts';
+import { cardIndexPath, ingredientsPath, listsPath, usersPath } from './urls.ts';
 
 const entries = [
 	{ label: recipesLabel, href: cardIndexPath },
 	{ label: ingredientsLabel, href: ingredientsPath }
 ];
-const ownerEntries = [...entries, { label: usersLabel, href: usersPath }];
+const ownerEntries = [
+	...entries,
+	{ label: listsLabel, href: listsPath },
+	{ label: usersLabel, href: usersPath }
+];
 
 export const menuEntries = (isOwner: boolean) => (isOwner ? ownerEntries : entries);
 

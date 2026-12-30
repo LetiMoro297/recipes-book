@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the back button fixed at the bottom right of every page but the home: its look, how it goes up one level, and how it is faded while a card is open in the card index.
-
 ## Requirements
-
 ### Requirement: Back button on pages
 Every page except the home SHALL show a back button: a link to its parent page (see "Back button parent page") with the accessible name "Indietro" (`aria-label`) that shows a line-drawn arrow, an inline SVG with `aria-hidden="true"` (no text arrow "←", no image file). Its HTML is `<a href="<parent>" aria-label="Indietro">` containing only that one `<svg>` (apart from the attributes added by the framework for styling), placed after the page content, outside the header and outside `<main>`.
 
@@ -71,7 +69,7 @@ The button SHALL be a plain link: activating it (click, Enter) follows it as any
 - **THEN** the ingredient list is shown; manual step in `docs/manual-steps.md`
 
 ### Requirement: Back button parent page
-The button SHALL go up one level, decided by the address alone and never by the history: from a recipe page to `/schedario`, from an ingredient page to `/ingredienti`, from any screen of the add wizard to `/aggiungi`, from any screen of an edit to the page of the recipe or ingredient edited, from `/schedario`, `/ingredienti`, `/aggiungi` and any error page to `/`.
+The button SHALL go up one level, decided by the address alone and never by the history: from a recipe page to `/schedario`, from an ingredient page to `/ingredienti`, from any screen of the add wizard to `/aggiungi`, from any screen of an edit to the page of the recipe or ingredient edited, from the page of a list entry to `/gestione`, from `/schedario`, `/ingredienti`, `/aggiungi`, `/gestione` and any error page to `/`.
 
 #### Scenario: Parent of each address (checked on the pure function)
 - **WHEN** the parent is computed for `/ricette/pasta-aglio-olio`, `/ingredienti/aglio`, `/aggiungi/ricetta/title`, `/aggiungi/ricetta/ingredients/1/quantity`, `/aggiungi/ingrediente/riepilogo`, `/schedario`, `/ingredienti` and `/aggiungi`
@@ -80,6 +78,10 @@ The button SHALL go up one level, decided by the address alone and never by the 
 #### Scenario: Parent of an edit (checked on the pure function)
 - **WHEN** the parent is computed for `/modifica/ricetta/torta/riepilogo`, `/modifica/ricetta/torta/ingredients/1/quantity` and `/modifica/ingrediente/aglio/name`
 - **THEN** the results are `/ricette/torta`, `/ricette/torta` and `/ingredienti/aglio`
+
+#### Scenario: Parent of the management pages (checked on the pure function)
+- **WHEN** the parent is computed for `/gestione/unita/cucchiaio` and `/gestione`
+- **THEN** the results are `/gestione` and `/`
 
 #### Scenario: Not through history (manual)
 - **WHEN** an ingredient page is opened, then one of its recipes, and the button is pressed twice
@@ -110,3 +112,4 @@ On every page with the back button, scrolled to its end, no content of the page 
 #### Scenario: Wizard on a narrow phone
 - **WHEN** at 360 px wide the screens of the add wizard are answered by clicking "Avanti" or "Salta", and the summary's "Salva la ricetta" is clicked
 - **THEN** every click reaches its button and the recipe is saved; checked by the browser tests (`tests/e2e/browser/`)
+

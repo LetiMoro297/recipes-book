@@ -1,3 +1,4 @@
+import type { EntrySource } from './add-content/new-entries.ts';
 import type { Allergen, Cost, CountryCode, Diet } from './content-codes.ts';
 import type { Level } from './content-codes.ts';
 
@@ -256,6 +257,44 @@ export const blockLabel = 'Blocca';
 export const blockUserLabel = (name: string) => `Blocca ${name}`;
 export const unblockLabel = 'Sblocca';
 export const unblockUserLabel = (name: string) => `Sblocca ${name}`;
+
+export const listsLabel = 'Gestione elenchi';
+export const listsTitle = 'Gestione';
+export const listTitles: Record<EntrySource, string> = {
+	courses: 'Portate',
+	categories: 'Categorie degli ingredienti',
+	units: 'Unità di misura',
+	tools: 'Strumenti'
+};
+export const emptyEntriesLabel = 'Nessuna voce.';
+/** How much an entry is used: categories by ingredients, also deleted ones, the others by recipes. */
+export const usesLabel = (source: EntrySource, uses: number, deleted: number) => {
+	if (!uses) return 'Non in uso';
+	const [one, many] =
+		source === 'categories' ? ['ingrediente', 'ingredienti'] : ['ricetta', 'ricette'];
+	const some = deleted ? `, di cui ${deleted} ${deleted === 1 ? 'eliminato' : 'eliminati'}` : '';
+	return `In ${uses} ${uses === 1 ? one : many}${some}`;
+};
+export const editEntryLabel = (name: string) => `Modifica ${name}`;
+export const moveUpLabel = (name: string) => `Sposta su ${name}`;
+export const moveDownLabel = (name: string) => `Sposta giù ${name}`;
+export const nameLabel = 'Nome';
+export const pluralLabel = 'Plurale';
+export const saveEntryLabel = 'Salva';
+export const equalEntryError = (name: string) =>
+	`«${name}» è già in elenco: scegli un altro nome, oppure unisci le due voci.`;
+export const mergeOrDeleteLabel = 'Unisci o elimina';
+export const chooseReplacementLabel = (uses: string) =>
+	`${uses}: scegli la voce che prende il suo posto.`;
+export const replacementLabel = 'Al suo posto';
+export const sameQuantitiesNote = 'Le quantità non cambiano.';
+export const confirmDeleteEntryLabel = 'Sì, elimina';
+export const confirmReplaceEntryLabel = 'Sì, sostituisci ed elimina';
+export const onlyEntryNote =
+	"È in uso ed è l'unica voce dell'elenco: per eliminarla serve un'altra voce che prenda il suo posto.";
+export const noReplacementError = 'Scegli la voce che prende il suo posto.';
+export const wrongReplacementError =
+	"La voce scelta non è tra le altre di questo elenco: scegline un'altra.";
 
 const longDate = new Intl.DateTimeFormat('it', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 

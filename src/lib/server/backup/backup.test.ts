@@ -176,6 +176,31 @@ describe('export', () => {
 		expect(await comparable(second.db)).toEqual(await comparable(db));
 	});
 
+	it('keeps the order of the lists, not the gaps and ties of their positions', async () => {
+		await seed();
+		await rows(db, "update course set position = case id when 'primo' then 5 else 2 end");
+		await rows(db, 'update ingredient_category set position = 3');
+		const out = await exported();
+		for (const id of ['pasta', 'torta']) {
+			const file = join(out, 'recipes', `${id}.yaml`);
+			writeFileSync(file, readFileSync(file, 'utf8').replace(/^author: .*\n/m, ''));
+		}
+		await second.empty();
+		expect(await importContent(second.db, { contentPath: out, photosPath: tempDir() })).toEqual(
+			expect.objectContaining({ ok: true })
+		);
+		const positions = (table: string) =>
+			rows(second.db, `select id, position from ${table} order by position`);
+		expect(await positions('course')).toEqual([
+			{ id: 'dolce', position: 0 },
+			{ id: 'primo', position: 1 }
+		]);
+		expect(await positions('ingredient_category')).toEqual([
+			{ id: 'latticini', position: 0 },
+			{ id: 'verdura', position: 1 }
+		]);
+	});
+
 	it('exports a deleted ingredient as such, and loads it back with its recipe lines', async () => {
 		await seed();
 		await db.update(t.ingredient).set({ deleted: true }).where(eq(t.ingredient.id, 'burro'));

@@ -12,12 +12,13 @@ import {
 } from '../db/schema.ts';
 
 /**
- * The options of the choice fields, from the database only: courses and categories in file order, the rest by name.
+ * The options of the choice fields, from the database only: courses and categories by position,
+ * then id, the rest by name.
  * For the edit of a recipe, `recipeId` adds the deleted ingredients it uses (`kept`).
  */
 export async function readChoices(db: Db, recipeId?: string): Promise<Choices> {
 	const ordered = (t: typeof course | typeof ingredientCategory) =>
-		db.select({ id: t.id, name: t.name }).from(t).orderBy(asc(t.position));
+		db.select({ id: t.id, name: t.name }).from(t).orderBy(asc(t.position), asc(t.id));
 	const ingredientNames = () =>
 		db.select({ id: ingredient.id, name: ingredient.name }).from(ingredient);
 	const used = db

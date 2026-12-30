@@ -1,3 +1,5 @@
+import type { EntrySource } from './add-content/new-entries.ts';
+
 export type Section = 'recipes' | 'ingredients';
 
 /** The Italian path word of each section (the English words are the content folders and tables). */
@@ -38,7 +40,9 @@ export const parentPath = (pathname: string) =>
 			? ingredientsPath
 			: pathname.startsWith(`${addPath}/`)
 				? addPath
-				: editedPath(pathname);
+				: pathname.startsWith(`${listsPath}/`)
+					? listsPath
+					: editedPath(pathname);
 /** The page of the item an edit address is about, else the home. */
 const editedPath = (pathname: string) => {
 	const [, , word, id] = pathname.split('/');
@@ -66,6 +70,21 @@ export const editEntryPath = (
 /** The kind of an Italian path word, or `undefined`. */
 export const addKindOf = (word: string) =>
 	(Object.keys(addKinds) as AddKind[]).find((k) => addKinds[k] === word);
+
+export const listsPath = '/gestione';
+/** The Italian path word of each list. */
+export const listWords = {
+	courses: 'portate',
+	categories: 'categorie',
+	units: 'unita',
+	tools: 'strumenti'
+} as const satisfies Record<EntrySource, string>;
+/** The list of an Italian path word, or `undefined`. */
+export const listOf = (word: unknown) =>
+	(Object.keys(listWords) as EntrySource[]).find((s) => listWords[s] === word);
+/** The page of a list entry. */
+export const listEntryPath = (source: EntrySource, id: string) =>
+	`${listsPath}/${listWords[source]}/${id}`;
 
 export const signInPath = '/accesso';
 /** Where Google sends the browser back: registered in the Google client. */

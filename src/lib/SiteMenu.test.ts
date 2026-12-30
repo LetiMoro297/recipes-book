@@ -38,9 +38,15 @@ describe('site menu', () => {
 		expect(all(body, /<a href="([^"]*)"/g)).toEqual(['/schedario', '/ingredienti']);
 	});
 
-	it('has "Gestione utenti" after the other links for the owner only', () => {
+	it('has the management links after the other links for the owner only', () => {
 		const body = html('/utenti', true);
-		expect(all(body, /<a href="([^"]*)"/g)).toEqual(['/schedario', '/ingredienti', '/utenti']);
+		expect(all(body, /<a href="([^"]*)"/g)).toEqual([
+			'/schedario',
+			'/ingredienti',
+			'/gestione',
+			'/utenti'
+		]);
+		expect(body).toContain('>Gestione elenchi</a>');
 		expect(current(body)).toEqual(['Gestione utenti']);
 		expect(body.indexOf('Gestione utenti')).toBeLessThan(body.indexOf('Esci'));
 	});

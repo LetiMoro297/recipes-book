@@ -9,7 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `list-manage` | feat | A "Gestione" page for the owner only (no new level): rename an entry (plural of units included), merge two entries, delete an entry (directly if unused, else choosing its replacement), reorder courses and categories. Units and tools stay in alphabetical order. | `list-add` | hard |
 
 
 ## Ideas

@@ -18,6 +18,7 @@ The [browser tests](conventions.md#project-checks) check part of the browser beh
 12. **Install**: the browser installs the app, with the chest icon, in its own window.
 13. **Missing ingredient**: delete an ingredient that a recipe uses. Its page is red and readable; the recipe's tab
     and card are clearly light red, apart from the diet colours; the triangles are recognisable. Add it again.
+14. **Managing the lists**, at 360 and 1280 px: as the owner, open "Gestione elenchi" and the page of a used unit with a long name, then "Unisci o elimina": nothing overflows and the rows are easy to tell apart.
 
 ## Repository
 

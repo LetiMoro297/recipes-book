@@ -275,14 +275,19 @@ export const activity = sqliteTable('activity', {
 			'edit_recipe',
 			'delete_recipe',
 			'edit_ingredient',
-			'delete_ingredient'
+			'delete_ingredient',
+			'rename_entry',
+			'delete_entry'
 		]
 	}).notNull(),
 	userId: integer('user_id')
 		.notNull()
 		.references(() => user.id),
 	targetUserId: integer('target_user_id').references(() => user.id),
-	/** The new level, or the id of the added, edited or deleted recipe: no foreign key, so the entry outlives the recipe. */
+	/**
+	 * The new level, the id of the recipe or ingredient, or the list entry as `<source>/<id>`, plus `><id>` for the one
+	 * that took its place: no foreign key, so the log outlives them.
+	 */
 	detail: text()
 });
 

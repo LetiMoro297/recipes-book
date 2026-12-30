@@ -54,6 +54,18 @@ export function resolveEntry(
 	return { id, name };
 }
 
+/** The entry of `list`, other than `id`, with a name or plural equal to one of `names`. */
+export function equalEntry<T extends { id: string; name: string; plural?: string | null }>(
+	list: T[],
+	id: string,
+	names: string[]
+) {
+	const keys = new Set(names.map(matchKey));
+	return list.find(
+		(e) => e.id !== id && [e.name, e.plural].some((n) => !!n && keys.has(matchKey(n)))
+	);
+}
+
 /**
  * What a confirmed name leads to: the entry chosen, with `entry` when it is a new one, and for a new unit its plural
  * still to ask. `undefined` for a name that gives no id.

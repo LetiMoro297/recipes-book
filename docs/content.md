@@ -82,6 +82,16 @@ format; they are never imported. The rest of this page describes that format.
   - **Versions**: as for a recipe, an ingredient added or restored from the site starts a random series, so an old
     edit of a deleted ingredient answers 404.
 - **Ingredient files** accept `deleted: true`, which loads a deleted ingredient; the backup writes it.
+- **Managing the lists** ("Gestione elenchi", `/gestione`; owner only, [ADR 0013](adr/0013-managing-the-lists.md)):
+  `src/lib/server/lists.ts` renames, deletes and reorders courses, categories, units and tools.
+  - **Rename**: cleaned as a new entry; a name or plural equal to another entry's of the list is refused. The id never
+    changes.
+  - **Delete**: a used entry needs another one of its list to take its place in every recipe or ingredient, which is
+    also how two entries are merged. Deleted ingredients count as uses of their category. Quantities are not converted. An open draft that names the deleted entry is
+    refused at the save, on its question; `version` does not grow, so other open edits are saved.
+  - **Order**: courses and categories move by one place, and the wizard follows; units and tools are alphabetical.
+  - **Log**: `rename_entry` and `delete_entry`, with `<list>/<id>`, plus `><id>` for a replacement (lists: `courses`,
+    `categories`, `units`, `tools`). Moves are not logged.
 - **Author and link**: every recipe has an `author`, the first name of who added it: the save sets it from the
   signed-in user (`src/lib/server/access/author.ts`), never from the draft or a file; recipes of the first load
   have `Letizia`. `source` ("Ideatore") is who invented the recipe; the optional `link` is its page on another
