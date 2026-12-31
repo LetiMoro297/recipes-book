@@ -22,10 +22,52 @@ it('git-ignores generated paths, caches, the database and worktrees', () => {
 		'.cloudflare/',
 		'.cache/',
 		'data/',
-		'.worktrees/'
+		'.worktrees/',
+		'.claude/worktrees/'
 	]) {
 		expect(ignored).toContain(path);
 	}
+});
+
+it('lists in .env.example every customisable setting, applying only those that .env reads', () => {
+	const lines = read('.env.example').split('\n');
+	expect(lines.filter((l) => /^\w+=/.test(l))).toEqual([
+		'GOOGLE_CLIENT_ID=',
+		'GOOGLE_CLIENT_SECRET=',
+		'OWNER_EMAIL='
+	]);
+	expect(lines.filter((l) => /^# \w+=/.test(l))).toEqual([
+		'# D1_STATE_PATH=data/d1',
+		'# CONTENT_PATH=tests/fixtures/content',
+		'# PHOTOS_PATH=tests/fixtures/content/photos',
+		'# npm_config_cache=.cache/npm',
+		'# RECIPES_DEVICE=',
+		'# RECIPES_RUNTIME=claude'
+	]);
+});
+
+it('gives in the README, in order, the setup and configuration of both kinds of computer', () => {
+	const readme = read('README.md').replace(/\s+/g, ' ');
+	const template = JSON.parse(read('.claude/settings.local.example.json'));
+	let from = 0;
+	for (const said of [
+		'cp .env.example .env',
+		'.claude/settings.local.example.json',
+		'set `RECIPES_RUNTIME`',
+		'export npm_config_cache="$HOME/.npm"',
+		'| `RECIPES_DEVICE` | not set | `shared`',
+		'| `RECIPES_RUNTIME` | not set (`claude`)',
+		'Claude Code 2.1.277 or later and `jq`',
+		'From dedicated to shared',
+		'**Only with `shared`** is nothing written outside the repository',
+		'Entries of the settings template'
+	]) {
+		from = readme.indexOf(said, from);
+		expect(from, said).toBeGreaterThan(-1);
+	}
+	for (const [group, entries] of Object.entries(template))
+		for (const name of Object.keys(entries as object))
+			expect(readme.slice(from)).toContain(`\`${group}.${name}\``);
 });
 
 it('keeps the photos in git: no ignore rule matches those of the synthetic data', () => {
@@ -70,10 +112,13 @@ it('has no script that deploys, logs in to Cloudflare or uses a remote database'
 	expect(read('src/lib/server/db/local.ts')).toContain('remoteBindings: false');
 });
 
-it('makes every tool that scans the project ignore .worktrees/', () => {
-	for (const file of ['eslint.config.js', '.prettierignore', 'vite.config.ts', 'tsconfig.json']) {
-		expect(read(file), file).toContain('.worktrees');
+it('makes every tool that scans the project ignore the worktree folders', () => {
+	for (const file of ['eslint.config.js', 'vite.config.ts', 'tsconfig.json']) {
+		expect(read(file), file).toMatch(/['"]\.worktrees/);
+		expect(read(file), file).toMatch(/['"]\.claude\/worktrees/);
 	}
+	// Prettier also reads .gitignore, which has both.
+	expect(read('.prettierignore')).toContain('.worktrees');
 });
 
 it('makes Prettier ignore the content files, but not the code folders named content', () => {
@@ -83,7 +128,7 @@ it('makes Prettier ignore the content files, but not the code folders named cont
 	expect(ignored).not.toContain('content/');
 });
 
-it('downloads and launches browsers only from their own commands, inside the repository', () => {
+it('downloads and launches browsers only from their own commands, through the wrapper', () => {
 	const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>;
 	for (const [name, command] of Object.entries(scripts)) {
 		expect(command, name).not.toMatch(/puppeteer|browsers install/);
@@ -92,10 +137,8 @@ it('downloads and launches browsers only from their own commands, inside the rep
 			expect(command, name).toBe('playwright test --project=e2e');
 	}
 	expect(scripts['browsers:install']).toContain('playwright install chromium webkit');
-	for (const name of ['browsers:install', 'test:browser']) {
-		expect(scripts[name]).toContain('PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright"');
-		expect(scripts[name]).toContain('TMPDIR="$PWD/.cache/tmp"');
-	}
+	for (const name of ['browsers:install', 'test:browser'])
+		expect(scripts[name]).toMatch(/^node scripts\/with-tools-env\.ts playwright /);
 	expect(scripts['test:browser']).toContain("--project='chromium-*' --project='webkit-*'");
 	for (const file of readdirSync('scripts'))
 		expect(read(`scripts/${file}`), file).not.toMatch(/['"]open['"]|playwright|puppeteer/);

@@ -3,32 +3,31 @@
 This file is loaded by **every** agent working in this repository. It contains
 only what applies to everyone. Role-specific instructions live in `docs/`.
 
-## ⚠️ Non-negotiable rule: never modify anything outside this repository
+## Environment
 
-- **Never** create, modify, move or delete anything outside this repository
-  (global configuration, home directory, other projects, system settings, global
-  installs, temporary directories, ...) without the human's **explicit permission,
-  asked before every single operation**. A permission never extends to similar
-  operations later.
-- If unsure whether an operation touches something outside the repository, treat
-  it as if it does and ask.
-- Enforced in `.claude/settings.json`: agents cannot read or write outside the
-  working directories.
-- **Agent memory is forbidden** (e.g. Claude Code memory under `~/.claude/`;
-  disabled in `.claude/settings.json`). Decisions live in the repository.
-- Tools that write outside the repository during normal use (caches, downloads)
-  are decided case by case with the human; where possible they are configured to
-  write inside the repository, in git-ignored directories.
+Two environment variables, set on each computer in the git-ignored
+`.claude/settings.local.json`, say where you run. Check them first (not with
+`printenv`: on macOS it prints only the first name):
+`echo "runtime=$RECIPES_RUNTIME device=$RECIPES_DEVICE bb=$BB_THREAD_ID"`.
 
-The only exceptions approved by the human:
-- The bb internal state that comes with spawning and managing agent threads.
-  Session and change worktrees live inside the repository, in `.worktrees/`.
-- **Agent prompt files** written by the Orchestrator in its bb thread storage
-  (see `docs/agents/orchestrator.md`).
-- **Temporary files** in `$TMPDIR` (never `/tmp` directly): only files needed
-  for the task at hand, deleted when done. Every final message of a spawned
-  agent (hand-over or question) ends with `Temporary files: none left` or the
-  list of those left and why.
+| Variable | Value | Meaning |
+|---|---|---|
+| `RECIPES_RUNTIME` | not set or `claude` | Claude Code in a terminal: `docs/agents/runtimes/claude-code.md` |
+| | `bb` | bb: `docs/agents/runtimes/bb.md` |
+| `RECIPES_DEVICE` | not set | A computer dedicated to this project: no extra rules |
+| | `shared` | **Read and follow `docs/agents/devices/shared.md` before anything else** |
+
+- Only the Orchestrator reads the runtime file.
+- **Stop and tell the human** if a value is not in the table, or if you run in
+  bb (`$BB_THREAD_ID` is set) and `RECIPES_DEVICE` is not set: the local
+  settings are missing, and the protections of the device with them.
+- **Stop and tell the human** also if the runtime does not match where you run:
+  `bb` without `$BB_THREAD_ID`, or `$BB_THREAD_ID` set with any other value. The
+  human corrects `RECIPES_RUNTIME` in the local settings.
+- `<worktrees>`, in every document: `.claude/worktrees/` in the project
+  checkout, unless the device file says otherwise.
+- **Agent memory is forbidden** (disabled in `.claude/settings.json`).
+  Decisions live in the repository.
 
 ## Who you are
 

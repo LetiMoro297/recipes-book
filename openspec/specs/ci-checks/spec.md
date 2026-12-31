@@ -55,7 +55,7 @@ The workflow SHALL have a job `audit` that runs `npm audit`. Vulnerabilities SHA
 - **THEN** its `npm audit` command is followed, on failure, by an `::warning::` annotation, the step ends with exit code 0 whatever `npm audit` returns, and no other job depends on it
 
 ### Requirement: Browsers installed for the browser tests
-The workflows that run the project checks (`ci.yml` and `staging.yml`) SHALL install Chromium and WebKit, with their system libraries, by `npm run browsers:install`, inside the checkout, before `npm run test:browser`. A failed install or browser test SHALL fail the job.
+The workflows that run the project checks (`ci.yml` and `staging.yml`) SHALL install Chromium and WebKit, with their system libraries, by `npm run browsers:install` before `npm run test:browser`. A failed install or browser test SHALL fail the job.
 
 #### Scenario: Install before the tests
 - **WHEN** `ci.yml` and `staging.yml` are read

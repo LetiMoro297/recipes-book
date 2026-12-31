@@ -4,5 +4,5 @@
 		"allowImportingTsExtensions": true
 	},
 	"include": ["src", "scripts", "tests/e2e", "*.ts", "*.js"],
-	"exclude": [".worktrees"]
+	"exclude": [".worktrees", ".claude/worktrees"]
 }

@@ -22,7 +22,8 @@
   `csp` option in `vite.config.ts`.
 - Unit tests next to the code as `*.test.ts`; e2e tests in `tests/e2e/`.
 - Formatting and lint rules are enforced by the checks, not by review.
-- Every tool that scans the project must ignore `.worktrees/` (session and change worktrees live there, and it is git-ignored).
+- Every tool that scans the project must ignore `.worktrees/` and `.claude/worktrees/` (session and change worktrees live there, and both are git-ignored).
+- A change that adds a setting a person can customise updates [`.env.example`](../.env.example) and the README's [Configuration](../README.md#configuration) in the same change.
 - Commits: Conventional Commits (see `docs/git.md`), checked by the `commit-msg` hook (see [Setup and run](../README.md#setup-and-run)).
 - Pull requests `develop` → `master` use the description template `.github/pull_request_template.md`, drafted with `/pr-description` after `git fetch origin`.
 
@@ -73,13 +74,11 @@ is expected (the test tries the machine's network address): do not rerun it outs
 
 The browser tests (`tests/e2e/browser/`) drive Chromium and WebKit, each at 360 and 1280 px, on a production build with
 the throw-away database, signed in the same way. **CI runs them**, in the `checks` job of CI and staging, which first
-installs the browsers and their system libraries. Locally they run only outside the agents' sandbox: by the human in a
-normal terminal, or by an agent only when the human asks, each time (macOS may write under `~/Library`). Agents do not run
-them on their own: in their sandbox no browser starts. Chromium exits with
-`bootstrap_check_in … MachPortRendezvousServer …: Permission denied (1100)`; WebKit hangs until the launch timeout, with
-`Connection Invalid error for service com.apple.hiservices-xpcservice`. Without a run, an agent checks a change to these
-tests by lint, formatting, types and reading it. To run them: `npm run browsers:install` (into `.cache/`), then
-`npm run test:browser`, or one file with `npm run test:browser -- tests/e2e/browser/<file>`.
+installs the browsers and their system libraries. Locally the human runs them in a normal terminal: run
+`npm run browsers:install` (into `.cache/ms-playwright/` on a shared computer, into Playwright's standard location on a
+dedicated one), then `npm run test:browser`, or one file with `npm run test:browser -- tests/e2e/browser/<file>`. On a
+shared computer, agents follow [Browser tests on macOS](agents/devices/shared.md#browser-tests-on-macos); without a run,
+they check a change to these tests by lint, formatting, types and reading it.
 
 On GitHub only (`GITHUB_ACTIONS=true`), a failed browser test is retried up to 2 times. One that passes on a retry is
 listed as flaky and the run succeeds. The trace of every failed attempt is uploaded as the run's artifact
