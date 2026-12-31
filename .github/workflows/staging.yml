@@ -60,7 +60,7 @@ jobs:
         run: npm run test:e2e
       - name: Browsers
         if: ${{ !cancelled() }}
-        # Their system libraries go on the throw-away runner, the browsers into the checkout.
+        # The browsers and their system libraries go on the throw-away runner.
         run: npm run browsers:install -- --with-deps
       - name: Browser tests
         if: ${{ !cancelled() }}

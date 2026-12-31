@@ -29,17 +29,6 @@ The browser tests SHALL sign in by a session put in the database and in the brow
 - **WHEN** the browser tests run without network access to Google
 - **THEN** they pass, and no request leaves for a Google host
 
-### Requirement: Browsers inside the repository
-`npm run browsers:install` SHALL download Chromium and WebKit into the git-ignored `.cache/`, and it and `test:browser` SHALL keep browsers and temporary files there, not in the home or system temporary folders.
-
-#### Scenario: Install location
-- **WHEN** `npm run browsers:install` is run
-- **THEN** both browsers are under `.cache/ms-playwright/`, `git status --porcelain` is empty, and nothing is added to the user's Playwright cache or temporary folder; manual step in `docs/manual-steps.md`
-
-#### Scenario: Browsers missing
-- **WHEN** `npm run test:browser` is run with no browser installed
-- **THEN** it exits non-zero saying to install them, and downloads nothing; manual step in `docs/manual-steps.md`
-
 ### Requirement: Sign-in and menu flow
 The browser tests SHALL check the sign-in page of a visitor, the side menu of a signed-in user and signing out.
 
@@ -234,4 +223,19 @@ The browser tests SHALL, as the owner and at both widths, open "Gestione elenchi
 #### Scenario: No horizontal overflow
 - **WHEN** `/gestione` and the open confirmation are shown at 360 and at 1280 px
 - **THEN** the page is not wider than the viewport
+
+### Requirement: Where the browsers are kept
+On a shared device `npm run browsers:install` SHALL download Chromium and WebKit into the git-ignored `.cache/`, and it and `test:browser` SHALL keep browsers and temporary files there, not in the home or system temporary folders. On a dedicated device both SHALL use Playwright's standard locations. Both pass their arguments to Playwright and exit with its exit code.
+
+#### Scenario: Install location
+- **WHEN** `npm run browsers:install` is run on a shared device
+- **THEN** both browsers are under `.cache/ms-playwright/`, `git status --porcelain` is empty, and nothing is added to the user's Playwright cache or temporary folder; manual step in `docs/manual-steps.md`
+
+#### Scenario: Command environment
+- **WHEN** the wrapper of the two scripts runs a command, on a shared and on a dedicated device
+- **THEN** on the shared one the command gets `PLAYWRIGHT_BROWSERS_PATH` and `TMPDIR` inside `.cache/`, on the dedicated one those of the caller, and in both its arguments and exit code pass through
+
+#### Scenario: Browsers missing
+- **WHEN** `npm run test:browser` is run with no browser installed
+- **THEN** it exits non-zero saying to install them, and downloads nothing; manual step in `docs/manual-steps.md`
 

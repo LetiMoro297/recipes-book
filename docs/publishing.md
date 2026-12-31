@@ -74,7 +74,7 @@ Once, after `.github/workflows/backup.yml` reaches `master` (see [Backup](conten
 **Database.** D1 Time Travel restores any minute of the last 7 days on the free plan. **It overwrites everything and loses what was added since**; the bookmark it prints undoes it. Cloudflare documents it from the command line, not the dashboard ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)):
 
 1. Create a temporary API token with "Account", "D1", "Edit".
-2. In a terminal, in the project folder, set it and the account ID, never in a file. `read -rs` keeps the token out of the shell history: paste the value and press Enter. The `--import` keeps the files of `cf` inside the repository, which plain `npx cf` does not.
+2. In a terminal, in the project folder, set it and the account ID, never in a file. `read -rs` keeps the token out of the shell history: paste the value and press Enter. The `--import` turns telemetry off and, only on a shared computer, keeps the files of `cf` inside the repository; plain `npx cf` does neither.
 
    ```sh
    read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN

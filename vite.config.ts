@@ -40,6 +40,6 @@ export default defineConfig(({ command, isPreview }) => ({
 		environment: 'node',
 		include: ['src/**/*.test.ts'],
 		globalSetup: './src/lib/server/db/temp-dir.ts',
-		exclude: ['.worktrees/**', '**/node_modules/**']
+		exclude: ['.worktrees/**', '.claude/worktrees/**', '**/node_modules/**']
 	}
 }));

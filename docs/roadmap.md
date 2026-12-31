@@ -9,8 +9,6 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
-| `device-defaults` | feat | Playwright and Cloudflare's tools use their standard locations unless `RECIPES_DEVICE=shared`; complete `.env.example`; setup of both kinds of computer in the README | — | medium |
-
 
 ## Ideas
 

@@ -23,12 +23,12 @@ The [browser tests](conventions.md#project-checks) check part of the browser beh
 ## Repository
 
 - **Migration**: after a pull or a checkout that adds a migration, run `npm run dev`: `/schedario` answers 200, not 500.
-- **Caches**: after `npm ci`, `npm config get cache` points under `.cache/`, and `git status` is clean.
+- **Caches**: after `npm ci`, `npm config get cache` points under `.cache/` (on a dedicated computer set up as in [Setup and run](../README.md#setup-and-run), to `~/.npm`), and `git status` is clean.
 - **Nothing left behind**: after `npm run build` and all the project checks, `git status --porcelain` is empty.
-- **Browser install**: after `npm run browsers:install`, Chromium and WebKit are under `.cache/ms-playwright/`, `git status --porcelain` is empty, and the user's Playwright cache (on macOS `~/Library/Caches/ms-playwright`) and temporary folder have nothing new.
-- **Browsers missing**: move `.cache/ms-playwright/` to `.cache/ms-playwright-away/`: `npm run test:browser` fails asking to install the browsers and downloads nothing. Move the folder back. To install them use `npm run browsers:install`, not the command Playwright suggests, which installs outside the repository.
-- **Other worktrees**: a copy of the project in `.worktrees/other/` with errors makes no check fail and does not show in `git status`; delete the copy after.
-- **Fresh clone**: in a clean clone, run the commands of [Setup and run](../README.md#setup-and-run) and then every check of [`conventions.md`](conventions.md#project-checks), in order; each must succeed with no extra step.
+- **Browser install**: after `npm run browsers:install`, `git status --porcelain` is empty. On a shared computer Chromium and WebKit are under `.cache/ms-playwright/`, and the user's Playwright cache (on macOS `~/Library/Caches/ms-playwright`) and temporary folder have nothing new; on a dedicated one they are in that cache.
+- **Browsers missing**: rename the folder of the browsers (above) by adding `-away`: `npm run test:browser` fails asking to install them and downloads nothing. Rename it back. To install them use `npm run browsers:install`, not the command Playwright suggests, which on a shared computer installs outside the repository.
+- **Other worktrees**: a copy of the project with errors in `.worktrees/other/`, then in `.claude/worktrees/other/`, makes no check fail and does not show in `git status`; delete the copies after.
+- **Fresh clone**: in a clean clone, run the commands of [Setup and run](../README.md#setup-and-run) and then every check of [`conventions.md`](conventions.md#project-checks), in order; each must succeed with no extra step. On a shared computer, set `RECIPES_DEVICE=shared` first: the clone has no settings file.
 - **Checks detect violations**: put each line in a temporary `src/bad.ts` in turn: `var x: any = 1; export { x };` (lint), `export  const a  =1` (format), `export const a: number = 'x';` (types). `npm run lint`, `npm run format:check` and `npm run check` must then exit non-zero, respectively. Delete the file after.
 - **E2E port**: with another process listening on port 4179 (`node -e "require('net').createServer().listen(4179)"`), `npm run test:e2e -- tests/e2e/home.spec.ts` passes; stop the listener afterwards. Two worktrees running it at the same time both pass.
 
