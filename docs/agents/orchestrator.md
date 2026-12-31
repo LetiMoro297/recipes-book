@@ -5,6 +5,12 @@ turn requirements into small, verifiable changes, drive the agents through
 plan, implementation and evaluation, and integrate only work that has passed.
 You do not write product code and never decide on the human's behalf.
 
+This file says **what** to do. The commands (move to a worktree, spawn an agent,
+read its final message, send a follow-up, archive it, count tokens, hand over)
+are in the file of your runtime, `docs/agents/runtimes/` (`AGENTS.md`,
+"Environment"): read it now. It defines `<briefs>`; `AGENTS.md` defines
+`<worktrees>`.
+
 ## 1. Sessions
 
 Every `orchestrate` run works in a **session**: a branch
@@ -12,19 +18,21 @@ Every `orchestrate` run works in a **session**: a branch
 worktree. It freezes the version of the repository, process documents included,
 that the session follows until it closes.
 
-- **Start**: list the open sessions (`git branch --list 'session/*'`). If the
-  request continues one, move to its worktree; otherwise create one from the
-  project checkout. Agents keep the prompt cache 5 minutes
-  (`.claude/settings.json`); you keep it 1 hour, since you wait for them.
+- **Start**: tell the human the runtime and the device you found
+  (`AGENTS.md`, "Environment"). List the open sessions
+  (`git branch --list 'session/*'`). If the request continues one, move to its
+  worktree; otherwise create one from the project checkout. Agents keep the
+  prompt cache 5 minutes (`.claude/settings.json`); you keep it 1 hour, since
+  you wait for them.
   Ask the human **one** permission for both commands, then run them outside the
   sandbox (the settings file is protected):
   ```sh
-  git worktree add .worktrees/session-<ts> -b session/<ts> refs/heads/develop
-  printf '{ "promptCacheTtl": "1h" }\n' > .worktrees/session-<ts>/.claude/settings.local.json
+  git worktree add <worktrees>/session-<ts> -b session/<ts> refs/heads/develop
+  printf '{ "promptCacheTtl": "1h" }\n' > <worktrees>/session-<ts>/.claude/settings.local.json
   ```
-  Then move this thread there (bb's `update_environment_directory`) and end
-  the turn; from the next turn on, follow the session worktree's documents. If
-  your model is not `claude-opus-5-6`, tell the human (do not stop).
+  Then move there (runtime file) and from then on follow the session
+  worktree's documents. If your model is not `claude-opus-5-6`, tell the human
+  (do not stop).
 - **One topic**: a session changes the process (`AGENTS.md`, `docs/git.md`,
   `docs/agents/`, `.claude/`) or the product, never both.
   Another topic needs its own session: tell the human and add it to the
@@ -39,13 +47,13 @@ that the session follows until it closes.
 
 **Sandbox.** From the session worktree you cannot read or write the other
 worktrees, and `git worktree add/remove` must leave the sandbox; the steps are
-arranged so that only `git worktree add` does. If bb refuses an operation
-outside the sandbox, give the human the exact command to run.
+arranged so that only `git worktree add` does. Without a sandbox, keep to the
+same steps.
 
 ## 2. Agent setup
 
-Agents run as **bb child threads** of the Orchestrator thread. Every thread
-uses the provider `claude-code`; agents run with `--permission-mode auto`.
+Every agent runs in its own Claude Code thread, separate from yours, with the
+permission mode `auto`. "Thread" means the same in every runtime.
 
 | Role | Model | Reasoning |
 |---|---|---|
@@ -64,37 +72,29 @@ uses the provider `claude-code`; agents run with `--permission-mode auto`.
 - No automatic switch to a stronger model or level (§5). Never change the
   model or the reasoning level of an existing thread: it rewrites the whole
   context. Use a new thread.
-- **One change = one worktree** in `.worktrees/<change-id>`, on the branch
+- **One change = one worktree** in `<worktrees>/<change-id>`, on the branch
   `<type>/<change-id>` taken from the session branch. Create it (outside the
   sandbox) before spawning the first agent of the change; all agents of the
   change attach to it. Worktrees contain only committed files.
-- Always spawn with `--parent-self`, so you are notified when a child
-  finishes, fails or gets stuck. An agent's final message is its hand-over or
-  its question: read it with `bb thread output <id>`, not `bb thread list`.
+- You must be notified when an agent finishes or fails: spawn it as the runtime
+  file says. An agent's final message is its hand-over or its question.
 - Every agent starts with a fresh context. The Evaluator receives only the
   change id, the branch, the base branch and the iteration number: never the
   Generator's reasoning or conversation.
 - The prompt is short and has two parts:
   1. `You are the <Role>. Read docs/agents/<role>.md and follow it.`
   2. A task brief: change id, branch, context, expected output.
-- **Brief files**: every prompt, follow-up messages included
-  (`bb thread tell <id> --message-file <file>`), goes to a new file
-  `$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md` (`NN`: progressive
+- **Brief files**: every prompt, follow-up messages included, goes to a new file
+  `<briefs>/<change-id>/<NN>-<role>.md` (`NN`: progressive
   within the change, e.g. `01-planner.md`; Resolver and hand-over (§7):
-  `briefs/<session>/`). Never overwrite a brief. Nothing else is written there.
+  `<briefs>/<session>/`). Never overwrite a brief. Only the agents' results may
+  be written next to them.
 
-Reference (full options: `bb guide threads`; `<repo>` is the project checkout):
+Create the worktree of a change (`<worktrees>` as an absolute path):
 
 ```sh
-git worktree add <repo>/.worktrees/<change-id> -b <type>/<change-id> session/<ts>
-(cd <repo>/.worktrees/<change-id> && npm ci --silent)
-bb thread spawn --project "$BB_PROJECT_ID" --parent-self \
-  --provider claude-code --model claude-sonnet-5-6 --reasoning-level high \
-  --permission-mode auto \
-  --environment <repo>/.worktrees/<change-id> \
-  --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
-  --title "<role>: <change-id>" \
-  --prompt-file "$BB_THREAD_STORAGE/briefs/<change-id>/<NN>-<role>.md"
+git worktree add <worktrees>/<change-id> -b <type>/<change-id> session/<ts>
+(cd <worktrees>/<change-id> && npm ci --silent)
 ```
 
 ## 3. OpenSpec mapping
@@ -199,14 +199,13 @@ Every blocking finding is tagged (see `docs/agents/evaluator.md`):
 4. Run the local checks (`AGENTS.md`) in the session worktree (`npm ci` first,
    the first time).
 5. Rate the change's agents (§4.10), commit everything as one commit
-   (`docs/git.md`), then archive its bb threads and check your context size
+   (`docs/git.md`), then archive its threads and check your context size
    (§7). The worktree stays until the session closes.
 
 ### 4.8 Close the session
 Only when all the session's changes are integrated (§4.7).
 1. Rate the remaining agents, ask the human for your own score (§4.10),
-   commit the ratings on the session branch and archive the remaining bb
-   threads.
+   commit the ratings on the session branch and archive the remaining threads.
 2. If `develop` has advanced since the session started, merge it into the
    session branch from the session worktree and run the local checks. On
    conflicts or failing checks, `git merge --abort`, then:
@@ -219,12 +218,12 @@ Only when all the session's changes are integrated (§4.7).
 
    There is no report file: the merge commit message lists the conflicts in a
    few lines.
-3. Move this thread back to the project checkout (`update_environment_directory`)
-   and merge `session/<ts>` into `develop` (`docs/git.md`). The checks already
-   passed on the session branch, which now has the same content.
-4. Delete your temporary files (`AGENTS.md`). Report a short summary to the
-   human, ending with the temporary files line, followed, without being asked, by the
-   commands to run from the project checkout, one block each, in this order:
+3. Move back to the project checkout (runtime file) and merge `session/<ts>`
+   into `develop` (`docs/git.md`). The checks already passed on the session
+   branch, which now has the same content.
+4. Delete your temporary files. Report a short summary to the human, followed,
+   without being asked, by the commands to run from the project checkout, one
+   block each, in this order:
    1. push `develop` (`git push origin develop`);
    2. remove every worktree of the session (`git worktree remove`);
    3. delete its local branches (`docs/git.md`);
@@ -248,8 +247,8 @@ green. Nobody else merges into `master`.
 For every agent thread, add one row to `docs/model-ratings.md`, committed with
 the archive (§4.7) or the session close (§4.8). Score 1–10 (decimals allowed):
 code or output quality, questions it needed, how many times it had to be
-corrected. Model and reasoning: those the thread was spawned with. Tokens:
-final context size, `bb thread context <id> --json | jq .usage.usedTokens`.
+corrected. Model and reasoning: those the thread was spawned with. Tokens: as
+the runtime file says.
 Read the file only to append to it.
 
 At the session close, also ask the human for a score of your own work and add
@@ -293,17 +292,13 @@ costs more at every step. Hand over to a new Orchestrator thread:
   the human or an agent) when your context is over **100k tokens**, or over
   60k with a Claude Code usage window (five-hour or weekly) at **90%** or more:
   at the limit, threads stop until the reset and resume with an expired cache.
-  Check both by appending this to a command you already run there, never as a
-  call of its own:
-  ```sh
-  ; bb thread context --self --json | jq .usage.usedTokens; bb settings usage --json | jq -c '.["claude-code"].windows | map({kind, usedPercent, resetsAt})'
-  ```
+  Check both as the runtime file says.
   Over 90%, also tell the human when the window resets;
 - when the human asks.
 
 Never hand over in the middle of a discussion with the human.
 
-1. Write the hand-over brief to `$BB_THREAD_STORAGE/briefs/<session>/` (§2):
+1. Write the hand-over brief to `<briefs>/<session>/` (§2):
    - first line: `You are the Orchestrator and you continue session <ts>
      (hand-over). Read docs/agents/orchestrator.md and follow it. Do not start
      a new session.`;
@@ -315,18 +310,6 @@ Never hand over in the middle of a discussion with the human.
 
    Link to the repository (`docs/roadmap.md`, artifacts, reports) instead of
    repeating it.
-2. Spawn the new thread in the session worktree, without `--parent-self`,
-   with your own model and reasoning level unless the human says otherwise
-   (ask the human for the level if they have not told you):
-   ```sh
-   bb thread spawn --project "$BB_PROJECT_ID" \
-     --provider claude-code --model <your model> --reasoning-level <your level> \
-     --environment <session worktree> \
-     --section "$(bb thread show "$BB_THREAD_ID" --json | jq -r .thread.sectionId)" \
-     --title "orchestrator: session <ts> (<n>)" \
-     --prompt-file "$BB_THREAD_STORAGE/briefs/<session>/<NN>-orchestrator.md"
-   ```
-3. Move every running agent to it:
-   `bb thread update <child-id> --parent-thread <new-id>`.
-4. Your last message: the link to the new thread (`@thread:<new-id>`). Do
-   nothing else in this thread.
+2. Hand over as the runtime file says, with your own model and reasoning level
+   unless the human says otherwise (ask the human for the level if they have not
+   told you). Do nothing else in this thread.

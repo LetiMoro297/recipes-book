@@ -9,6 +9,7 @@ Agreed with the human and not yet integrated into the session branch.
 
 | Id | Type | Scope | Depends on | Difficulty |
 |---|---|---|---|---|
+| `device-defaults` | feat | Playwright and Cloudflare's tools use their standard locations unless `RECIPES_DEVICE=shared`; complete `.env.example`; setup of both kinds of computer in the README | — | medium |
 
 
 ## Ideas
@@ -58,7 +59,7 @@ urgency, then impact.
 |---|---|---|
 | Let agents run `npm run test:browser` outside the sandbox without asking each time: exception in `AGENTS.md` and `.claude/settings.json` (browsers do not start in the sandbox; the bb sandbox also refused the run). To explore: browsers isolated in Docker, started by a script agents cannot edit; per-command exception in bb, if any. Process session. | low | low |
 | Change worktrees: `npm ci` (slow) fails in the sandbox (`docs/agents/orchestrator.md`, §2). The Orchestrator should run it outside the sandbox, in the same command as `git worktree add`, so agents do not have to. It is slow mostly because `.npmrc` gives each worktree its own cache: try copying `node_modules` from the session worktree (`cp -c -R`, only with an identical `package-lock.json`; not tried yet), else a shared cache (`--cache`, `--prefer-offline`). Process session. | mid | low |
-| `.claude/settings.json`: remove `rm -rf .cache/test/*` and the `git -C *` rules; limit `git worktree add` and `remove` to `.worktrees/`. `docs/agents/orchestrator.md`, §2: the spawn example says reasoning `high`, the table `medium` or `low`. Process session. | mid | low |
+| `.claude/settings.json`: remove `rm -rf .cache/test/*` and the `git -C *` rules; limit `git worktree add` and `remove` to `.worktrees/`. Process session. | mid | low |
 | Explore the cost of sessions from reports and ratings (`docs/model-ratings.md`), including the context size of sessions and child threads. | mid | low |
 | Unify browser management: share the Playwright browsers across worktrees instead of installing them in each one. | low | low |
 | Allow editing an accepted ADR instead of always writing a new one that supersedes it (`docs/agents/planner.md`). Process session. | low | low |

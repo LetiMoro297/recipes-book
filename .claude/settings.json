@@ -2,8 +2,6 @@
   "autoMemoryEnabled": false,
   "promptCacheTtl": "5m",
   "permissions": {
-    "blockReadsOutsideWorkingDirectories": true,
-    "blockWritesOutsideWorkingDirectories": true,
     "allow": [
       "Bash(git -C * branch -M *)",
       "Bash(git -C * branch -m *)",

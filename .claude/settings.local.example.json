@@ -1,0 +1,11 @@
+{
+  "env": {
+    "RECIPES_RUNTIME": "bb",
+    "RECIPES_DEVICE": "shared",
+    "npm_config_cache": ".cache/npm"
+  },
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true
+  }
+}
