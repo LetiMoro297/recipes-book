@@ -72,3 +72,65 @@ The code follows `design.md`, is small and readable, and adds no dependency or d
 - **Workflow comments:** `ci.yml` and `staging.yml` have a comment-only edit, although the proposal says "no workflow change". The edit is correct, since the old comment was stale.
 
 Temporary files: none left
+
+## Iteration 2 — 2026-12-31 — FAIL
+
+One blocking finding: a sentence in `docs/publishing.md` is now false on a dedicated computer. All the checks I ran pass, and I found no defect in the code.
+
+### Alignment
+Proposal, delta specs, design and tasks agree with each other. The renamed and modified requirements match the main specs they replace, and I found no contradiction with the ADRs. `docs/publishing.md` is missing from the proposal's Impact list and from the tasks (finding 1).
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate device-defaults --strict` | Pass |
+| `npm run lint` | Pass |
+| `npm run format:check` | Pass |
+| `npm run check` | Pass, 0 errors, 0 warnings |
+| `npm run test:unit` | Pass, 1171 tests in 101 files |
+| `npm run test:e2e -- tests/e2e/server.spec.ts` | Pass, 9/9. The sandbox blocked the network-address requests (expected, see conventions) and one to the npm registry; not rerun |
+| Browser tests | Not run: `docs/agents/devices/shared.md` allows it only when the human asks |
+| `git status --porcelain` | Empty |
+
+### Completeness
+Tasks: 11/11. Requirements: 6/6 implemented.
+
+### Scenarios
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Kind of device | From the environment | Yes | `device.ts:9`; `device.test.ts:16` |
+| | From the checkout, in a worktree | Yes | `device.ts:39-47`; `device.test.ts:25` |
+| | Nothing set | Yes | `device.ts:17,21-22`; `device.test.ts:41` |
+| A doubt stops the command | Invalid or unreadable file | Yes | `device.ts:14-20`; `device.test.ts:45,50`; `tools-env.test.ts:58` |
+| | Unknown value | Yes | `device.ts:25-29`; `device.test.ts:57` |
+| Configuration documented | Example file | Yes | `.env.example`; `project.test.ts:33` |
+| | README | Yes | `README.md:19-73`; `project.test.ts:50` |
+| Where the tools keep their files | Settings applied | Yes | `tools-env.ts:16-37`; `tools-env.test.ts:43` |
+| | Dedicated device | Yes | `tools-env.ts:11-16`; `tools-env.test.ts:50` |
+| | Nothing written outside | Yes | `server.spec.ts:155` (passed) |
+| | Home folder of the tools exists | Yes | `tools-env.ts:19-23`; `tools-env.test.ts:73` |
+| Caches and ignored paths | Caches inside the repository | Yes, by reading | `.npmrc`, unchanged |
+| | Ignored paths | Yes | `git status` empty after the checks |
+| | Other worktrees are not scanned | Yes, by reading; the scenario itself was not run | `.gitignore`, `eslint.config.js`, `vite.config.ts:43`, `tsconfig.json`; `project.test.ts:115` |
+| Browsers only on request | Browsers only from their command | Yes | `package.json:19-20`; `project.test.ts:131` |
+| Where the browsers are kept | Install location | Manual step, not run | `docs/manual-steps.md` |
+| | Command environment | Yes | `with-tools-env.ts`; `tools-env.test.ts:86` |
+| | Browsers missing | Manual step, not run | `docs/manual-steps.md` |
+| Browsers for the browser tests | Install before the tests | Yes | `ci.yml` and `staging.yml`, only comments changed |
+| | Push to develop and PR to master | CI only, not run | Same steps as before |
+
+### Quality
+The code follows `design.md`, is small and readable, adds no dependency and stays in scope.
+
+### Blocking findings
+1. [quality] `docs/publishing.md:77`: the text says "The `--import` keeps the files of `cf` inside the repository, which plain `npx cf` does not."
+   - **What happens:** on a dedicated computer this is now false. `tools-env.ts:16` moves the folders only on a shared one, so there the `--import` only turns telemetry and the metadata download off.
+   - **Expected:** the sentence says the files stay in the repository only on a shared computer. `AGENTS.md`, "Documentation", requires a change that alters behaviour to update the related docs in the same change.
+   - **How to reproduce:** on a computer with no `RECIPES_DEVICE` and no settings file, run the command at line 82. `XDG_CONFIG_HOME` and the `WRANGLER_*` folders are left as they were (the "Dedicated device" case in `tools-env.test.ts:50`).
+
+### Non-blocking notes
+- `scripts/with-tools-env.ts:6-8`: a child killed by a signal exits 1. Ctrl+C can also end the wrapper before Playwright finishes closing, because `spawnSync` installs no signal handling. I did not reproduce the latter.
+- `device.ts` looks for the checkout from the current folder. A script run directly from a subfolder on a shared computer, without the variable, counts as dedicated. This follows `design.md`, which assumes the project root.
+- `README.md:58` repeats the requirement in `docs/agents/runtimes/claude-code.md:9` (Claude Code version and `jq`). The delta spec asks for it in the README.
+
+Temporary files: none left
