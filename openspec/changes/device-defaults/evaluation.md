@@ -134,3 +134,72 @@ The code follows `design.md`, is small and readable, adds no dependency and stay
 - `README.md:58` repeats the requirement in `docs/agents/runtimes/claude-code.md:9` (Claude Code version and `jq`). The delta spec asks for it in the README.
 
 Temporary files: none left
+
+## Iteration 3 — 2026-12-31 — PASS
+
+### Alignment
+- Proposal, delta specs, design and tasks agree with each other.
+- The renamed and modified requirements replace the main-spec ones they conflict with: tools inside the repository, browsers inside the repository or checkout, and ignored paths.
+- I found no contradiction or duplicate in the other main specs I searched. I did not open the ADRs.
+
+### Checks run
+| Command | Result |
+|---|---|
+| `openspec validate device-defaults --strict` | valid |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check` | 0 errors, 0 warnings |
+| `npm run test:unit` | 101 files, 1171 tests passed |
+| `npm run test:e2e -- tests/e2e/server.spec.ts` | 9 passed (the sandbox denied a few network connections) |
+| Wrapper with `RECIPES_DEVICE=Shared` | stops, naming the variable |
+| Wrapper with `shared` and a child exiting 7 | exit 7 |
+| Wrapper with no `RECIPES_DEVICE`, from this worktree | resolves the project checkout's settings file; the sandbox blocks reading it (`EPERM`), so it stops and names the file, as specified |
+| `git status --porcelain` | empty |
+
+Not run: `browsers:install`, `test:browser` (no browser starts in the sandbox, and nobody asked for a run outside it) and the CI workflows.
+
+### Completeness
+Tasks: 11/11. Requirements: 8/8.
+
+### Scenarios
+Test files are in `src/lib/server/db/` unless a path is given.
+
+| Requirement | Scenario | Satisfied | Evidence (code, test) |
+|---|---|---|---|
+| Kind of device | From the environment | yes | `device.ts:8`, `device.test.ts:16` |
+| | From the checkout, in a worktree | yes | `device.ts:38`, `device.test.ts:25`, probe above |
+| | Nothing set | yes | `device.ts:8`, `device.test.ts:41` |
+| Doubt stops the command | Invalid or unreadable file | yes | `device.ts:8`, `device.test.ts:45,50`, `tools-env.test.ts:58` |
+| | Unknown value | yes | `device.ts:25`, `device.test.ts:57` |
+| Configuration documented | Example file | yes | `.env.example`, `src/project.test.ts:32` |
+| | README | yes | `README.md`, `src/project.test.ts:49` |
+| Where the tools keep files | Settings applied | yes | `tools-env.ts:17`, `tools-env.test.ts:43` |
+| | Dedicated device | yes | `tools-env.ts:17`, `tools-env.test.ts:50` |
+| | Nothing written outside | yes | `tests/e2e/server.spec.ts:155` |
+| | Tools' home folder exists | yes | `tools-env.ts:17`, `tools-env.test.ts:73` |
+| Caches and ignored paths | Caches inside the repository | yes | `.npmrc`, `src/project.test.ts:13` |
+| | Ignored paths | yes | `git status` empty after the checks |
+| | Other worktrees not scanned | yes | ignore lists, `src/project.test.ts:115` |
+| Browsers only on request | From their command | yes | `package.json:19-20`, `src/project.test.ts:131` |
+| Where the browsers are kept | Install location | by reading | `tools-env.ts:17`; manual step |
+| | Command environment | yes | `scripts/with-tools-env.ts`, `tools-env.test.ts:86` |
+| | Browsers missing | by reading | Playwright's own behaviour; manual step |
+| Browsers installed in CI | Install before the tests | yes | `ci.yml:42,45`, `staging.yml:64,67` |
+| | Push to develop and PR to master | by reading | workflow steps unchanged apart from a comment |
+
+### Quality
+The code follows `design.md`. It is small and readable, with no new dependency, dead code or duplication.
+
+### Blocking findings
+None.
+
+### Non-blocking notes
+1. **Proposal is slightly inaccurate:** `proposal.md`, "Impact", says there is no workflow change and does not list `docs/publishing.md`. The diff edits a comment in `ci.yml` and `staging.yml`, and one sentence in `publishing.md`.
+2. **Dedicated computers lose a note:** `docs/conventions.md` now points agents to the sandbox limits only for shared computers. An agent on a dedicated one is no longer told that browsers may not start in its sandbox.
+3. **Empty value:** `"RECIPES_DEVICE": ""` in the settings file stops the command, while an empty environment variable counts as not set. The spec's "no value" could be read either way.
+4. **README claim may be too broad (from reading, not measured):** "Only with `shared` is nothing written outside the repository" lists Playwright's temporary files. `test:e2e` does not go through `tools-env.ts`, so its runner probably still uses the system temporary folder. The base branch behaved the same way.
+5. **Test coverage:**
+   - The "writes no file" clause is asserted through `tools-env.ts` only for invalid JSON, not for an array or an unreadable file.
+   - The unreadable-file test (`device.test.ts:50`) would fail if run as root.
+
+Temporary files: I created no files of my own. The tool caches `node-compile-cache`, `playwright-transform-cache-501` and `tsx-501` in `$TMPDIR` existed before this run, and my checks may have added entries to them. I left them because other sessions share them.
