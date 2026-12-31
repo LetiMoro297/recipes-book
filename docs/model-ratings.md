@@ -241,3 +241,4 @@ Reasoning `—`: not recorded.
 | 20261230-1608 | device-defaults | Evaluator | claude-sonnet-5-6 | medium | 9 | 101205 |
 | 20261230-1608 | device-defaults | Evaluator | claude-sonnet-5-6 | medium | 9 | 107465 |
 | 20261230-1608 | device-defaults | Evaluator | claude-sonnet-5-6 | medium | 9 | 102511 |
+| 20261230-1608 | — | Orchestrator | claude-sonnet-5-6 | medium | 7 | 221740 |
